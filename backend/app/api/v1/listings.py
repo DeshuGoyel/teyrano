@@ -18,6 +18,7 @@ from app.schemas.property_os import (
     ListingUpdate,
     ListingResponse,
     ListingDetailResponse,
+    ListingSearchItem,
     ListingSearchResults,
     ListingPromoteRequest,
     PropertyResponse,
@@ -129,7 +130,7 @@ async def search_listings(
     items = result.scalars().all()
 
     return ListingSearchResults(
-        results=[ListingResponse.model_validate(it) for it in items],
+        results=[ListingSearchItem.model_validate(it) for it in items],
         total=total,
         page=page,
         page_size=page_size,
@@ -137,7 +138,7 @@ async def search_listings(
     )
 
 
-@router.get("/featured", response_model=List[ListingResponse])
+@router.get("/featured", response_model=List[ListingSearchItem])
 async def get_featured_listings(
     limit: int = Query(6, ge=1, le=20),
     db: AsyncSession = Depends(get_db),

@@ -342,6 +342,31 @@ class PropertyResponse(ORMModel):
     updated_at: datetime
 
 
+class ListingPropertyBrief(ORMModel):
+    """Minimal property attributes embedded in public listing search results so
+    catalogue cards can render title/location/specs without an N+1 fetch. Only
+    eager-loaded relations are serialized, so it is used by the search/featured
+    endpoints (which ``selectinload(Listing.property)``), never by create/update."""
+    id: str
+    title: str
+    city: Optional[str] = None
+    state_province: Optional[str] = None
+    country_code: Optional[str] = None
+    property_type: PropertyType
+    bedrooms: Optional[int] = None
+    bathrooms: Optional[int] = None
+    carpet_area_sqft: Optional[float] = None
+    built_up_area_sqft: Optional[float] = None
+    facing: Optional[str] = None
+    furnishing: Optional[str] = None
+    society_name: Optional[str] = None
+    rera_id: Optional[str] = None
+    oc_cc_status: Optional[str] = None
+    is_verified: bool
+    verification_level: VerificationLevel
+    trust_score: float
+
+
 class PropertySearchRequest(BaseModel):
     country_code: Optional[str] = Field(None, min_length=2, max_length=2)
     city: Optional[str] = None
@@ -438,8 +463,13 @@ class ListingDetailResponse(ListingResponse):
     agent: Optional[AgentProfileBriefResponse] = None
 
 
+class ListingSearchItem(ListingResponse):
+    """Listing plus its embedded property brief, for the public catalogue."""
+    property: Optional[ListingPropertyBrief] = None
+
+
 class ListingSearchResults(BaseModel):
-    results: List[ListingResponse] = Field(default_factory=list)
+    results: List[ListingSearchItem] = Field(default_factory=list)
     total: int
     page: int
     page_size: int
