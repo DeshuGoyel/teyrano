@@ -18,9 +18,22 @@ import { ReportsView } from './components/views/ReportsView';
 import { MemoryView } from './components/views/MemoryView';
 import { AutomationsView } from './components/views/AutomationsView';
 import { AdminSettingsView } from './components/views/AdminSettingsView';
+import { LoginView } from './components/views/LoginView';
 
 export const App: React.FC = () => {
-  const { activeTab } = useApp();
+  const { activeTab, user, initialized } = useApp();
+
+  if (!initialized) {
+    return (
+      <div className="min-h-screen w-full bg-[#0B0F17] flex items-center justify-center text-xs text-slate-400">
+        Restoring session…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginView />;
+  }
 
   const renderActiveView = () => {
     switch (activeTab) {

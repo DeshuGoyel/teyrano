@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Workspace, Role } from '../types/api';
 import { AureliaRole, GlobalHub, CurrencyCode } from '../types/propertyOS';
 import { api } from '../services/apiClient';
-import { mockCurrentUser, mockWorkspaces } from '../mocks/mockData';
 
 export type NavTab =
   | 'properties'
@@ -32,12 +31,16 @@ interface AppContextType {
   workspaces: Workspace[];
   currentWorkspace: Workspace | null;
   activeTab: NavTab;
+  /** True once the initial session-restore attempt has finished. */
+  initialized: boolean;
   setActiveTab: (tab: NavTab) => void;
   setAureliaRole: (role: AureliaRole) => void;
   setSelectedHub: (hub: GlobalHub) => void;
   setSelectedCurrency: (curr: CurrencyCode) => void;
   setCurrentWorkspace: (ws: Workspace) => void;
   setRole: (role: Role) => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, name: string, password: string) => Promise<void>;
   loginAs: (role: Role) => Promise<void>;
   logout: () => void;
   toast: { message: string; type: 'success' | 'error' | 'info' } | null;
@@ -47,14 +50,17 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(mockCurrentUser);
-  const [role, setRole] = useState<Role>('owner');
+  // No seeded mock user/workspaces: an unauthenticated session stays empty and
+  // the app shows a real sign-in gate instead of pretending to be logged in.
+  const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<Role>('viewer');
   const [aureliaRole, setAureliaRole] = useState<AureliaRole>('agent');
   const [selectedHub, setSelectedHub] = useState<GlobalHub>('all');
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
-  const [workspaces, setWorkspaces] = useState<Workspace[]>(mockWorkspaces);
-  const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(mockWorkspaces[0] || null);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('properties');
+  const [initialized, setInitialized] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
@@ -64,52 +70,82 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3500);
   };
 
+  const applySession = (profile: User, wsList: Workspace[]) => {
+    setUser(profile);
+    setWorkspaces(wsList);
+    const ws = wsList[0] ?? null;
+    setCurrentWorkspace(ws);
+    // The role comes from the caller's actual workspace membership, never a
+    // client-side guess. Default to least privilege when no workspace exists.
+    setRole(ws?.role ?? 'viewer');
+  };
+
   useEffect(() => {
-    // Attempt to load live profile and workspaces
-    const initApp = async () => {
+    // Restore an existing session from the stored token, if any. A stale/invalid
+    // token is discarded rather than producing a phantom signed-in state.
+    const restore = async () => {
+      if (!api.getToken()) {
+        setInitialized(true);
+        return;
+      }
       try {
-        const wsList = await api.getWorkspaces();
-        if (wsList && wsList.length > 0) {
-          setWorkspaces(wsList);
-          setCurrentWorkspace(wsList[0]);
-          if (wsList[0].role) {
-            setRole(wsList[0].role);
-          }
-        }
-        const profile = await api.getMe();
-        if (profile) {
-          setUser(profile);
-        }
+        const [profile, wsList] = await Promise.all([api.getMe(), api.getWorkspaces()]);
+        applySession(profile, wsList);
       } catch (e) {
-        // Fallback to local default state
+        api.setToken(null);
+        console.warn('[auth] Could not restore session; signed out.', e);
+      } finally {
+        setInitialized(true);
       }
     };
-    initApp();
+    restore();
   }, []);
 
+  const login = async (email: string, password: string) => {
+    await api.login(email, password);
+    const [profile, wsList] = await Promise.all([api.getMe(), api.getWorkspaces()]);
+    applySession(profile, wsList);
+  };
+
+  const register = async (email: string, name: string, password: string) => {
+    await api.register(email, name, password);
+    const profile = await api.getMe();
+    let wsList = await api.getWorkspaces();
+    if (wsList.length === 0) {
+      // A brand-new account starts with no workspace. Create one so the
+      // workspace-scoped surfaces (tasks, reports, documents) are usable.
+      try {
+        wsList = [await api.createWorkspace(`${name || 'Personal'} Workspace`)];
+      } catch (e) {
+        console.warn('[auth] Could not create a default workspace:', e);
+      }
+    }
+    applySession(profile, wsList);
+  };
+
   const loginAs = async (selectedRole: Role) => {
+    // Demo helper: real sign-in against the seeded accounts. Failures surface
+    // honestly instead of silently promoting the role.
     const creds: Record<Role, { email: string; pass: string }> = {
       owner: { email: 'owner@nexus.ai', pass: 'Password123!' },
       editor: { email: 'editor@nexus.ai', pass: 'Password123!' },
       viewer: { email: 'viewer@nexus.ai', pass: 'Password123!' },
     };
-
     try {
-      await api.login(creds[selectedRole].email, creds[selectedRole].pass);
-      const profile = await api.getMe();
-      setUser(profile);
-      setRole(selectedRole);
-      showToast(`Switched account to ${selectedRole.toUpperCase()} mode`, 'info');
-    } catch {
-      setRole(selectedRole);
-      showToast(`Switched role to ${selectedRole.toUpperCase()}`, 'info');
+      await login(creds[selectedRole].email, creds[selectedRole].pass);
+      showToast(`Signed in as ${selectedRole.toUpperCase()}`, 'info');
+    } catch (e: any) {
+      showToast(e?.message || `Could not sign in as ${selectedRole}`, 'error');
     }
   };
 
   const logout = () => {
     api.setToken(null);
     setUser(null);
-    showToast('Logged out of session', 'info');
+    setWorkspaces([]);
+    setCurrentWorkspace(null);
+    setRole('viewer');
+    showToast('Signed out', 'info');
   };
 
   return (
@@ -123,12 +159,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         workspaces,
         currentWorkspace,
         activeTab,
+        initialized,
         setActiveTab,
         setAureliaRole,
         setSelectedHub,
         setSelectedCurrency,
         setCurrentWorkspace,
         setRole,
+        login,
+        register,
         loginAs,
         logout,
         toast,

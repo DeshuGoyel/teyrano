@@ -105,6 +105,15 @@ class ApiClient {
     }
   }
 
+  async register(email: string, name: string, password: string): Promise<{ access_token: string; token_type: string }> {
+    const res = await this.request<{ access_token: string; token_type: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, name, password }),
+    });
+    this.setToken(res.access_token);
+    return res;
+  }
+
   async getMe(): Promise<User> {
     try {
       return await this.request<User>('/auth/me');
@@ -120,6 +129,13 @@ class ApiClient {
     } catch (err) {
       return this.mockOnly(err, () => mockApi.getWorkspaces());
     }
+  }
+
+  async createWorkspace(name: string): Promise<Workspace> {
+    return await this.request<Workspace>('/workspaces', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    });
   }
 
   async getMembers(workspaceId: string): Promise<WorkspaceMember[]> {
