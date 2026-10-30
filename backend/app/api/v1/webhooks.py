@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.core.config import settings
 from app.core.rbac import (
     get_current_user,
+    ensure_workspace_member,
     require_editor,
     require_viewer,
     log_audit_event,
@@ -139,27 +140,21 @@ async def get_automation_runs(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Retrieve execution log history for an automation integration."""
+    """Execution-run history for an automation integration, scoped to the
+    owning workspace.
+
+    Run history is not persisted anywhere yet, so we honestly return an empty
+    list rather than fabricate "successful" runs (an earlier version emitted a
+    hardcoded sample with invented durations). Membership in the integration's
+    workspace is verified before returning anything, so a foreign caller cannot
+    even probe an integration id through this endpoint."""
     stmt = select(Integration).where(Integration.id == id)
     res = await db.execute(stmt)
     integ = res.scalar_one_or_none()
     if not integ:
         raise HTTPException(status_code=404, detail="Integration not found")
+    await ensure_workspace_member(db, current_user, integ.workspace_id)
 
-    # Sample execution runs list
-    return [
-        {
-            "run_id": f"run_{integ.id[:8]}_101",
-            "status": "success",
-            "event": "document.indexed",
-            "triggered_at": integ.created_at.isoformat(),
-            "duration_ms": 142,
-        },
-        {
-            "run_id": f"run_{integ.id[:8]}_102",
-            "status": "success",
-            "event": "task.create",
-            "triggered_at": integ.created_at.isoformat(),
-            "duration_ms": 98,
-        },
-    ]
+    # No persisted execution ledger exists yet; return none rather than invent
+    # activity that never happened.
+    return []
