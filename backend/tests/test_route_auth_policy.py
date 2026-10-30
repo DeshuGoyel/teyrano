@@ -35,6 +35,9 @@ PUBLIC_ALLOWLIST = {
     # single-use token / generic response, not an existing session.
     ("auth.py", "/forgot-password"),
     ("auth.py", "/reset-password"),
+    # Gateway webhooks are public by design: authenticity is the HMAC signature
+    # over the raw body, not an existing session.
+    ("payments.py", "/webhooks/{gateway}"),
     ("admin.py", "/health"),
     # Public marketplace browse (ACTIVE listings / public property catalog only).
     ("listings.py", "/"),

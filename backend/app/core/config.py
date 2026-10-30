@@ -98,6 +98,7 @@ class Settings(BaseSettings):
     STRIPE_WEBHOOK_SECRET: str = ""
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
+    RAZORPAY_WEBHOOK_SECRET: str = ""  # separate from KEY_SECRET if configured; falls back to it
 
     # Communications (WhatsApp & SMS via Twilio & Gupshup)
     TWILIO_ACCOUNT_SID: str = ""

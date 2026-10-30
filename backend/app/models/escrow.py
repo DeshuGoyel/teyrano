@@ -75,6 +75,11 @@ class EscrowHold(Base):
     reference_id = Column(String(120), nullable=False)
     payment_verified = Column(Boolean, default=False, nullable=False)
     payment_id = Column(String(255), nullable=True)
+    # Gateway linkage so an inbound, signature-verified webhook can be matched
+    # back to this hold. Persisted at order creation; the gateway becomes the
+    # source of truth for "the deposit was actually paid".
+    gateway = Column(String(32), nullable=True)
+    gateway_order_id = Column(String(120), nullable=True, index=True)
     conditions = Column(JSON, default=unverified_conditions, nullable=False)
     released_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     release_reason = Column(Text, nullable=True)
