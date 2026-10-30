@@ -1,0 +1,67 @@
+import React from 'react';
+import { useApp } from './context/AppContext';
+import { AppShell } from './components/layout/AppShell';
+import { PropertyDiscoveryView } from './components/views/PropertyDiscoveryView';
+import { AIAgentChatView } from './components/views/AIAgentChatView';
+import { RealEstateCRMView } from './components/views/RealEstateCRMView';
+import { DealRoomView } from './components/views/DealRoomView';
+import { MonetizationEngineView } from './components/views/MonetizationEngineView';
+import { FamilyDecisionRoomView } from './components/views/FamilyDecisionRoomView';
+import { SafetyPrivacyDeskView } from './components/views/SafetyPrivacyDeskView';
+import { GlobalInvestmentView } from './components/views/GlobalInvestmentView';
+import { DashboardView } from './components/views/DashboardView';
+import { KnowledgeLibraryView } from './components/views/KnowledgeLibraryView';
+import { YouTubeResearchView } from './components/views/YouTubeResearchView';
+import { ChatView } from './components/views/ChatView';
+import { TasksView } from './components/views/TasksView';
+import { ReportsView } from './components/views/ReportsView';
+import { MemoryView } from './components/views/MemoryView';
+import { AutomationsView } from './components/views/AutomationsView';
+import { AdminSettingsView } from './components/views/AdminSettingsView';
+
+export const App: React.FC = () => {
+  const { activeTab } = useApp();
+
+  const renderActiveView = () => {
+    switch (activeTab) {
+      case 'properties':
+        return <PropertyDiscoveryView />;
+      case 'ai-agent':
+        return <AIAgentChatView />;
+      case 'crm':
+        return <RealEstateCRMView />;
+      case 'deal-room':
+        return <DealRoomView />;
+      case 'monetization':
+        return <MonetizationEngineView />;
+      case 'family-room':
+        return <FamilyDecisionRoomView />;
+      case 'safety-desk':
+        return <SafetyPrivacyDeskView />;
+      case 'invest':
+        return <GlobalInvestmentView />;
+      case 'dashboard':
+        return <DashboardView />;
+      case 'library':
+        return <KnowledgeLibraryView />;
+      case 'youtube':
+        return <YouTubeResearchView />;
+      case 'chat':
+        return <ChatView />;
+      case 'tasks':
+        return <TasksView />;
+      case 'reports':
+        return <ReportsView />;
+      case 'memory':
+        return <MemoryView />;
+      case 'automations':
+        return <AutomationsView />;
+      case 'settings':
+        return <AdminSettingsView />;
+      default:
+        return <PropertyDiscoveryView />;
+    }
+  };
+
+  return <AppShell>{renderActiveView()}</AppShell>;
+};

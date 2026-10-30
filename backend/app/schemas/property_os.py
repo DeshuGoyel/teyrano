@@ -1,0 +1,1308 @@
+"""Pydantic v2 schemas for the Property OS real estate platform.
+
+Covers properties, listings, CRM (contacts, leads, pipelines), deals,
+agent profiles, AI conversations, valuations, and analytics dashboards.
+"""
+
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field, ConfigDict
+
+from app.schemas.schemas import ORMModel, UserResponse
+from app.models.property import (
+    PropertyType,
+    ListingType,
+    ListingStatus,
+    VerificationLevel,
+    MediaType,
+)
+# Single source of truth for CRM enums: reuse the exact classes the DB columns
+# use, so request validation can never accept a value the column would reject.
+from app.models.crm import (
+    LeadStatus,
+    LeadSource,
+    ActivityType,
+    CampaignType,
+    PipelineType,
+)
+
+
+# ---------------------------------------------------------------------------
+# Deal enums — single source of truth: the exact classes the DB columns use,
+# so the API can never accept a stage/status the model would reject.
+# ---------------------------------------------------------------------------
+from app.models.deal import DealStage, OfferStatus, MilestoneStatus
+
+
+# ---------------------------------------------------------------------------
+# Agent enums — single source of truth: the exact classes the DB columns use
+# (app.models.agent_profile). The schema previously redefined these with
+# divergent members (STARTER/PROFESSIONAL vs FREE/PRO; PROPERTY_SEARCH/LEGAL vs
+# SEARCH/DOCUMENT_REVIEW), which made response validation reject real stored
+# values and let writes pass enum members the column could not persist.
+# ---------------------------------------------------------------------------
+from app.models.agent_profile import AgentTier, MandateStatus, ConversationMode, AgentActionStatus
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# PROPERTY & LISTING SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+# ---- Country / Region ----------------------------------------------------
+
+
+class CountryResponse(ORMModel):
+    id: str
+    name: str
+    code: str
+    currency_code: Optional[str] = None
+    currency_symbol: Optional[str] = None
+    phone_code: Optional[str] = None
+    timezone: Optional[str] = None
+    regulations_json: Optional[Dict[str, Any]] = None
+    stamp_duty_rules: Optional[Dict[str, Any]] = None
+    supported: bool
+    created_at: datetime
+
+
+class RegionCreate(BaseModel):
+    country_id: str = Field(..., min_length=36, max_length=36)
+    name: str = Field(..., min_length=1, max_length=255)
+    state_province: Optional[str] = Field(None, max_length=255)
+    city: Optional[str] = Field(None, max_length=255)
+    locality: Optional[str] = Field(None, max_length=255)
+    pin_postal_code: Optional[str] = Field(None, max_length=20)
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    avg_price_sqft: Optional[float] = None
+    demand_score: Optional[float] = None
+
+
+class RegionResponse(ORMModel):
+    id: str
+    country_id: str
+    name: str
+    state_province: Optional[str] = None
+    city: Optional[str] = None
+    locality: Optional[str] = None
+    pin_postal_code: Optional[str] = None
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    avg_price_sqft: Optional[float] = None
+    demand_score: Optional[float] = None
+    created_at: datetime
+
+
+# ---- Property Media -------------------------------------------------------
+
+
+class PropertyMediaCreate(BaseModel):
+    property_id: str = Field(..., min_length=36, max_length=36)
+    media_type: MediaType
+    url: str = Field(..., min_length=1)
+    thumbnail_url: Optional[str] = None
+    caption: Optional[str] = Field(None, max_length=500)
+    sort_order: int = 0
+    is_primary: bool = False
+
+
+class PropertyMediaResponse(ORMModel):
+    id: str
+    property_id: str
+    media_type: MediaType
+    url: str
+    thumbnail_url: Optional[str] = None
+    caption: Optional[str] = None
+    sort_order: int
+    is_primary: bool
+    ai_quality_score: Optional[float] = None
+    geo_tagged: bool
+    created_at: datetime
+
+
+# ---- Property Document ----------------------------------------------------
+
+
+class PropertyDocumentCreate(BaseModel):
+    property_id: str = Field(..., min_length=36, max_length=36)
+    document_type: str = Field(..., min_length=1, max_length=50)
+    file_url: str = Field(..., min_length=1)
+    file_name: str = Field(..., min_length=1, max_length=500)
+    file_size: Optional[int] = None
+    source_name: Optional[str] = Field(None, max_length=255)
+    source_date: Optional[datetime] = None
+    expiry_date: Optional[datetime] = None
+    notes: Optional[str] = None
+    is_confidential: bool = False
+
+
+class PropertyDocumentUpdate(BaseModel):
+    document_type: Optional[str] = Field(None, max_length=50)
+    file_url: Optional[str] = None
+    file_name: Optional[str] = Field(None, max_length=500)
+    file_size: Optional[int] = None
+    verification_level: Optional[VerificationLevel] = None
+    source_name: Optional[str] = Field(None, max_length=255)
+    source_date: Optional[datetime] = None
+    expiry_date: Optional[datetime] = None
+    notes: Optional[str] = None
+    is_confidential: Optional[bool] = None
+
+
+class PropertyDocumentResponse(ORMModel):
+    id: str
+    property_id: str
+    uploaded_by: Optional[str] = None
+    document_type: str
+    file_url: str
+    file_name: str
+    file_size: Optional[int] = None
+    verification_level: VerificationLevel
+    verified_by: Optional[str] = None
+    verified_at: Optional[datetime] = None
+    source_name: Optional[str] = None
+    source_date: Optional[datetime] = None
+    expiry_date: Optional[datetime] = None
+    notes: Optional[str] = None
+    is_confidential: bool
+    created_at: datetime
+
+
+# ---- Verification Event ---------------------------------------------------
+
+
+class VerificationEventCreate(BaseModel):
+    property_id: str = Field(..., min_length=36, max_length=36)
+    field_verified: str = Field(..., min_length=1, max_length=255)
+    evidence_level: VerificationLevel
+    source_name: Optional[str] = Field(None, max_length=255)
+    source_type: Optional[str] = Field(None, max_length=100)
+    source_date: Optional[datetime] = None
+    confidence: Optional[str] = Field(None, pattern="^(high|medium|low)$")
+    limitations: Optional[str] = None
+    raw_data: Optional[Dict[str, Any]] = None
+    expires_at: Optional[datetime] = None
+
+
+class VerificationEventResponse(ORMModel):
+    id: str
+    property_id: str
+    field_verified: str
+    evidence_level: VerificationLevel
+    source_name: Optional[str] = None
+    source_type: Optional[str] = None
+    source_date: Optional[datetime] = None
+    reviewer_id: Optional[str] = None
+    confidence: Optional[str] = None
+    limitations: Optional[str] = None
+    raw_data: Optional[Dict[str, Any]] = None
+    verified_at: datetime
+    expires_at: Optional[datetime] = None
+
+
+# ---- Resident Review ------------------------------------------------------
+
+
+class ResidentReviewCreate(BaseModel):
+    property_id: str = Field(..., min_length=36, max_length=36)
+    water_rating: Optional[int] = Field(None, ge=1, le=5)
+    electricity_rating: Optional[int] = Field(None, ge=1, le=5)
+    security_rating: Optional[int] = Field(None, ge=1, le=5)
+    connectivity_rating: Optional[int] = Field(None, ge=1, le=5)
+    noise_level: Optional[str] = Field(None, max_length=50)
+    parking_reality: Optional[str] = None
+    maintenance_experience: Optional[str] = None
+    overall_rating: Optional[float] = Field(None, ge=1.0, le=5.0)
+    review_text: Optional[str] = None
+    is_anonymous: bool = False
+
+
+class ResidentReviewResponse(ORMModel):
+    id: str
+    property_id: str
+    reviewer_id: str
+    is_verified_resident: bool
+    water_rating: Optional[int] = None
+    electricity_rating: Optional[int] = None
+    security_rating: Optional[int] = None
+    connectivity_rating: Optional[int] = None
+    noise_level: Optional[str] = None
+    parking_reality: Optional[str] = None
+    maintenance_experience: Optional[str] = None
+    overall_rating: Optional[float] = None
+    review_text: Optional[str] = None
+    is_anonymous: bool
+    created_at: datetime
+
+
+# ---- Property -------------------------------------------------------------
+
+
+class PropertyCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=500)
+    address_line1: str = Field(..., min_length=1, max_length=500)
+    address_line2: Optional[str] = Field(None, max_length=500)
+    city: str = Field(..., min_length=1, max_length=255)
+    state_province: str = Field(..., min_length=1, max_length=255)
+    postal_code: str = Field(..., min_length=1, max_length=20)
+    country_code: str = Field(..., min_length=2, max_length=2)
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    property_type: PropertyType
+    bedrooms: Optional[int] = Field(None, ge=0)
+    bathrooms: Optional[int] = Field(None, ge=0)
+    balconies: Optional[int] = Field(None, ge=0)
+    carpet_area_sqft: Optional[float] = Field(None, gt=0)
+    built_up_area_sqft: Optional[float] = Field(None, gt=0)
+    plot_area_sqft: Optional[float] = Field(None, gt=0)
+    floor_number: Optional[int] = None
+    total_floors: Optional[int] = Field(None, ge=0)
+    facing: Optional[str] = Field(None, max_length=50)
+    building_age_years: Optional[int] = Field(None, ge=0)
+    furnishing: Optional[str] = Field(None, max_length=20)
+    parking_covered: Optional[int] = Field(None, ge=0)
+    parking_open: Optional[int] = Field(None, ge=0)
+    amenities: Optional[List[str]] = Field(default_factory=list)
+    society_name: Optional[str] = Field(None, max_length=255)
+    oc_cc_status: Optional[str] = Field(None, max_length=50)
+    rera_id: Optional[str] = Field(None, max_length=100)
+    description: Optional[str] = None
+
+
+class PropertyUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=500)
+    address_line1: Optional[str] = Field(None, max_length=500)
+    address_line2: Optional[str] = Field(None, max_length=500)
+    city: Optional[str] = Field(None, max_length=255)
+    state_province: Optional[str] = Field(None, max_length=255)
+    postal_code: Optional[str] = Field(None, max_length=20)
+    country_code: Optional[str] = Field(None, min_length=2, max_length=2)
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    property_type: Optional[PropertyType] = None
+    bedrooms: Optional[int] = Field(None, ge=0)
+    bathrooms: Optional[int] = Field(None, ge=0)
+    balconies: Optional[int] = Field(None, ge=0)
+    carpet_area_sqft: Optional[float] = Field(None, gt=0)
+    built_up_area_sqft: Optional[float] = Field(None, gt=0)
+    plot_area_sqft: Optional[float] = Field(None, gt=0)
+    floor_number: Optional[int] = None
+    total_floors: Optional[int] = Field(None, ge=0)
+    facing: Optional[str] = Field(None, max_length=50)
+    building_age_years: Optional[int] = Field(None, ge=0)
+    furnishing: Optional[str] = Field(None, max_length=20)
+    parking_covered: Optional[int] = Field(None, ge=0)
+    parking_open: Optional[int] = Field(None, ge=0)
+    amenities: Optional[List[str]] = None
+    society_name: Optional[str] = Field(None, max_length=255)
+    oc_cc_status: Optional[str] = Field(None, max_length=50)
+    rera_id: Optional[str] = Field(None, max_length=100)
+    description: Optional[str] = None
+
+
+class PropertyResponse(ORMModel):
+    id: str
+    owner_id: str
+    country_id: Optional[str] = None
+    region_id: Optional[str] = None
+    title: str
+    address_line1: Optional[str] = None
+    address_line2: Optional[str] = None
+    city: Optional[str] = None
+    state_province: Optional[str] = None
+    postal_code: Optional[str] = None
+    country_code: Optional[str] = None
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    property_type: PropertyType
+    bedrooms: Optional[int] = None
+    bathrooms: Optional[int] = None
+    balconies: Optional[int] = None
+    carpet_area_sqft: Optional[float] = None
+    built_up_area_sqft: Optional[float] = None
+    plot_area_sqft: Optional[float] = None
+    floor_number: Optional[int] = None
+    total_floors: Optional[int] = None
+    facing: Optional[str] = None
+    building_age_years: Optional[int] = None
+    furnishing: Optional[str] = None
+    parking_covered: Optional[int] = None
+    parking_open: Optional[int] = None
+    amenities: Optional[List[str]] = None
+    society_name: Optional[str] = None
+    oc_cc_status: Optional[str] = None
+    rera_id: Optional[str] = None
+    description: Optional[str] = None
+    is_verified: bool
+    verification_level: VerificationLevel
+    trust_score: float
+    created_at: datetime
+    updated_at: datetime
+
+
+class PropertySearchRequest(BaseModel):
+    country_code: Optional[str] = Field(None, min_length=2, max_length=2)
+    city: Optional[str] = None
+    locality: Optional[str] = None
+    property_type: Optional[PropertyType] = None
+    min_price: Optional[float] = Field(None, ge=0)
+    max_price: Optional[float] = Field(None, ge=0)
+    currency: str = "USD"
+    min_bedrooms: Optional[int] = Field(None, ge=0)
+    max_bedrooms: Optional[int] = Field(None, ge=0)
+    min_area: Optional[float] = Field(None, ge=0)
+    max_area: Optional[float] = Field(None, ge=0)
+    furnishing: Optional[str] = None
+    facing: Optional[str] = None
+    sort_by: str = "relevance"
+    page: int = Field(1, ge=1)
+    page_size: int = Field(20, ge=1, le=100)
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    radius_km: Optional[float] = Field(None, gt=0)
+
+
+# ---- Listing --------------------------------------------------------------
+
+
+class ListingCreate(BaseModel):
+    property_id: str = Field(..., min_length=36, max_length=36)
+    listing_type: ListingType
+    asking_price: float = Field(..., gt=0)
+    currency: str = "USD"
+    price_per_sqft: Optional[float] = Field(None, gt=0)
+    is_negotiable: bool = True
+    deposit_amount: Optional[float] = Field(None, ge=0)
+    maintenance_monthly: Optional[float] = Field(None, ge=0)
+
+
+class ListingUpdate(BaseModel):
+    listing_type: Optional[ListingType] = None
+    asking_price: Optional[float] = Field(None, gt=0)
+    currency: Optional[str] = None
+    price_per_sqft: Optional[float] = Field(None, gt=0)
+    is_negotiable: Optional[bool] = None
+    deposit_amount: Optional[float] = Field(None, ge=0)
+    maintenance_monthly: Optional[float] = Field(None, ge=0)
+    status: Optional[ListingStatus] = None
+    video_tour_url: Optional[str] = None
+    virtual_tour_url: Optional[str] = None
+    featured: Optional[bool] = None
+
+
+class ListingResponse(ORMModel):
+    id: str
+    property_id: str
+    seller_id: str
+    agent_id: Optional[str] = None
+    listing_type: ListingType
+    asking_price: float
+    currency: str
+    price_per_sqft: Optional[float] = None
+    is_negotiable: bool
+    deposit_amount: Optional[float] = None
+    maintenance_monthly: Optional[float] = None
+    status: ListingStatus
+    listing_health_score: float
+    ai_description: Optional[str] = None
+    ai_description_local: Optional[str] = None
+    video_tour_url: Optional[str] = None
+    virtual_tour_url: Optional[str] = None
+    view_count: int
+    inquiry_count: int
+    featured: bool
+    is_promoted: bool = False
+    freshness_expiry: Optional[datetime] = None
+    duplicate_flagged: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+# Forward-declared brief agent response (used before full AgentProfile schemas)
+class AgentProfileBriefResponse(ORMModel):
+    id: str
+    display_name: str
+    rating: float
+    review_count: int
+    deals_closed: int
+    tier: AgentTier
+    profile_photo_url: Optional[str] = None
+    verified_at: Optional[datetime] = None
+
+
+class ListingDetailResponse(ListingResponse):
+    property: Optional[PropertyResponse] = None
+    seller: Optional[UserResponse] = None
+    agent: Optional[AgentProfileBriefResponse] = None
+
+
+class ListingSearchResults(BaseModel):
+    results: List[ListingResponse] = Field(default_factory=list)
+    total: int
+    page: int
+    page_size: int
+    has_more: bool
+
+
+class ListingPromoteRequest(BaseModel):
+    """Seller-side bid-to-promote. A higher bid ranks the listing above
+    organic results in public search for the chosen number of days."""
+    bid_amount: float = Field(..., gt=0, description="Bid per promotion window (> 0)")
+    days: int = Field(7, ge=1, le=90, description="Active window length in days")
+
+
+# ---- Property Detail (composed) ------------------------------------------
+
+
+class PropertyDetailResponse(PropertyResponse):
+    media: List[PropertyMediaResponse] = Field(default_factory=list)
+    documents: List[PropertyDocumentResponse] = Field(default_factory=list)
+    verifications: List[VerificationEventResponse] = Field(default_factory=list)
+    reviews: List[ResidentReviewResponse] = Field(default_factory=list)
+    active_listing: Optional[ListingResponse] = None
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CRM SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+# ---- Contact --------------------------------------------------------------
+
+
+class ContactCreate(BaseModel):
+    first_name: str = Field(..., min_length=1, max_length=255)
+    last_name: Optional[str] = Field(None, max_length=255)
+    email: Optional[str] = Field(None, max_length=255)
+    phone: Optional[str] = Field(None, max_length=30)
+    phone_country_code: Optional[str] = Field(None, max_length=10)
+    whatsapp: Optional[str] = Field(None, max_length=30)
+    company: Optional[str] = Field(None, max_length=255)
+    designation: Optional[str] = Field(None, max_length=255)
+    contact_type: str = Field(..., min_length=1, max_length=20)  # buyer/seller/agent/...
+    preferred_language: Optional[str] = Field("en", max_length=10)
+    preferred_contact_method: Optional[str] = Field("whatsapp", max_length=20)
+    country_code: Optional[str] = Field(None, max_length=2)
+    city: Optional[str] = Field(None, max_length=255)
+    address: Optional[str] = None
+    tags: Optional[List[str]] = Field(default_factory=list)
+    source: Optional[LeadSource] = None
+
+
+class ContactUpdate(BaseModel):
+    first_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    last_name: Optional[str] = Field(None, max_length=255)
+    email: Optional[str] = Field(None, max_length=255)
+    phone: Optional[str] = Field(None, max_length=30)
+    phone_country_code: Optional[str] = Field(None, max_length=10)
+    whatsapp: Optional[str] = Field(None, max_length=30)
+    company: Optional[str] = Field(None, max_length=255)
+    designation: Optional[str] = Field(None, max_length=255)
+    contact_type: Optional[str] = Field(None, min_length=1, max_length=20)
+    preferred_language: Optional[str] = Field(None, max_length=10)
+    preferred_contact_method: Optional[str] = Field(None, max_length=20)
+    country_code: Optional[str] = Field(None, max_length=2)
+    city: Optional[str] = Field(None, max_length=255)
+    address: Optional[str] = None
+    tags: Optional[List[str]] = None
+    source: Optional[LeadSource] = None
+    is_active: Optional[bool] = None
+
+
+class ContactResponse(ORMModel):
+    id: str
+    workspace_id: str
+    owner_id: str
+    first_name: str
+    last_name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    phone_country_code: Optional[str] = None
+    whatsapp: Optional[str] = None
+    company: Optional[str] = None
+    designation: Optional[str] = None
+    contact_type: str
+    preferred_language: Optional[str] = None
+    preferred_contact_method: Optional[str] = None
+    country_code: Optional[str] = None
+    city: Optional[str] = None
+    address: Optional[str] = None
+    tags: Optional[List[str]] = None
+    source: Optional[LeadSource] = None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+# ---- Pipeline & Stage -----------------------------------------------------
+
+
+class PipelineStageCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    sort_order: int = Field(0, ge=0)
+    color: Optional[str] = Field(None, max_length=20)
+    auto_actions: Optional[Dict[str, Any]] = None
+    is_won_stage: bool = False
+    is_lost_stage: bool = False
+
+
+class PipelineStageResponse(ORMModel):
+    id: str
+    pipeline_id: str
+    name: str
+    sort_order: int
+    color: Optional[str] = None
+    auto_actions: Optional[Dict[str, Any]] = None
+    is_won_stage: bool
+    is_lost_stage: bool
+
+
+class PipelineCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    pipeline_type: PipelineType = PipelineType.BUYING
+    is_default: bool = False
+    stages: List[PipelineStageCreate] = Field(default_factory=list)
+
+
+class PipelineResponse(ORMModel):
+    id: str
+    workspace_id: str
+    name: str
+    pipeline_type: PipelineType
+    is_default: bool
+    created_at: datetime
+    stages: List[PipelineStageResponse] = Field(default_factory=list)
+
+
+# ---- Lead Activity --------------------------------------------------------
+
+
+class LeadActivityCreate(BaseModel):
+    activity_type: ActivityType
+    subject: str = Field(..., min_length=1, max_length=500)
+    description: Optional[str] = None
+    scheduled_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    duration_minutes: Optional[int] = Field(None, ge=0)
+    outcome: Optional[str] = Field(None, max_length=255)
+    next_action: Optional[str] = Field(None, max_length=255)
+    metadata_info: Optional[Dict[str, Any]] = None
+
+
+class LeadActivityResponse(ORMModel):
+    id: str
+    lead_id: str
+    user_id: Optional[str] = None
+    activity_type: ActivityType
+    subject: str
+    description: Optional[str] = None
+    scheduled_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    duration_minutes: Optional[int] = None
+    outcome: Optional[str] = None
+    next_action: Optional[str] = None
+    created_at: datetime
+
+
+# ---- Lead -----------------------------------------------------------------
+
+
+class LeadCreate(BaseModel):
+    contact_id: str = Field(..., min_length=36, max_length=36)
+    listing_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    property_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    pipeline_id: str = Field(..., min_length=36, max_length=36)
+    source: LeadSource
+    budget_min: Optional[float] = Field(None, ge=0)
+    budget_max: Optional[float] = Field(None, ge=0)
+    budget_currency: str = Field("USD", max_length=10)
+    preferred_property_type: Optional[PropertyType] = None
+    preferred_bedrooms: Optional[int] = Field(None, ge=0)
+    preferred_locations: Optional[List[str]] = Field(default_factory=list)
+    requirements_text: Optional[str] = None
+
+
+class LeadUpdate(BaseModel):
+    stage_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    assigned_to: Optional[str] = Field(None, min_length=36, max_length=36)
+    status: Optional[LeadStatus] = None
+    follow_up_date: Optional[datetime] = None
+    lost_reason: Optional[str] = None
+    budget_min: Optional[float] = Field(None, ge=0)
+    budget_max: Optional[float] = Field(None, ge=0)
+    budget_currency: Optional[str] = Field(None, max_length=10)
+    preferred_property_type: Optional[PropertyType] = None
+    preferred_bedrooms: Optional[int] = Field(None, ge=0)
+    preferred_locations: Optional[List[str]] = None
+    requirements_text: Optional[str] = None
+    listing_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    property_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    source: Optional[LeadSource] = None
+
+
+class LeadResponse(ORMModel):
+    id: str
+    workspace_id: str
+    contact_id: str
+    listing_id: Optional[str] = None
+    property_id: Optional[str] = None
+    pipeline_id: str
+    stage_id: Optional[str] = None
+    assigned_to: Optional[str] = None
+    source: Optional[LeadSource] = None
+    status: LeadStatus
+    budget_min: Optional[float] = None
+    budget_max: Optional[float] = None
+    budget_currency: str
+    preferred_property_type: Optional[PropertyType] = None
+    preferred_bedrooms: Optional[int] = None
+    preferred_locations: Optional[List[str]] = None
+    requirements_text: Optional[str] = None
+    follow_up_date: Optional[datetime] = None
+    lost_reason: Optional[str] = None
+    ai_score: float
+    is_hot: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class LeadDetailResponse(LeadResponse):
+    contact: Optional[ContactResponse] = None
+    activities: List[LeadActivityResponse] = Field(default_factory=list)
+    listing: Optional[ListingResponse] = None
+
+
+class LeadKanbanStage(BaseModel):
+    stage_id: str
+    stage_name: str
+    sort_order: int
+    leads: List[LeadResponse] = Field(default_factory=list)
+    count: int = 0
+
+
+class LeadKanbanResponse(BaseModel):
+    pipeline_id: str
+    pipeline_name: str
+    stages: List[LeadKanbanStage] = Field(default_factory=list)
+
+
+# ---- Site Visit -----------------------------------------------------------
+
+
+class SiteVisitCreate(BaseModel):
+    lead_id: str = Field(..., min_length=36, max_length=36)
+    listing_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    scheduled_at: datetime
+    agent_notes: Optional[str] = None
+
+
+class SiteVisitUpdate(BaseModel):
+    scheduled_at: Optional[datetime] = None
+    actual_visit_at: Optional[datetime] = None
+    status: Optional[str] = Field(None, max_length=20)
+    visitor_feedback: Optional[str] = None
+    agent_notes: Optional[str] = None
+    rating: Optional[int] = Field(None, ge=1, le=5)
+    follow_up_action: Optional[str] = Field(None, max_length=255)
+
+
+class SiteVisitResponse(ORMModel):
+    id: str
+    lead_id: str
+    listing_id: Optional[str] = None
+    visitor_id: str
+    agent_id: Optional[str] = None
+    scheduled_at: datetime
+    actual_visit_at: Optional[datetime] = None
+    status: str
+    visitor_feedback: Optional[str] = None
+    agent_notes: Optional[str] = None
+    inspection_checklist: Optional[Dict[str, Any]] = None
+    rating: Optional[int] = None
+    follow_up_action: Optional[str] = None
+    created_at: datetime
+
+
+# ---- Campaign -------------------------------------------------------------
+
+
+class CampaignCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    campaign_type: CampaignType
+    subject: Optional[str] = Field(None, max_length=500)
+    content: Optional[str] = None
+    template_id: Optional[str] = Field(None, max_length=255)
+    target_segment: Optional[Dict[str, Any]] = None
+    send_at: Optional[datetime] = None
+
+
+class CampaignUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    campaign_type: Optional[CampaignType] = None
+    subject: Optional[str] = Field(None, max_length=500)
+    content: Optional[str] = None
+    template_id: Optional[str] = Field(None, max_length=255)
+    target_segment: Optional[Dict[str, Any]] = None
+    send_at: Optional[datetime] = None
+    status: Optional[str] = Field(None, max_length=20)
+
+
+class CampaignResponse(ORMModel):
+    id: str
+    workspace_id: str
+    name: str
+    campaign_type: CampaignType
+    subject: Optional[str] = None
+    content: Optional[str] = None
+    template_id: Optional[str] = None
+    target_segment: Optional[Dict[str, Any]] = None
+    send_at: Optional[datetime] = None
+    status: str
+    total_recipients: int
+    delivered: int
+    opened: int
+    clicked: int
+    converted: int
+    created_at: datetime
+
+
+# ---- Communication Log ----------------------------------------------------
+
+
+class CommunicationLogCreate(BaseModel):
+    contact_id: str = Field(..., min_length=36, max_length=36)
+    lead_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    channel: str = Field(..., max_length=20)  # email/whatsapp/sms/call/in_app
+    direction: str = Field(..., pattern="^(inbound|outbound)$")
+    subject: Optional[str] = Field(None, max_length=500)
+    content: str = Field(..., min_length=1)
+    status: Optional[str] = Field(None, max_length=20)
+    metadata_info: Optional[Dict[str, Any]] = None
+
+
+class CommunicationLogResponse(ORMModel):
+    id: str
+    workspace_id: str
+    contact_id: str
+    lead_id: Optional[str] = None
+    user_id: Optional[str] = None
+    channel: str
+    direction: str
+    subject: Optional[str] = None
+    content: str
+    status: str
+    created_at: datetime
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DEAL SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+# ---- Offer ----------------------------------------------------------------
+
+
+class OfferCreate(BaseModel):
+    listing_id: str = Field(..., min_length=36, max_length=36)
+    offer_amount: float = Field(..., gt=0)
+    currency: str = Field("USD", max_length=10)
+    conditions: Optional[List[str]] = None  # list of subject-to clauses
+    financing_type: Optional[str] = Field(None, max_length=20)  # cash/mortgage/mixed
+    mortgage_pre_approval: bool = False
+    earnest_money_amount: Optional[float] = Field(None, ge=0)
+    validity_hours: int = Field(72, ge=1, le=720)
+
+
+class CounterOfferCreate(BaseModel):
+    offer_amount: float = Field(..., gt=0)
+    conditions: Optional[List[str]] = None
+    response_note: Optional[str] = None
+    validity_hours: Optional[int] = Field(None, ge=1, le=720)
+
+
+class OfferResponse(ORMModel):
+    id: str
+    listing_id: str
+    buyer_id: str
+    agent_id: Optional[str] = None
+    offer_amount: float
+    currency: str
+    conditions: Optional[List[str]] = None
+    financing_type: Optional[str] = None
+    mortgage_pre_approval: bool
+    earnest_money_amount: Optional[float] = None
+    validity_hours: int
+    status: OfferStatus
+    counter_offer_id: Optional[str] = None
+    response_note: Optional[str] = None
+    submitted_at: datetime
+    responded_at: Optional[datetime] = None
+
+
+class ListingBidBoardResponse(BaseModel):
+    """Seller-side ranked bid board for one listing: every offer on it,
+    highest bid first ("jitni bid, utna rank"), earliest submission breaking
+    ties. Sealed — buyers never see competitors' bids, only the seller side."""
+    listing_id: str
+    seller_id: str
+    total_bids: int
+    highest_bid: Optional[float] = None
+    best_offer_id: Optional[str] = None
+    offers: List[OfferResponse] = Field(default_factory=list)
+
+
+# ---- Deal Participant -----------------------------------------------------
+
+
+class DealParticipantAdd(BaseModel):
+    user_id: str = Field(..., min_length=36, max_length=36)
+    role: str = Field(..., min_length=1, max_length=30)  # buyer, seller, agent, lawyer, etc.
+    permissions: Optional[Dict[str, Any]] = None
+
+
+class DealParticipantResponse(ORMModel):
+    id: str
+    deal_room_id: str
+    user_id: str
+    role: str
+    permissions: Optional[Dict[str, Any]] = None
+    is_active: bool
+    joined_at: datetime
+    user: Optional[UserResponse] = None
+
+
+# ---- Deal Milestone -------------------------------------------------------
+
+
+class DealMilestoneCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=500)
+    description: Optional[str] = None
+    stage: DealStage
+    due_date: Optional[datetime] = None
+    sort_order: int = Field(0, ge=0)
+    assigned_to: Optional[str] = Field(None, min_length=36, max_length=36)
+
+
+class DealMilestoneUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=500)
+    description: Optional[str] = None
+    status: Optional[MilestoneStatus] = None
+    due_date: Optional[datetime] = None
+    sort_order: Optional[int] = Field(None, ge=0)
+    assigned_to: Optional[str] = Field(None, min_length=36, max_length=36)
+    notes: Optional[str] = None
+
+
+class DealMilestoneResponse(ORMModel):
+    id: str
+    deal_room_id: str
+    title: str
+    description: Optional[str] = None
+    stage: DealStage
+    status: MilestoneStatus
+    assigned_to: Optional[str] = None
+    due_date: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    sort_order: int
+    notes: Optional[str] = None
+    created_at: datetime
+
+
+# ---- Deal Document --------------------------------------------------------
+
+
+class DealDocumentCreate(BaseModel):
+    document_type: str = Field(..., min_length=1, max_length=50)
+    file_url: str = Field(..., min_length=1)
+    file_name: str = Field(..., min_length=1, max_length=500)
+    file_size: Optional[int] = None
+    requires_signature: bool = False
+    milestone_id: Optional[str] = Field(None, min_length=36, max_length=36)
+
+
+class DealDocumentResponse(ORMModel):
+    id: str
+    deal_room_id: str
+    milestone_id: Optional[str] = None
+    uploaded_by: Optional[str] = None
+    document_type: str
+    file_url: str
+    file_name: str
+    file_size: Optional[int] = None
+    requires_signature: bool
+    signed_by: Optional[List[str]] = None
+    signed_at: Optional[datetime] = None
+    status: str
+    reviewer_notes: Optional[str] = None
+    is_confidential: bool
+    created_at: datetime
+
+
+# ---- Deal Message ---------------------------------------------------------
+
+
+class DealMessageCreate(BaseModel):
+    content: str = Field(..., min_length=1)
+    message_type: Optional[str] = Field("text", max_length=30)  # text/system/document/milestone_update
+
+
+class DealMessageResponse(ORMModel):
+    id: str
+    deal_room_id: str
+    sender_id: Optional[str] = None
+    content: str
+    message_type: str
+    is_ai_generated: bool
+    created_at: datetime
+    sender: Optional[UserResponse] = None
+
+
+# ---- Deal Room ------------------------------------------------------------
+
+
+class DealRoomCreate(BaseModel):
+    listing_id: str = Field(..., min_length=36, max_length=36)
+    offer_id: str = Field(..., min_length=36, max_length=36)
+
+
+class DealRoomResponse(ORMModel):
+    id: str
+    listing_id: str
+    offer_id: Optional[str] = None
+    buyer_id: str
+    seller_id: str
+    current_stage: DealStage
+    agreed_price: float
+    currency: str
+    earnest_money_amount: Optional[float] = None
+    earnest_money_status: Optional[str] = None
+    escrow_partner: Optional[str] = None
+    escrow_reference: Optional[str] = None
+    registration_date: Optional[datetime] = None
+    possession_date: Optional[datetime] = None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class DealRoomDetailResponse(DealRoomResponse):
+    participants: List[DealParticipantResponse] = Field(default_factory=list)
+    milestones: List[DealMilestoneResponse] = Field(default_factory=list)
+    documents: List[DealDocumentResponse] = Field(default_factory=list)
+    messages: List[DealMessageResponse] = Field(default_factory=list)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# AGENT SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+# ---- Agent Profile --------------------------------------------------------
+
+
+class AgentProfileCreate(BaseModel):
+    display_name: str = Field(..., min_length=1, max_length=255)
+    bio: Optional[str] = None
+    license_number: Optional[str] = Field(None, max_length=100)
+    license_country: Optional[str] = Field(None, min_length=2, max_length=2)
+    license_state: Optional[str] = Field(None, max_length=255)
+    specializations: Optional[List[str]] = Field(default_factory=list)
+    service_areas: Optional[List[str]] = Field(default_factory=list)
+    languages: Optional[List[str]] = Field(default_factory=list)
+    experience_years: Optional[int] = Field(None, ge=0)
+    profile_photo_url: Optional[str] = None
+
+
+class AgentProfileUpdate(BaseModel):
+    display_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    bio: Optional[str] = None
+    license_number: Optional[str] = Field(None, max_length=100)
+    license_country: Optional[str] = Field(None, min_length=2, max_length=2)
+    license_state: Optional[str] = Field(None, max_length=255)
+    specializations: Optional[List[str]] = None
+    service_areas: Optional[List[str]] = None
+    languages: Optional[List[str]] = None
+    experience_years: Optional[int] = Field(None, ge=0)
+    profile_photo_url: Optional[str] = None
+
+
+class AgentProfileResponse(ORMModel):
+    id: str
+    user_id: str
+    display_name: str
+    bio: Optional[str] = None
+    license_number: Optional[str] = None
+    license_country: Optional[str] = None
+    license_state: Optional[str] = None
+    license_verified: bool
+    specializations: Optional[List[str]] = None
+    service_areas: Optional[List[str]] = None
+    languages: Optional[List[str]] = None
+    experience_years: Optional[int] = None
+    profile_photo_url: Optional[str] = None
+    tier: AgentTier
+    rating: float
+    review_count: int
+    deals_closed: int
+    response_time_minutes: Optional[float] = None
+    verified_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AgentSearchRequest(BaseModel):
+    country: Optional[str] = Field(None, min_length=2, max_length=2)
+    city: Optional[str] = None
+    specialization: Optional[str] = None
+    min_rating: Optional[float] = Field(None, ge=0, le=5)
+    language: Optional[str] = None
+    page: int = Field(1, ge=1)
+    page_size: int = Field(20, ge=1, le=100)
+
+
+# ---- Agent Review ---------------------------------------------------------
+
+
+class AgentReviewCreate(BaseModel):
+    agent_id: str = Field(..., min_length=36, max_length=36)
+    deal_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    rating: float = Field(..., ge=1.0, le=5.0)
+    review_text: Optional[str] = None
+    communication_rating: Optional[int] = Field(None, ge=1, le=5)
+    knowledge_rating: Optional[int] = Field(None, ge=1, le=5)
+    negotiation_rating: Optional[int] = Field(None, ge=1, le=5)
+    responsiveness_rating: Optional[int] = Field(None, ge=1, le=5)
+
+
+class AgentReviewResponse(ORMModel):
+    id: str
+    agent_id: str
+    reviewer_id: str
+    deal_id: Optional[str] = None
+    rating: float
+    review_text: Optional[str] = None
+    communication_rating: Optional[int] = None
+    knowledge_rating: Optional[int] = None
+    negotiation_rating: Optional[int] = None
+    responsiveness_rating: Optional[int] = None
+    is_verified_deal: bool
+    created_at: datetime
+
+
+# ---- Mandate --------------------------------------------------------------
+
+
+class MandateCreate(BaseModel):
+    property_id: str = Field(..., min_length=36, max_length=36)
+    listing_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    mandate_type: str = Field(..., max_length=20)  # exclusive, non_exclusive, open
+    commission_pct: Optional[float] = Field(None, ge=0, le=100)
+    start_date: datetime
+    end_date: datetime
+    terms: Optional[str] = None
+
+
+class MandateResponse(ORMModel):
+    id: str
+    agent_id: str
+    owner_id: str
+    property_id: str
+    listing_id: Optional[str] = None
+    mandate_type: str
+    commission_pct: Optional[float] = None
+    start_date: datetime
+    end_date: datetime
+    status: MandateStatus
+    terms: Optional[str] = None
+    created_at: datetime
+
+
+# ---- Co-Broke Agreement ---------------------------------------------------
+
+
+class CoBrokeCreate(BaseModel):
+    listing_id: str = Field(..., min_length=36, max_length=36)
+    partner_agent_id: str = Field(..., min_length=36, max_length=36)
+    split_pct: float = Field(..., gt=0, le=100)
+    terms: Optional[str] = None
+
+
+class CoBrokeResponse(ORMModel):
+    id: str
+    listing_id: str
+    initiator_agent_id: str
+    partner_agent_id: str
+    split_pct: float
+    status: str
+    terms: Optional[str] = None
+    accepted_at: Optional[datetime] = None
+    created_at: datetime
+
+
+# ---- Agent Subscription ---------------------------------------------------
+
+
+class AgentSubscriptionCreate(BaseModel):
+    plan: str = Field(..., max_length=50)  # basic, professional, premium, enterprise
+    billing_cycle: str = Field("monthly", pattern="^(monthly|quarterly|annual)$")
+    payment_method: Optional[str] = Field(None, max_length=50)
+
+
+class AgentSubscriptionResponse(ORMModel):
+    id: str
+    agent_id: str
+    plan: str
+    billing_cycle: str
+    amount: float
+    currency: str
+    status: str
+    current_period_start: datetime
+    current_period_end: datetime
+    payment_method: Optional[str] = None
+    auto_renew: bool
+    created_at: datetime
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# AI AGENT SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class AIConversationCreate(BaseModel):
+    mode: ConversationMode = ConversationMode.GENERAL
+    language: str = Field("en", max_length=10)
+
+
+class AIConversationResponse(ORMModel):
+    id: str
+    user_id: str
+    mode: ConversationMode
+    language: str
+    title: Optional[str] = None
+    is_active: bool
+    messages_count: int = 0
+    created_at: datetime
+    updated_at: datetime
+
+
+class AIMessageCreate(BaseModel):
+    content: str = Field(..., min_length=1)
+
+
+class AIMessageResponse(ORMModel):
+    id: str
+    conversation_id: str
+    role: str
+    content: str
+    token_count: Optional[int] = None
+    model_used: Optional[str] = None
+    metadata_info: Optional[Dict[str, Any]] = None
+    created_at: datetime
+
+
+class AIAgentRequest(BaseModel):
+    content: str = Field(..., min_length=1)
+    mode: Optional[ConversationMode] = None
+    language: Optional[str] = Field(None, max_length=10)
+    conversation_id: Optional[str] = None
+    context: Optional[Dict[str, Any]] = None
+
+
+class AIAgentResponse(BaseModel):
+    response: str
+    conversation_id: str
+    properties_suggested: Optional[List[PropertyResponse]] = None
+    listings_suggested: Optional[List[ListingResponse]] = None
+    actions_taken: Optional[List[Dict[str, Any]]] = None
+    follow_up_questions: Optional[List[str]] = None
+
+
+class AgentActionCreate(BaseModel):
+    """Proposal only — creating this never executes anything. A human must
+    approve the returned PENDING action before its effect is carried out."""
+    action_type: str = Field(..., min_length=1, max_length=50)
+    payload: Dict[str, Any] = Field(default_factory=dict)
+    conversation_id: Optional[str] = None
+
+
+class AgentActionResponse(ORMModel):
+    id: str
+    conversation_id: Optional[str] = None
+    user_id: str
+    workspace_id: Optional[str] = None
+    action_type: str
+    payload: Dict[str, Any]
+    status: AgentActionStatus
+    result: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+    created_at: datetime
+    decided_at: Optional[datetime] = None
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# VALUATION SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class ValuationRequest(BaseModel):
+    property_id: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    country_code: Optional[str] = Field(None, min_length=2, max_length=2)
+    property_type: Optional[PropertyType] = None
+    bedrooms: Optional[int] = Field(None, ge=0)
+    area_sqft: Optional[float] = Field(None, gt=0)
+    floor: Optional[int] = None
+    building_age: Optional[int] = Field(None, ge=0)
+    furnishing: Optional[str] = None
+
+
+class AllInCostResponse(BaseModel):
+    property_price: float
+    stamp_duty: float
+    registration_fee: float
+    legal_fees: float
+    agent_commission: float
+    other_charges: float
+    total_cost: float
+    currency: str
+    breakdown_notes: List[str] = Field(default_factory=list)
+
+
+class ValuationResponse(BaseModel):
+    estimated_value: float
+    currency: str
+    confidence: str = Field(..., pattern="^(high|medium|low)$")
+    price_range_low: float
+    price_range_high: float
+    price_per_sqft: float
+    comparables_count: int
+    methodology: str
+    market_trend: str = Field(..., pattern="^(rising|stable|falling)$")
+    all_in_cost: Optional[AllInCostResponse] = None
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DASHBOARD / ANALYTICS SCHEMAS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class DashboardStats(BaseModel):
+    total_listings: int
+    active_leads: int
+    deals_in_progress: int
+    deals_closed_month: int
+    revenue_month: float
+    avg_closing_days: float
+    conversion_rate: float
+
+
+class MarketInsight(BaseModel):
+    locality: str
+    avg_price_sqft: float
+    price_trend: str
+    demand_score: float
+    supply_count: int
+    days_on_market_avg: float

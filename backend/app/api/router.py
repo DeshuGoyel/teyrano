@@ -1,0 +1,48 @@
+from fastapi import APIRouter
+from app.api.v1 import (
+    auth,
+    workspaces,
+    documents,
+    youtube,
+    chat,
+    memory,
+    tasks,
+    reports,
+    webhooks,
+    admin,
+    # Property OS Routers
+    properties,
+    listings,
+    crm,
+    deals,
+    agent_profiles,
+    ai_agent,
+    search_engine,
+    payments,
+    verifications,
+)
+
+api_router = APIRouter()
+
+# Register core NEXUS sub-routers
+api_router.include_router(auth.router)
+api_router.include_router(workspaces.router)
+api_router.include_router(documents.router)
+api_router.include_router(youtube.router)
+api_router.include_router(chat.router)
+api_router.include_router(memory.router)
+api_router.include_router(tasks.router)
+api_router.include_router(reports.router)
+api_router.include_router(webhooks.router)
+api_router.include_router(admin.router)
+
+# Register Property OS Real Estate Operating System sub-routers
+api_router.include_router(properties.router)
+api_router.include_router(listings.router)
+api_router.include_router(crm.router)
+api_router.include_router(deals.router)
+api_router.include_router(agent_profiles.router)
+api_router.include_router(ai_agent.router)
+api_router.include_router(search_engine.router)
+api_router.include_router(payments.router)
+api_router.include_router(verifications.router)

@@ -1,0 +1,49 @@
+# ── Secrets / local config — NEVER commit ──────────────────────────────
+.env
+**/.env
+!**/.env.example
+!**/.env.production.example
+*.pem
+*.key
+secrets/
+
+# If a real .env was already tracked, untrack it once with:
+#   git rm --cached backend/.env
+
+# ── Python ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ── Local databases / test artifacts ───────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+backend/nexus_dev.db
+backend/test_temp.db
+
+# ── Object/file storage & uploads ──────────────────────────────────────
+storage_data/
+backend/storage_data/
+
+# ── Node / frontend build ──────────────────────────────────────────────
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# ── Tooling / generated ────────────────────────────────────────────────
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── OS / editors ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

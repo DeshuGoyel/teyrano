@@ -1,0 +1,363 @@
+from typing import List, Optional
+from datetime import datetime, timezone, timedelta
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy import func, case, and_
+from app.core.database import get_db
+from app.core.rbac import get_current_user, log_audit_event
+from app.models.models import User
+from app.models.property import Property, Listing, ListingStatus, ListingType
+from app.services.inquiry import create_listing_inquiry
+from app.services.fx import to_usd_sql
+from app.schemas.property_os import (
+    ListingCreate,
+    ListingUpdate,
+    ListingResponse,
+    ListingDetailResponse,
+    ListingSearchResults,
+    ListingPromoteRequest,
+    PropertyResponse,
+)
+
+router = APIRouter(prefix="/listings", tags=["Listings"])
+
+
+@router.post("/", response_model=ListingResponse, status_code=status.HTTP_201_CREATED)
+async def create_listing(
+    payload: ListingCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Publish a new listing (Zero fee, algorithmic relevance)."""
+    # Verify property exists and the caller is its owner — otherwise anyone
+    # could publish listings on someone else's property.
+    prop_res = await db.execute(select(Property).where(Property.id == payload.property_id))
+    prop = prop_res.scalar_one_or_none()
+    if not prop:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+    if prop.owner_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the property owner can publish a listing",
+        )
+
+    new_listing = Listing(
+        seller_id=current_user.id,
+        status=ListingStatus.ACTIVE,
+        **payload.model_dump(),
+    )
+    db.add(new_listing)
+    await db.commit()
+    await db.refresh(new_listing)
+
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="listing.create",
+        entity="listing",
+        metadata_info={"listing_id": new_listing.id, "price": new_listing.asking_price},
+    )
+    return new_listing
+
+
+@router.get("/", response_model=ListingSearchResults)
+async def search_listings(
+    city: Optional[str] = None,
+    country_code: Optional[str] = None,
+    listing_type: Optional[ListingType] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    bedrooms: Optional[int] = None,
+    sort_by: str = Query("newest", pattern="^(newest|price_asc|price_desc|relevance)$"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Global fast listing search across all countries and currencies."""
+    stmt = select(Listing).join(Property).where(Listing.status == ListingStatus.ACTIVE)
+
+    if country_code:
+        stmt = stmt.where(Property.country_code == country_code.upper())
+    if city:
+        stmt = stmt.where(Property.city.ilike(f"%{city}%"))
+    if listing_type:
+        stmt = stmt.where(Listing.listing_type == listing_type)
+    if min_price is not None:
+        stmt = stmt.where(Listing.asking_price >= min_price)
+    if max_price is not None:
+        stmt = stmt.where(Listing.asking_price <= max_price)
+    if bedrooms is not None:
+        stmt = stmt.where(Property.bedrooms >= bedrooms)
+
+    # Count
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total_res = await db.execute(count_stmt)
+    total = total_res.scalar() or 0
+
+    # Sorting. Paid placement first: any listing with an active promotion bid
+    # outranks organic results, ordered by bid value. Because the marketplace is
+    # multi-currency, bids are ranked on a USD-equivalent basis (see fx service)
+    # so a 5,000 USD placement correctly outranks a 100,000 INR one — the raw
+    # stored amount is never changed, only the comparison key. Within the same
+    # placement tier (or for non-promoted rows) the caller's chosen sort applies
+    # as the stable secondary order (price sorts are likewise USD-normalised).
+    now = datetime.now(timezone.utc)
+    bid_usd = to_usd_sql(Listing.promotion_bid, Listing.promotion_currency)
+    price_usd = to_usd_sql(Listing.asking_price, Listing.currency)
+    promoted_rank = case(
+        (and_(Listing.promotion_bid > 0, Listing.promotion_expires_at > now), bid_usd),
+        else_=0.0,
+    )
+
+    if sort_by == "price_asc":
+        secondary = (price_usd.asc(),)
+    elif sort_by == "price_desc":
+        secondary = (price_usd.desc(),)
+    elif sort_by == "relevance":
+        secondary = (Listing.listing_health_score.desc(), Listing.created_at.desc())
+    else:
+        secondary = (Listing.created_at.desc(),)
+
+    stmt = stmt.order_by(promoted_rank.desc(), *secondary)
+
+    stmt = stmt.offset((page - 1) * page_size).limit(page_size).options(selectinload(Listing.property))
+    result = await db.execute(stmt)
+    items = result.scalars().all()
+
+    return ListingSearchResults(
+        results=[ListingResponse.model_validate(it) for it in items],
+        total=total,
+        page=page,
+        page_size=page_size,
+        has_more=(page * page_size) < total,
+    )
+
+
+@router.get("/featured", response_model=List[ListingResponse])
+async def get_featured_listings(
+    limit: int = Query(6, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get algorithmically curated high-trust listings."""
+    stmt = (
+        select(Listing)
+        .where(Listing.status == ListingStatus.ACTIVE)
+        .order_by(Listing.featured.desc(), Listing.listing_health_score.desc())
+        .limit(limit)
+        .options(selectinload(Listing.property))
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+@router.get("/my", response_model=List[ListingResponse])
+async def get_my_listings(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch current user's active/draft listings as seller or agent."""
+    stmt = (
+        select(Listing)
+        .where((Listing.seller_id == current_user.id) | (Listing.agent_id == current_user.id))
+        .order_by(Listing.created_at.desc())
+        .options(selectinload(Listing.property))
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+@router.get("/{listing_id}", response_model=ListingDetailResponse)
+async def get_listing_detail(
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch complete listing profile and increment real-time view telemetry."""
+    stmt = (
+        select(Listing)
+        .where(Listing.id == listing_id)
+        .options(selectinload(Listing.property), selectinload(Listing.seller))
+    )
+    result = await db.execute(stmt)
+    listing = result.scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+
+    # Increment view counter
+    listing.view_count += 1
+    await db.commit()
+    await db.refresh(listing)
+
+    return listing
+
+
+@router.put("/{listing_id}", response_model=ListingResponse)
+async def update_listing(
+    listing_id: str,
+    payload: ListingUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update listing details, pricing or media assets."""
+    stmt = select(Listing).where(Listing.id == listing_id)
+    result = await db.execute(stmt)
+    listing = result.scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
+
+    update_dict = payload.model_dump(exclude_unset=True)
+    for key, value in update_dict.items():
+        setattr(listing, key, value)
+
+    await db.commit()
+    await db.refresh(listing)
+    return listing
+
+
+@router.put("/{listing_id}/status", response_model=ListingResponse)
+async def update_listing_status(
+    listing_id: str,
+    new_status: ListingStatus,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change listing status (ACTIVE, UNDER_OFFER, SOLD, WITHDRAWN)."""
+    stmt = select(Listing).where(Listing.id == listing_id)
+    result = await db.execute(stmt)
+    listing = result.scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
+
+    listing.status = new_status
+    await db.commit()
+    await db.refresh(listing)
+    return listing
+
+
+@router.post("/{listing_id}/inquire", status_code=status.HTTP_201_CREATED)
+async def inquire_listing(
+    listing_id: str,
+    notes: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Submit buyer inquiry. Automatically creates a CRM Lead in the
+    listing owner's workspace so the seller/agent sees it in their own CRM."""
+    new_lead = await create_listing_inquiry(db, listing_id, current_user, notes)
+    await db.commit()
+
+    return {
+        "message": "Inquiry recorded successfully. Agent will contact you shortly.",
+        "lead_id": new_lead.id,
+        "listing_id": new_lead.listing_id,
+    }
+
+
+@router.get("/{listing_id}/analytics")
+async def get_listing_analytics(
+    listing_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Retrieve listing performance analytics (views, inquiries, health score)."""
+    stmt = select(Listing).where(Listing.id == listing_id)
+    result = await db.execute(stmt)
+    listing = result.scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
+
+    return {
+        "listing_id": listing.id,
+        "views": listing.view_count,
+        "inquiries": listing.inquiry_count,
+        "health_score": listing.listing_health_score,
+        "price_history": [{"date": listing.created_at.isoformat(), "price": listing.asking_price}],
+        "conversion_rate": round((listing.inquiry_count / max(1, listing.view_count)) * 100, 2),
+    }
+
+
+# ============================================================================
+# Bid-to-promote (paid placement)
+#
+# A seller (or their agent) bids to rank their listing above organic results in
+# public search — higher active bid = higher rank. Only the badge is_promoted is
+# public; the bid amount itself is visible solely to the owner via the status
+# endpoint. This is a placement signal, not a fabricated quality score.
+# ============================================================================
+
+async def _owned_listing(db: AsyncSession, listing_id: str, current_user: User) -> Listing:
+    listing = (await db.execute(select(Listing).where(Listing.id == listing_id))).scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the listing owner or their agent can manage promotion",
+        )
+    return listing
+
+
+@router.post("/{listing_id}/promote", response_model=ListingResponse)
+async def promote_listing(
+    listing_id: str,
+    payload: ListingPromoteRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Place or raise a promotion bid for the chosen active window."""
+    listing = await _owned_listing(db, listing_id, current_user)
+    listing.promotion_bid = payload.bid_amount
+    listing.promotion_currency = listing.currency
+    listing.promotion_expires_at = datetime.now(timezone.utc) + timedelta(days=payload.days)
+    await db.commit()
+    await db.refresh(listing)
+
+    await log_audit_event(
+        db=db, user_id=current_user.id, action="listing.promoted", entity="listing",
+        metadata_info={"listing_id": listing.id, "bid": listing.promotion_bid, "days": payload.days},
+    )
+    return listing
+
+
+@router.delete("/{listing_id}/promote", response_model=ListingResponse)
+async def cancel_listing_promotion(
+    listing_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Withdraw a promotion: clears the bid so organic ranking resumes."""
+    listing = await _owned_listing(db, listing_id, current_user)
+    listing.promotion_bid = 0
+    listing.promotion_expires_at = None
+    await db.commit()
+    await db.refresh(listing)
+
+    await log_audit_event(
+        db=db, user_id=current_user.id, action="listing.promotion_cancelled", entity="listing",
+        metadata_info={"listing_id": listing.id},
+    )
+    return listing
+
+
+@router.get("/{listing_id}/promote")
+async def get_listing_promotion(
+    listing_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Owner/agent view of the current promotion, including the bid amount."""
+    listing = await _owned_listing(db, listing_id, current_user)
+    return {
+        "listing_id": listing.id,
+        "bid": listing.promotion_bid,
+        "currency": listing.promotion_currency,
+        "expires_at": listing.promotion_expires_at.isoformat() if listing.promotion_expires_at else None,
+        "is_promoted": listing.is_promoted,
+    }

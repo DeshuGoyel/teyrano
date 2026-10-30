@@ -1,0 +1,150 @@
+import json
+from typing import List, Union
+from pydantic import AnyHttpUrl, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_SECRET_MARKER = "change-in-production"
+
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "AURELIA — Autonomous AI Real Estate OS & Global CRM"
+    ENVIRONMENT: str = "development"
+    DEBUG: bool = True
+    API_V1_STR: str = "/api/v1"
+
+    # Security
+    SECRET_KEY: str = "nexus-development-secret-key-change-in-production-min-32-chars-long"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30  # short-lived JWT; sessions live on via refresh tokens
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    ALGORITHM: str = "HS256"
+
+    # Brute-force protection
+    LOGIN_MAX_FAILED_ATTEMPTS: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 15
+
+    # Database
+    POSTGRES_SERVER: str = "localhost"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_USER: str = "nexus"
+    POSTGRES_PASSWORD: str = "nexus_secure_dev_password"
+    POSTGRES_DB: str = "nexus_brain"
+    DATABASE_URL: str = "postgresql+asyncpg://nexus:nexus_secure_dev_password@localhost:5432/nexus_brain"
+
+    # Redis
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # Storage Backend
+    STORAGE_BACKEND: str = "local"  # "local" or "s3"
+    LOCAL_STORAGE_DIR: str = "./storage_data"
+    S3_ENDPOINT_URL: str = "http://localhost:9000"
+    S3_ACCESS_KEY: str = "minioadmin"
+    S3_SECRET_KEY: str = "minioadmin"
+    S3_BUCKET_NAME: str = "nexus-documents"
+    S3_REGION: str = "us-east-1"
+
+    # AI & Embeddings
+    LLM_PROVIDER: str = "mock"  # "mock", "ollama", "openai", "anthropic"
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OPENAI_API_KEY: str = ""
+    ANTHROPIC_API_KEY: str = ""
+    EMBEDDING_PROVIDER: str = "mock"  # "mock", "ollama", "openai"
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    EMBEDDING_DIMENSION: int = 1536
+
+    # Provider model overrides (fall back to per-provider defaults when blank)
+    OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
+    ANTHROPIC_MODEL: str = "claude-3-5-sonnet-latest"
+    OLLAMA_LLM_MODEL: str = "llama3"
+    OLLAMA_EMBED_MODEL: str = "nomic-embed-text"
+
+    # Resilience for live provider calls
+    LLM_TIMEOUT_SECONDS: float = 30.0
+    EMBEDDING_TIMEOUT_SECONDS: float = 30.0
+    PROVIDER_MAX_RETRIES: int = 2  # extra attempts after the first; on final failure we fall back to mock
+
+    # Security & CORS
+    CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "http://localhost:3002",
+        "http://127.0.0.1:3002",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "https://lovable.dev",
+    ]
+    RATE_LIMIT_PER_MINUTE: int = 100
+    AUTH_RATE_LIMIT_PER_MINUTE: int = 10  # stricter window for login/register/refresh
+    MAX_UPLOAD_SIZE_BYTES: int = 25 * 1024 * 1024  # 25 MB
+
+    # Webhook Shared Key
+    N8N_WEBHOOK_SECRET: str = "nexus_n8n_secure_webhook_shared_key"
+
+    # Platform operators. Emails listed here are granted the cross-tenant
+    # is_admin flag at registration; empty by default so no one is privileged
+    # unless an operator explicitly opts in via environment config.
+    BOOTSTRAP_ADMIN_EMAILS: List[str] = []
+
+    # Payment Gateways (Stripe & Razorpay)
+    STRIPE_API_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
+
+    # Communications (WhatsApp & SMS via Twilio & Gupshup)
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_WHATSAPP_NUMBER: str = "+14155238886"
+    GUPSHUP_API_KEY: str = ""
+    GUPSHUP_APP_NAME: str = "TeyranoAlerts"
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",")]
+        elif isinstance(v, str):
+            return json.loads(v)
+        return v
+
+    @field_validator("BOOTSTRAP_ADMIN_EMAILS", mode="before")
+    @classmethod
+    def assemble_admin_emails(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str):
+            if not v.strip():
+                return []
+            if v.strip().startswith("["):
+                return json.loads(v)
+            return [i.strip().lower() for i in v.split(",") if i.strip()]
+        return [str(e).strip().lower() for e in (v or [])]
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def guard_production_secret(cls, v: str, info) -> str:
+        # Refuse to boot a production instance with the baked-in dev key or a
+        # weak key; this is the classic JWT forgery footgun.
+        env = (info.data.get("ENVIRONMENT") or "development").lower()
+        if env == "production":
+            if _DEV_SECRET_MARKER in v or len(v) < 32:
+                raise ValueError(
+                    "SECRET_KEY must be a unique, random value of at least 32 "
+                    "characters in production (never the development default)."
+                )
+        return v
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="allow",
+    )
+
+
+settings = Settings()

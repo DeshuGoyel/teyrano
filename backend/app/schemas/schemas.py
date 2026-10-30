@@ -1,0 +1,381 @@
+from datetime import datetime
+from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+from app.models.models import RoleEnum, DocumentStatus, JobStatus, TaskStatus
+
+
+def validate_password_strength(password: str) -> str:
+    """Market-ready baseline: length, bcrypt's 72-byte input limit, and a mix
+    of character classes. Anything stricter (breach lists, zxcvbn) belongs in
+    an async onboarding nudge, not in the hot path."""
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters long")
+    if len(password.encode("utf-8")) > 72:
+        raise ValueError("Password must not exceed 72 bytes (bcrypt limit)")
+    classes = sum([
+        any(c.islower() for c in password),
+        any(c.isupper() for c in password),
+        any(c.isdigit() for c in password),
+        any(not c.isalnum() for c in password),
+    ])
+    if classes < 2:
+        raise ValueError(
+            "Password must combine at least two of: uppercase, lowercase, digits, symbols"
+        )
+    return password
+
+
+# -----------------------------
+# Base / Shared
+# -----------------------------
+class ORMModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# -----------------------------
+# Auth & User Schemas
+# -----------------------------
+class UserRegister(BaseModel):
+    email: EmailStr
+    name: str = Field(..., min_length=2, max_length=100)
+    password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def check_strength(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=16, max_length=256)
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: Optional[str] = Field(None, max_length=256)  # omit to end all sessions
+
+
+class UserUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=2, max_length=100)
+    phone: Optional[str] = Field(None, min_length=5, max_length=32)
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_strength(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
+class SessionInfo(BaseModel):
+    id: str
+    created_at: datetime
+    expires_at: datetime
+    user_agent: Optional[str] = None
+
+
+class UserResponse(ORMModel):
+    id: str
+    email: EmailStr
+    name: str
+    phone: Optional[str] = None
+    is_admin: bool = False
+    created_at: datetime
+
+
+# -----------------------------
+# Workspace & Membership Schemas
+# -----------------------------
+class WorkspaceCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+
+
+class WorkspaceUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=2, max_length=100)
+    plan: Optional[str] = None
+
+
+class WorkspaceResponse(ORMModel):
+    id: str
+    name: str
+    owner_id: str
+    plan: str
+    created_at: datetime
+    role: Optional[RoleEnum] = None
+
+
+class MemberAdd(BaseModel):
+    email: EmailStr
+    role: RoleEnum = RoleEnum.VIEWER
+
+
+class MemberUpdate(BaseModel):
+    role: RoleEnum
+
+
+class MemberResponse(ORMModel):
+    id: str
+    user_id: str
+    workspace_id: str
+    role: RoleEnum
+    created_at: datetime
+    user: Optional[UserResponse] = None
+
+
+# -----------------------------
+# Document & Chunks Schemas
+# -----------------------------
+class DocumentResponse(ORMModel):
+    id: str
+    workspace_id: str
+    title: str
+    type: str
+    source_url: Optional[str] = None
+    status: DocumentStatus
+    checksum: Optional[str] = None
+    file_size: Optional[int] = None
+    error_message: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ChunkResponse(ORMModel):
+    id: str
+    document_id: str
+    content: str
+    page: Optional[int] = None
+    timestamp_start: Optional[float] = None
+    timestamp_end: Optional[float] = None
+    chunk_index: int
+
+
+class DocumentStatusResponse(BaseModel):
+    id: str
+    status: DocumentStatus
+    chunk_count: int
+    error_message: Optional[str] = None
+
+
+class ReindexResponse(BaseModel):
+    document_id: str
+    job_id: str
+    status: str = "queued"
+
+
+# -----------------------------
+# YouTube Schemas
+# -----------------------------
+class YouTubeCreate(BaseModel):
+    video_url: str
+    title: Optional[str] = None
+
+
+class YouTubeResponse(ORMModel):
+    id: str
+    document_id: str
+    video_url: str
+    language: str
+    status: DocumentStatus
+    created_at: datetime
+    document: Optional[DocumentResponse] = None
+
+
+# -----------------------------
+# Chat & Citations Schemas
+# -----------------------------
+class CitationResponse(ORMModel):
+    id: str
+    message_id: str
+    document_id: Optional[str] = None
+    chunk_id: Optional[str] = None
+    quote: str
+    page: Optional[int] = None
+    timestamp: Optional[float] = None
+    document_title: Optional[str] = None
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(..., min_length=1)
+
+
+class MessageResponse(ORMModel):
+    id: str
+    session_id: str
+    role: str
+    content: str
+    feedback: Optional[str] = None
+    created_at: datetime
+    citations: List[CitationResponse] = []
+
+
+class ChatSessionCreate(BaseModel):
+    title: Optional[str] = "New Chat"
+
+
+class ChatSessionResponse(ORMModel):
+    id: str
+    workspace_id: str
+    user_id: str
+    title: str
+    created_at: datetime
+    messages_count: Optional[int] = 0
+
+
+class FeedbackCreate(BaseModel):
+    feedback: str = Field(..., pattern="^(thumbs_up|thumbs_down)$")
+
+
+# -----------------------------
+# Memory Schemas
+# -----------------------------
+class MemoryCreate(BaseModel):
+    key: str = Field(..., min_length=1, max_length=100)
+    value: str = Field(..., min_length=1)
+    editable: bool = True
+    consent: bool = True
+
+
+class MemoryUpdate(BaseModel):
+    key: Optional[str] = None
+    value: Optional[str] = None
+    editable: Optional[bool] = None
+    consent: Optional[bool] = None
+
+
+class MemoryResponse(ORMModel):
+    id: str
+    workspace_id: str
+    user_id: str
+    key: str
+    value: str
+    editable: bool
+    consent: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+# -----------------------------
+# Task Schemas
+# -----------------------------
+class TaskCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = None
+    assignee: Optional[str] = None
+    due_date: Optional[datetime] = None
+    status: TaskStatus = TaskStatus.TODO
+
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    assignee: Optional[str] = None
+    due_date: Optional[datetime] = None
+    status: Optional[TaskStatus] = None
+
+
+class TaskResponse(ORMModel):
+    id: str
+    workspace_id: str
+    title: str
+    description: Optional[str] = None
+    assignee: Optional[str] = None
+    due_date: Optional[datetime] = None
+    status: TaskStatus
+    source_message_id: Optional[str] = None
+    created_at: datetime
+
+
+# -----------------------------
+# Report Schemas
+# -----------------------------
+class ReportCreate(BaseModel):
+    type: str = Field(..., pattern="^(summary|analytics|executive)$")
+    format: str = "markdown"  # markdown, pdf, csv
+    prompt_focus: Optional[str] = None
+
+
+class ReportResponse(ORMModel):
+    id: str
+    workspace_id: str
+    type: str
+    content: str
+    format: str
+    created_at: datetime
+
+
+# -----------------------------
+# Automation & n8n Schemas
+# -----------------------------
+class AutomationCreate(BaseModel):
+    provider: str = "n8n"
+    config: Dict[str, Any] = {}
+
+
+class AutomationResponse(ORMModel):
+    id: str
+    workspace_id: str
+    provider: str
+    status: str
+    created_at: datetime
+
+
+class WebhookPayload(BaseModel):
+    event: str  # e.g., "document.indexed", "chat.query", "task.created"
+    data: Dict[str, Any]
+    secret: Optional[str] = None
+
+
+# -----------------------------
+# Admin & Health Schemas
+# -----------------------------
+class HealthResponse(BaseModel):
+    status: str
+    environment: str
+    database: str
+    redis: str
+    storage: str
+    timestamp: datetime
+
+
+class JobResponse(ORMModel):
+    id: str
+    type: str
+    status: JobStatus
+    progress: int
+    error: Optional[str] = None
+    metadata_info: Optional[Dict[str, Any]] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AuditLogResponse(ORMModel):
+    id: str
+    user_id: Optional[str] = None
+    action: str
+    entity: str
+    metadata_info: Optional[Dict[str, Any]] = None
+    ip: Optional[str] = None
+    created_at: datetime
+
+
+class UsageStatsResponse(BaseModel):
+    workspace_count: int
+    user_count: int
+    document_count: int
+    indexed_chunk_count: int
+    chat_session_count: int
+    failed_job_count: int

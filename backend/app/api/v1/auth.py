@@ -1,0 +1,301 @@
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.rbac import get_current_user, log_audit_event
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    dummy_verify,
+    get_password_hash,
+    hash_refresh_token,
+    verify_password,
+)
+from app.models.models import RefreshToken, RoleEnum, User, Workspace, Membership
+from app.schemas.schemas import (
+    LogoutRequest,
+    PasswordChange,
+    RefreshRequest,
+    SessionInfo,
+    TokenResponse,
+    UserLogin,
+    UserRegister,
+    UserResponse,
+    UserUpdate,
+)
+
+router = APIRouter(prefix="/auth", tags=["Auth"])
+
+
+def _aware(dt: datetime | None) -> datetime | None:
+    """SQLite returns tz-naive datetimes; normalize before comparing with
+    aware utc_now() so lockout/expiry checks behave identically on every DB."""
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _lockout_response(minutes_left: int) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_423_LOCKED,
+        detail=(
+            "Too many failed sign-in attempts. This account is temporarily "
+            f"locked; try again in {minutes_left} minutes."
+        ),
+    )
+
+
+async def _issue_session(
+    db: AsyncSession, user: User, user_agent: str | None
+) -> TokenResponse:
+    """Create an access/refresh pair and persist only the refresh hash."""
+    raw_refresh = create_refresh_token()
+    record = RefreshToken(
+        user_id=user.id,
+        token_hash=hash_refresh_token(raw_refresh),
+        expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        user_agent=(user_agent or "")[:255] or None,
+    )
+    db.add(record)
+    return TokenResponse(
+        access_token=create_access_token(user.id),
+        refresh_token=raw_refresh,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+async def register(payload: UserRegister, request: Request, db: AsyncSession = Depends(get_db)):
+    """Register a new user, automatically creates default personal workspace with Owner role."""
+    stmt = select(User).where(User.email == payload.email)
+    existing = await db.execute(stmt)
+    if existing.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A user with this email already exists",
+        )
+
+    user = User(
+        email=payload.email,
+        name=payload.name,
+        password_hash=get_password_hash(payload.password),
+        is_admin=payload.email.lower() in settings.BOOTSTRAP_ADMIN_EMAILS,
+    )
+    db.add(user)
+    await db.flush()
+
+    # Create default workspace
+    workspace = Workspace(
+        name=f"{payload.name}'s Brain",
+        owner_id=user.id,
+        plan="pro",
+    )
+    db.add(workspace)
+    await db.flush()
+
+    membership = Membership(
+        user_id=user.id,
+        workspace_id=workspace.id,
+        role=RoleEnum.OWNER,
+    )
+    db.add(membership)
+
+    token = await _issue_session(db, user, request.headers.get("user-agent"))
+    await log_audit_event(db, user.id, "auth.register", "user", {"email": user.email})
+    await db.commit()
+    return token
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(payload: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
+    """Authenticate with email and password to receive an access/refresh pair.
+
+    Repeated failures lock the account for LOGIN_LOCKOUT_MINUTES to blunt
+    credential-stuffing; the lockout check runs before password verification.
+    """
+    stmt = select(User).where(User.email == payload.email)
+    result = await db.execute(stmt)
+    user = result.scalar_one_or_none()
+
+    if not user:
+        # Equalize timing with the real-verification path so email addresses
+        # cannot be enumerated by response latency.
+        dummy_verify()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+
+    now = datetime.now(timezone.utc)
+    locked_until = _aware(user.locked_until)
+    if locked_until and locked_until > now:
+        minutes_left = max(1, int((locked_until - now).total_seconds() // 60) + 1)
+        await log_audit_event(db, user.id, "auth.login_blocked", "user")
+        await db.commit()
+        raise _lockout_response(minutes_left)
+
+    if not verify_password(payload.password, user.password_hash):
+        user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+        detail_msg = "Invalid email or password"
+        if user.failed_login_attempts >= settings.LOGIN_MAX_FAILED_ATTEMPTS:
+            user.locked_until = now + timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+            user.failed_login_attempts = 0
+            await log_audit_event(db, user.id, "auth.account_locked", "user")
+            await db.commit()
+            raise _lockout_response(settings.LOGIN_LOCKOUT_MINUTES)
+        await log_audit_event(db, user.id, "auth.login_failed", "user")
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail_msg)
+
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    token = await _issue_session(db, user, request.headers.get("user-agent"))
+    await log_audit_event(db, user.id, "auth.login", "user")
+    await db.commit()
+    return token
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(payload: RefreshRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    """Exchange a refresh token for a new pair. Tokens rotate on every use:
+    the presented row is revoked and linked to its replacement. Replaying an
+    already-rotated token is treated as theft and revokes every session for
+    that user (forced re-login everywhere)."""
+    record = await db.execute(
+        select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(payload.refresh_token))
+    )
+    stored = record.scalar_one_or_none()
+
+    invalid = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired refresh token",
+    )
+    if not stored:
+        raise invalid
+
+    now = datetime.now(timezone.utc)
+    if stored.revoked_at is not None:
+        # Reuse of a rotated/revoked token: nuke all of this user's sessions.
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == stored.user_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+        await log_audit_event(db, stored.user_id, "auth.refresh_token_reuse", "user")
+        await db.commit()
+        raise invalid
+    if _aware(stored.expires_at) <= now:
+        raise invalid
+
+    user_row = await db.execute(select(User).where(User.id == stored.user_id))
+    user = user_row.scalar_one_or_none()
+    if not user:
+        raise invalid
+
+    stored.revoked_at = now
+    token = await _issue_session(db, user, request.headers.get("user-agent") or stored.user_agent)
+    await db.flush()
+    await log_audit_event(db, user.id, "auth.refresh", "user")
+    await db.commit()
+    return token
+
+
+@router.post("/logout")
+async def logout(
+    payload: LogoutRequest | None = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Revoke the presented refresh session, or every active session when no
+    token is given. Access JWTs stay valid only for their short remaining life."""
+    now = datetime.now(timezone.utc)
+    if payload and payload.refresh_token:
+        await db.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.user_id == current_user.id,
+                RefreshToken.token_hash == hash_refresh_token(payload.refresh_token),
+                RefreshToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
+    else:
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == current_user.id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+    await log_audit_event(db, current_user.id, "auth.logout", "user")
+    await db.commit()
+    return {"message": "Successfully logged out"}
+
+
+@router.get("/sessions", response_model=list[SessionInfo])
+async def list_sessions(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Active sessions (devices) for the current user."""
+    result = await db.execute(
+        select(RefreshToken)
+        .where(
+            RefreshToken.user_id == current_user.id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > datetime.now(timezone.utc),
+        )
+        .order_by(RefreshToken.created_at.desc())
+    )
+    return result.scalars().all()
+
+
+@router.get("/me", response_model=UserResponse)
+async def get_me(current_user: User = Depends(get_current_user)):
+    """Fetch profile of authenticated user."""
+    return current_user
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(
+    payload: UserUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update the current user's profile (name and/or phone)."""
+    data = payload.model_dump(exclude_unset=True)
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update")
+    for field, value in data.items():
+        setattr(current_user, field, value)
+    await log_audit_event(db, current_user.id, "auth.profile_update", "user", {"fields": sorted(data)})
+    await db.commit()
+    return current_user
+
+
+@router.post("/change-password")
+async def change_password(
+    payload: PasswordChange,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change the account password and sign every other session out."""
+    if not verify_password(payload.current_password, current_user.password_hash):
+        await log_audit_event(db, current_user.id, "auth.change_password_failed", "user")
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Current password is incorrect")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must differ from the current one",
+        )
+
+    current_user.password_hash = get_password_hash(payload.new_password)
+    current_user.password_changed_at = datetime.now(timezone.utc)
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == current_user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(timezone.utc))
+    )
+    await log_audit_event(db, current_user.id, "auth.password_changed", "user")
+    await db.commit()
+    return {"message": "Password changed. All other devices were signed out."}

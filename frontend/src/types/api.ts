@@ -1,0 +1,163 @@
+/**
+ * NEXUS AI - TypeScript API Types matching Backend OpenAPI Schema
+ */
+
+export type Role = 'owner' | 'editor' | 'viewer';
+export type DocumentStatus = 'pending' | 'processing' | 'indexed' | 'failed';
+export type JobStatus = 'queued' | 'in_progress' | 'completed' | 'failed';
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  created_at: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  owner_id: string;
+  plan: string;
+  role?: Role;
+  created_at: string;
+}
+
+export interface WorkspaceMember {
+  id: string;
+  user_id: string;
+  workspace_id: string;
+  role: Role;
+  created_at: string;
+  user?: User;
+}
+
+export interface Document {
+  id: string;
+  workspace_id: string;
+  title: string;
+  type: 'pdf' | 'docx' | 'txt' | 'md' | 'html' | 'htm' | 'csv' | 'py' | 'json' | 'youtube' | (string & {});
+  source_url?: string;
+  status: DocumentStatus;
+  checksum?: string;
+  file_size?: number;
+  error_message?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Chunk {
+  id: string;
+  document_id: string;
+  content: string;
+  page?: number;
+  timestamp_start?: number;
+  timestamp_end?: number;
+  chunk_index: number;
+}
+
+export interface YouTubeTranscript {
+  id: string;
+  document_id: string;
+  video_url: string;
+  language: string;
+  status: DocumentStatus;
+  created_at: string;
+}
+
+export interface Citation {
+  id: string;
+  message_id: string;
+  document_id?: string;
+  chunk_id?: string;
+  quote: string;
+  page?: number;
+  timestamp?: number;
+  document_title?: string;
+}
+
+export interface Message {
+  id: string;
+  session_id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  feedback?: 'thumbs_up' | 'thumbs_down';
+  created_at: string;
+  citations?: Citation[];
+}
+
+export interface ChatSession {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  messages_count?: number;
+}
+
+export interface MemoryItem {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  key: string;
+  value: string;
+  editable: boolean;
+  consent: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskItem {
+  id: string;
+  workspace_id: string;
+  title: string;
+  description?: string;
+  assignee?: string;
+  due_date?: string;
+  status: TaskStatus;
+  source_message_id?: string;
+  created_at: string;
+}
+
+export interface ReportItem {
+  id: string;
+  workspace_id: string;
+  type: 'summary' | 'analytics' | 'executive';
+  content: string;
+  format: 'markdown' | 'pdf' | 'csv';
+  created_at: string;
+}
+
+export interface AutomationItem {
+  id: string;
+  workspace_id: string;
+  provider: string;
+  status: string;
+  created_at: string;
+}
+
+export interface AutomationRun {
+  run_id: string;
+  status: 'success' | 'failed' | 'pending';
+  event: string;
+  triggered_at: string;
+  duration_ms: number;
+}
+
+export interface HealthStatus {
+  status: string;
+  environment: string;
+  database: string;
+  redis: string;
+  storage: string;
+  timestamp: string;
+}
+
+export interface UsageStats {
+  workspace_count: number;
+  user_count: number;
+  document_count: number;
+  indexed_chunk_count: number;
+  chat_session_count: number;
+  failed_job_count: number;
+}

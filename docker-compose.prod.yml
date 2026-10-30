@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────────────────
+# PRODUCTION self-host stack (single VPS / Docker host).
+# Uses Postgres+pgvector, Redis, MinIO (S3-compatible). The backend image is
+# built from ./backend (source is baked in — no bind mount, no --reload).
+#
+#   1) cp backend/.env.production.example backend/.env.production
+#      then set STORAGE_BACKEND=s3 + the MinIO endpoint below (or leave the
+#      env-file values), and a strong SECRET_KEY.
+#   2) docker compose -f docker-compose.prod.yml up -d --build
+#      (the backend runs `alembic upgrade head` before serving)
+#
+# If you use MANAGED services (Neon/R2/Upstash), delete postgres/redis/minio
+# here and just run the `backend` service on Fly/Railway/Render with the env
+# file — same image, nothing else changes.
+# ─────────────────────────────────────────────────────────────────────────
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: teyrano_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-teyrano}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-teyrano}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-teyrano} -d ${POSTGRES_DB:-teyrano}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: teyrano_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+    container_name: teyrano_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-teyranoadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: teyrano_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.production
+    environment:
+      # Container-to-container overrides (managed services ignore these):
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-teyrano}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-teyrano}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: s3
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-teyranoadmin}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_BUCKET_NAME: teyrano-documents
+      S3_REGION: us-east-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    # Apply migrations, then serve with multiple workers (no --reload in prod).
+    command: >
+      sh -c "python -m alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

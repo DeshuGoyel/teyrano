@@ -1,0 +1,319 @@
+"""Paralegal Verification Desk — the 7-badge evidence vault.
+
+Hardening notes (this replaces an earlier fully-open version):
+- Every write is authenticated. The ledger was moved out of an unauthenticated
+  in-process dict — which any anonymous caller could edit to forge a "fully
+  verified" certificate for an arbitrary ``property_id`` — into a persisted
+  ``VerificationRecord`` bound to a real property and its owning workspace.
+- The fabricated seed record that shipped with all 7 badges pre-passed is gone.
+  A certificate is now earned badge-by-badge; a property with no real checks
+  reports ``overall_score = 0``.
+- The auditor stamped on each badge is the authenticated user, never the
+  self-declared ``auditor_name`` string from the request body.
+- ``GET /{property_id}/certificate`` stays public on purpose: it is the artifact
+  a buyer scans a QR to open. It is public *read* of a real, persisted ledger —
+  not a way to create one.
+"""
+
+import hashlib
+import json
+import logging
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.rbac import (
+    get_current_user,
+    get_active_workspace,
+    log_audit_event,
+)
+from app.models.models import User, Membership, RoleEnum
+from app.models.property import Property
+from app.models.verification import VerificationRecord, BADGE_KEYS, TOTAL_BADGES
+from app.services.storage import store_document
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/verifications", tags=["Paralegal Verification Desk"])
+
+
+# ============================================================================
+# Schemas
+# ============================================================================
+class BadgeAuditUpdate(BaseModel):
+    property_id: str
+    badge_number: int = Field(..., ge=1, le=7, description="Badge number 1 to 7")
+    passed: bool
+    registry_source: str = Field(..., description="e.g. Maharashtra IGR Sub-Registrar or Dubai Land Department")
+    reference_number: str = Field(..., description="e.g. Document No 1452/2023 or Title Deed 88910")
+    # Kept for the public API shape, but never trusted for identity/authorization:
+    # the real auditor is the authenticated caller.
+    auditor_name: Optional[str] = None
+    notes: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+def _passed_count(checks: Dict[str, Any]) -> int:
+    """Count only the seven canonical badges that are truthy-passed."""
+    return sum(1 for key in BADGE_KEYS if (checks or {}).get(key, {}).get("passed"))
+
+
+def _stamp() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+async def _home_workspace_id(db: AsyncSession, owner_id: str) -> Optional[str]:
+    """The property owner's earliest membership workspace — the tenant that owns
+    the property, derived server-side (never taken from the caller)."""
+    result = await db.execute(
+        select(Membership)
+        .where(Membership.user_id == owner_id)
+        .order_by(Membership.created_at.asc())
+        .limit(1)
+    )
+    membership = result.scalar_one_or_none()
+    return membership.workspace_id if membership else None
+
+
+async def _property_or_404(db: AsyncSession, property_id: str) -> Property:
+    prop = (await db.execute(select(Property).where(Property.id == property_id))).scalar_one_or_none()
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    return prop
+
+
+async def _authorize_write(db: AsyncSession, user: User, prop: Property) -> str:
+    """Return the workspace_id the ledger belongs to, or refuse.
+
+    Allowed: the property owner, a platform admin, or an OWNER/EDITOR who shares
+    the owner's workspace (a broker verifying their portfolio). Anyone else gets
+    403 — property existence is public, so we do not need to hide it here.
+    """
+    home_ws = await _home_workspace_id(db, prop.owner_id)
+    if not home_ws:
+        raise HTTPException(status_code=409, detail="Property owner has no workspace to anchor this ledger")
+
+    if user.is_admin or user.id == prop.owner_id:
+        return home_ws
+
+    membership = (await db.execute(
+        select(Membership).where(
+            Membership.workspace_id == home_ws,
+            Membership.user_id == user.id,
+        )
+    )).scalar_one_or_none()
+    if membership and membership.role in (RoleEnum.OWNER, RoleEnum.EDITOR):
+        return home_ws
+
+    raise HTTPException(status_code=403, detail="Not permitted to edit this property's verification ledger")
+
+
+async def _get_or_create_record(
+    db: AsyncSession, prop: Property, workspace_id: str, user: User,
+) -> VerificationRecord:
+    record = (await db.execute(
+        select(VerificationRecord).where(VerificationRecord.property_id == prop.id)
+    )).scalar_one_or_none()
+    if record is None:
+        record = VerificationRecord(
+            property_id=prop.id,
+            workspace_id=workspace_id,
+            property_title=prop.title,
+            city=prop.city,
+            status="in_review",
+            checks={},
+            documents=[],
+            created_by=user.id,
+            updated_by=user.id,
+        )
+        db.add(record)
+        await db.flush()
+    return record
+
+
+# ============================================================================
+# 1. Audit queue — scoped to the caller's active workspace
+# ============================================================================
+@router.get("/queue", summary="List Pending Verification Audit Queue")
+async def get_verification_queue(
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+):
+    """Real verification ledger for the caller's workspace. Empty is a valid,
+    honest answer — nothing is pre-seeded."""
+    result = await db.execute(
+        select(VerificationRecord)
+        .where(VerificationRecord.workspace_id == membership.workspace_id)
+        .order_by(VerificationRecord.updated_at.desc())
+    )
+    records = result.scalars().all()
+
+    items = []
+    for r in records:
+        passed = _passed_count(r.checks)
+        items.append({
+            "property_id": r.property_id,
+            "property_title": r.property_title or f"Property #{r.property_id}",
+            "city": r.city or "—",
+            "passed_checks": passed,
+            "total_checks": TOTAL_BADGES,
+            "status": r.status,
+            "document_count": len(r.documents or []),
+        })
+    return {"queue_length": len(items), "items": items}
+
+
+# ============================================================================
+# 2. Evidence upload — authenticated, tenant-scoped, real bytes stored
+# ============================================================================
+@router.post("/upload-deed", summary="Upload Title Deed / Evidence PDF")
+async def upload_deed_document(
+    property_id: str = Form(...),
+    doc_type: str = Form(..., description="title_deed, encumbrance_cert, rera_sanction, tax_receipt"),
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Ingest a legal-evidence file into the property's vault. The bytes are
+    persisted through the storage backend and a SHA-256 seal is recorded, so the
+    audit trail references a real artifact, not just a filename."""
+    prop = await _property_or_404(db, property_id)
+    workspace_id = await _authorize_write(db, current_user, prop)
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    max_bytes = getattr(settings, "MAX_UPLOAD_SIZE_BYTES", 26214400)
+    if len(content) > max_bytes:
+        raise HTTPException(status_code=413, detail=f"File exceeds max size of {max_bytes} bytes")
+
+    sha256 = hashlib.sha256(content).hexdigest()
+    ext = (file.filename or "").rsplit(".", 1)[-1] if file.filename and "." in (file.filename or "") else "bin"
+    file_key = f"verif-{uuid.uuid4()}"
+    storage_path = store_document(content, file_key, ext)
+
+    record = await _get_or_create_record(db, prop, workspace_id, current_user)
+    record.documents = (record.documents or []) + [{
+        "name": file.filename,
+        "doc_type": doc_type,
+        "sha256_hash": sha256,
+        "size_kb": round(len(content) / 1024, 1),
+        "storage_path": storage_path,
+        "uploaded_by": current_user.id,
+        "uploaded_at": _stamp(),
+    }]
+    record.updated_by = current_user.id
+
+    await log_audit_event(
+        db=db, user_id=current_user.id, action="verification.document_uploaded", entity="verification_record",
+        metadata_info={"property_id": property_id, "doc_type": doc_type, "sha256": sha256},
+    )
+    await db.commit()
+    await db.refresh(record)
+
+    return {
+        "success": True,
+        "property_id": property_id,
+        "filename": file.filename,
+        "sha256_seal": sha256,
+        "document_count": len(record.documents),
+        "message": f"Evidence securely ingested into the vault for property {property_id}.",
+    }
+
+
+# ============================================================================
+# 3. Badge audit — authenticated, identity-stamped, honestly recomputed
+# ============================================================================
+@router.post("/audit-badge", summary="Update Individual Verification Badge")
+async def update_audit_badge(
+    audit: BadgeAuditUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Sign off a single registry badge. The auditor recorded is the
+    authenticated caller (name + id), not the request body. Status is derived
+    from the real number of passed badges."""
+    prop = await _property_or_404(db, audit.property_id)
+    workspace_id = await _authorize_write(db, current_user, prop)
+
+    record = await _get_or_create_record(db, prop, workspace_id, current_user)
+
+    badge_key = f"check_{audit.badge_number}"
+    checks = dict(record.checks or {})
+    checks[badge_key] = {
+        "passed": bool(audit.passed),
+        "source": audit.registry_source,
+        "ref": audit.reference_number,
+        "auditor": current_user.name or current_user.email,   # authenticated identity
+        "auditor_id": current_user.id,
+        "provided_label": audit.auditor_name,                  # advisory only, never authoritative
+        "notes": audit.notes,
+        "verified_at": _stamp(),
+    }
+    record.checks = checks
+
+    passed = _passed_count(checks)
+    record.status = "fully_verified" if passed >= TOTAL_BADGES else "in_review"
+    record.updated_by = current_user.id
+
+    await log_audit_event(
+        db=db, user_id=current_user.id, action="verification.badge_audited", entity="verification_record",
+        metadata_info={"property_id": audit.property_id, "badge": audit.badge_number, "passed": audit.passed},
+    )
+    await db.commit()
+    await db.refresh(record)
+
+    return {
+        "success": True,
+        "property_id": audit.property_id,
+        "badge_number": audit.badge_number,
+        "passed": audit.passed,
+        "total_passed": passed,
+        "status": record.status,
+    }
+
+
+# ============================================================================
+# 4. Certificate — public read of a real, persisted ledger
+# ============================================================================
+@router.get("/{property_id}/certificate", summary="Generate Cryptographic Verification Certificate")
+async def get_verification_certificate(
+    property_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """The buyer-facing verification artifact. Public by design, but it can only
+    ever reflect the persisted ledger — a property with no audited badges
+    honestly reports overall_score 0 and is_fully_verified False."""
+    record = (await db.execute(
+        select(VerificationRecord).where(VerificationRecord.property_id == property_id)
+    )).scalar_one_or_none()
+    if not record:
+        raise HTTPException(status_code=404, detail="No verification record found for this property")
+
+    checks = record.checks or {}
+    # Seal is computed over only the canonical badges, stably, so it can be
+    # re-derived and compared offline.
+    canonical = {k: checks.get(k) for k in BADGE_KEYS if k in checks}
+    digest = hashlib.sha256(json.dumps(canonical, sort_keys=True).encode("utf-8")).hexdigest()
+
+    passed = _passed_count(checks)
+    return {
+        "property_id": property_id,
+        "property_title": record.property_title or f"Property #{property_id}",
+        "city": record.city or "—",
+        "overall_score": passed,
+        "is_fully_verified": passed >= TOTAL_BADGES,
+        "checks": checks,
+        "cryptographic_seal": f"SHA256:{digest}",
+        "qr_verify_url": f"https://teyrano.com/verify/{property_id}?seal={digest[:12]}",
+        "issued_at": _stamp(),
+    }

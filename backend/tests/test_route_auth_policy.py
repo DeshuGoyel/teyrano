@@ -1,0 +1,94 @@
+"""Auth-boundary regression guard.
+
+The whole security arc (payments, escrow, verifications, deals, CRM …) rests on
+one invariant: every endpoint that reads tenant data or performs a side effect
+MUST require an authenticated principal. Only a fixed set of intentionally
+public routes (auth entrypoints, health, and read-only marketplace/catalog
+surface) may be anonymous.
+
+This test statically inspects every route in app/api/v1 and fails if an
+endpoint is discovered that (a) has no auth dependency in its signature and
+(b) is not in the explicit allowlist below. It cannot prevent a guard added as a
+router-level dependency from being missed by the signature scan, so the
+allowlist is maintained by hand — but it *will* catch the dangerous regression:
+a newly added anonymous data endpoint.
+"""
+import os
+import re
+
+
+DECOR_RE = re.compile(r"@router\.(get|post|put|patch|delete)\(\s*(?:\"|')(?P<path>[^\"']*)")
+GUARD_RE = re.compile(
+    r"get_current_user|require_\w+|get_active_workspace|ensure_workspace_member|current_admin"
+)
+
+# app/api/v1 lives next to the tests/ package's parent (backend/).
+API_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "app", "api", "v1"))
+
+# Endpoints that are legitimately anonymous (verified during the hardening
+# sweep). Keyed by (router file, declared path).
+PUBLIC_ALLOWLIST = {
+    ("auth.py", "/register"),
+    ("auth.py", "/login"),
+    ("auth.py", "/refresh"),
+    ("admin.py", "/health"),
+    # Public marketplace browse (ACTIVE listings / public property catalog only).
+    ("listings.py", "/"),
+    ("listings.py", "/featured"),
+    ("listings.py", "/{listing_id}"),
+    ("properties.py", "/"),
+    ("properties.py", "/{property_id}"),
+    ("properties.py", "/{property_id}/media"),
+    ("properties.py", "/{property_id}/reviews"),
+    ("agent_profiles.py", "/search"),
+    ("agent_profiles.py", "/{agent_id}"),
+    ("agent_profiles.py", "/{agent_id}/listings"),
+    ("agent_profiles.py", "/subscriptions/plans"),
+    # Stateless calculators / curated public market content (no DB mutation, no PII).
+    ("ai_agent.py", "/all-in-cost"),
+    ("ai_agent.py", "/generate-listing"),
+    ("ai_agent.py", "/market-insights"),
+    ("search_engine.py", "/properties"),
+    ("search_engine.py", "/voice"),
+    ("search_engine.py", "/autocomplete"),
+    ("search_engine.py", "/trending"),
+    ("search_engine.py", "/wanted"),
+    # Buyer-facing public artifact + shared-secret inbound automation.
+    ("verifications.py", "/{property_id}/certificate"),
+    ("webhooks.py", "/webhooks/n8n/{workspace_id}"),
+}
+
+
+def _func_signature(src: str, start: int) -> str:
+    i = src.find("def ", start)
+    if i < 0:
+        return ""
+    depth, k = 0, src.find("(", i)
+    while k < len(src):
+        if src[k] == "(":
+            depth += 1
+        elif src[k] == ")":
+            depth -= 1
+            if depth == 0:
+                break
+        k += 1
+    return src[i:k + 1]
+
+
+def test_no_unaccounted_public_endpoints():
+    violations = []
+    for fn in sorted(os.listdir(API_DIR)):
+        if not fn.endswith(".py") or fn == "__init__.py":
+            continue
+        src = open(os.path.join(API_DIR, fn), encoding="utf-8").read()
+        for m in DECOR_RE.finditer(src):
+            if GUARD_RE.search(_func_signature(src, m.start())):
+                continue
+            if (fn, m.group("path")) not in PUBLIC_ALLOWLIST:
+                violations.append(f"{fn}: {m.group(1).upper()} {m.group('path')}")
+
+    assert not violations, (
+        "Anonymous endpoint(s) without an auth guard and not in the public "
+        "allowlist (add Depends(get_current_user)/workspace scoping, or justify "
+        "in PUBLIC_ALLOWLIST):\n  " + "\n  ".join(violations)
+    )

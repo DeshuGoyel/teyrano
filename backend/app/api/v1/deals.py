@@ -1,0 +1,554 @@
+"""Deal Room API — offers, counter-offers, and the non-custodial Deal Room.
+
+Authorization model: a deal is *party-scoped*, not workspace-scoped — the
+buyer's and seller's sides may live in different workspaces. Every offer and
+room endpoint therefore verifies that the caller is one of the transaction
+parties (buyer, their agent, seller, their agent, or an explicit
+DealParticipant). Bystanders previously could read any room's confidential
+documents and messages, accept or reject foreign offers, and advance deal
+stages; all of that is now blocked server-side. The platform never holds
+money: escrow fields store partner references only.
+"""
+
+from datetime import datetime, timezone
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
+
+from app.core.database import get_db
+from app.core.rbac import get_current_user, log_audit_event
+from app.models.deal import (
+    DealDocument,
+    DealMessage,
+    DealMilestone,
+    DealParticipant,
+    DealRoom,
+    DealStage,
+    Offer,
+    OfferStatus,
+    MilestoneStatus,
+)
+from app.models.property import Listing
+from app.services.fx import to_usd_sql
+from app.schemas.property_os import (
+    CounterOfferCreate,
+    DealDocumentCreate,
+    DealDocumentResponse,
+    DealMessageCreate,
+    DealMessageResponse,
+    DealMilestoneUpdate,
+    DealMilestoneResponse,
+    DealParticipantAdd,
+    DealParticipantResponse,
+    DealRoomCreate,
+    DealRoomDetailResponse,
+    DealRoomResponse,
+    ListingBidBoardResponse,
+    OfferCreate,
+    OfferResponse,
+)
+from app.models.models import User
+
+router = APIRouter(prefix="/deals", tags=["Deal Room"])
+
+
+# ---------------------------------------------------------------------------
+# Party-scoped authorization helpers
+# ---------------------------------------------------------------------------
+
+async def _listing_or_404(db: AsyncSession, listing_id: str) -> Listing:
+    listing = (await db.execute(
+        select(Listing).where(Listing.id == listing_id)
+    )).scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+    return listing
+
+
+def _offer_parties(offer: Offer, listing: Listing):
+    return {offer.buyer_id, offer.agent_id, listing.seller_id, listing.agent_id} - {None}
+
+
+async def _require_offer_party(offer: Offer, listing: Listing, user: User):
+    if user.id not in _offer_parties(offer, listing):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a party to this offer")
+
+
+async def _require_offer_responder(offer: Offer, listing: Listing, user: User):
+    """Only the seller side may accept/reject/counters a buyer's offer."""
+    if user.id not in {listing.seller_id, listing.agent_id} - {None}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the seller or their agent can respond to this offer",
+        )
+
+
+async def _room_or_404(db: AsyncSession, room_id: str) -> DealRoom:
+    room = (await db.execute(select(DealRoom).where(DealRoom.id == room_id))).scalar_one_or_none()
+    if not room:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deal room not found")
+    return room
+
+
+async def _require_room_party(db: AsyncSession, room: DealRoom, user: User):
+    if user.id in (room.buyer_id, room.seller_id):
+        return
+    participant = (await db.execute(
+        select(DealParticipant).where(
+            DealParticipant.deal_room_id == room.id,
+            DealParticipant.user_id == user.id,
+            DealParticipant.is_active.is_(True),
+        )
+    )).scalar_one_or_none()
+    if not participant:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant in this deal room")
+
+
+# ============================================================================
+# Offers & Counter-Offers
+# ============================================================================
+
+@router.post("/offers", response_model=OfferResponse, status_code=status.HTTP_201_CREATED)
+async def submit_offer(
+    payload: OfferCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Submit a formal purchase offer with subject-to contingency clauses."""
+    listing = await _listing_or_404(db, payload.listing_id)
+    if current_user.id == listing.seller_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The listing owner cannot submit an offer on their own listing",
+        )
+
+    new_offer = Offer(
+        buyer_id=current_user.id,
+        status=OfferStatus.PENDING,
+        **payload.model_dump(),
+    )
+    db.add(new_offer)
+    await db.commit()
+    await db.refresh(new_offer)
+
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="offer.submit",
+        entity="offer",
+        metadata_info={"offer_id": new_offer.id, "amount": new_offer.offer_amount},
+    )
+    return new_offer
+
+
+@router.get("/offers/my", response_model=List[OfferResponse])
+async def list_my_offers(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """View offers sent by me or received against my listings."""
+    stmt = (
+        select(Offer)
+        .join(Listing, Offer.listing_id == Listing.id)
+        .where(
+            (Offer.buyer_id == current_user.id)
+            | (Offer.agent_id == current_user.id)
+            | (Listing.seller_id == current_user.id)
+            | (Listing.agent_id == current_user.id)
+        )
+        .order_by(Offer.submitted_at.desc())
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+@router.get("/offers/{id}", response_model=OfferResponse)
+async def get_offer(
+    id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get single offer details. Offer parties only."""
+    offer = (await db.execute(select(Offer).where(Offer.id == id))).scalar_one_or_none()
+    if not offer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offer not found")
+    listing = await _listing_or_404(db, offer.listing_id)
+    await _require_offer_party(offer, listing, current_user)
+    return offer
+
+
+@router.get("/listings/{listing_id}/offers", response_model=ListingBidBoardResponse)
+async def get_listing_bid_board(
+    listing_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Seller-side ranked bid board: every offer on the listing, highest bid
+    first ("jitni bid, utna rank"), with the earliest submission winning ties.
+    Because buyers may bid in different currencies, ranking is on a
+    USD-equivalent basis (see fx service) — a 100,000 USD bid outranks a
+    5,000,000 INR bid even though the raw INR number is larger. Each offer is
+    still shown in its own original currency. Sealed bids — only the listing's
+    owner or their agent can see the field; a buyer never sees competitors'
+    numbers through this endpoint."""
+    listing = await _listing_or_404(db, listing_id)
+    if current_user.id not in ({listing.seller_id, listing.agent_id} - {None}):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the seller or their agent can view the bid board",
+        )
+
+    offer_usd = to_usd_sql(Offer.offer_amount, Offer.currency)
+    stmt = (
+        select(Offer)
+        .where(Offer.listing_id == listing.id)
+        .order_by(offer_usd.desc(), Offer.submitted_at.asc())
+    )
+    result = await db.execute(stmt)
+    offers = list(result.scalars().all())
+
+    top = offers[0] if offers else None
+    return ListingBidBoardResponse(
+        listing_id=listing.id,
+        seller_id=listing.seller_id,
+        total_bids=len(offers),
+        highest_bid=top.offer_amount if top else None,
+        best_offer_id=top.id if top else None,
+        offers=offers,
+    )
+
+
+@router.put("/offers/{id}/respond", response_model=OfferResponse)
+async def respond_to_offer(
+    id: str,
+    accept: bool,
+    note: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Accept or reject an outstanding offer. Seller side only."""
+    offer = (await db.execute(select(Offer).where(Offer.id == id))).scalar_one_or_none()
+    if not offer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offer not found")
+    listing = await _listing_or_404(db, offer.listing_id)
+    await _require_offer_responder(offer, listing, current_user)
+
+    offer.status = OfferStatus.ACCEPTED if accept else OfferStatus.REJECTED
+    offer.response_note = note
+    offer.responded_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(offer)
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="offer.respond",
+        entity="offer",
+        metadata_info={"offer_id": offer.id, "accepted": accept},
+    )
+    return offer
+
+
+@router.post("/offers/{id}/counter", response_model=OfferResponse, status_code=status.HTTP_201_CREATED)
+async def counter_offer(
+    id: str,
+    payload: CounterOfferCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Propose structured counter-offer terms. Seller side only."""
+    original_offer = (await db.execute(select(Offer).where(Offer.id == id))).scalar_one_or_none()
+    if not original_offer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original offer not found")
+    listing = await _listing_or_404(db, original_offer.listing_id)
+    await _require_offer_responder(original_offer, listing, current_user)
+
+    original_offer.status = OfferStatus.COUNTERED
+    original_offer.responded_at = datetime.now(timezone.utc)
+
+    counter = Offer(
+        listing_id=original_offer.listing_id,
+        buyer_id=original_offer.buyer_id,
+        agent_id=original_offer.agent_id,
+        currency=original_offer.currency,
+        offer_amount=payload.offer_amount,
+        conditions=payload.conditions,
+        response_note=payload.response_note,
+        validity_hours=payload.validity_hours or original_offer.validity_hours,
+        counter_offer_id=original_offer.id,
+        status=OfferStatus.PENDING,
+    )
+    db.add(counter)
+    await db.commit()
+    await db.refresh(counter)
+    return counter
+
+
+# ============================================================================
+# Deal Rooms
+# ============================================================================
+
+@router.post("/rooms", response_model=DealRoomResponse, status_code=status.HTTP_201_CREATED)
+async def create_deal_room(
+    payload: DealRoomCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Initialize a multi-party Deal Room on an ACCEPTED offer. Requester must
+    be the offer's buyer or the listing's seller side."""
+    offer = (await db.execute(select(Offer).where(Offer.id == payload.offer_id))).scalar_one_or_none()
+    if not offer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offer not found")
+    listing = await _listing_or_404(db, payload.listing_id)
+
+    if offer.listing_id != listing.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Offer does not belong to this listing",
+        )
+    if offer.status != OfferStatus.ACCEPTED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A deal room can only be opened on an accepted offer",
+        )
+    if current_user.id not in {offer.buyer_id, listing.seller_id, listing.agent_id} - {None}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the buyer or seller side can open the deal room",
+        )
+
+    deal_room = DealRoom(
+        listing_id=listing.id,
+        offer_id=offer.id,
+        buyer_id=offer.buyer_id,
+        seller_id=listing.seller_id,
+        current_stage=DealStage.OFFER_SUBMITTED,
+        agreed_price=offer.offer_amount,
+        currency=offer.currency,
+        earnest_money_amount=offer.earnest_money_amount,
+    )
+    db.add(deal_room)
+    await db.flush()
+
+    # Add core participants
+    db.add_all([
+        DealParticipant(deal_room_id=deal_room.id, user_id=deal_room.buyer_id, role="buyer"),
+        DealParticipant(deal_room_id=deal_room.id, user_id=deal_room.seller_id, role="seller"),
+    ])
+
+    # Seed default transaction milestones
+    default_milestones = [
+        ("Earnest Money Deposit", DealStage.EARNEST_MONEY, 1),
+        ("Title Search & Encumbrance Verification", DealStage.LEGAL_VERIFICATION, 2),
+        ("Society NOC & Tax Clearance", DealStage.LEGAL_VERIFICATION, 3),
+        ("Lender Sanction & Agreement Drafting", DealStage.LOAN_PROCESSING, 4),
+        ("Stamp Duty Calculation & Payment", DealStage.REGISTRATION, 5),
+        ("Registrar Office Execution & Biometrics", DealStage.REGISTRATION, 6),
+        ("Final Escrow Release & Keys Handover", DealStage.POSSESSION, 7),
+    ]
+    for title, stage, order in default_milestones:
+        db.add(DealMilestone(deal_room_id=deal_room.id, title=title, stage=stage, sort_order=order))
+
+    await db.commit()
+    await db.refresh(deal_room)
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="deal.room_created",
+        entity="deal_room",
+        metadata_info={"deal_room_id": deal_room.id, "offer_id": offer.id},
+    )
+    return deal_room
+
+
+@router.get("/rooms", response_model=List[DealRoomResponse])
+async def list_deal_rooms(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List transaction rooms the current user participates in."""
+    member_room_ids = (
+        select(DealParticipant.deal_room_id)
+        .where(DealParticipant.user_id == current_user.id, DealParticipant.is_active.is_(True))
+    )
+    stmt = (
+        select(DealRoom)
+        .where(
+            (DealRoom.buyer_id == current_user.id)
+            | (DealRoom.seller_id == current_user.id)
+            | (DealRoom.id.in_(member_room_ids))
+        )
+        .order_by(DealRoom.created_at.desc())
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
+@router.get("/rooms/{id}", response_model=DealRoomDetailResponse)
+async def get_deal_room_detail(
+    id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Full Deal Room status: stage gates, escrow references, milestones,
+    documents, chat. Deal-room parties only — this contains confidential
+    legal and financial material."""
+    stmt = (
+        select(DealRoom)
+        .options(
+            selectinload(DealRoom.participants).selectinload(DealParticipant.user),
+            selectinload(DealRoom.milestones),
+            selectinload(DealRoom.documents),
+            selectinload(DealRoom.messages).selectinload(DealMessage.sender),
+        )
+        .where(DealRoom.id == id)
+    )
+    room = (await db.execute(stmt)).scalar_one_or_none()
+    if not room:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deal room not found")
+    # Nested loader strategies are ignored on refresh, so re-run the eager
+    # query after the membership check instead of db.refresh().
+    await _require_room_party(db, room, current_user)
+    room = (await db.execute(stmt)).scalar_one()
+    return room
+
+
+@router.put("/rooms/{id}/stage", response_model=DealRoomResponse)
+async def advance_deal_stage(
+    id: str,
+    stage: DealStage,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Advance deal stage once verification conditions are satisfied."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    room.current_stage = stage
+    await db.commit()
+    await db.refresh(room)
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="deal.stage_advanced",
+        entity="deal_room",
+        metadata_info={"deal_room_id": room.id, "stage": stage.value},
+    )
+    return room
+
+
+@router.post("/rooms/{id}/participants", response_model=DealParticipantResponse, status_code=status.HTTP_201_CREATED)
+async def add_deal_participant(
+    id: str,
+    payload: DealParticipantAdd,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Bring a lawyer/lender/inspector into the room. Existing parties only."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    existing = (await db.execute(
+        select(DealParticipant).where(
+            DealParticipant.deal_room_id == room.id, DealParticipant.user_id == payload.user_id
+        )
+    )).scalar_one_or_none()
+    if existing:
+        existing.is_active = True
+        existing.role = payload.role
+        existing.permissions = payload.permissions
+        await db.commit()
+        await db.refresh(existing)
+        return existing
+
+    participant = DealParticipant(
+        deal_room_id=room.id,
+        user_id=payload.user_id,
+        role=payload.role,
+        permissions=payload.permissions,
+    )
+    db.add(participant)
+    await db.commit()
+    await db.refresh(participant)
+    return participant
+
+
+# ============================================================================
+# Milestones, Documents, & Deal Messaging
+# ============================================================================
+
+@router.put("/rooms/{id}/milestones/{milestone_id}", response_model=DealMilestoneResponse)
+async def update_milestone(
+    id: str,
+    milestone_id: str,
+    payload: DealMilestoneUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update milestone status (mark in_progress, completed, blocked)."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    milestone = (await db.execute(
+        select(DealMilestone).where(DealMilestone.id == milestone_id, DealMilestone.deal_room_id == room.id)
+    )).scalar_one_or_none()
+    if not milestone:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Milestone not found")
+
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(milestone, key, value)
+
+    if payload.status == MilestoneStatus.COMPLETED and not milestone.completed_at:
+        milestone.completed_at = datetime.now(timezone.utc)
+        milestone.completed_by = current_user.id
+
+    await db.commit()
+    await db.refresh(milestone)
+    return milestone
+
+
+@router.post("/rooms/{id}/documents", response_model=DealDocumentResponse, status_code=status.HTTP_201_CREATED)
+async def upload_deal_document(
+    id: str,
+    payload: DealDocumentCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Attach contract, sale deed draft, or bank NOC to the deal room."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    doc = DealDocument(
+        deal_room_id=room.id,
+        uploaded_by=current_user.id,
+        status="uploaded",
+        **payload.model_dump(),
+    )
+    db.add(doc)
+    await db.commit()
+    await db.refresh(doc)
+    return doc
+
+
+@router.post("/rooms/{id}/messages", response_model=DealMessageResponse, status_code=status.HTTP_201_CREATED)
+async def post_deal_message(
+    id: str,
+    payload: DealMessageCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Post message or automated milestone event notification inside the room."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    msg = DealMessage(
+        deal_room_id=room.id,
+        sender_id=current_user.id,
+        **payload.model_dump(),
+    )
+    db.add(msg)
+    await db.commit()
+    await db.refresh(msg)
+    return msg

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teyrano — Launch Ops & SEO Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f2;--s:#fff;--s2:#f1efea;--ink:#15171a;--ink2:#3d4148;--mute:#737881;--line:#e6e3dc;--brand:#0f5c48;--soft:#e3f0eb;--ok:#16824f;--warn:#a5640a;--bad:#b4362b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--brand);font-weight:600}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1320px;margin:0 auto}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 16px;border-right:1px solid var(--line)}
+aside b{display:block;font-size:18px;margin-bottom:18px}
+aside a{display:block;color:var(--ink2);text-decoration:none;font-size:13.5px;padding:6px 10px;border-radius:8px}
+aside a:hover{background:var(--s2)}
+aside small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:800;margin:14px 10px 4px}
+main{padding:0 42px 80px;min-width:0}
+header{padding:52px 0 26px}
+.k{font-size:12.5px;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.08em}
+h1{font-size:clamp(42px,6vw,70px);line-height:1;margin:10px 0 14px}
+h1 em,h2 em{color:var(--brand);font-style:italic}
+header p{font-size:17.5px;color:var(--ink2);max-width:760px}
+section{padding:46px 0;border-top:1px solid var(--line);scroll-margin-top:10px}
+h2{font-size:clamp(30px,4vw,44px);line-height:1.06;margin:8px 0 10px}
+h3{font-size:17px;font-weight:800;margin-bottom:6px}
+p.lead{font-size:16.5px;color:var(--ink2);max-width:800px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.c{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:18px}
+.c p,.c li{color:var(--ink2);font-size:14.5px}
+.c ol,.c ul{padding-left:18px;display:grid;gap:5px;margin-top:6px}
+.soft{background:var(--soft);border:0}
+table{width:100%;border-collapse:collapse;background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:18px;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--s2);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+tr:last-child td{border-bottom:0}
+code,.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--s2);padding:1px 6px;border-radius:6px}
+pre{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#15171a;color:#e6efe9;border-radius:14px;padding:16px;overflow:auto;margin-top:12px;white-space:pre-wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+.ok{background:#e3f3ea;color:var(--ok)}.w{background:#fbf0dc;color:var(--warn)}.b{background:#fbe8e5;color:var(--bad)}
+.check li{list-style:none;margin-left:-18px}.check li::before{content:"☐  ";color:var(--brand);font-weight:800}
+footer{padding:28px 0;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:960px){.layout{grid-template-columns:1fr}aside{display:none}main{padding:0 18px 60px}.g2,.g3{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside><b>Teyrano · Launch</b>
+<small>Business setup</small><a href="#company">1 · Company</a><a href="#tm">2 · Trademark</a><a href="#domains">3 · Domains & handles</a><a href="#pay">4 · Payment link</a>
+<small>Partners & data</small><a href="#partners">5 · Partners</a><a href="#data">6 · Real listings & data</a><a href="#compliance">7 · Compliance checklist</a>
+<small>SEO</small><a href="#seo">8 · SEO strategy</a><a href="#kw">9 · Keyword clusters</a><a href="#arch">10 · Site architecture</a><a href="#tech">11 · Technical SEO</a><a href="#content">12 · Content plan</a><a href="#links">13 · Links & PR</a><a href="#ai">14 · AI search</a><a href="#measure">15 · Measurement</a>
+<small>Done in prototype</small><a href="#built">16 · What's built</a></aside>
+<main>
+<header><div class="k">Launch ops & SEO · v1 · 29 Oct 2026</div><h1 class="serif">Everything outside the code,<br><em>step by step.</em></h1><p>Company, trademark, domains, payment link, partners, real data, compliance, and a full SEO plan. Costs and timelines are planning estimates — confirm with a CA, lawyer or the official portal before paying.</p></header>
+
+<section id="company"><div class="k">1 · Company</div><h2 class="serif">Set up the entity <em>you'll invoice from.</em></h2>
+<div class="g2"><div class="c"><h3>🇮🇳 India — Private Limited (start here)</h3><ol><li>Book a CA / company-registration service.</li><li>Get DSC (digital signature) for directors.</li><li>Name approval + incorporation via MCA <b>SPICe+</b> (PAN, TAN, GST optional in the same form).</li><li>Open a current account; register on Udyam (MSME) and apply for <b>DPIIT Startup India</b> recognition (helps with trademark fees & tax).</li><li>GST registration when needed (mandatory for many online services / above threshold — confirm with CA).</li></ol><p style="margin-top:8px"><b>Estimate:</b> ₹10k–25k professional + govt fees · 1–3 weeks.</p></div>
+<div class="c"><h3>🇦🇪 UAE — free-zone company (when you start billing Dubai agents)</h3><ol><li>Choose a free zone that licenses e-commerce / IT / real-estate-tech activities (examples: IFZA, Meydan, DMCC, Dubai Silicon Oasis — compare activity lists and costs).</li><li>Pick activity (e.g. "internet portal / IT services"). Real-estate <i>brokerage</i> is a separate regulated activity — <b>don't select it</b>; Teyrano is a technology platform.</li><li>Licence + establishment card; open a UAE bank account (can take weeks).</li><li>Corporate tax registration (UAE CT) and VAT when thresholds apply.</li></ol><p style="margin-top:8px"><b>Estimate:</b> roughly AED 12k–25k / year depending on zone & visas · 2–6 weeks. Confirm with a setup consultant.</p></div></div>
+<div class="c soft" style="margin-top:14px"><h3>Founder note</h3><p>Start with the India company only. Collect Dubai agents' Founding seats via an international-enabled Indian gateway first; open the UAE entity once you have 10+ paying Dubai agents or need a local escrow/partner contract.</p></div>
+</section>
+
+<section id="tm"><div class="k">2 · Trademark</div><h2 class="serif">Protect <em>Teyrano.</em></h2>
+<table><tr><th>Where</th><th>How</th><th>Classes</th><th>Estimate</th></tr>
+<tr><td>🇮🇳 India</td><td>Search on IP India public search → file TM-A online (ipindiaonline.gov.in) yourself or via an attorney. Use ™ immediately; ® only after registration.</td><td>36 (real-estate & financial services), 42 (SaaS/platform), 9 (mobile app), 35 (online marketplace / advertising)</td><td>Govt fee ~₹4,500 per class for individuals / startups / small enterprises (e-filing), ~₹9,000 otherwise; attorney ₹3k–8k per class · registration 12–24 months if unopposed</td></tr>
+<tr><td>🇦🇪 UAE</td><td>Ministry of Economy online filing (via agent recommended).</td><td>Same 4 classes</td><td>Roughly AED 6,000–7,000+ per class all-in · confirm current fees</td></tr>
+<tr><td>🌍 International</td><td>Madrid Protocol via WIPO later, designating UK/EU/US/SG as you expand.</td><td>Same</td><td>Plan for month 6–12</td></tr></table>
+<p class="lead" style="margin-top:12px">Before filing, ask the attorney for a <b>formal clearance search</b> — our web check found no real-estate conflict, but registry searches can surface similar marks.</p>
+</section>
+
+<section id="domains"><div class="k">3 · Domains & handles</div><h2 class="serif">Lock the name <em>today.</em></h2>
+<div class="g2"><div class="c"><h3>Domains (both were unregistered at our 29 Oct check)</h3><ul class="check"><li><b>teyrano.com</b> — primary site</li><li><b>teyrano.ai</b> — defensive / redirect</li><li>Optional: teyrano.in, teyrano.ae (needs UAE presence), teyrano.co.uk later</li><li>Registrar with WHOIS privacy + 2FA (Cloudflare, Porkbun, Namecheap)</li><li>Auto-renew ON, 5-year term for .com</li><li>Set up Google Workspace / Zoho email: hello@, agents@, press@, privacy@, grievance@, safety@</li></ul></div>
+<div class="c"><h3>Handles</h3><ul class="check"><li>Instagram @teyrano</li><li>LinkedIn company page "Teyrano"</li><li>YouTube @teyrano</li><li>X @teyrano</li><li>WhatsApp Business number + WhatsApp Channel</li><li>Google Business Profile (once you have an office address)</li></ul><p style="margin-top:8px">If a handle is taken: <code>@teyranohomes</code> or <code>@teyrano.app</code> — keep one pattern everywhere.</p></div></div>
+</section>
+
+<section id="pay"><div class="k">4 · Payment link</div><h2 class="serif">Collect the <em>₹4,999 Founding seat.</em></h2>
+<div class="g2"><div class="c"><h3>Razorpay (INR + international cards)</h3><ol><li>Sign up as business → complete KYC (PAN, bank, company docs).</li><li>Enable <b>International payments</b> (needs website with Terms, Privacy, Refund & Contact pages — the prototype now has drafts).</li><li>Create a <b>Payment Page</b>: "Teyrano Founding Seat — ₹4,999", fields: name, agency, city, licence no., WhatsApp.</li><li>Add the refund policy text below; enable email receipts.</li><li>Paste the link into the Founding 50 page "Reserve a seat" button.</li></ol></div>
+<div class="c"><h3>Stripe (AED / USD, once UAE entity exists)</h3><ol><li>Open Stripe with the UAE company.</li><li>Create Product "Founding Seat" → Price AED 220 → <b>Payment Link</b>.</li><li>Collect phone + custom field "Licence (BRN)".</li><li>Turn on receipts; add refund policy link.</li></ol><p style="margin-top:8px">Until then, Dubai agents can pay the INR page (Razorpay international) or by bank transfer with an invoice.</p></div></div>
+<pre>REFUND POLICY — Teyrano Founding Seat (draft for review)
+The Founding Seat reservation (₹4,999 / AED 220) holds one Founding Agent place.
+• It is adjusted against your first Teyrano Pro subscription months after launch.
+• Full refund on request any time before launch.
+• Automatic full refund if Teyrano is not publicly live by 31 January 2027.
+• Refunds are paid to the original payment method within 7–10 working days.
+Contact: agents@teyrano.com</pre>
+</section>
+
+<section id="partners"><div class="k">5 · Partners</div><h2 class="serif">The four partners that make <em>the promise real.</em></h2>
+<table><tr><th>Partner</th><th>Why</th><th>Who to approach</th><th>Ask for</th><th>When</th></tr>
+<tr><td><b>⚖️ Law firm (per city)</b></td><td>Reviews exceptions, signs off checks, runs paid property checks</td><td>Boutique property firms in Mumbai/Bengaluru; Dubai real-estate legal consultants with DLD experience</td><td>Fixed fee per check type (e.g. ₹1,500–3,000), 48–72 h SLA, LOI → service agreement, reviewer SOP sign-off</td><td>Week 3</td></tr>
+<tr><td><b>🏦 Escrow</b></td><td>Holds deposits; releases on registered deed</td><td>India: banks offering escrow accounts / trusteeship companies; UAE: DLD-registered escrow trustees / banks</td><td>API or manual release workflow, conditions tied to our checklist, fee per transaction, KYC flow</td><td>Week 3–6 (LOI), live before first deposit</td></tr>
+<tr><td><b>🪪 KYC / identity</b></td><td>Verifies buyers, owners, agents</td><td>India: e.g. Digio, IDfy, Signzy · Global: e.g. Sumsub, Onfido, Persona</td><td>Per-check pricing, video KYC, Aadhaar-offline/DigiLocker where allowed, data residency</td><td>Week 5</td></tr>
+<tr><td><b>✍️ E-sign</b></td><td>Co-broking splits, mandates, agreements</td><td>India: Aadhaar e-sign providers (e.g. Digio, Leegality) · Global: DocuSign / Dropbox Sign</td><td>Per-envelope pricing, audit trail</td><td>Week 6</td></tr>
+<tr><td><b>🛡 Insurer (later)</b></td><td>Teyrano Cover</td><td>Brokers who place fraud / professional-indemnity cover</td><td>Product design, premium share</td><td>Month 6+</td></tr></table>
+<div class="c soft" style="margin-top:14px"><h3>How to pitch a partner (one line)</h3><p>"We bring you pre-qualified cross-border clients with documents already organised; you review within a fixed scope and fee, and get a steady pipeline from Mumbai, Bengaluru and Dubai."</p></div>
+</section>
+
+<section id="data"><div class="k">6 · Real listings & data</div><h2 class="serif">Replace sample data <em>with the real thing.</em></h2>
+<div class="g3"><div class="c"><h3>Listings</h3><ul><li>Founding agents' listings: CSV / CRM export / their own website via the Firecrawl script (with consent)</li><li>Owner-direct listings via the sell wizard</li><li>Developer inventory (with permission)</li><li><b>Never</b> scrape portals (Bayut, Property Finder, 99acres, MagicBricks)</li><li>Dubai: require the DLD advertising permit number on every listing</li></ul></div>
+<div class="c"><h3>Registry & market data</h3><ul><li>Dubai: DLD open data / Dubai Pulse transactions</li><li>UK: HM Land Registry Price Paid Data (open, monthly)</li><li>India: state IGR portals (e.g. Maharashtra IGR e-search for encumbrance; Karnataka Kaveri) — often manual; reviewer-assisted</li><li>RERA project registries (state-wise)</li><li>Keep source + retrieval date on every number</li></ul></div>
+<div class="c"><h3>Verification ops</h3><ul><li>Reviewer SOP per check per country (lawyer-approved)</li><li>Part-time paralegal from week 5</li><li>Target: ≤ 24 h per document, two-person review for exceptions</li><li>Re-check schedule (90 days) automated</li><li>Everything logged in the Ops audit trail</li></ul></div></div>
+</section>
+
+<section id="compliance"><div class="k">7 · Compliance checklist</div><h2 class="serif">Before the <em>first real user.</em></h2>
+<div class="g2"><div class="c"><h3>Legal & policy</h3><ul class="check"><li>Terms, Privacy, Cookies, Disclaimer ("not a broker"), Refund — reviewed by counsel (drafts in prototype)</li><li>Grievance Officer named (India DPDP / IT Rules) with email & response timelines</li><li>DPO / privacy contact for UK/EU; UAE PDPL contact</li><li>Consent records for WhatsApp/email marketing</li><li>Fair-housing / non-discrimination rules in listing policy</li><li>Agent onboarding: licence verification (RERA / DLD BRN)</li><li>India: RERA number shown on project listings where applicable</li><li>Dubai: advertising permit (Trakheesi) number per listing; confirm portal obligations with counsel</li></ul></div>
+<div class="c"><h3>Security (before beta)</h3><ul class="check"><li>Passkeys + MFA for agents/admins; RLS on every table</li><li>Per-document encryption keys (KMS), view-only + watermark, access log to owner</li><li>ID auto-deletion 30 days after deal</li><li>Phone masking live</li><li>Pen test by an independent (CERT-In empanelled for India) auditor</li><li>Incident runbook: CERT-In within 6 hours; GDPR authority within 72 hours</li><li>Backups encrypted + restore drill done</li></ul></div></div>
+</section>
+
+<section id="seo"><div class="k">8 · SEO strategy</div><h2 class="serif">Own the questions <em>cross-border buyers ask.</em></h2>
+<p class="lead">Portals win generic searches ("flats in Bandra"). Teyrano wins the <b>questions before the search</b> — "can I buy", "how much will it really cost", "how do I check it" — and then the long-tail area pages where every listing is verified. Three engines:</p>
+<div class="g3"><div class="c"><h3>1 · Programmatic pages</h3><p>"Can [nationality] buy property in [country]?", "Cost to buy in [city]", "Buy in [city]/[area]/[beds]". Unique data on every page (rules, costs, verified listings, market stats).</p></div><div class="c"><h3>2 · Tools</h3><p>Cost-to-buy calculator, "Can I buy?" checker, rental yield, DLD/stamp-duty calculators — linkable, embeddable by agents (backlinks).</p></div><div class="c"><h3>3 · Cornerstone guides</h3><p>30 deep, lawyer-reviewed guides (NRI buying process, title checks, Golden Visa via property…) updated quarterly.</p></div></div>
+</section>
+
+<section id="kw"><div class="k">9 · Keyword clusters</div><h2 class="serif">Start with <em>intent, not volume.</em></h2>
+<p class="lead">Validate volumes and difficulty in Google Keyword Planner / Ahrefs / Semrush before writing — these are the clusters to research first.</p>
+<table><tr><th>Cluster</th><th>Example queries</th><th>Page type</th><th>Priority</th></tr>
+<tr><td>Can I buy?</td><td>can NRI buy property in India · can Indians buy property in Dubai · can foreigners buy property in Singapore · golden visa property Dubai</td><td>/can-i-buy/{country}/{nationality} + guide</td><td><span class="pill ok">P0</span></td></tr>
+<tr><td>Real cost</td><td>stamp duty Mumbai 2026 · DLD fee calculator · registration charges Bengaluru · SDLT non-resident · ABSD foreigner</td><td>/cost-to-buy/{city} + /tools/{calculator}</td><td><span class="pill ok">P0</span></td></tr>
+<tr><td>Verification</td><td>how to check property title India · encumbrance certificate Maharashtra online · verify title deed Dubai · RERA registration check</td><td>Guides + /how-we-verify</td><td><span class="pill ok">P0</span></td></tr>
+<tr><td>Area listings</td><td>2BHK for sale Bandra West · apartments for sale Dubai Marina · flats in Whitefield under 1 crore</td><td>/buy/{city}/{area}/{beds}</td><td><span class="pill w">P1</span></td></tr>
+<tr><td>Market</td><td>Dubai property prices 2026 · Mumbai property rates per sq ft · best areas to invest Bengaluru</td><td>/markets/{city} + monthly report</td><td><span class="pill w">P1</span></td></tr>
+<tr><td>Safety</td><td>NRI property fraud · fake property listing scam Dubai · token money before registration</td><td>Guides + scam alerts</td><td><span class="pill w">P1</span></td></tr>
+<tr><td>Hinglish / Hindi</td><td>NRI property kaise kharide · Dubai mein ghar kharidna</td><td>hi-IN versions of top 10 guides</td><td><span class="pill">P2</span></td></tr></table>
+</section>
+
+<section id="arch"><div class="k">10 · Site architecture</div><h2 class="serif">URLs built for <em>search and sense.</em></h2>
+<pre>teyrano.com/
+├── buy/{city}                       e.g. /buy/dubai           (built in prototype)
+│   └── {area}/{beds}-bed            e.g. /buy/dubai/dubai-marina/2-bed
+├── rent/{city}/{area}
+├── home/{id}-{slug}                 listing (RealEstateListing schema)
+├── can-i-buy/{country}/{nationality} e.g. /can-i-buy/uae/indian   (≈ 90 unique pages)
+├── cost-to-buy/{city}               worked examples + calculator
+├── markets/{city}                   price index, outlook, projects
+├── tools/{cost-calculator|can-i-buy|rental-yield|dld-fee|stamp-duty-mumbai}
+├── guides/{slug}                    cornerstone content
+├── agents/{city} · agent/{slug}     agent directory & profiles
+├── how-we-verify · about · press · partners · help · contact
+└── legal/{terms|privacy|cookies|disclaimer|grievance}</pre>
+<div class="g2"><div class="c"><h3>Rules</h3><ul><li>One canonical URL per listing even if several agents list it</li><li>Filter combinations beyond city/area/beds → <code>noindex,follow</code> (avoid crawl traps)</li><li>Sold/expired listings → keep page with "no longer available" + similar homes (or 301 to area page after 90 days)</li><li>Breadcrumbs on every page (schema)</li></ul></div><div class="c"><h3>Internationalisation</h3><ul><li><code>hreflang</code>: en-IN, en-AE, en-GB, hi-IN, ar-AE + x-default</li><li>Subfolders (<code>/ar/</code>, <code>/hi/</code>) on one domain — not separate domains</li><li>Currency shown per locale; prices in schema in listing currency</li></ul></div></div>
+</section>
+
+<section id="tech"><div class="k">11 · Technical SEO</div><h2 class="serif">The checklist <em>for the real build.</em></h2>
+<div class="g2"><div class="c"><h3>Rendering & speed</h3><ul class="check"><li>Next.js SSR/ISR for listing, city, guide pages (the prototype is a single-page demo — not indexable as-is)</li><li>Core Web Vitals green: LCP &lt; 2.5 s, INP &lt; 200 ms, CLS &lt; 0.1</li><li>Images: AVIF/WebP, responsive sizes, lazy-load below fold</li><li>3D/maps loaded on interaction only</li></ul></div>
+<div class="c"><h3>Crawl & index</h3><ul class="check"><li>XML sitemap index split by type (listings, cities, guides, tools), updated daily</li><li>robots.txt: block /admin, /pro, /journey, /account, search-result URLs with filters</li><li>Canonicals everywhere; no duplicate city/area pages</li><li>Google Search Console + Bing Webmaster verified; IndexNow for new listings</li></ul></div>
+<div class="c"><h3>Structured data (built in prototype)</h3><ul class="check"><li>Organization + WebSite SearchAction (site-wide)</li><li>RealEstateListing + Offer on listings</li><li>BreadcrumbList + FAQPage on city pages</li><li>FAQPage on help; add Article on guides, Dataset on market reports</li></ul></div>
+<div class="c"><h3>Meta (built in prototype)</h3><ul class="check"><li>Unique title + description per route</li><li>Listing titles: "{title} — {price} · {area}, {city} | Teyrano"</li><li>City titles: "Buy property in {city} (2026): prices, costs & rules for foreign buyers"</li><li>Add Open Graph / Twitter images per listing in the real build</li></ul></div></div>
+</section>
+
+<section id="content"><div class="k">12 · Content plan</div><h2 class="serif">30 cornerstone guides — <em>first 12 to write.</em></h2>
+<table><tr><th>#</th><th>Guide</th><th>Cluster</th></tr>
+<tr><td>1</td><td>How NRIs can buy property in India (2026): step-by-step from abroad</td><td>Can I buy</td></tr>
+<tr><td>2</td><td>Can Indians buy property in Dubai? Rules, freehold areas, Golden Visa</td><td>Can I buy</td></tr>
+<tr><td>3</td><td>The real cost of buying in Mumbai: stamp duty, registration, everything</td><td>Real cost</td></tr>
+<tr><td>4</td><td>Dubai buying costs explained: DLD 4%, trustee, agency, mortgage fees</td><td>Real cost</td></tr>
+<tr><td>5</td><td>How to check a property title in India (encumbrance, chain, RERA)</td><td>Verification</td></tr>
+<tr><td>6</td><td>How to verify a Dubai title deed and seller before paying</td><td>Verification</td></tr>
+<tr><td>7</td><td>7 checks before you pay token money (with templates)</td><td>Safety</td></tr>
+<tr><td>8</td><td>Power of attorney for NRIs buying property: process & risks</td><td>Can I buy</td></tr>
+<tr><td>9</td><td>Repatriating sale proceeds as an NRI: FEMA limits & TDS</td><td>Real cost</td></tr>
+<tr><td>10</td><td>Dubai vs Mumbai: where ₹3 Cr buys more (yield, costs, rules)</td><td>Market</td></tr>
+<tr><td>11</td><td>Property scams targeting NRIs — and how to spot them</td><td>Safety</td></tr>
+<tr><td>12</td><td>Buying in London from India or the UAE: SDLT surcharges explained</td><td>Real cost</td></tr></table>
+<p class="lead" style="margin-top:12px">Format: answer in the first 2 sentences, a table with numbers + sources, a worked example, FAQ (schema), "reviewed by [lawyer], updated [date]". Repurpose each guide into 1 YouTube long, 3 Reels and 1 LinkedIn carousel (see the 90-day calendar).</p>
+</section>
+
+<section id="links"><div class="k">13 · Links & PR</div><h2 class="serif">Earn links <em>with data.</em></h2>
+<div class="g3"><div class="c"><h3>Data PR</h3><p>Quarterly "Cross-border buyer safety report" and monthly "Market pulse" with original numbers → pitch Gulf News, Khaleej Times, Mint, Economic Times, YourStory.</p></div><div class="c"><h3>Embeddable tools</h3><p>Free cost/"Can I buy?" widgets for agents and NRI blogs with a credited link back.</p></div><div class="c"><h3>Partners & communities</h3><p>Guest guides with partner law firms, NRI associations, relocation companies; expert quotes via journalist-request platforms.</p></div></div>
+</section>
+
+<section id="ai"><div class="k">14 · AI search</div><h2 class="serif">Be the source <em>AI answers cite.</em></h2>
+<div class="g2"><div class="c"><h3>Do</h3><ul><li>State facts plainly with numbers, dates and sources ("DLD fee: 4% of price, as of Oct 2026")</li><li>FAQ blocks with schema on every key page</li><li>Consistent entity info (name, founder, cities) across site, LinkedIn, press</li><li>Keep rules pages current — stale facts get dropped</li></ul></div><div class="c"><h3>Track</h3><ul><li>Ask ChatGPT / Gemini / Perplexity your top 20 questions monthly; log whether Teyrano is cited</li><li>Referral traffic from AI assistants in analytics</li><li>Brand mentions in answers vs. competitors</li></ul></div></div>
+</section>
+
+<section id="measure"><div class="k">15 · Measurement</div><h2 class="serif">SEO targets <em>for 6 months.</em></h2>
+<table><tr><th>Metric</th><th>Month 2</th><th>Month 4</th><th>Month 6</th></tr>
+<tr><td>Indexed pages</td><td>150</td><td>800</td><td>2,500</td></tr>
+<tr><td>Organic clicks / month</td><td>500</td><td>4,000</td><td>15,000</td></tr>
+<tr><td>Organic waitlist / sign-ups</td><td>50</td><td>400</td><td>1,500</td></tr>
+<tr><td>Referring domains</td><td>10</td><td>40</td><td>100</td></tr>
+<tr><td>Top-3 rankings (priority keywords)</td><td>5</td><td>25</td><td>80</td></tr></table>
+<p class="lead" style="margin-top:12px">Targets are ambitions for planning, not forecasts. Tools: Google Search Console, GA4 or PostHog, a rank tracker, Ahrefs/Semrush for research.</p>
+</section>
+
+<section id="built"><div class="k">16 · What's built in the prototype</div><h2 class="serif">Done <em>today.</em></h2>
+<table><tr><th>Item</th><th>Where to see it</th></tr>
+<tr><td>Sign-in (phone OTP, passkey, email) + 3-step onboarding (role, citizenship, cities & budget)</td><td>"Sign in" in header · or book a visit / make an offer while signed out (demo code 123456)</td></tr>
+<tr><td>Notifications centre</td><td>🔔 in header — visits, offers, saves, checks, welcome</td></tr>
+<tr><td>Account page with notification preferences, ID verification, sign out</td><td>Avatar → Account</td></tr>
+<tr><td>Ops console: review queue with document viewer + registry cross-check + decision; Safety desk; Rules registry; hash-chained Audit log; Analytics funnel</td><td>Footer → "Teyrano Ops (internal)"</td></tr>
+<tr><td>Legal drafts: Terms, Privacy, Cookies, Not-a-broker, Grievance officer</td><td>Footer → legal links</td></tr>
+<tr><td>Trust pages: About, How we verify, Partners, Press, Contact</td><td>Footer</td></tr>
+<tr><td>Help centre with searchable FAQ, WhatsApp support, callback booking</td><td>Footer → Help</td></tr>
+<tr><td>404 page, offline banner, error toast, Lite (data-saver) mode, cookie banner</td><td>Any wrong URL · 🌐 menu → Data saver</td></tr>
+<tr><td>SEO: per-page titles & descriptions, Organization/WebSite, RealEstateListing, Breadcrumb + FAQ schema, programmatic city pages</td><td>Footer → "Popular: Buy in Dubai…"</td></tr></table>
+</section>
+<footer>Teyrano launch ops & SEO guide · Estimates for planning only — verify fees, timelines and legal requirements with a CA, lawyer and official portals.</footer>
+</main></div>
+</body></html>

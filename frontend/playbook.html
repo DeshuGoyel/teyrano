@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teyrano — 0 → 1 Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f2;--s:#fff;--s2:#f1efea;--ink:#15171a;--ink2:#3d4148;--mute:#737881;--line:#e6e3dc;--brand:#0f5c48;--soft:#e3f0eb;--ok:#16824f;--warn:#a5640a;--bad:#b4362b;--accent:#e8603c;--mint:#8ee6c4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--brand);font-weight:600}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1360px;margin:0 auto}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:19px;letter-spacing:-.02em;margin-bottom:22px}
+aside a{display:block;color:var(--ink2);text-decoration:none;font-size:13.5px;padding:6px 10px;border-radius:8px;font-weight:600}
+aside a:hover{background:var(--s2)}
+aside small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:800;margin:16px 10px 4px}
+main{padding:0 44px 80px;min-width:0}
+header{padding:56px 0 30px}
+.k{font-size:12.5px;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.08em}
+h1{font-size:clamp(46px,6vw,78px);line-height:1;margin:12px 0 16px}
+h1 em,h2 em{color:var(--brand);font-style:italic}
+header p{font-size:18px;color:var(--ink2);max-width:760px}
+section{padding:52px 0;border-top:1px solid var(--line);scroll-margin-top:10px}
+h2{font-size:clamp(32px,4vw,48px);line-height:1.05;margin:8px 0 12px}
+h3{font-size:18px;font-weight:800;margin-bottom:6px}
+h4{font-size:14px;font-weight:800;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+p.lead{font-size:17px;color:var(--ink2);max-width:820px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.c{background:var(--s);border:1px solid var(--line);border-radius:18px;padding:20px}
+.c p,.c li{color:var(--ink2);font-size:14.5px}
+.c ul,.c ol{padding-left:18px;display:grid;gap:4px;margin-top:6px}
+.dark{background:var(--ink);color:#f6f5f2;border:0}.dark p,.dark li{color:#c9cdc9}
+.soft{background:var(--soft);border:0}
+.big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+table{width:100%;border-collapse:collapse;background:var(--s);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:20px;font-size:14px}
+th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--s2);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+.p0{background:#e3f3ea;color:var(--ok)}.p1{background:#fbf0dc;color:var(--warn)}.p2{background:#ece9e2;color:var(--ink2)}.no{background:#fbe8e5;color:var(--bad)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.flow span{background:var(--s2);border-radius:10px;padding:6px 11px;font-size:13px;font-weight:600}
+.flow em{font-style:normal;color:var(--mute)}
+.flow span.gate{background:var(--brand);color:#fff}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sw div{width:120px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--s);font-size:12px}
+.sw i{display:block;height:64px}
+.sw b{display:block;padding:6px 10px 0}.sw span{display:block;padding:0 10px 8px;color:var(--mute)}
+.week{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.week:first-of-type{border-top:0}
+.wk b{display:block;font-size:20px;font-weight:800}.wk span{color:var(--mute);font-size:13px}
+.lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lanes div{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink2)}
+.lanes div b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:3px}
+.gateb{grid-column:1/-1;background:var(--soft)!important;border:0!important;color:var(--brand)!important;font-weight:700}
+.phase{display:inline-block;background:var(--ink);color:#fff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;margin:26px 0 4px}
+.quote{font-family:"Instrument Serif",serif;font-size:28px;line-height:1.2;border-left:4px solid var(--brand);padding-left:18px;margin-top:18px}
+.post{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:18px;font-size:14px;white-space:pre-line;color:var(--ink2)}
+.post b{color:var(--ink)}
+.do li::marker{content:"✓  ";color:var(--ok)}.dont li::marker{content:"✕  ";color:var(--bad)}
+.tag{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+.map div{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px}
+.map div b{display:block;margin-bottom:4px}
+.map div span{display:block;color:var(--mute);font-size:12.5px}
+footer{padding:30px 0;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}aside{display:none}main{padding:0 20px 60px}.g2,.g3,.g4,.lanes,.map{grid-template-columns:1fr}.week{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+ <div class="logo"><svg width="28" height="28" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0f5c48"/><path d="M7.5 12.8 Q16 7.2 24.5 12.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 25.5v-8.2a3 3 0 0 1 6 0v8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Teyrano</div>
+ <small>Strategy</small><a href="#strategy">1 · Strategy on a page</a><a href="#airbnb">2 · Airbnb & daily rentals</a>
+ <small>Product</small><a href="#prd">3 · PRD summary</a><a href="#flows">4 · Workflows</a><a href="#uiux">5 · UI / UX design</a>
+ <small>Growth</small><a href="#brand">6 · Brand</a><a href="#marketing">7 · Marketing strategy</a><a href="#social">8 · Social media</a>
+ <small>Execution</small><a href="#calendar">9 · 12-week calendar</a><a href="#roadmap">10 · 12-month roadmap</a><a href="#metrics">11 · Metrics & rituals</a><a href="#team">12 · Team, tools, budget</a><a href="#risks">13 · Risks</a>
+</aside>
+<main>
+<header><div class="k">Founder playbook · v1 · 29 Oct 2026</div><h1 class="serif">From zero to one,<br><em>week by week.</em></h1><p>Everything to take Teyrano from prototype to first paying customers and a public beta: strategy, product requirements, workflows, design, brand, marketing, social media, and a dated calendar with go / no-go gates.</p>
+ <div class="g4"><div class="c"><div class="tag">What</div><b>Cross-border home buying, verified</b></div><div class="c"><div class="tag">Who first</div><b>NRIs & Indian/UAE investors + their agents</b></div><div class="c"><div class="tag">Where first</div><b>Mumbai · Bengaluru · Dubai → London</b></div><div class="c"><div class="tag">Beta launch</div><b>Week 12 · ~18–24 Jan 2027</b></div></div></header>
+
+<section id="strategy"><div class="k">1 · Strategy on a page</div><h2 class="serif">One promise, one corridor, <em>one wedge.</em></h2>
+<div class="quote">“The safest way to buy a home in another country. Every listing shows what's been verified, by which registry and when — plus what <em>you</em> will actually pay. Your deposit doesn't move until every check passes.”</div>
+<div class="g3">
+ <div class="c"><h3>Mission</h3><p>Make buying a home across borders as safe and clear as buying one next door.</p><h3 style="margin-top:12px">Vision (2030)</h3><p>The world's largest record of verified, sourced home data — the place every cross-border buyer, lender and lawyer checks first.</p></div>
+ <div class="c"><h3>The wedge</h3><ul><li>7 checks per listing with source & date</li><li>Cost + eligibility for <b>your</b> nationality</li><li>Deposit locked until checks pass</li></ul><h3 style="margin-top:12px">The moat</h3><p>Registry & lawyer partnerships, a portable Property Passport standard, and a co-broking network that gets more valuable with every agent.</p></div>
+ <div class="c"><h3>Business model</h3><ul><li>Free for buyers, renters, stayers</li><li>Agents: Pro ₹1,499 / Team ₹4,999 + visibility credits</li><li>Verified Check pack ₹1,999 / listing</li><li>Referral share at close (Teyrano-sourced deals)</li><li>Stays booking fees · landlord tools $19/home</li></ul></div>
+</div>
+<table><tr><th>Choice</th><th>We will</th><th>We won't</th></tr>
+<tr><td>Market</td><td>India ⇄ UAE first, then UK</td><td>Launch 9 countries at once</td></tr>
+<tr><td>Customer</td><td>Supply first (agents), then cross-border buyers</td><td>Chase consumers before there are verified listings</td></tr>
+<tr><td>Message</td><td>Safety, clarity, money saved</td><td>"World's first AI…", hype, guarantees</td></tr>
+<tr><td>Product</td><td>Do 8 things brilliantly (P0)</td><td>Ship 80 features half-done</td></tr>
+<tr><td>Money</td><td>Never touch customer funds — licensed escrow</td><td>Become a brokerage or a wallet</td></tr></table>
+</section>
+
+<section id="airbnb"><div class="k">2 · Airbnb & daily rentals</div><h2 class="serif">Take Airbnb's best ideas. <em>Not its business.</em></h2>
+<p class="lead"><b>Verdict:</b> don't add nightly holiday rentals at launch. Keep 1–6-month furnished stays (relocation) and, in v2, add <b>“Try-before-you-buy stays”</b> in Dubai only, through licensed operators.</p>
+<div class="g2">
+ <div class="c"><h3>Why not nightly rentals now</h3><ul><li><b>Different business:</b> cleaning, check-ins, 24/7 guest support, damage claims — against Airbnb & Booking's scale.</li><li><b>Law is tight in our markets:</b> Singapore bans private-home stays under 3 months (<a href="https://www.ura.gov.sg/guidelines/property-and-business-owners/property/short-term-accommodation/" target="_blank" rel="noopener noreferrer">URA</a>); New York bars whole-home rentals under 30 days (<a href="https://portal.311.nyc.gov/article/?kanumber=KA-03559" target="_blank" rel="noopener noreferrer">NYC Local Law 18</a>); London caps short lets at 90 nights/year without permission (<a href="https://www.london.gov.uk/programmes-strategies/housing-and-land/buying-and-owning-home/guidance-short-term-and-holiday-lets-london" target="_blank" rel="noopener noreferrer">City Hall</a>); Dubai needs a per-unit Holiday Home permit + building approval.</li><li><b>Brand risk:</b> one bad guest incident damages the "safest" promise.</li></ul></div>
+ <div class="c soft"><h3>What we do instead</h3><ul><li><b>1–6-month furnished stays</b> (P1) — relocators, NRIs testing a city. Legal almost everywhere (Singapore ≥ 3 months only).</li><li><b>Try-before-you-buy stays</b> (v2, Dubai): 7–29 nights, only DET-permitted units via licensed operators, permit number shown, 10% booking fee, <b>stay cost credited if they buy within 6 months</b>.</li><li>Airbnb-grade experience everywhere else (below).</li></ul></div></div>
+<table><tr><th>Airbnb feature</th><th>Teyrano version</th><th>When</th></tr>
+<tr><td>Category icons</td><td>Sea view, Golf, High yield, Freehold, Under $500k…</td><td><span class="pill p1">P1</span></td></tr>
+<tr><td>Total price display</td><td>Price incl. taxes & fees on every card</td><td><span class="pill p1">P1</span></td></tr>
+<tr><td>Wishlists</td><td>Family wishlist with votes & notes</td><td><span class="pill p1">P1</span></td></tr>
+<tr><td>Photo tour</td><td>Room-by-room tour + 3D twin</td><td><span class="pill p2">P2</span></td></tr>
+<tr><td>Instant Book</td><td>Instant visits from agent calendars</td><td><span class="pill p1">P1</span></td></tr>
+<tr><td>Superhost / Guest favourite</td><td>Top agent (response + deals) · Buyer favourite</td><td><span class="pill p1">P1</span></td></tr>
+<tr><td>Two-sided reviews</td><td>Verified-deal agent reviews + building reviews</td><td><span class="pill p1">P1</span></td></tr>
+<tr><td>"I'm flexible"</td><td>Best value worldwide for your budget & goal</td><td><span class="pill p2">P2</span></td></tr>
+<tr><td>AirCover</td><td>Teyrano Cover — insurer-backed, after partner signed</td><td><span class="pill p2">P2</span></td></tr>
+<tr><td>Nightly stays</td><td>Try-before-you-buy (Dubai, licensed) only</td><td><span class="pill no">v2 only</span></td></tr></table>
+</section>
+
+<section id="prd"><div class="k">3 · PRD summary</div><h2 class="serif">What we build, <em>for whom</em>, in what order.</h2>
+<p class="lead">Full PRD (personas, 13 epics, user stories, acceptance criteria, release plan, risks) is attached as <b>Teyrano_PRD_v1.md</b>.</p>
+<div class="g3">
+ <div class="c"><h3>Rahul · NRI in Dubai</h3><p>Buying ₹1.5–2.5 Cr in Pune/Mumbai. Fears title fraud, visits once a year.<br><b>Job:</b> "Buy back home without being cheated."</p></div>
+ <div class="c"><h3>Aisha · Mumbai investor</h3><p>Wants a Dubai unit for yield + Golden Visa; confused by DLD & freehold.<br><b>Job:</b> "Put money somewhere safe and earning."</p></div>
+ <div class="c"><h3>Priya · Bandra agent</h3><p>14 mandates, WhatsApp + Excel chaos.<br><b>Job:</b> "More serious buyers, less chasing, cross-border deals."</p></div></div>
+<table><tr><th>Priority</th><th>Scope</th><th>Ship by</th></tr>
+<tr><td><span class="pill p0">P0 · MVP</span></td><td>NL search + filters + map · listing page with 7 checks, price check, cost to buy · Can I buy here? + "Only what I can buy" · visits & offers · My journey with escrow deposit lock · seller listing with authority · agent CRM (Today, Leads, Listings) · security baseline</td><td>Week 10</td></tr>
+<tr><td><span class="pill p1">P1</span></td><td>Co-broking with e-signed split · Property Passport · live markets & price outlook · personal deal agent (approval-gated) · rentals + 1–6-month stays · Airbnb-grade UX pack</td><td>Month 4–5</td></tr>
+<tr><td><span class="pill p2">P2</span></td><td>Mobile app: 3D scan + twin, Point & Know AR · photo search · landlord tools · try-before-you-buy stays · Teyrano Cover</td><td>Month 6–12</td></tr></table>
+<div class="g4"><div class="c"><div class="tag">North Star</div><div class="big">120</div><p>cross-border buyers reaching "Offer" with ≥ 6/7 checks per month (M6)</p></div><div class="c"><div class="tag">Supply</div><div class="big">1,000</div><p>live listings with ≥ 5/7 checks</p></div><div class="c"><div class="tag">Agents</div><div class="big">150</div><p>paying · median reply &lt; 30 min</p></div><div class="c"><div class="tag">Trust</div><div class="big">0</div><p>deposit fraud incidents</p></div></div>
+</section>
+
+<section id="flows"><div class="k">4 · Workflows</div><h2 class="serif">Every journey, <em>step by step.</em></h2>
+<div class="g2">
+ <div class="c"><h3>🔑 Buyer: search to keys</h3><div class="flow"><span>Search (words/photo)</span><em>→</em><span>Listing</span><em>→</em><span>Can I buy?</span><em>→</em><span>Visit (in person / video)</span><em>→</em><span>Offer + conditions</span><em>→</em><span>Checks chase</span><em>→</em><span>Lawyer review</span><em>→</em><span class="gate">7/7 → deposit unlocks</span><em>→</em><span>Escrow</span><em>→</em><span>Registration</span><em>→</em><span>Release + move-in</span></div></div>
+ <div class="c"><h3>🏠 Seller / owner</h3><div class="flow"><span>Value estimate</span><em>→</em><span>Self-list or compare agents</span><em>→</em><span>3-step wizard</span><em>→</em><span class="gate">Authority declared</span><em>→</em><span>Live · "not yet checked"</span><em>→</em><span>Upload documents</span><em>→</em><span>Reviewer ✓</span><em>→</em><span>Ranks higher · Passport</span></div></div>
+ <div class="c"><h3>💼 Agent: lead to commission</h3><div class="flow"><span>Lead (search / visit / co-broke)</span><em>→</em><span class="gate">SLA timer</span><em>→</em><span>AI-drafted reply (edit)</span><em>→</em><span>Visit</span><em>→</em><span>Offer</span><em>→</em><span>Deal checklist</span><em>→</em><span>Completion</span><em>→</em><span>Commission / split</span></div></div>
+ <div class="c"><h3>✓ Verification (the moat)</h3><div class="flow"><span>Document upload</span><em>→</em><span>Malware scan + OCR</span><em>→</em><span>Registry cross-check</span><em>→</em><span class="gate">Reviewer: ✓ or exception</span><em>→</em><span>Source + expiry saved</span><em>→</em><span>Audit log</span><em>→</em><span>Re-check before expiry</span></div></div>
+ <div class="c"><h3>⇄ Co-broking</h3><div class="flow"><span>Post buyer + split</span><em>→</em><span>Licensed agent accepts</span><em>→</em><span class="gate">Both e-sign</span><em>→</em><span>Contact unlocks</span><em>→</em><span>Deal</span><em>→</em><span>Split paid at completion</span></div></div>
+ <div class="c"><h3>◆ Personal deal agent</h3><div class="flow"><span>Set mandate</span><em>→</em><span>Watch market 24/7</span><em>→</em><span>Shortlist</span><em>→</em><span class="gate">You approve</span><em>→</em><span>Book / draft / chase</span><em>→</em><span>Logged</span><em>→</em><span>Daily summary</span></div></div>
+ <div class="c"><h3>⚠️ Scam report</h3><div class="flow"><span>Scam Shield flag / report</span><em>→</em><span>Freeze if high-risk</span><em>→</em><span>Safety desk &lt; 24 h</span><em>→</em><span>Takedown or appeal</span><em>→</em><span>Reporter informed</span></div></div>
+ <div class="c"><h3>🔒 Data deletion</h3><div class="flow"><span>Request</span><em>→</em><span class="gate">Step-up identity</span><em>→</em><span>Export offered</span><em>→</em><span>Delete DB + storage</span><em>→</em><span>Backups by schedule</span><em>→</em><span>Confirmation</span></div></div>
+</div></section>
+
+<section id="uiux"><div class="k">5 · UI / UX design</div><h2 class="serif">Calm on the surface. <em>Powerful underneath.</em></h2>
+<div class="g3">
+ <div class="c"><h3>Design principles</h3><ol><li><b>One next step</b> per screen</li><li><b>Plain words</b> — "5 of 7 checks done"</li><li><b>Show the source</b> of every fact</li><li><b>Honest states</b> — "not checked yet" is visible</li><li><b>Money in your currency</b>, taxes included on request</li><li><b>Approve, don't operate</b> — automation asks before acting</li></ol></div>
+ <div class="c"><h3>Information architecture</h3><p><b>Consumer:</b> Home · Buy · Rent (+ Stays) · Sell · World map · My journey (Buying / My home) · Markets · Security<br><b>Teyrano Pro:</b> Today · Leads · Listings · Deals · Co-broking · Insights · Plan<br><b>Admin:</b> Safety queue · Reviewer workspace · Rules editor · Feeds · Users</p></div>
+ <div class="c"><h3>Interaction rules</h3><ul><li>Max 4 top nav items</li><li>Assistant floats; never a tab</li><li>Listing = full page + sticky contact card</li><li>Modals for short tasks, pages for journeys</li><li>Every list has an empty state with a next action</li><li>Mobile: bottom sheet filters, thumb-reach CTAs</li></ul></div></div>
+<h4>Visual system (in the live prototype)</h4>
+<div class="sw"><div><i style="background:#f6f5f2"></i><b>Stone</b><span>#F6F5F2 bg</span></div><div><i style="background:#ffffff"></i><b>Surface</b><span>#FFFFFF</span></div><div><i style="background:#15171a"></i><b>Ink</b><span>#15171A</span></div><div><i style="background:#0f5c48"></i><b>Trust green</b><span>#0F5C48</span></div><div><i style="background:#e3f0eb"></i><b>Mint soft</b><span>#E3F0EB</span></div><div><i style="background:#e8603c"></i><b>Signal</b><span>#E8603C (rare)</span></div><div><i style="background:#0e1110"></i><b>Dark mode</b><span>#0E1110</span></div></div>
+<table><tr><th>Screen</th><th>Primary job</th><th>Key components</th><th>Must-have states</th></tr>
+<tr><td>Home</td><td>Start a search</td><td>Serif hero, one search box + photo search, cities, next-level tiles, security band</td><td>Localised (EN / Hinglish / AR, RTL)</td></tr>
+<tr><td>Search</td><td>Shortlist</td><td>Filter bar, "Only what I can buy", cards with TrustBar, map clusters</td><td>No results → alert me · loading skeletons</td></tr>
+<tr><td>Listing</td><td>Decide to visit/offer</td><td>Gallery + 3D/AR buttons, sticky contact, sections: outlook, checks, cost, can I buy, mortgage & returns, neighbourhood, building</td><td>Checks partial · land/commercial variants · rent/stay variants</td></tr>
+<tr><td>My journey</td><td>Know what's next</td><td>Stepper, to-dos, deposit lock, personal agent panel, wishlist, team</td><td>No deal yet · agent paused · approvals pending</td></tr>
+<tr><td>Teyrano Pro · Today</td><td>Reply fast</td><td>KPIs, "Needs you now", visits, pipeline</td><td>Overdue (red) · nothing due (celebrate)</td></tr>
+<tr><td>Security centre</td><td>Feel safe</td><td>Devices, who viewed my docs, vault timers, data location, consents</td><td>New device alert · deletion pending</td></tr></table>
+<div class="g2"><div class="c"><h3>Typography & motion</h3><p>Instrument Serif for headlines (emphasis in italic green), Plus Jakarta Sans for UI, tabular numbers for money. Motion only to explain: cards lift on hover, pins pulse once, 3D auto-rotates slowly; respect reduced-motion.</p></div><div class="c"><h3>Accessibility & performance</h3><p>WCAG 2.2 AA contrast, keyboard paths, screen-reader labels on icons, 44px touch targets, LCP &lt; 2.5 s on 4G, images lazy-loaded, 3D progressive (&lt; 8 MB first load).</p></div></div>
+</section>
+
+<section id="brand"><div class="k">6 · Brand</div><h2 class="serif">Teyrano: <em>ground you can stand on.</em></h2>
+<div class="g3">
+ <div class="c dark"><h3 style="color:#fff">Name</h3><p><b style="color:#8ee6c4">Teyrano</b> (tay-RAH-no) — from <i>terra</i>, ground. Solid, global, warm. Not a tech word on purpose: we sell certainty about land and homes.</p></div>
+ <div class="c"><h3>Personality</h3><p>The calm friend who happens to be a lawyer, a surveyor and a local — <b>precise, honest, reassuring, quietly expert</b>. Never salesy, never hype.</p></div>
+ <div class="c"><h3>Values</h3><ul><li><b>Proof over promises</b></li><li><b>Your side of the table</b></li><li><b>Clarity is kindness</b></li><li><b>Guard the trust</b> (privacy first)</li></ul></div></div>
+<div class="g2"><div class="c"><h3>Voice — do</h3><ul class="do"><li>Use numbers and sources: "Checked with DLD, 12 Oct"</li><li>Say what's missing: "2 checks still open"</li><li>Speak like a person: short sentences, everyday words</li><li>Translate jargon in brackets the first time</li></ul></div><div class="c"><h3>Voice — don't</h3><ul class="dont"><li>"World's first AI-powered…"</li><li>"Guaranteed", "100% safe", "clear title"</li><li>Exclamation marks, emoji walls, fear-mongering</li><li>Promising appreciation or returns</li></ul></div></div>
+<table><tr><th>Audience</th><th>Headline</th><th>Proof points</th></tr>
+<tr><td>NRI buyers</td><td>"Buy back home without flying back for every step."</td><td>7 checks with sources · remote visits · deposit locked till checks pass · lawyer in the deal room</td></tr>
+<tr><td>Indian investors → Dubai</td><td>"Know the real cost and the real rules — before you fall in love."</td><td>DLD 4% + fees calculated · freehold & Golden Visa clarity · yield calculator · verified agents</td></tr>
+<tr><td>Agents</td><td>"Serious buyers. Faster replies. Cross-border deals you can actually close."</td><td>Free CRM · AI-drafted replies · co-broking with signed splits · verified badge ranks you higher</td></tr>
+<tr><td>Owners</td><td>"A record buyers trust — and a link you can share anywhere."</td><td>Property Passport · fraud-proof listing · free to list</td></tr></table>
+<div class="g3"><div class="c"><h3>Taglines</h3><ul><li><b>Buy a home anywhere. Know everything before you pay.</b> (primary)</li><li>Proof before payment.</li><li>Ground you can stand on.</li><li>Every claim, sourced.</li></ul></div><div class="c"><h3>Photography</h3><p>Real homes in natural light, people living in them, city context (Marina at dusk, Bandra sea face). Never staged-luxury clichés or 3D renders as hero. Document close-ups for trust stories.</p></div><div class="c"><h3>Brand kit to produce (week 1–2)</h3><ul><li>Logo: roof-arc + door mark, wordmark, app icon</li><li>Light / dark lockups</li><li>Social templates: cost breakdown, "Can I buy?", scam alert, market pulse</li><li>Pitch & sales one-pager</li></ul></div></div>
+</section>
+
+<section id="marketing"><div class="k">7 · Marketing strategy</div><h2 class="serif">Supply first. <em>Trust-led demand.</em> Paid last.</h2>
+<p class="lead">Two-sided platforms die from empty shelves. We win agents with a free CRM and verified ranking, then bring cross-border buyers through communities, search and content that genuinely helps — and pay for ads only once conversion is proven.</p>
+<div class="map"><div><b>1 · Aware</b><span>Reels, YouTube cost breakdowns, LinkedIn founder posts, community talks</span></div><div><b>2 · Interested</b><span>Free tools: cost calculator, "Can I buy?", market pulse → waitlist</span></div><div><b>3 · Trying</b><span>Browse verified homes, save, book a video visit</span></div><div><b>4 · Converting</b><span>Offer with conditions, deposit via escrow; agents upgrade to Pro</span></div><div><b>5 · Advocating</b><span>Reviews, referrals, Passport shares, agent co-broking invites</span></div></div>
+<table><tr><th>Channel</th><th>Tactics</th><th>Owner</th><th>KPI (by week 12)</th></tr>
+<tr><td><b>Founding 50 agents</b></td><td>Personal outreach in Dubai & Mumbai (WhatsApp groups, broker meetups, referrals); 3 months Pro free + "Founding" badge + listing import done for them</td><td>Founder</td><td>50 activated · 3 pre-paid in week 4</td></tr>
+<tr><td><b>NRI communities</b></td><td>Talks at Indian associations, school parent groups, LinkedIn NRI groups; "Buying back home" Zoom clinics with partner lawyer</td><td>Founder + lawyer</td><td>4 clinics · 400 waitlist from community</td></tr>
+<tr><td><b>SEO + free tools</b></td><td>Programmatic pages: "stamp duty Mumbai 2026", "can Indians buy in Dubai", "DLD fee calculator"; embeddable calculator for agents' sites</td><td>Dev + content</td><td>40 pages live · 3k organic visits/mo</td></tr>
+<tr><td><b>Content & social</b></td><td>Pillars: real cost, can I buy, scam & safety, market pulse, build in public, product demos (see §8)</td><td>Content editor</td><td>5k followers total · 2% waitlist CTR</td></tr>
+<tr><td><b>Partnerships</b></td><td>Lawyers (co-hosted clinics), mortgage brokers (referrals where legal), relocation firms, Indian banks' NRI desks</td><td>Founder</td><td>2 lawyers · 1 escrow LOI · 1 lender</td></tr>
+<tr><td><b>PR</b></td><td>Story: "The startup that won't release your deposit until 7 checks pass"; data stories from market pulse; Pravasi Bharatiya Divas (9 Jan) NRI angle</td><td>Founder</td><td>3 articles (Gulf News / Khaleej Times / Mint / YourStory)</td></tr>
+<tr><td><b>Referral</b></td><td>Agents: 1 month Pro per agent referred; buyers: Teyrano Cover upgrade later</td><td>Product</td><td>20% of new agents via referral</td></tr>
+<tr><td><b>Paid (test only)</b></td><td>From week 10: ₹50k test — Google Search on cost/legal intent, Meta lookalikes of waitlist; stop if CAC &gt; ₹1,500 per qualified buyer</td><td>Founder</td><td>CAC & visit-rate benchmark</td></tr></table>
+<div class="g2"><div class="c"><h3>Launch moments</h3><ul><li><b>Dhanteras & Diwali (6–8 Nov):</b> "Auspicious buying? Check these 7 things first" content burst</li><li><b>December NRI homecoming:</b> book in-person visits in Mumbai/Bengaluru while NRIs are home</li><li><b>Pravasi Bharatiya Divas (9 Jan):</b> NRI safety report + PR</li><li><b>Beta launch (week 12):</b> Product Hunt, LinkedIn launch post, founding-agent stories</li></ul></div><div class="c"><h3>Lessons we won't repeat</h3><ul><li>No mass cold email from Gmail — warm channels and referrals only</li><li>No subscription pitch to strangers — free value first, paid when they see results</li><li>No product launch without 3 paying customers</li><li>Every claim checked by a lawyer before publishing</li></ul></div></div>
+</section>
+
+<section id="social"><div class="k">8 · Social media</div><h2 class="serif">Teach, protect, prove. <em>Every day.</em></h2>
+<table><tr><th>Platform</th><th>Role</th><th>Cadence</th><th>Formats</th></tr>
+<tr><td>Instagram</td><td>Reach NRIs & investors</td><td>5 Reels / week + daily stories</td><td>30–45s cost breakdowns, scam alerts, 3D walkthroughs, carousels</td></tr>
+<tr><td>LinkedIn</td><td>Agents, partners, investors, founder brand</td><td>4 posts / week</td><td>Build-in-public, market data, carousels, short videos</td></tr>
+<tr><td>YouTube</td><td>Search + trust</td><td>1 long (8–12 min) + 1–3 Shorts / week</td><td>"Real cost of buying in…", "Can I buy in…", deal walk-throughs</td></tr>
+<tr><td>WhatsApp Channel</td><td>Owned audience</td><td>2 / week</td><td>Market pulse, underpriced homes, new features</td></tr>
+<tr><td>Reddit & communities</td><td>Helpful presence</td><td>Weekly</td><td>Answer questions on r/dubai, r/NRI, r/IndiaInvestments — no pitching</td></tr></table>
+<div class="g3"><div class="c"><h3>6 content pillars</h3><ol><li><b>Real cost</b> — every rupee/dirham of buying</li><li><b>Can I buy?</b> — rules by nationality</li><li><b>Scam & safety</b> — red flags, how to check</li><li><b>Market pulse</b> — data, not hype</li><li><b>Build in public</b> — founder journey</li><li><b>Product demos</b> — 3D, Passport, agent</li></ol></div>
+<div class="c"><h3>Rules</h3><ul><li>Hook in first 2 seconds, number on screen</li><li>Hinglish for India Reels, English for UAE/UK, Arabic captions on top posts</li><li>Always cite the source on screen</li><li>One CTA per post (waitlist → founding agents → beta)</li><li>Batch-record Sundays; schedule with Buffer/Metricool</li></ul></div>
+<div class="c"><h3>Growth tactics</h3><ul><li>Collabs with NRI creators & property lawyers</li><li>Stitch/duet viral property-scam stories with "how to check"</li><li>Weekly "3 underpriced homes" series</li><li>Comment-to-get-calculator automation (ManyChat)</li><li>Founding agents share their verified listings</li></ul></div></div>
+<h4>Sample posts (ready to record)</h4>
+<div class="g2">
+<div class="post"><b>📱 Instagram Reel — "The 4% nobody mentions"</b>
+[0–2s] On screen: "AED 2.35M flat = AED 2.51M"
+[2–10s] "This Marina 2-bed is listed at 2.35 million. You'll actually pay 2.51."
+[10–25s] Breakdown cards: DLD 4% · trustee fee · agency 2% + VAT · conveyancing
+[25–35s] "Teyrano shows this on every listing — in your currency."
+[35–40s] CTA: "Comment COST and I'll send the calculator."
+Caption: Real cost of buying in Dubai Marina, line by line. Source: DLD fee schedule. #DubaiProperty #NRI</div>
+<div class="post"><b>💼 LinkedIn — founder post (week 1)</b>
+I'm building the safest way to buy a home in another country.
+
+Not another portal. One rule: your deposit doesn't move until 7 checks pass — ownership, right to sell, loans, approvals, size, dues, disputes. Each with a source and a date.
+
+Why? Every NRI I know has a property horror story. A co-owner nobody mentioned. A loan on the flat. A "booking amount" sent to the wrong account.
+
+Starting with Mumbai, Bengaluru and Dubai. Looking for 50 founding agents who want serious buyers.
+
+If that's you — or you've got a story — my DMs are open.</div>
+<div class="post"><b>🎥 YouTube long — "The real cost of buying in Mumbai as an NRI (2026)"</b>
+1. Hook: ₹2 Cr flat → real total (0:00)
+2. Stamp duty & metro cess, registration cap (1:00)
+3. Society transfer, NOC, lawyer (3:00)
+4. TDS when you sell as an NRI (5:00)
+5. Paying from abroad: NRE/NRO, POA (7:00)
+6. 7 checks before token money (9:00)
+7. Free calculator + checklist (11:00)</div>
+<div class="post"><b>💬 WhatsApp Channel — Market pulse</b>
+📈 Teyrano Market Pulse · Dubai · Week 46
+• Median price/sq ft: AED 1,750 (Marina)
+• 3 homes listed 5%+ below comps this week — all with 6/7 checks
+• New: "Only what I can buy" filter for Indian citizens
+Check them → teyrano.com/markets</div></div>
+<p class="lead" style="margin-top:16px">Full 12-week schedule (172 posts with dates, platform, format, pillar, hook and CTA) is attached as <b>Teyrano_90day_content_calendar.csv</b>.</p>
+</section>
+
+<section id="calendar"><div class="k">9 · 12-week calendar</div><h2 class="serif">Dated plan with <em>go / no-go gates.</em></h2>
+<p class="lead">Four lanes every week: <b>Product</b>, <b>Brand & content</b>, <b>Sales & partners</b>, <b>Ops & legal</b>. Don't start the next phase until the gate is met.</p>
+<span class="phase">Phase 0 · Foundation</span>
+<div class="week"><div class="wk"><b>Week 1</b><span>2–8 Nov</span></div><div class="lanes"><div><b>Product</b>Freeze P0 scope from PRD; set up repo, Supabase, design tokens</div><div><b>Brand & content</b>Register teyrano.com/.ai + handles; brand kit; waitlist landing; Dhanteras/Diwali "7 checks" content burst</div><div><b>Sales & partners</b>Book 10 interviews (5 agents Dubai/Mumbai, 5 NRIs)</div><div><b>Ops & legal</b>Trademark search IN + UAE; choose entity structure</div></div></div>
+<div class="week"><div class="wk"><b>Week 2</b><span>9–15 Nov</span></div><div class="lanes"><div><b>Product</b>Clickable prototype polish for demos; analytics on waitlist</div><div><b>Brand & content</b>Start daily posting (calendar); first YouTube long</div><div><b>Sales & partners</b>Run 10 interviews with demo; record pains & willingness to pay</div><div><b>Ops & legal</b>Incorporate; draft T&Cs/Privacy with counsel</div><div class="gateb">Gate: 7 of 10 confirm the pain and say they'd pay → continue. Otherwise re-shape the wedge.</div></div></div>
+<span class="phase">Phase 1 · Validate & pre-sell</span>
+<div class="week"><div class="wk"><b>Week 3</b><span>16–22 Nov</span></div><div class="lanes"><div><b>Product</b>Schema + listings + search (Phase 1–2 of master prompt)</div><div><b>Brand & content</b>"Founding 50" agent campaign; NRI clinic #1 announced</div><div><b>Sales & partners</b>Pitch Founding 50 offer to 30 agents; lawyer partner talks (Mumbai, Dubai)</div><div><b>Ops & legal</b>Escrow partner shortlist (bank escrow IN, DLD trustee UAE)</div></div></div>
+<div class="week"><div class="wk"><b>Week 4</b><span>23–29 Nov</span></div><div class="lanes"><div><b>Product</b>Listing page + 7 checks + cost engine (IN, AE)</div><div><b>Brand & content</b>Build-in-public: "what agents told us"; first PR pitch</div><div><b>Sales & partners</b>Collect advances; import founding agents' listings</div><div><b>Ops & legal</b>Lawyer agreement signed; escrow LOI</div><div class="gateb">Gate: 3 paid agents + 1 lawyer + 1 escrow LOI → build MVP. Otherwise keep selling, don't build.</div></div></div>
+<span class="phase">Phase 2 · Build MVP</span>
+<div class="week"><div class="wk"><b>Week 5</b><span>30 Nov–6 Dec</span></div><div class="lanes"><div><b>Product</b>Can I buy? + visits & offers + My journey shell</div><div><b>Brand & content</b>Scam & safety series; Dubai market pulse weekly</div><div><b>Sales & partners</b>Onboard 15 agents; reviewer (paralegal) hired part-time</div><div><b>Ops & legal</b>Security baseline: passkeys, RLS, document vault</div></div></div>
+<div class="week"><div class="wk"><b>Week 6</b><span>7–13 Dec</span></div><div class="lanes"><div><b>Product</b>Agent CRM (Today, Leads, Listings, import)</div><div><b>Brand & content</b>NRI clinic #1 with lawyer (Zoom)</div><div><b>Sales & partners</b>December homecoming: line up in-person visits in Mumbai/Bengaluru</div><div><b>Ops & legal</b>Verification SOP per check; reviewer workspace</div></div></div>
+<div class="week"><div class="wk"><b>Week 7</b><span>14–20 Dec</span></div><div class="lanes"><div><b>Product</b>Deposit lock + escrow integration (sandbox)</div><div><b>Brand & content</b>SEO: first 20 programmatic pages + calculators</div><div><b>Sales & partners</b>30 agents onboarded; first co-broke pair Mumbai⇄Dubai</div><div><b>Ops & legal</b>Pen test booked; privacy centre; breach runbook</div></div></div>
+<div class="week"><div class="wk"><b>Week 8</b><span>21–27 Dec</span></div><div class="lanes"><div><b>Product</b>Alpha release (invite-only)</div><div><b>Brand & content</b>Year-end "NRI property safety" report</div><div><b>Sales & partners</b>10 alpha buyers doing real visits</div><div><b>Ops & legal</b>Safety desk live</div><div class="gateb">Gate: 100 listings live, 30 with ≥ 5/7 checks, 10 visits booked → beta push.</div></div></div>
+<span class="phase">Phase 3 · Alpha → Beta</span>
+<div class="week"><div class="wk"><b>Week 9</b><span>28 Dec–3 Jan</span></div><div class="lanes"><div><b>Product</b>Fix alpha issues; Passport + markets (light)</div><div><b>Brand & content</b>"2027: where to buy" market video</div><div><b>Sales & partners</b>Founding agents reach 40</div><div><b>Ops & legal</b>Pen test fixes</div></div></div>
+<div class="week"><div class="wk"><b>Week 10</b><span>4–10 Jan</span></div><div class="lanes"><div><b>Product</b>Rentals + 1–6-month stays (Dubai, Mumbai)</div><div><b>Brand & content</b>Pravasi Bharatiya Divas (9 Jan) PR + NRI report</div><div><b>Sales & partners</b>NRI clinic #2; lender partner</div><div><b>Ops & legal</b>Paid test starts (₹50k)</div></div></div>
+<div class="week"><div class="wk"><b>Week 11</b><span>11–17 Jan</span></div><div class="lanes"><div><b>Product</b>Personal deal agent v0 (approval-gated)</div><div><b>Brand & content</b>Launch assets: video, Product Hunt page, press kit</div><div><b>Sales & partners</b>50 agents; 500 listings target</div><div><b>Ops & legal</b>Load test; backup restore drill</div></div></div>
+<div class="week"><div class="wk"><b>Week 12</b><span>18–24 Jan</span></div><div class="lanes"><div><b>Product</b>Public beta (Mumbai, Bengaluru, Dubai)</div><div><b>Brand & content</b>Launch day: LinkedIn, Product Hunt, Reels, founding-agent stories</div><div><b>Sales & partners</b>Waitlist release in waves</div><div><b>Ops & legal</b>Beta metrics review</div><div class="gateb">Gate: 50 paying/active agents · 500 listings · 20 offers made · 0 fraud → Q2 scale plan.</div></div></div>
+</section>
+
+<section id="roadmap"><div class="k">10 · 12-month roadmap</div><h2 class="serif">Quarter by quarter, <em>earned not assumed.</em></h2>
+<div class="g4">
+ <div class="c"><div class="tag">Q1 · Nov–Jan</div><h3>Validate & launch beta</h3><ul><li>10 interviews → 3 pre-paid agents</li><li>P0 MVP, alpha, public beta</li><li>Lawyer + escrow partners</li><li>Waitlist 2,000</li></ul></div>
+ <div class="c"><div class="tag">Q2 · Feb–Apr</div><h3>Public v1 & P1</h3><ul><li>Co-broking, Passport, markets, deal agent</li><li>Airbnb-grade UX pack</li><li>Add London</li><li>150 paying agents · ₹10L MRR</li></ul></div>
+ <div class="c"><div class="tag">Q3 · May–Jul</div><h3>Mobile & next-level</h3><ul><li>Mobile app: 3D scan, Point & Know</li><li>Photo search, landlord tools</li><li>Seed round if Q2 gates hit</li><li>1,000 verified listings</li></ul></div>
+ <div class="c"><div class="tag">Q4 · Aug–Oct</div><h3>Scale the corridor</h3><ul><li>Try-before-you-buy stays (Dubai, licensed)</li><li>Teyrano Cover with insurer</li><li>Next corridor decision (UK⇄India or GCC)</li><li>Path to break-even</li></ul></div></div>
+</section>
+
+<section id="metrics"><div class="k">11 · Metrics & rituals</div><h2 class="serif">What we watch, <em>and when.</em></h2>
+<table><tr><th>Area</th><th>Weekly metric</th><th>Week 12 target</th></tr>
+<tr><td>Supply</td><td>Live listings · % with ≥ 5/7 checks · freshness</td><td>500 · 40% · 95% &lt; 30 days</td></tr>
+<tr><td>Agents</td><td>Activated · paying · median first reply</td><td>50 · 15 · &lt; 45 min</td></tr>
+<tr><td>Demand</td><td>Waitlist · weekly active buyers · visit requests</td><td>2,000 · 600 · 60</td></tr>
+<tr><td>Deals</td><td>Offers made · deposits locked in escrow</td><td>20 · 5</td></tr>
+<tr><td>Trust</td><td>Fraud flags resolved &lt; 24 h · fraud losses</td><td>100% · 0</td></tr>
+<tr><td>Content</td><td>Followers · saves/shares · waitlist CTR</td><td>5,000 · 4% · 2%</td></tr>
+<tr><td>Money</td><td>MRR · cash burn · runway</td><td>₹40–60k · within budget · ≥ 6 months</td></tr></table>
+<div class="g3"><div class="c"><h3>Monday — plan</h3><p>Review last week's metrics, pick 3 priorities, update calendar.</p></div><div class="c"><h3>Daily — 20-min standup</h3><p>Yesterday, today, blockers. Reply-time leaderboard for agents.</p></div><div class="c"><h3>Friday — learn</h3><p>2 customer calls reviewed, content performance, one thing to stop doing.</p></div></div>
+</section>
+
+<section id="team"><div class="k">12 · Team, tools, budget</div><h2 class="serif">Lean on purpose.</h2>
+<div class="g3">
+ <div class="c"><h3>Team (first 90 days)</h3><ul><li><b>Founder:</b> product, sales, partnerships</li><li><b>1 full-stack developer</b> (contract) or founder + AI coding tools with the master prompt</li><li><b>Part-time content editor</b> (Reels/YouTube)</li><li><b>Part-time reviewer</b> (paralegal) from week 5</li><li><b>Partner lawyers</b> per city (per-case fee)</li></ul></div>
+ <div class="c"><h3>Tools</h3><ul><li>Build: Next.js, Supabase, Vercel, Inngest, Sentry, PostHog</li><li>Design: Figma</li><li>Content: CapCut, Canva, Buffer/Metricool, ManyChat</li><li>Sales: Teyrano Pro itself + WhatsApp Business</li><li>Docs: Notion; e-sign partner</li></ul></div>
+ <div class="c"><h3>90-day budget (estimate)</h3><table style="margin-top:6px"><tr><td>Domains, handles, trademark search</td><td>₹15–25k</td></tr><tr><td>Entity + T&Cs/privacy (counsel)</td><td>₹60k–1.2L</td></tr><tr><td>Hosting, maps, AI, Firecrawl, tools</td><td>₹30–60k</td></tr><tr><td>Content kit + editor</td><td>₹40–80k</td></tr><tr><td>Reviewer + lawyer cases</td><td>₹40–80k</td></tr><tr><td>Paid test + events</td><td>₹70–90k</td></tr><tr><td><b>Total</b></td><td><b>₹2.6–4.5L</b></td></tr></table><p style="font-size:12px;margin-top:6px">Developer cost extra if contracted. Estimates; actuals vary.</p></div></div>
+</section>
+
+<section id="risks"><div class="k">13 · Risks</div><h2 class="serif">What could go wrong — <em>and our answer.</em></h2>
+<table><tr><th>Risk</th><th>Early signal</th><th>Response</th></tr>
+<tr><td>Agents don't pay</td><td>&lt; 3 advances by week 4</td><td>Shift to per-listing Verified Check pack or referral-at-close; re-interview</td></tr>
+<tr><td>Registry data too hard</td><td>Checks stuck at ◐ for weeks</td><td>Human reviewer + lawyer partner; prioritise Dubai (DLD) and states with online records</td></tr>
+<tr><td>Escrow partner delays</td><td>No LOI by week 6</td><td>Launch "deposit protection coming" — no money flows through us until signed</td></tr>
+<tr><td>Fast follower (Square Yards, Bayut, Property Finder)</td><td>Competitor announces verification/escrow</td><td>Double down on cross-border standard + Passport + co-broking network; partnerships locked early</td></tr>
+<tr><td>Legal claim on content</td><td>Complaint on eligibility/tax info</td><td>Counsel review, dated estimates, visible disclaimers, quick correction log</td></tr>
+<tr><td>Security incident</td><td>Anomalous access alerts</td><td>Runbook: contain, notify CERT-In within 6 h, users promptly, post-mortem public</td></tr>
+<tr><td>Founder bandwidth</td><td>Content or sales slipping 2 weeks</td><td>Cut scope, never cut customer calls; hire editor first</td></tr></table>
+</section>
+<footer>Teyrano · 0→1 Playbook v1 · 29 Oct 2026 · Figures and legal points are planning estimates; confirm with licensed advisers before acting. Attached: Teyrano_PRD_v1.md · Teyrano_90day_content_calendar.csv · Teyrano_Master_Build_Prompt_v2.md</footer>
+</main></div>
+</body></html>

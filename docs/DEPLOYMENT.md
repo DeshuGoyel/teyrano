@@ -1,0 +1,145 @@
+# Teyrano / AURELIA — Deployment & Infrastructure Guide
+
+This is the recommended way to run the FastAPI backend in production. It was
+written together with a storage audit of the repo (see "Where data lives").
+
+## TL;DR decision
+
+**Do not move this app to Supabase.** Supabase's core value (its Auth + Row-Level-Security
++ browser-to-DB SDK) is aimed at thin-backend apps. This is a deep, multi-tenant,
+financial server-side app whose authentication and tenancy are already implemented
+and hardened in application code. Adopting Supabase Auth would mean ripping out a
+tested security layer and running two identity/authorization systems at once.
+
+Use **best-of-breed managed services, one per concern**, and keep your own backend:
+
+| Concern | Recommended | Why |
+|---|---|---|
+| Relational DB + vectors | **Neon** (Postgres 15 + pgvector) or AWS RDS | Same `asyncpg` driver the app already uses; HA, PITR backups |
+| Object/file storage | **Cloudflare R2** (or any S3) | Already behind `STORAGE_BACKEND=s3`; zero egress fees |
+| Cache / queue / rate-limits | **Upstash Redis** | `rediss://` TLS; matches `REDIS_URL` |
+| Compute (API) | **Fly.io / Railway / Render** | Runs the existing `backend/Dockerfile` unchanged |
+| Frontend | **Vercel** | already configured (`frontend/vercel.json`) |
+| Auth & tenancy | **your own FastAPI code** | JWT + rotating refresh, lockout, RBAC, `is_admin`, workspace scoping |
+
+A full **self-host** alternative is provided in `docker-compose.prod.yml` (bottom of
+this file) — same image, your own Postgres/Redis/MinIO.
+
+---
+
+## Where data lives today (verified from source)
+
+| Data | Dev (`.env`) | Production |
+|---|---|---|
+| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres + pgvector |
+| Embeddings / RAG vectors | inside the DB | `document`/`chunk` tables, pgvector |
+| Uploaded files & media | local `./storage_data/` | S3-compatible object store |
+| Cache / queue / rate windows | Redis (in-memory fallback) | Redis |
+| Schema | **Alembic** `001..007` | same (`alembic upgrade head`) |
+
+Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
+uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
+
+---
+
+## Option A — Managed stack (recommended)
+
+1. **Provision** Neon (Postgres + `CREATE EXTENSION vector;`), an R2 bucket, an
+   Upstash Redis. Copy their connection strings.
+2. **Configure**
+   ```bash
+   cp backend/.env.production.example backend/.env.production
+   # fill DATABASE_URL (pooler + sslmode=require), REDIS_URL, S3_* (R2),
+   # SECRET_KEY (random 32+), CORS_ORIGINS (real domain), provider keys.
+   ```
+   `SECRET_KEY` generator:
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+3. **Migrate**
+   ```bash
+   cd backend && alembic upgrade head
+   ```
+   Use Neon's **direct** connection for the migration run if the pooler rejects
+   DDL; the app itself can use the `-pooler` URL on port 6543.
+4. **Bootstrap one admin**, then lock it down: temporarily set
+   `BOOTSTRAP_ADMIN_EMAILS=["you@company.com"]`, register that user, confirm
+   `/auth/me` shows `is_admin: true`, then **remove the variable** so no later
+   signup is silently privileged.
+5. **Deploy the container** (Fly/Railway/Render) pointing at the image built from
+   `backend/Dockerfile`, with env injected from `.env.production` (as platform
+   secrets, not committed). Health check: `GET /api/v1/health`.
+
+### asyncpg ↔ Supabase/Neon gotchas (if you ever do use their Postgres)
+- Use the **pooler** host/port, not the IPv6-only direct host, from a VM/CI.
+- `?sslmode=require` is mandatory.
+- Alembic + PgBouncer: run migrations over a **session-mode** connection.
+
+---
+
+## Option B — Self-host with Docker
+
+Everything in one Docker host using `docker-compose.prod.yml`:
+
+```bash
+# root .env just for compose interpolation (secrets, not committed):
+cat > .env <<'EOF'
+POSTGRES_PASSWORD=change-me-strong
+MINIO_ROOT_USER=teyranoadmin
+MINIO_ROOT_PASSWORD=change-me-strong
+EOF
+
+cp backend/.env.production.example backend/.env.production   # set SECRET_KEY, CORS, keys
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+The `backend` service runs `alembic upgrade head` before serving. Postgres uses the
+`pgvector/pgvector:pg15` image, so the `vector` extension is available for RAG.
+
+---
+
+## ⚠️ Security checklist (do these before going live)
+
+- [x] **`.gitignore` added** — ensures `backend/.env`, `venv/`, `*.db`, `storage_data/`
+      are never committed. If a real `.env` was already committed, purge it:
+      `git rm --cached backend/.env` and **rotate every secret in it**.
+- [ ] **`ENVIRONMENT=production` and `DEBUG=False`.** The config refuses to boot in
+      production with the dev `SECRET_KEY`.
+- [ ] **`SECRET_KEY`, DB password, `N8N_WEBHOOK_SECRET`, gateway keys** are all unique
+      and come from a secret store / env — never the repo.
+- [ ] **`CORS_ORIGINS`** = your real front-end origin(s). No `*`, no `localhost`.
+- [ ] **Payment webhooks** verify signatures (Stripe/Razorpay) before any state change.
+- [ ] **Backups/PITR** enabled on Postgres; lifecycle rule on the object bucket.
+- [ ] Re-run the suite: `pytest -q` (should stay green).
+
+---
+
+## ⚠️ About `backend/schema_postgres_rls.sql` (legacy — do NOT apply)
+
+That file is an **early parallel design** and is **not** the deployed schema:
+
+- Its tables (`users` with `hashed_password/full_name`, `workspace_members`, `deals`,
+  `escrow_transactions`, `crm_leads`, `document_chunks`, …) **do not match** the real
+  models created by Alembic (`User.email/password_hash/is_admin`, `memberships`,
+  `offers`, `escrow_holds`, `leads`, `chunks`, …).
+- Its **Row-Level-Security** policies require the app to run
+  `SET LOCAL app.current_workspace_id = …` on every connection. The application
+  enforces tenancy in Python and **never sets that variable** — so enabling these
+  policies would make queries return **0 rows** and break the whole app.
+
+Because of this, `docker-compose.prod.yml` intentionally does **not** mount it into
+Postgres init. Authorization is enforced server-side in the API (workspace /
+party / platform-admin tiers), which is the intended design.
+
+**If you later want RLS as defense-in-depth**, treat it as its own project: rewrite
+the policies against the *actual* Alembic schema and add a per-request
+`SET LOCAL app.current_workspace_id` (e.g. in the DB session dependency). Do not
+enable the current file as-is.
+
+---
+
+## Migrations status
+
+Head is `007_escrow_holds`. Chain: `001_initial_schema → … → 005_agent_actions →
+006_listing_promotions → 007_escrow_holds`. Always `alembic upgrade head` on deploy;
+new columns need a migration because dev `create_all` never alters existing tables.
