@@ -353,6 +353,15 @@ class ApiClient {
     return await this.request<any[]>('/crm/site-visits');
   }
 
+  // Deal rooms — party-scoped (buyer / seller / active participant)
+  async getDealRooms(): Promise<any[]> {
+    return await this.request<any[]>('/deals/rooms');
+  }
+
+  async getDealRoomDetail(id: string): Promise<any> {
+    return await this.request<any>(`/deals/rooms/${id}`);
+  }
+
   async getAuditLogs(): Promise<any[]> {
     return await this.request<any[]>('/admin/audit');
   }
