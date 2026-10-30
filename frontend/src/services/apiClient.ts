@@ -336,6 +336,23 @@ class ApiClient {
     }
   }
 
+  // CRM (Property OS) — real workspace-scoped endpoints
+  async getCrmDashboard(): Promise<any> {
+    return await this.request<any>('/crm/dashboard');
+  }
+
+  async getCrmContacts(): Promise<any[]> {
+    return await this.request<any[]>('/crm/contacts');
+  }
+
+  async getCrmLeads(): Promise<any[]> {
+    return await this.request<any[]>('/crm/leads');
+  }
+
+  async getCrmSiteVisits(): Promise<any[]> {
+    return await this.request<any[]>('/crm/site-visits');
+  }
+
   async getAuditLogs(): Promise<any[]> {
     return await this.request<any[]>('/admin/audit');
   }
