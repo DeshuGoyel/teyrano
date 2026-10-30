@@ -129,3 +129,46 @@ async def test_rejected_action_never_executes(async_client: AsyncClient):
     # And the seller's CRM stays clean.
     leads = await async_client.get(f"{CRM}/leads", headers=seller)
     assert all(l["listing_id"] != listing_id for l in leads.json())
+
+
+async def test_approve_claim_is_atomic_single_effect(async_client: AsyncClient):
+    """Regression for the TOCTOU double-execution guard.
+
+    The true concurrency race can't be reproduced deterministically over a
+    single-file SQLite pool, so we pin the exact invariant the fix relies on: the
+    PENDING -> APPROVED conditional UPDATE only ever claims a row that is still
+    PENDING (first claimer affects 1 row, a second claimer affects 0), and the
+    HTTP approve on an already-claimed action runs no executor at all — so a real
+    side effect (a CRM lead) can never happen twice."""
+    seller = await _register(async_client, "ai.claim.seller@secmail.io")
+    buyer = await _register(async_client, "ai.claim.buyer@secmail.io")
+    listing_id = await _mk_listing(async_client, seller)
+    action_id = (await async_client.post(f"{AI}/actions", headers=buyer, json={
+        "action_type": "send_inquiry", "payload": {"listing_id": listing_id},
+    })).json()["id"]
+
+    from app.core import database as db_mod
+    from sqlalchemy import update as sa_update
+    from app.models.agent_profile import AgentAction, AgentActionStatus
+
+    async def _claim() -> int:
+        async with db_mod.AsyncSessionLocal() as s:
+            res = await s.execute(
+                sa_update(AgentAction)
+                .where(AgentAction.id == action_id,
+                       AgentAction.status == AgentActionStatus.PENDING)
+                .values(status=AgentActionStatus.APPROVED)
+            )
+            await s.commit()
+            return res.rowcount
+
+    # First claim wins the PENDING row; any concurrent second claimer gets 0 rows.
+    assert await _claim() == 1
+    assert await _claim() == 0
+
+    # The action is no longer PENDING, so approve cannot execute it: 409 and no
+    # lead is ever created — at-most-once, never twice.
+    resp = await async_client.post(f"{AI}/actions/{action_id}/approve", headers=buyer)
+    assert resp.status_code == 409
+    leads = await async_client.get(f"{CRM}/leads", headers=seller)
+    assert all(l["listing_id"] != listing_id for l in leads.json())

@@ -1251,6 +1251,8 @@ class ValuationRequest(BaseModel):
     address: Optional[str] = None
     city: Optional[str] = None
     country_code: Optional[str] = Field(None, min_length=2, max_length=2)
+    state_code: Optional[str] = Field(None, max_length=16, description="Indian state code for statutory charges")
+    construction_stage: Optional[str] = Field(None, description="ready | under_construction (GST applies to the latter)")
     property_type: Optional[PropertyType] = None
     bedrooms: Optional[int] = Field(None, ge=0)
     area_sqft: Optional[float] = Field(None, gt=0)
@@ -1269,6 +1271,13 @@ class AllInCostResponse(BaseModel):
     total_cost: float
     currency: str
     breakdown_notes: List[str] = Field(default_factory=list)
+    # Jurisdiction extras surfaced for a zero-surprise breakdown. Additive/optional
+    # so existing consumers keep working. gst is added to total; tds is withheld
+    # from the consideration (credited to the seller), so it is shown but NOT in total.
+    gst: Optional[float] = None
+    tds: Optional[float] = None
+    state_code: Optional[str] = None
+    construction_stage: Optional[str] = None
 
 
 class ValuationResponse(BaseModel):

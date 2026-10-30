@@ -1,6 +1,7 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -17,6 +18,7 @@ from app.models.agent_profile import (
 )
 from app.services.inquiry import create_listing_inquiry
 from app.services import market_intel
+from app.services import country_packs
 from app.schemas.property_os import (
     AIAgentRequest,
     AIAgentResponse,
@@ -229,34 +231,13 @@ async def calculate_valuation(
     range_low = round(est_value * 0.94, 2)
     range_high = round(est_value * 1.06, 2)
 
-    # Calculate All-In Cost
-    stamp_rate = 0.06 if country == "IN" else 0.04
-    stamp_amt = round(est_value * stamp_rate, 2)
-    reg_fee = round(min(50000.0, est_value * 0.01), 2)
-    legal_fee = 35000.0 if country == "IN" else 2000.0
-    society_fee = 50000.0 if country == "IN" else 1500.0
-    loan_fee = round(est_value * 0.005, 2)
-    broker_fee = round(est_value * 0.01, 2)
-    interiors = round(est_value * 0.05, 2)
-    other_charges = round(society_fee + loan_fee + interiors, 2)
-    total_acq_cost = round(est_value + stamp_amt + reg_fee + legal_fee + broker_fee + other_charges, 2)
-
-    all_in = AllInCostResponse(
-        property_price=est_value,
-        currency=currency,
-        stamp_duty=stamp_amt,
-        registration_fee=reg_fee,
-        legal_fees=legal_fee,
-        agent_commission=broker_fee,
-        other_charges=other_charges,
-        total_cost=total_acq_cost,
-        breakdown_notes=[
-            f"State Stamp Duty calculated at {stamp_rate * 100}% (statutory reference rate)",
-            "Registrar office deed registration charges",
-            "Independent title search + 30yr encumbrance review",
-            "Society NOC/transfer + loan processing + estimated interiors",
-        ],
-    )
+    # Calculate All-In Cost from the jurisdiction pack (state-wise statutory
+    # stamp/registration, under-construction GST, buyer TDS) — the same single
+    # source the standalone calculator uses, so the two can never disagree.
+    pack = country_packs.resolve_pack(country, payload.state_code)
+    all_in = AllInCostResponse(**country_packs.build_all_in_cost(
+        est_value, pack, payload.construction_stage or country_packs.STAGE_READY,
+    ))
 
     if ppsf_source == "comparable_active_listings":
         methodology = (
@@ -291,39 +272,18 @@ async def calculate_all_in_cost(
     price: float = Query(..., gt=0),
     country_code: str = Query("IN"),
     city: Optional[str] = None,
+    state_code: Optional[str] = Query(None, max_length=16),
+    construction: str = Query(
+        country_packs.STAGE_READY,
+        pattern=f"^({'|'.join(country_packs.CONSTRUCTION_STAGES)})$",
+        description="ready | under_construction (GST applies only to the latter)",
+    ),
 ):
-    """Zero-surprise Total Cost Calculator: stamp duty, registry, society dues, legal, interiors."""
-    country = country_code.upper()
-    currency = "INR" if country == "IN" else ("AED" if country == "AE" else "USD")
-    stamp_rate = 0.06 if country == "IN" else 0.04
-
-    stamp_amt = round(price * stamp_rate, 2)
-    reg_fee = round(min(50000.0, price * 0.01), 2)
-    legal = 35000.0 if country == "IN" else 1500.0
-    society = 50000.0 if country == "IN" else 1000.0
-    loan = round(price * 0.005, 2)
-    broker = round(price * 0.01, 2)
-    interiors = round(price * 0.04, 2)
-
-    return AllInCostResponse(
-        property_price=price,
-        currency=currency,
-        stamp_duty=stamp_amt,
-        registration_fee=reg_fee,
-        legal_fees=legal,
-        agent_commission=broker,
-        other_charges=round(society + loan + interiors, 2),
-        total_cost=round(price + stamp_amt + reg_fee + legal + broker + society + loan + interiors, 2),
-        breakdown_notes=[
-            f"Statutory Stamp duty @ {stamp_rate * 100}%",
-            "Sub-registrar electronic deed registration charges",
-            "Legal title search + 30-year non-encumbrance review",
-            "Buyer agent / broker commission",
-            "Co-operative housing society transfer fees & NOC",
-            "Loan processing charges",
-            "Estimated interior fit-out",
-        ],
-    )
+    """Zero-surprise Total Cost Calculator: state-wise statutory stamp duty &
+    registration, under-construction GST, buyer TDS (194-IA), society/loan/legal
+    — all sourced to a jurisdiction pack, never a single flat guess."""
+    pack = country_packs.resolve_pack(country_code, state_code)
+    return AllInCostResponse(**country_packs.build_all_in_cost(price, pack, construction))
 
 
 @router.post("/generate-listing")
@@ -477,16 +437,38 @@ async def approve_agent_action(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Human sign-off: execute the proposed action now and record the result.
-    Only the owner may approve, and only while the action is still PENDING."""
-    action = await _action_or_404(db, id, current_user)
-    if action.status != AgentActionStatus.PENDING:
+    """Human sign-off: execute the proposed action and record the result. Only
+    the owner may approve, and only while it is still PENDING.
+
+    The PENDING -> APPROVED transition is an *atomic, conditional UPDATE* that
+    doubles as the single execution guard: under concurrent approvals (double
+    click / client retry) exactly one caller affects 1 row and proceeds to run
+    the executor, while every other caller affects 0 rows and stops with 409.
+    Without it the old read-then-run pattern could execute the side effect twice
+    (e.g. create two CRM leads for one inquiry) — unacceptable for real-world
+    effects. This is at-most-once: if the process dies after the claim but before
+    EXECUTED, the action stays APPROVED and is never silently re-run."""
+    now = datetime.now(timezone.utc)
+    claim = await db.execute(
+        update(AgentAction)
+        .where(
+            AgentAction.id == id,
+            AgentAction.user_id == current_user.id,
+            AgentAction.status == AgentActionStatus.PENDING,
+        )
+        .values(status=AgentActionStatus.APPROVED, decided_at=now)
+    )
+    await db.commit()
+    if claim.rowcount != 1:
+        # Not the owner's row -> 404; already decided by someone else -> 409.
+        action = await _action_or_404(db, id, current_user)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Action already {action.status.value}",
         )
 
-    now = datetime.now(timezone.utc)
+    # Re-fetch the row we just claimed (now APPROVED) to run its executor.
+    action = await _action_or_404(db, id, current_user)
     try:
         executor = EXECUTORS[action.action_type]
     except KeyError:
