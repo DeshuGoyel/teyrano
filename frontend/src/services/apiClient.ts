@@ -18,6 +18,10 @@ import { mockApi } from '../mocks/mockApi';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
+// Mock data is OPT-IN only. Anywhere else, a failed live call must surface its
+// real error instead of being masked by fake data (see "No Silent Mock Fallback").
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+
 class ApiClient {
   private token: string | null = null;
 
@@ -65,9 +69,22 @@ class ApiClient {
 
       return (await response.json()) as T;
     } catch (err: any) {
-      console.warn(`API request to ${endpoint} failed, checking mock fallback:`, err.message);
+      console.error(`API request to ${endpoint} failed:`, err?.message ?? err);
       throw err;
     }
+  }
+
+  /**
+   * Mock data is opt-in only (VITE_USE_MOCK=true for explicit demos). In every
+   * other mode a failed live call propagates its real error — masking it behind
+   * fake data would hide outages and fake working features.
+   */
+  private async mockOnly<T>(cause: unknown, mockCall: () => Promise<T>): Promise<T> {
+    if (USE_MOCK) {
+      console.warn('[api] live request failed; serving mock because VITE_USE_MOCK=true:', cause);
+      return mockCall();
+    }
+    throw cause;
   }
 
   // Auth
@@ -79,19 +96,20 @@ class ApiClient {
       });
       this.setToken(res.access_token);
       return res;
-    } catch (e) {
-      // Offline fallback
-      const mock = await mockApi.login(email, password);
-      this.setToken(mock.access_token);
-      return { access_token: mock.access_token, token_type: 'bearer' };
+    } catch (err) {
+      return this.mockOnly(err, async () => {
+        const mock = await mockApi.login(email, password);
+        this.setToken(mock.access_token);
+        return { access_token: mock.access_token, token_type: 'bearer' };
+      });
     }
   }
 
   async getMe(): Promise<User> {
     try {
       return await this.request<User>('/auth/me');
-    } catch {
-      return await mockApi.getMe();
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getMe());
     }
   }
 
@@ -99,16 +117,16 @@ class ApiClient {
   async getWorkspaces(): Promise<Workspace[]> {
     try {
       return await this.request<Workspace[]>('/workspaces');
-    } catch {
-      return await mockApi.getWorkspaces();
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getWorkspaces());
     }
   }
 
   async getMembers(workspaceId: string): Promise<WorkspaceMember[]> {
     try {
       return await this.request<WorkspaceMember[]>(`/workspaces/${workspaceId}/members`);
-    } catch {
-      return await mockApi.getMembers(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getMembers(workspaceId));
     }
   }
 
@@ -123,8 +141,8 @@ class ApiClient {
   async getDocuments(workspaceId: string): Promise<Document[]> {
     try {
       return await this.request<Document[]>(`/workspaces/${workspaceId}/documents`);
-    } catch {
-      return await mockApi.getDocuments(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getDocuments(workspaceId));
     }
   }
 
@@ -136,8 +154,8 @@ class ApiClient {
         method: 'POST',
         body: formData,
       });
-    } catch {
-      return await mockApi.uploadDocument(workspaceId, file);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.uploadDocument(workspaceId, file));
     }
   }
 
@@ -148,8 +166,10 @@ class ApiClient {
   async deleteDocument(documentId: string): Promise<void> {
     try {
       await this.request<void>(`/documents/${documentId}`, { method: 'DELETE' });
-    } catch {
-      await mockApi.deleteDocument(documentId);
+    } catch (err) {
+      return this.mockOnly(err, async () => {
+        await mockApi.deleteDocument(documentId);
+      });
     }
   }
 
@@ -173,8 +193,8 @@ class ApiClient {
   async getChatSessions(workspaceId: string): Promise<ChatSession[]> {
     try {
       return await this.request<ChatSession[]>(`/workspaces/${workspaceId}/chat/sessions`);
-    } catch {
-      return await mockApi.getChatSessions(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getChatSessions(workspaceId));
     }
   }
 
@@ -188,8 +208,8 @@ class ApiClient {
   async getMessages(sessionId: string): Promise<Message[]> {
     try {
       return await this.request<Message[]>(`/chat/sessions/${sessionId}/messages`);
-    } catch {
-      return await mockApi.getMessages(sessionId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getMessages(sessionId));
     }
   }
 
@@ -199,8 +219,8 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify({ content }),
       });
-    } catch {
-      return await mockApi.sendMessage(sessionId, content);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.sendMessage(sessionId, content));
     }
   }
 
@@ -215,8 +235,8 @@ class ApiClient {
   async getTasks(workspaceId: string): Promise<TaskItem[]> {
     try {
       return await this.request<TaskItem[]>(`/workspaces/${workspaceId}/tasks`);
-    } catch {
-      return await mockApi.getTasks(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getTasks(workspaceId));
     }
   }
 
@@ -233,8 +253,8 @@ class ApiClient {
         method: 'PATCH',
         body: JSON.stringify(updates),
       });
-    } catch {
-      return await mockApi.updateTaskStatus(taskId, updates.status || 'todo');
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.updateTaskStatus(taskId, updates.status || 'todo'));
     }
   }
 
@@ -248,8 +268,8 @@ class ApiClient {
   async getReports(workspaceId: string): Promise<ReportItem[]> {
     try {
       return await this.request<ReportItem[]>(`/workspaces/${workspaceId}/reports`);
-    } catch {
-      return await mockApi.getReports(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getReports(workspaceId));
     }
   }
 
@@ -264,8 +284,8 @@ class ApiClient {
   async getMemory(workspaceId: string): Promise<MemoryItem[]> {
     try {
       return await this.request<MemoryItem[]>(`/workspaces/${workspaceId}/memory`);
-    } catch {
-      return await mockApi.getMemory(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getMemory(workspaceId));
     }
   }
 
@@ -282,8 +302,8 @@ class ApiClient {
         method: 'PATCH',
         body: JSON.stringify(updates),
       });
-    } catch {
-      return await mockApi.updateMemory(memoryId, updates);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.updateMemory(memoryId, updates));
     }
   }
 
@@ -295,24 +315,24 @@ class ApiClient {
   async getAutomations(workspaceId: string): Promise<AutomationItem[]> {
     try {
       return await this.request<AutomationItem[]>(`/workspaces/${workspaceId}/automations`);
-    } catch {
-      return await mockApi.getAutomations(workspaceId);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getAutomations(workspaceId));
     }
   }
 
   async getAutomationRuns(id: string): Promise<AutomationRun[]> {
     try {
       return await this.request<AutomationRun[]>(`/automations/${id}/runs`);
-    } catch {
-      return await mockApi.getAutomationRuns(id);
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getAutomationRuns(id));
     }
   }
 
   async getUsageStats(): Promise<UsageStats> {
     try {
       return await this.request<UsageStats>('/admin/usage');
-    } catch {
-      return await mockApi.getUsageStats();
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.getUsageStats());
     }
   }
 
