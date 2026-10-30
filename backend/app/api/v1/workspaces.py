@@ -1,5 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from app.core.database import get_db
@@ -10,11 +11,28 @@ from app.core.rbac import (
     require_viewer,
     log_audit_event,
 )
-from app.models.models import User, Workspace, Membership, RoleEnum
+from app.models.models import (
+    User,
+    Workspace,
+    Membership,
+    RoleEnum,
+    Document,
+    Chunk,
+    Transcript,
+    ChatSession,
+    Message,
+    Task,
+    Report,
+    Memory,
+    Integration,
+    DocumentStatus,
+    TaskStatus,
+)
 from app.schemas.schemas import (
     WorkspaceCreate,
     WorkspaceUpdate,
     WorkspaceResponse,
+    WorkspaceStatsResponse,
     MemberAdd,
     MemberUpdate,
     MemberResponse,
@@ -87,6 +105,98 @@ async def get_workspace(
     resp = WorkspaceResponse.model_validate(ws)
     resp.role = membership.role
     return resp
+
+
+@router.get("/{id}/stats", response_model=WorkspaceStatsResponse)
+async def get_workspace_stats(
+    id: str,
+    membership: Membership = Depends(require_viewer),
+    db: AsyncSession = Depends(get_db),
+):
+    """Usage counters for *this* workspace only.
+
+    The platform-wide ``/admin/usage`` numbers are cross-tenant and reserved for
+    platform administrators; a workspace owner asking for their own telemetry
+    used to hit that endpoint and get a 403. Every counter here is computed from
+    rows filtered by ``workspace_id``, so a zero is a real zero and any member
+    (including a Viewer) may read it.
+    """
+    ws = (await db.execute(select(Workspace).where(Workspace.id == id))).scalar_one_or_none()
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    async def count(stmt) -> int:
+        return int((await db.scalar(stmt)) or 0)
+
+    member_count = await count(
+        select(func.count(Membership.id)).where(Membership.workspace_id == id)
+    )
+    document_count = await count(
+        select(func.count(Document.id)).where(Document.workspace_id == id)
+    )
+    indexed_document_count = await count(
+        select(func.count(Document.id)).where(
+            Document.workspace_id == id, Document.status == DocumentStatus.INDEXED
+        )
+    )
+    chunk_count = await count(
+        select(func.count(Chunk.id)).join(Document, Chunk.document_id == Document.id).where(
+            Document.workspace_id == id
+        )
+    )
+    transcript_count = await count(
+        select(func.count(Transcript.id))
+        .join(Document, Transcript.document_id == Document.id)
+        .where(Document.workspace_id == id)
+    )
+    chat_session_count = await count(
+        select(func.count(ChatSession.id)).where(ChatSession.workspace_id == id)
+    )
+    message_count = await count(
+        select(func.count(Message.id))
+        .join(ChatSession, Message.session_id == ChatSession.id)
+        .where(ChatSession.workspace_id == id)
+    )
+    task_count = await count(
+        select(func.count(Task.id)).where(Task.workspace_id == id)
+    )
+    open_task_count = await count(
+        select(func.count(Task.id)).where(
+            Task.workspace_id == id, Task.status != TaskStatus.DONE
+        )
+    )
+    report_count = await count(
+        select(func.count(Report.id)).where(Report.workspace_id == id)
+    )
+    memory_count = await count(
+        select(func.count(Memory.id)).where(Memory.workspace_id == id)
+    )
+    consented_memory_count = await count(
+        select(func.count(Memory.id)).where(
+            Memory.workspace_id == id, Memory.consent == True  # noqa: E712 - SQL truthiness
+        )
+    )
+    integration_count = await count(
+        select(func.count(Integration.id)).where(Integration.workspace_id == id)
+    )
+
+    return WorkspaceStatsResponse(
+        workspace_id=id,
+        plan=ws.plan,
+        member_count=member_count,
+        document_count=document_count,
+        indexed_document_count=indexed_document_count,
+        chunk_count=chunk_count,
+        transcript_count=transcript_count,
+        chat_session_count=chat_session_count,
+        message_count=message_count,
+        task_count=task_count,
+        open_task_count=open_task_count,
+        report_count=report_count,
+        memory_count=memory_count,
+        consented_memory_count=consented_memory_count,
+        integration_count=integration_count,
+    )
 
 
 @router.patch("/{id}", response_model=WorkspaceResponse)

@@ -393,3 +393,28 @@ class UsageStatsResponse(BaseModel):
     indexed_chunk_count: int
     chat_session_count: int
     failed_job_count: int
+
+
+class WorkspaceStatsResponse(BaseModel):
+    """Real, tenant-scoped counters.
+
+    Deliberately separate from ``UsageStatsResponse``: those numbers span every
+    tenant and are only readable by a platform admin, while these are this
+    workspace's own rows and therefore safe for any member (viewer included).
+    """
+
+    workspace_id: str
+    plan: str
+    member_count: int
+    document_count: int
+    indexed_document_count: int
+    chunk_count: int
+    transcript_count: int
+    chat_session_count: int
+    message_count: int
+    task_count: int
+    open_task_count: int
+    report_count: int
+    memory_count: int
+    consented_memory_count: int
+    integration_count: int
