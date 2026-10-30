@@ -88,6 +88,12 @@ from app.models.verification import (
     VerificationRecord,
 )
 
+from app.models.wallet import (
+    Wallet,
+    WalletTransaction,
+    WalletTransactionKind,
+)
+
 __all__ = [
     # Core
     "User",
@@ -165,4 +171,8 @@ __all__ = [
     "EscrowStatus",
     # Evidence vault
     "VerificationRecord",
+    # Wallet / monetization credits
+    "Wallet",
+    "WalletTransaction",
+    "WalletTransactionKind",
 ]

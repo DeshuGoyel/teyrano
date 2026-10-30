@@ -56,6 +56,8 @@ PUBLIC_ALLOWLIST = {
     # Buyer-facing public artifact + shared-secret inbound automation.
     ("verifications.py", "/{property_id}/certificate"),
     ("webhooks.py", "/webhooks/n8n/{workspace_id}"),
+    # Public, non-sensitive FX reference data (no DB mutation, no PII).
+    ("fx_rates.py", "/latest"),
 }
 
 

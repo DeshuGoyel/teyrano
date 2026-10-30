@@ -20,6 +20,8 @@ from app.api.v1 import (
     search_engine,
     payments,
     verifications,
+    wallet,
+    fx_rates,
 )
 
 api_router = APIRouter()
@@ -46,3 +48,5 @@ api_router.include_router(ai_agent.router)
 api_router.include_router(search_engine.router)
 api_router.include_router(payments.router)
 api_router.include_router(verifications.router)
+api_router.include_router(wallet.router)
+api_router.include_router(fx_rates.router)

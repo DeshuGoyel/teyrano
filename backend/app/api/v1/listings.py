@@ -6,11 +6,13 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy import func, case, and_
 from app.core.database import get_db
-from app.core.rbac import get_current_user, log_audit_event
-from app.models.models import User
+from app.core.rbac import get_current_user, log_audit_event, require_ws_editor
+from app.models.models import User, Membership
 from app.models.property import Property, Listing, ListingStatus, ListingType
 from app.services.inquiry import create_listing_inquiry
-from app.services.fx import to_usd_sql
+from app.services.fx import to_usd_sql, usd_multiplier_live
+from app.services import wallet as wallet_service
+from app.services.wallet import InsufficientCredits
 from app.schemas.property_os import (
     ListingCreate,
     ListingUpdate,
@@ -309,10 +311,41 @@ async def promote_listing(
     listing_id: str,
     payload: ListingPromoteRequest,
     current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(require_ws_editor),
     db: AsyncSession = Depends(get_db),
 ):
-    """Place or raise a promotion bid for the chosen active window."""
+    """Place or raise a paid promotion for the chosen active window.
+
+    This now *charges* the caller's workspace wallet (1 credit per day). The
+    debit and the placement commit together — if the wallet is short the request
+    is a 402 and no placement is written, so a boost can never be granted for
+    free."""
     listing = await _owned_listing(db, listing_id, current_user)
+    cost = wallet_service.promotion_cost(payload.days)
+
+    # Approximate USD value of the (ranking) bid for the receipt — live feed if
+    # reachable, else the static reference. Never blocks the charge on a miss.
+    mult, fx_source = await usd_multiplier_live(listing.currency)
+    try:
+        txn = await wallet_service.debit(
+            db,
+            workspace_id=membership.workspace_id,
+            amount=cost,
+            reason=f"promotion:{listing.id}",
+            user_id=current_user.id,
+            reference_type="listing",
+            reference_id=listing.id,
+            meta={
+                "bid": payload.bid_amount, "bid_currency": listing.currency,
+                "bid_usd_approx": round(payload.bid_amount * mult, 2),
+                "fx_source": fx_source, "days": payload.days,
+            },
+        )
+    except InsufficientCredits as exc:
+        raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(exc))
+
+    balance_after = txn.balance_after  # capture before commit expires the instance
+
     listing.promotion_bid = payload.bid_amount
     listing.promotion_currency = listing.currency
     listing.promotion_expires_at = datetime.now(timezone.utc) + timedelta(days=payload.days)
@@ -321,8 +354,12 @@ async def promote_listing(
 
     await log_audit_event(
         db=db, user_id=current_user.id, action="listing.promoted", entity="listing",
-        metadata_info={"listing_id": listing.id, "bid": listing.promotion_bid, "days": payload.days},
+        metadata_info={
+            "listing_id": listing.id, "bid": listing.promotion_bid, "days": payload.days,
+            "credits_charged": cost, "balance_after": balance_after,
+        },
     )
+    await db.commit()
     return listing
 
 

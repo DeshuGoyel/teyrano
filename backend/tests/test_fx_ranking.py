@@ -50,12 +50,21 @@ async def _promote(client, headers, listing_id, bid):
     assert res.status_code == 200, res.text
 
 
+async def _topup(client, headers, credits=1000):
+    # Promotion now charges 1 credit/day (7 here); fund the seller's wallet.
+    r = await client.post("/api/v1/wallet/topup", headers=headers, json={"credits": credits})
+    assert r.status_code == 200, r.text
+
+
 async def test_paid_placement_ranks_by_usd_equivalent(async_client: AsyncClient):
     inr = await _register(async_client, "fx.inr.seller@secmail.io")
     usd = await _register(async_client, "fx.usd.seller@secmail.io")
 
     l_inr = await _make_listing(async_client, inr, "INR", 8_000_000)
     l_usd = await _make_listing(async_client, usd, "USD", 900_000)
+
+    await _topup(async_client, inr)
+    await _topup(async_client, usd)
 
     # Raw INR bid (100000) is a larger NUMBER than the USD bid (5000), but in
     # USD terms 100,000 INR ≈ $1,200 < $5,000, so the USD listing must win.

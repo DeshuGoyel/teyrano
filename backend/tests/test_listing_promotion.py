@@ -24,6 +24,13 @@ async def _register(client: AsyncClient, email: str):
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
 
+async def _topup(client: AsyncClient, hdr, credits=1000):
+    """Promotion now charges workspace credits (1/day); fund the seller first."""
+    r = await client.post("/api/v1/wallet/topup", headers=hdr, json={"credits": credits})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 async def _mk_listing(client, seller_hdr, price=500000):
     prop = await client.post(f"{PROPERTIES}/", headers=seller_hdr, json={
         "title": "Promotable 2BHK", "address_line1": "1 Market Rd", "city": "Pune",
@@ -48,6 +55,7 @@ async def test_promote_requires_ownership(async_client: AsyncClient):
     seller = await _register(async_client, "promo.seller@secmail.io")
     stranger = await _register(async_client, "promo.stranger@secmail.io")
     listing_id = await _mk_listing(async_client, seller)
+    await _topup(async_client, seller)
 
     # Stranger cannot place, read or cancel someone else's promotion.
     assert (await async_client.post(f"{LISTINGS}/{listing_id}/promote", headers=stranger,
@@ -72,6 +80,7 @@ async def test_promote_requires_ownership(async_client: AsyncClient):
 
 async def test_search_ranks_by_bid_then_organic(async_client: AsyncClient):
     seller = await _register(async_client, "promo.ranking@secmail.io")
+    await _topup(async_client, seller)
     l1 = await _mk_listing(async_client, seller)  # oldest
     l2 = await _mk_listing(async_client, seller)  # middle, organic only
     l3 = await _mk_listing(async_client, seller)  # newest
@@ -95,6 +104,7 @@ async def test_search_ranks_by_bid_then_organic(async_client: AsyncClient):
 
 async def test_cancel_removes_boost(async_client: AsyncClient):
     seller = await _register(async_client, "promo.cancel@secmail.io")
+    await _topup(async_client, seller)
     a = await _mk_listing(async_client, seller)
     b = await _mk_listing(async_client, seller)
 
