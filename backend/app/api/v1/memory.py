@@ -65,15 +65,26 @@ async def update_memory_item(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Edit or revoke consent on a stored memory item."""
+    """Edit a stored memory item, or revoke consent on it.
+
+    ``editable`` only locks the stored content (key/value). It must never block
+    consent revocation or deletion: a user has to be able to withdraw a fact
+    from use even after the record was locked.
+    """
     stmt = select(Memory).where(Memory.id == id, Memory.user_id == current_user.id)
     result = await db.execute(stmt)
     memory_item = result.scalar_one_or_none()
     if not memory_item:
         raise HTTPException(status_code=404, detail="Memory item not found")
 
-    if not memory_item.editable:
-        raise HTTPException(status_code=403, detail="This memory record is marked non-editable")
+    content_update = (
+        payload.key is not None or payload.value is not None or payload.editable is not None
+    )
+    if content_update and not memory_item.editable:
+        raise HTTPException(
+            status_code=403,
+            detail="This memory record is locked (non-editable); consent can still be revoked",
+        )
 
     if payload.key is not None:
         memory_item.key = payload.key

@@ -2,7 +2,7 @@ import math
 from typing import List, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from app.models.models import Document, Chunk, Citation, Message
+from app.models.models import Document, Chunk, Citation, Message, Memory
 from app.services.llm_adapter import llm_adapter, embedding_adapter
 
 
@@ -56,11 +56,35 @@ async def retrieve_relevant_chunks(
     return scored_chunks[:top_k]
 
 
+async def _consented_memories(
+    db: AsyncSession, workspace_id: str, user_id: str
+) -> List[str]:
+    """Facts the user stored for themselves and has not revoked consent on.
+
+    Only the requesting user's own rows are read (memory is per-user), and only
+    rows with consent=True are handed to the model. Revoking consent therefore
+    removes a fact from future answers immediately.
+    """
+    rows = (
+        await db.execute(
+            select(Memory)
+            .where(
+                Memory.workspace_id == workspace_id,
+                Memory.user_id == user_id,
+                Memory.consent == True,  # noqa: E712 - SQLAlchemy column comparison
+            )
+            .order_by(Memory.updated_at.desc())
+        )
+    ).scalars().all()
+    return [f"- {m.key}: {m.value}" for m in rows]
+
+
 async def generate_rag_answer(
     db: AsyncSession,
     workspace_id: str,
     query: str,
     chat_history: List[Dict[str, str]] = None,
+    user_id: str = None,
 ) -> Tuple[str, List[Dict[str, Any]]]:
     """
     RAG Pipeline:
@@ -94,16 +118,28 @@ async def generate_rag_answer(
 
     context_str = "\n\n".join(context_snippets) if context_snippets else "No indexed workspace documents found."
 
+    memories = await _consented_memories(db, workspace_id, user_id) if user_id else []
+
     system_prompt = (
         "You are NEXUS AI, a private knowledge assistant. "
         "Strict rules:\n"
-        "1. Never guess or hallucinate. Use only the provided workspace context.\n"
+        "1. Never guess or hallucinate. Use only the provided workspace context and user memory.\n"
         "2. User data is strictly private and never used for model training.\n"
         "3. Every factual statement must cite its source (e.g., [Source 1], [Document Name], or timestamp).\n"
-        "4. If no information is found in context, clearly state that the knowledge base lacks information on this topic."
+        "4. If no information is found in context, clearly state that the knowledge base lacks information on this topic.\n"
+        "5. User memory holds consented preferences; apply them to style and constraints, "
+        "never as a factual source about the workspace."
     )
 
-    user_prompt = f"Workspace Context:\n{context_str}\n\nUser Question:\n{query}"
+    memory_block = ""
+    if memories:
+        memory_block = (
+            "User Memory (explicitly consented preferences):\n"
+            + "\n".join(memories)
+            + "\n\n"
+        )
+
+    user_prompt = f"{memory_block}Workspace Context:\n{context_str}\n\nUser Question:\n{query}"
 
     answer_text = await llm_adapter.generate_response(system_prompt, user_prompt)
 

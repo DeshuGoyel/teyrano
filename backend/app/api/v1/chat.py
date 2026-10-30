@@ -100,6 +100,7 @@ async def send_message(
         db=db,
         workspace_id=session.workspace_id,
         query=payload.content,
+        user_id=current_user.id,
     )
 
     # 3. Save assistant message

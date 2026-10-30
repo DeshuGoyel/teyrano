@@ -1240,12 +1240,15 @@ class AIConversationCreate(BaseModel):
 
 
 class AIConversationResponse(ORMModel):
+    """Mirrors the AIConversation columns. The table has no title/is_active
+    columns, so those fields were removed rather than silently failing
+    serialization for every stored conversation."""
     id: str
     user_id: str
+    workspace_id: Optional[str] = None
     mode: ConversationMode
     language: str
-    title: Optional[str] = None
-    is_active: bool
+    summary: Optional[str] = None
     messages_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -1278,7 +1281,9 @@ class AIAgentResponse(BaseModel):
     response: str
     conversation_id: str
     properties_suggested: Optional[List[PropertyResponse]] = None
-    listings_suggested: Optional[List[ListingResponse]] = None
+    # Same shape as catalogue search: each listing carries its property brief.
+    listings_suggested: Optional[List[ListingSearchItem]] = None
+    intent_detected: Optional[str] = None
     actions_taken: Optional[List[Dict[str, Any]]] = None
     follow_up_questions: Optional[List[str]] = None
 

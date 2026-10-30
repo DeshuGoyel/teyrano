@@ -1,7 +1,7 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -30,6 +30,7 @@ from app.schemas.property_os import (
     AllInCostResponse,
     PropertyResponse,
     ListingResponse,
+    ListingSearchItem,
 )
 
 router = APIRouter(prefix="/ai", tags=["AI Agent"])
@@ -105,12 +106,16 @@ async def chat_with_ai_agent(
         )
         list_res = await db.execute(stmt)
         listings_found = list_res.scalars().all()
-        listings_to_suggest = [ListingResponse.model_validate(l) for l in listings_found]
-        properties_to_suggest = [l.property for l in listings_to_suggest if l.property]
+        # Serialize the ORM rows, not the response models: a ListingResponse has
+        # no `.property`, so iterating over converted models raised AttributeError
+        # and turned every property-search chat into a 500.
+        listings_to_suggest = [ListingSearchItem.model_validate(l) for l in listings_found]
+        properties_to_suggest = [l.property for l in listings_found if l.property is not None]
 
         ai_text = (
-            f"Maine aapki query '{user_query}' ke hisaab se sabse high-trust options filter kiye hain. "
-            f"Here are {len(listings_found)} verified properties matching your requirements with Property Passport verified records."
+            f"Maine aapki query '{user_query}' ke hisaab se {len(listings_found)} active listings "
+            "match ki hain. Har card par verification level aur trust score asli record se aata hai — "
+            "proceed karne se pehle use check karein."
         )
         actions.append({"type": "schedule_visit", "label": "Book Verified Site Visit"})
         actions.append({"type": "calculate_all_in", "label": "Calculate All-In Cost"})
@@ -184,10 +189,37 @@ async def list_ai_conversations(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Retrieve chat history with AI real estate advisor."""
-    stmt = select(AIConversation).where(AIConversation.user_id == current_user.id).order_by(AIConversation.updated_at.desc())
-    result = await db.execute(stmt)
-    return result.scalars().all()
+    """Retrieve the caller's own chat history with the AI real estate advisor."""
+    stmt = (
+        select(AIConversation)
+        .where(AIConversation.user_id == current_user.id)
+        .order_by(AIConversation.updated_at.desc())
+    )
+    convs = (await db.execute(stmt)).scalars().all()
+
+    counts: Dict[str, int] = {}
+    if convs:
+        count_rows = await db.execute(
+            select(AIConversationMessage.conversation_id, func.count())
+            .where(AIConversationMessage.conversation_id.in_([c.id for c in convs]))
+            .group_by(AIConversationMessage.conversation_id)
+        )
+        counts = {conversation_id: total for conversation_id, total in count_rows.all()}
+
+    return [
+        AIConversationResponse(
+            id=c.id,
+            user_id=c.user_id,
+            workspace_id=c.workspace_id,
+            mode=c.mode,
+            language=c.language,
+            summary=c.summary,
+            messages_count=counts.get(c.id, 0),
+            created_at=c.created_at,
+            updated_at=c.updated_at,
+        )
+        for c in convs
+    ]
 
 
 # ============================================================================
