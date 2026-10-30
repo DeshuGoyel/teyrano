@@ -11,6 +11,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  is_admin?: boolean;
   created_at: string;
 }
 
@@ -166,4 +167,70 @@ export interface UsageStats {
   indexed_chunk_count: number;
   chat_session_count: number;
   failed_job_count: number;
+}
+
+/**
+ * Tenant-scoped counters from GET /workspaces/{id}/stats. These are this
+ * workspace's own rows — unlike UsageStats, which spans every tenant and is
+ * restricted to platform administrators.
+ */
+export interface WorkspaceStats {
+  workspace_id: string;
+  plan: string;
+  member_count: number;
+  document_count: number;
+  indexed_document_count: number;
+  chunk_count: number;
+  transcript_count: number;
+  chat_session_count: number;
+  message_count: number;
+  task_count: number;
+  open_task_count: number;
+  report_count: number;
+  memory_count: number;
+  consented_memory_count: number;
+  integration_count: number;
+}
+
+export interface AuditLogResponse {
+  id: string;
+  user_id?: string;
+  action: string;
+  entity: string;
+  metadata_info?: Record<string, unknown>;
+  ip?: string;
+  created_at: string;
+}
+
+export interface WalletTransaction {
+  id: string;
+  kind: 'credit' | 'debit';
+  amount: number;
+  balance_after: number;
+  reason: string;
+  reference_type?: string;
+  reference_id?: string;
+  created_at?: string;
+}
+
+export interface WalletInfo {
+  workspace_id: string;
+  balance: number;
+  credits_unit: string;
+  transactions: WalletTransaction[];
+}
+
+export interface VerificationQueueItem {
+  property_id: string;
+  property_title: string;
+  city: string;
+  passed_checks: number;
+  total_checks: number;
+  status: string;
+  document_count: number;
+}
+
+export interface VerificationQueue {
+  queue_length: number;
+  items: VerificationQueueItem[];
 }

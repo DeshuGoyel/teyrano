@@ -1,55 +1,87 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { api, API_BASE_URL } from '../../services/apiClient';
+import { WalletInfo } from '../../types/api';
 import {
-  DollarSign,
-  TrendingUp,
-  CreditCard,
-  Building2,
-  Scale,
-  Globe2,
-  ShieldCheck,
-  Sparkles,
-  PieChart,
-  ArrowUpRight,
-  Zap,
+  AlertTriangle,
   BarChart3,
-  Percent,
-  CheckCircle2,
+  Building2,
   Coins,
+  CreditCard,
+  Globe2,
+  RefreshCw,
+  Scale,
+  ShieldCheck,
+  TrendingUp,
+  Wallet,
+  Zap,
 } from 'lucide-react';
 
+/**
+ * Two very different things live on this screen and they must never be
+ * confused: the caller's real billing state (plan + credit wallet, read from
+ * the API) and a what-if revenue model driven by sliders. The model is labelled
+ * as a model everywhere, and none of its numbers are presented as bookings.
+ */
 export const MonetizationEngineView: React.FC = () => {
-  // Interactive Simulation Sliders
+  const { currentWorkspace } = useApp();
+
+  // --- Real billing state -------------------------------------------------
+  const [wallet, setWallet] = useState<WalletInfo | null>(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
+
+  const loadWallet = async () => {
+    setWalletLoading(true);
+    setWalletError(null);
+    try {
+      setWallet(await api.getWallet());
+    } catch (err: any) {
+      setWallet(null);
+      setWalletError(err?.message || 'Could not read the workspace credit wallet');
+    } finally {
+      setWalletLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (currentWorkspace) loadWallet();
+    else {
+      setWallet(null);
+      setWalletError(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentWorkspace?.id]);
+
+  // --- Model assumptions (all editable, none presented as actuals) --------
   const [activeAgents, setActiveAgents] = useState(250);
   const [dealsClosedMonthly, setDealsClosedMonthly] = useState(40);
-  const [avgDealSizeCr, setAvgDealSizeCr] = useState(2.2); // in Crores INR
-  const [mortgagePenetrationPct, setMortgagePenetrationPct] = useState(65); // 65% deals take home loan
+  const [avgDealSizeCr, setAvgDealSizeCr] = useState(2.2);
+  const [mortgagePenetrationPct, setMortgagePenetrationPct] = useState(65);
   const [nriClientsMonthly, setNriClientsMonthly] = useState(15);
 
-  // Revenue Stream Computations (Monthly)
-  // 1. Agent Subscriptions: 70% on Pro (₹999/mo), 30% on Elite (₹4,999/mo)
+  const SUBSCRIPTION_MIX = { pro: 999, elite: 4999, proShare: 0.7 };
+  const LEADS_PER_AGENT = 12;
+  const LEAD_PRICE = 450;
+  const FACILITATION_RATE = 0.0035;
+  const DSA_RATE = 0.0065;
+  const LEGAL_FILE_FEE = 25000;
+  const NRI_RETAINER = 75000;
+  const ASSUMED_MARGIN_PCT = 68.5;
+
   const agentSubRevenue = Math.round(
-    activeAgents * (0.7 * 999 + 0.3 * 4999)
+    activeAgents * (SUBSCRIPTION_MIX.proShare * SUBSCRIPTION_MIX.pro +
+      (1 - SUBSCRIPTION_MIX.proShare) * SUBSCRIPTION_MIX.elite),
   );
-
-  // 2. Qualified Lead Credits: avg 12 leads per agent @ ₹450 per verified lead
-  const leadCreditRevenue = Math.round(activeAgents * 12 * 450);
-
-  // 3. Deal Room & Escrow Coordination Fee: 0.35% on closed transaction value
+  const leadCreditRevenue = Math.round(activeAgents * LEADS_PER_AGENT * LEAD_PRICE);
   const totalGMV = dealsClosedMonthly * avgDealSizeCr * 10000000;
-  const transactionFeeRevenue = Math.round(totalGMV * 0.0035);
-
-  // 4. Regulated Bank DSA Mortgage Payout: 0.65% on loan disbursements (avg 75% LTV on mortgaged deals)
+  const transactionFeeRevenue = Math.round(totalGMV * FACILITATION_RATE);
   const mortgagedDealsCount = dealsClosedMonthly * (mortgagePenetrationPct / 100);
   const totalLoanDisbursed = mortgagedDealsCount * (avgDealSizeCr * 10000000 * 0.75);
-  const bankDsaRevenue = Math.round(totalLoanDisbursed * 0.0065);
+  const bankDsaRevenue = Math.round(totalLoanDisbursed * DSA_RATE);
+  const legalAuditRevenue = dealsClosedMonthly * LEGAL_FILE_FEE;
+  const nriConciergeRevenue = nriClientsMonthly * NRI_RETAINER;
 
-  // 5. Legal Conveyancing & Title Audit Packages: ₹25,000 per deal
-  const legalAuditRevenue = dealsClosedMonthly * 25000;
-
-  // 6. Global Investor / NRI Concierge Retainer: ₹75,000 ($900) per overseas buyer
-  const nriConciergeRevenue = nriClientsMonthly * 75000;
-
-  // Total Monthly Platform Revenue & Annualized Run Rate
   const totalMonthlyGross =
     agentSubRevenue +
     leadCreditRevenue +
@@ -57,413 +89,329 @@ export const MonetizationEngineView: React.FC = () => {
     bankDsaRevenue +
     legalAuditRevenue +
     nriConciergeRevenue;
-
   const annualRunRateARR = totalMonthlyGross * 12;
-
-  // Estimated Operational Costs: Cloud/AI (12%), Verification/Field Ops (18%), Support (8%)
-  const grossMarginPct = 68.5;
-  const monthlyNetProfit = Math.round(totalMonthlyGross * (grossMarginPct / 100));
+  const monthlyMargin = Math.round(totalMonthlyGross * (ASSUMED_MARGIN_PCT / 100));
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#D4AF37]/20 text-[#E6CA65] border border-[#D4AF37]/40 uppercase tracking-wider flex items-center space-x-1 font-mono">
-              <Coins className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Capital & Monetization Engine</span>
-            </span>
-            <span className="text-xs text-slate-400">
-              6 Diversified Cashflow Streams • Zero Pay-to-Rank Dependency
-            </span>
+      {/* Header */}
+      <div>
+        <div className="flex items-center space-x-2">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#D4AF37]/20 text-[#E6CA65] border border-[#D4AF37]/40 uppercase tracking-wider flex items-center space-x-1 font-mono">
+            <Coins className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>Billing & Revenue Model</span>
+          </span>
+        </div>
+        <h2 className="text-2xl font-bold font-display tracking-tight text-white mt-1">
+          Plan, Credits & Unit Economics
+        </h2>
+        <p className="text-xs text-slate-400 font-sans max-w-3xl">
+          Your plan and promotion credits are read live from this workspace. The revenue figures further down are a
+          model you drive with the assumptions panel — they are not bookings, settled revenue, or platform GMV.
+        </p>
+      </div>
+
+      {/* Real billing state */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-3 shadow-xl">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex items-center space-x-2">
+              <Coins className="w-4 h-4 text-[#D4AF37]" />
+              <h3 className="font-bold text-sm text-white">Current plan</h3>
+            </div>
           </div>
-          <h2 className="text-2xl font-bold font-display tracking-tight text-white mt-1">
-            Platform Revenue Architecture & Unit Economics
-          </h2>
-          <p className="text-xs text-slate-400 font-sans max-w-2xl">
-            Free unlimited listings guarantee high truthful supply. Revenue is generated purely from
-            high-margin software subscriptions, transaction coordination, regulated lender DSA payouts,
-            and managed legal due diligence.
+          <div className="text-2xl font-black text-white capitalize font-mono">
+            {currentWorkspace?.plan ?? 'no workspace'}
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Plan changes are a billing action applied by a platform administrator. Subscription checkout is served by{' '}
+            <span className="font-mono">{API_BASE_URL}/payments/subscribe</span> and returns an explicitly
+            &quot;simulated&quot; order whenever gateway keys are absent.
           </p>
         </div>
 
-        {/* Global Currency Conversion Toggle */}
-        <div className="bg-[#161D2B] p-2 rounded-2xl border border-slate-800 flex items-center space-x-2">
-          <span className="text-[11px] text-slate-400 font-medium px-2">Display Mode:</span>
-          <span className="px-3 py-1 rounded-xl text-xs font-bold bg-[#D4AF37] text-black shadow-lg shadow-[#D4AF37]/20 font-mono">
-            INR (₹ Crores)
-          </span>
-          <span className="px-3 py-1 rounded-xl text-xs font-semibold text-slate-400 font-mono">
-            USD ($ Million)
-          </span>
+        <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-3 shadow-xl">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex items-center space-x-2">
+              <Wallet className="w-4 h-4 text-indigo-400" />
+              <h3 className="font-bold text-sm text-white">Promotion credits</h3>
+            </div>
+            <button
+              type="button"
+              onClick={loadWallet}
+              className="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold flex items-center space-x-1"
+            >
+              <RefreshCw className={`w-3 h-3 ${walletLoading ? 'animate-spin' : ''}`} />
+              <span>Reload</span>
+            </button>
+          </div>
+          {walletError && (
+            <div className="p-2.5 rounded-lg bg-rose-950/20 border border-rose-500/30 text-[11px] text-rose-300 flex items-start space-x-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{walletError}</span>
+            </div>
+          )}
+          <div className="text-2xl font-black text-white font-mono">
+            {wallet ? wallet.balance : walletError ? '—' : '…'}
+          </div>
+          <p className="text-[11px] text-slate-500">
+            One credit buys one promotion-day; a bid only decides placement priority among already-paid listings.
+            Credits move only through the server-side ledger.
+          </p>
+        </div>
+
+        <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-3 shadow-xl">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex items-center space-x-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <h3 className="font-bold text-sm text-white">Escrow stance</h3>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            The platform is non-custodial. Token deposits are verified against the payment gateway (Razorpay with an
+            HMAC signature, Stripe by event), and a hold can only be released once every registry condition is
+            verified and a platform escrow officer signs the release.
+          </p>
+          <p className="text-[11px] text-slate-500">
+            No platform fee is charged on escrow today; the facilitation line in the model below is an assumption, not
+            an invoice.
+          </p>
         </div>
       </div>
 
-      {/* Top Telemetry KPI Cards */}
+      {/* Credit ledger */}
+      <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-3 shadow-xl">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+          <div className="flex items-center space-x-2">
+            <CreditCard className="w-4 h-4 text-indigo-400" />
+            <h3 className="font-bold text-sm text-white">Recent credit ledger</h3>
+          </div>
+          <span className="text-[11px] text-slate-500 font-mono">
+            {wallet ? `${wallet.transactions.length} entries` : 'workspace scoped'}
+          </span>
+        </div>
+        {walletLoading && !wallet && <p className="text-xs text-slate-500">Loading the ledger…</p>}
+        {wallet && wallet.transactions.length === 0 && (
+          <p className="text-xs text-slate-500">
+            No credit movements in this workspace yet. A top-up in this deployment is recorded as simulated; there is
+            no live card capture behind it.
+          </p>
+        )}
+        <div className="space-y-1.5 max-h-64 overflow-y-auto">
+          {wallet?.transactions.map((txn) => (
+            <div
+              key={txn.id}
+              className="p-2.5 rounded-lg bg-[#161D2B] border border-slate-800 text-xs flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <span className="text-slate-200 font-semibold block truncate">{txn.reason}</span>
+                <span className="text-[10px] text-slate-500 block font-mono">
+                  {txn.reference_type ?? 'ledger'}
+                  {txn.created_at ? ` · ${new Date(txn.created_at).toLocaleString()}` : ''}
+                </span>
+              </div>
+              <div className="text-right shrink-0">
+                <span
+                  className={`font-mono font-bold block ${
+                    txn.kind === 'credit' ? 'text-emerald-400' : 'text-rose-300'
+                  }`}
+                >
+                  {txn.kind === 'credit' ? '+' : '−'}
+                  {txn.amount}
+                </span>
+                <span className="text-[10px] text-slate-500 font-mono">balance {txn.balance_after}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Simulation banner */}
+      <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/25 text-xs text-amber-200 flex items-start space-x-2">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+        <span>
+          <strong className="font-bold">Simulation, not actuals.</strong> Everything below is computed from the
+          assumption sliders on this page. None of it is recorded revenue, a signed contract, or a lender partnership.
+        </span>
+      </div>
+
+      {/* Model KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-3xl bg-[#101520] border border-slate-800 relative overflow-hidden shadow-xl">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-[#D4AF37]/5 rounded-bl-full pointer-events-none" />
-          <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block font-sans">
-            Total Monthly Revenue
-          </span>
-          <div className="text-2xl font-black text-white font-mono mt-1">
-            ₹ {(totalMonthlyGross / 100000).toFixed(2)} Lakhs
-          </div>
-          <span className="text-[11px] text-emerald-400 font-medium flex items-center space-x-1 mt-1 font-mono">
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>${(totalMonthlyGross / 8600000).toFixed(2)}M / mo equiv</span>
-          </span>
-        </div>
-
-        <div className="p-4 rounded-3xl bg-[#101520] border border-slate-800 relative overflow-hidden shadow-xl">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full pointer-events-none" />
-          <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block font-sans">
-            Annual Run Rate (ARR)
-          </span>
-          <div className="text-2xl font-black text-[#D4AF37] font-mono mt-1">
-            ₹ {(annualRunRateARR / 10000000).toFixed(2)} Crores
-          </div>
-          <span className="text-[11px] text-slate-400 font-mono block mt-1">
-            Targeting $3.8M ARR at 500 agents
-          </span>
-        </div>
-
-        <div className="p-4 rounded-3xl bg-[#101520] border border-slate-800 relative overflow-hidden shadow-xl">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-bl-full pointer-events-none" />
-          <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block font-sans">
-            Net Operating Margin
-          </span>
-          <div className="text-2xl font-black text-emerald-400 font-mono mt-1">
-            {grossMarginPct}% Net
-          </div>
-          <span className="text-[11px] text-slate-400 font-mono block mt-1">
-            ₹ {(monthlyNetProfit / 100000).toFixed(2)}L monthly free cashflow
-          </span>
-        </div>
-
-        <div className="p-4 rounded-3xl bg-[#101520] border border-slate-800 relative overflow-hidden shadow-xl">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-bl-full pointer-events-none" />
-          <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block font-sans">
-            Monthly GMV Facilitated
-          </span>
-          <div className="text-2xl font-black text-white font-mono mt-1">
-            ₹ {(totalGMV / 10000000).toFixed(1)} Cr
-          </div>
-          <span className="text-[11px] text-slate-400 font-mono block mt-1">
-            {dealsClosedMonthly} closed transactions
-          </span>
-        </div>
+        <ModelKpi
+          label="Modelled monthly gross"
+          value={`₹ ${(totalMonthlyGross / 100000).toFixed(2)} L`}
+          hint={`≈ $${(totalMonthlyGross / 8600000).toFixed(2)}M at the model's FX assumption`}
+          tone="gold"
+        />
+        <ModelKpi
+          label="Modelled annual run rate"
+          value={`₹ ${(annualRunRateARR / 10000000).toFixed(2)} Cr`}
+          hint="12 × the monthly gross above"
+        />
+        <ModelKpi
+          label={`Margin assumption (${ASSUMED_MARGIN_PCT}%)`}
+          value={`₹ ${(monthlyMargin / 100000).toFixed(2)} L`}
+          hint="An assumed contribution margin, not an audited P&L"
+          tone="emerald"
+        />
+        <ModelKpi
+          label="Modelled GMV facilitated"
+          value={`₹ ${(totalGMV / 10000000).toFixed(1)} Cr`}
+          hint={`${dealsClosedMonthly} closed transactions assumed`}
+        />
       </div>
 
-      {/* Main Interactive Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: The 6 Income Streams Breakdown */}
+        {/* Streams */}
         <div className="lg:col-span-2 space-y-4">
           <div className="p-6 rounded-3xl bg-[#101520] border border-slate-800 space-y-4 shadow-xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center space-x-2">
                 <BarChart3 className="w-5 h-5 text-[#D4AF37]" />
-                <h3 className="font-bold text-base text-white font-display">
-                  Active Revenue Streams Matrix
-                </h3>
+                <h3 className="font-bold text-base text-white font-display">Modelled revenue streams</h3>
               </div>
-              <span className="text-xs text-slate-400 font-mono">6 Independent P&L Pillars</span>
+              <span className="text-xs text-slate-400 font-mono">6 assumptions</span>
             </div>
 
-            <div className="space-y-3">
-              {/* Stream 1 */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex items-center justify-between hover:border-[#D4AF37]/50 transition-colors">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 flex items-center justify-center text-[#D4AF37]">
-                    <CreditCard className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                      <span>Broker OS Subscriptions</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">
-                        SaaS Recurring
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Pro (₹999/mo) & Elite (₹4,999/mo) tiers for local brokers and team seats.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-[#D4AF37] font-mono block">
-                    ₹ {(agentSubRevenue / 1000).toLocaleString('en-IN')} K
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    {activeAgents} active brokers
-                  </span>
-                </div>
-              </div>
-
-              {/* Stream 2 */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex items-center justify-between hover:border-[#D4AF37]/50 transition-colors">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
-                    <Zap className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                      <span>Qualified Lead Credits & Auction</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono">
-                        Pay-Per-Match
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Verified phone/intent leads matched from AI Voice Chat and Wanted waitlist.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-white font-mono block">
-                    ₹ {(leadCreditRevenue / 1000).toLocaleString('en-IN')} K
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">@ ₹450 / lead</span>
-                </div>
-              </div>
-
-              {/* Stream 3 */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex items-center justify-between hover:border-[#D4AF37]/50 transition-colors">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                      <span>Deal Room & Escrow Coordination</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">
-                        0.35% Take-Rate
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Software facilitation fee for stage-gated milestones, document vault & close.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-emerald-400 font-mono block">
-                    ₹ {(transactionFeeRevenue / 100000).toFixed(2)} Lakhs
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    On ₹{(totalGMV / 10000000).toFixed(1)} Cr GMV
-                  </span>
-                </div>
-              </div>
-
-              {/* Stream 4 */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex items-center justify-between hover:border-[#D4AF37]/50 transition-colors">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
-                    <Building2 className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                      <span>Regulated Bank Mortgage DSA Payout</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono">
-                        0.65% Commission
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Direct partnership with HDFC, ICICI, SBI, and international mortgage desks.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-purple-300 font-mono block">
-                    ₹ {(bankDsaRevenue / 100000).toFixed(2)} Lakhs
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    {mortgagedDealsCount.toFixed(0)} disbursed loans
-                  </span>
-                </div>
-              </div>
-
-              {/* Stream 5 */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex items-center justify-between hover:border-[#D4AF37]/50 transition-colors">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
-                    <Scale className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                      <span>Legal Title Audit & Conveyancing</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">
-                        ₹25K / File
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Partner conveyancer sign-off, 30-yr EC report & SRO appointment concierge.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-amber-300 font-mono block">
-                    ₹ {(legalAuditRevenue / 100000).toFixed(2)} Lakhs
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    {dealsClosedMonthly} audits executed
-                  </span>
-                </div>
-              </div>
-
-              {/* Stream 6 */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex items-center justify-between hover:border-[#D4AF37]/50 transition-colors">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center text-teal-400">
-                    <Globe2 className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                      <span>Global NRI Concierge & Remote Closes</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 font-mono">
-                        $900 / Deal Retainer
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Cross-border Dubai/UK/US NRI concierge with remote e-notarization & FEMA handling.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-teal-300 font-mono block">
-                    ₹ {(nriConciergeRevenue / 100000).toFixed(2)} Lakhs
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    {nriClientsMonthly} cross-border clients
-                  </span>
-                </div>
-              </div>
-            </div>
+            <StreamRow
+              icon={<CreditCard className="w-5 h-5" />}
+              tone="gold"
+              title="Broker subscriptions"
+              badge={`₹${SUBSCRIPTION_MIX.pro} / ₹${SUBSCRIPTION_MIX.elite} per month`}
+              description={`Assumes ${Math.round(SUBSCRIPTION_MIX.proShare * 100)}% of agents on the lower tier.`}
+              value={`₹ ${(agentSubRevenue / 1000).toLocaleString('en-IN')} K`}
+              meta={`${activeAgents} subscribed agents`}
+            />
+            <StreamRow
+              icon={<Zap className="w-5 h-5" />}
+              tone="blue"
+              title="Qualified lead credits"
+              badge={`₹${LEAD_PRICE} / lead · ${LEADS_PER_AGENT} per agent`}
+              description="Credits are spent from the workspace wallet; the ledger above is the real record."
+              value={`₹ ${(leadCreditRevenue / 1000).toLocaleString('en-IN')} K`}
+              meta={`${activeAgents * LEADS_PER_AGENT} leads assumed`}
+            />
+            <StreamRow
+              icon={<ShieldCheck className="w-5 h-5" />}
+              tone="emerald"
+              title="Deal-room facilitation"
+              badge={`${(FACILITATION_RATE * 100).toFixed(2)}% of value`}
+              description="Modelled software facilitation fee. Not charged by the product today, and escrow stays non-custodial."
+              value={`₹ ${(transactionFeeRevenue / 100000).toFixed(2)} L`}
+              meta={`on ₹${(totalGMV / 10000000).toFixed(1)} Cr modelled GMV`}
+            />
+            <StreamRow
+              icon={<Building2 className="w-5 h-5" />}
+              tone="purple"
+              title="Mortgage DSA payout"
+              badge={`${(DSA_RATE * 100).toFixed(2)}% commission`}
+              description="A modelled channel. No lender agreement is live in this deployment; treat it as a target, not a contract."
+              value={`₹ ${(bankDsaRevenue / 100000).toFixed(2)} L`}
+              meta={`${mortgagedDealsCount.toFixed(0)} mortgaged deals assumed`}
+            />
+            <StreamRow
+              icon={<Scale className="w-5 h-5" />}
+              tone="amber"
+              title="Legal title audit"
+              badge={`₹${LEGAL_FILE_FEE.toLocaleString('en-IN')} / file`}
+              description="Partner conveyancer sign-off priced per file."
+              value={`₹ ${(legalAuditRevenue / 100000).toFixed(2)} L`}
+              meta={`${dealsClosedMonthly} files assumed`}
+            />
+            <StreamRow
+              icon={<Globe2 className="w-5 h-5" />}
+              tone="teal"
+              title="NRI concierge"
+              badge={`₹${NRI_RETAINER.toLocaleString('en-IN')} / client`}
+              description="Cross-border coordination priced per engaged client. Regulatory handling is partner-delivered."
+              value={`₹ ${(nriConciergeRevenue / 100000).toFixed(2)} L`}
+              meta={`${nriClientsMonthly} clients assumed`}
+            />
           </div>
         </div>
 
-        {/* Right Col: Live Financial Interactive Simulator */}
+        {/* Assumptions */}
         <div className="space-y-4">
           <div className="p-6 rounded-3xl bg-[#101520] border border-slate-800 space-y-4 shadow-xl">
             <div className="flex items-center space-x-2 pb-3 border-b border-slate-800">
               <TrendingUp className="w-5 h-5 text-[#D4AF37]" />
-              <h3 className="font-bold text-base text-white font-display">
-                Real-Time Unit Economics Simulator
-              </h3>
+              <h3 className="font-bold text-base text-white font-display">Model assumptions</h3>
             </div>
             <p className="text-xs text-slate-400">
-              Adjust parameters below to model growth, micro-market liquidity, and operational cashflow.
+              Move a slider to re-run the model. Nothing is saved and nothing is sent to the server.
             </p>
 
-            <div className="space-y-4 text-xs">
-              {/* Slider 1 */}
-              <div>
-                <div className="flex justify-between text-slate-300 mb-1">
-                  <span>Active Subscribed Agents:</span>
-                  <strong className="text-[#D4AF37] font-mono">{activeAgents} brokers</strong>
-                </div>
-                <input
-                  type="range"
-                  min="50"
-                  max="2000"
-                  step="25"
-                  value={activeAgents}
-                  onChange={(e) => setActiveAgents(Number(e.target.value))}
-                  className="w-full accent-[#D4AF37] cursor-pointer"
-                />
-              </div>
+            <Slider
+              label="Subscribed agents"
+              value={`${activeAgents} agents`}
+              min={50}
+              max={2000}
+              step={25}
+              raw={activeAgents}
+              onChange={setActiveAgents}
+            />
+            <Slider
+              label="Deals closed / month"
+              value={`${dealsClosedMonthly} deals`}
+              min={5}
+              max={300}
+              step={5}
+              raw={dealsClosedMonthly}
+              onChange={setDealsClosedMonthly}
+            />
+            <Slider
+              label="Average ticket size"
+              value={`₹ ${avgDealSizeCr.toFixed(1)} Cr`}
+              min={0.5}
+              max={15}
+              step={0.5}
+              raw={avgDealSizeCr}
+              onChange={setAvgDealSizeCr}
+            />
+            <Slider
+              label="Bank loan penetration"
+              value={`${mortgagePenetrationPct}%`}
+              min={20}
+              max={90}
+              step={5}
+              raw={mortgagePenetrationPct}
+              onChange={setMortgagePenetrationPct}
+            />
+            <Slider
+              label="NRI clients / month"
+              value={`${nriClientsMonthly} clients`}
+              min={0}
+              max={100}
+              step={5}
+              raw={nriClientsMonthly}
+              onChange={setNriClientsMonthly}
+            />
 
-              {/* Slider 2 */}
-              <div>
-                <div className="flex justify-between text-slate-300 mb-1">
-                  <span>Deals Closed Monthly:</span>
-                  <strong className="text-white font-mono">{dealsClosedMonthly} deals</strong>
-                </div>
-                <input
-                  type="range"
-                  min="5"
-                  max="300"
-                  step="5"
-                  value={dealsClosedMonthly}
-                  onChange={(e) => setDealsClosedMonthly(Number(e.target.value))}
-                  className="w-full accent-[#D4AF37] cursor-pointer"
-                />
-              </div>
-
-              {/* Slider 3 */}
-              <div>
-                <div className="flex justify-between text-slate-300 mb-1">
-                  <span>Average Ticket Size:</span>
-                  <strong className="text-white font-mono">₹ {avgDealSizeCr.toFixed(1)} Cr</strong>
-                </div>
-                <input
-                  type="range"
-                  min="0.5"
-                  max="15"
-                  step="0.5"
-                  value={avgDealSizeCr}
-                  onChange={(e) => setAvgDealSizeCr(Number(e.target.value))}
-                  className="w-full accent-[#D4AF37] cursor-pointer"
-                />
-              </div>
-
-              {/* Slider 4 */}
-              <div>
-                <div className="flex justify-between text-slate-300 mb-1">
-                  <span>Bank Loan Penetration:</span>
-                  <strong className="text-white font-mono">{mortgagePenetrationPct}%</strong>
-                </div>
-                <input
-                  type="range"
-                  min="20"
-                  max="90"
-                  step="5"
-                  value={mortgagePenetrationPct}
-                  onChange={(e) => setMortgagePenetrationPct(Number(e.target.value))}
-                  className="w-full accent-[#D4AF37] cursor-pointer"
-                />
-              </div>
-
-              {/* Slider 5 */}
-              <div>
-                <div className="flex justify-between text-slate-300 mb-1">
-                  <span>Monthly NRI Clients:</span>
-                  <strong className="text-white font-mono">{nriClientsMonthly} investors</strong>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={nriClientsMonthly}
-                  onChange={(e) => setNriClientsMonthly(Number(e.target.value))}
-                  className="w-full accent-[#D4AF37] cursor-pointer"
-                />
-              </div>
-
-              {/* Summary Box */}
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-[#D4AF37]/30 space-y-2 mt-4">
-                <span className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-wider block font-mono">
-                  Monthly Net Take Summary
+            <div className="p-4 rounded-2xl bg-[#161D2B] border border-[#D4AF37]/30 space-y-2 mt-4">
+              <span className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-wider block font-mono">
+                Model output
+              </span>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-400">Modelled gross:</span>
+                <span className="font-bold text-white font-mono">
+                  ₹ {(totalMonthlyGross / 100000).toFixed(2)} L
                 </span>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">Gross Billings:</span>
-                  <span className="font-bold text-white font-mono">
-                    ₹ {(totalMonthlyGross / 100000).toFixed(2)} Lakhs
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">Direct Ops / Verification Costs:</span>
-                  <span className="text-rose-400 font-mono">
-                    - ₹ {((totalMonthlyGross * 0.315) / 100000).toFixed(2)} Lakhs
-                  </span>
-                </div>
-                <div className="flex justify-between items-center pt-2 border-t border-slate-700 text-sm font-extrabold">
-                  <span className="text-emerald-400">Operating Net Profit:</span>
-                  <span className="text-emerald-300 font-mono">
-                    ₹ {(monthlyNetProfit / 100000).toFixed(2)} Lakhs
-                  </span>
-                </div>
               </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-400">Assumed cost of delivery:</span>
+                <span className="text-rose-400 font-mono">
+                  − ₹ {((totalMonthlyGross * (1 - ASSUMED_MARGIN_PCT / 100)) / 100000).toFixed(2)} L
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-2 border-t border-slate-700 text-sm font-extrabold">
+                <span className="text-emerald-400">Modelled margin:</span>
+                <span className="text-emerald-300 font-mono">
+                  ₹ {(monthlyMargin / 100000).toFixed(2)} L
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500 pt-2 border-t border-slate-800">
+                These figures recompute as you drag and are never persisted.
+              </p>
             </div>
           </div>
         </div>
@@ -471,3 +419,86 @@ export const MonetizationEngineView: React.FC = () => {
     </div>
   );
 };
+
+const ModelKpi: React.FC<{
+  label: string;
+  value: string;
+  hint: string;
+  tone?: 'default' | 'gold' | 'emerald';
+}> = ({ label, value, hint, tone = 'default' }) => (
+  <div className="p-4 rounded-3xl bg-[#101520] border border-slate-800 shadow-xl">
+    <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">{label}</span>
+    <div
+      className={`text-2xl font-black font-mono mt-1 ${
+        tone === 'gold' ? 'text-[#D4AF37]' : tone === 'emerald' ? 'text-emerald-400' : 'text-white'
+      }`}
+    >
+      {value}
+    </div>
+    <span className="text-[11px] text-slate-500 block mt-1 font-mono">{hint}</span>
+  </div>
+);
+
+const TONES: Record<string, string> = {
+  gold: 'bg-[#D4AF37]/10 text-[#D4AF37]',
+  blue: 'bg-blue-500/10 text-blue-400',
+  emerald: 'bg-emerald-500/10 text-emerald-400',
+  purple: 'bg-purple-500/10 text-purple-400',
+  amber: 'bg-amber-500/10 text-amber-400',
+  teal: 'bg-teal-500/10 text-teal-400',
+};
+
+const StreamRow: React.FC<{
+  icon: React.ReactNode;
+  tone: keyof typeof TONES;
+  title: string;
+  badge: string;
+  description: string;
+  value: string;
+  meta: string;
+}> = ({ icon, tone, title, badge, description, value, meta }) => (
+  <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="flex items-start space-x-3.5">
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONES[tone]}`}>{icon}</div>
+      <div>
+        <h4 className="font-bold text-sm text-white flex flex-wrap items-center gap-2">
+          <span>{title}</span>
+          <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono border border-slate-700">
+            {badge}
+          </span>
+        </h4>
+        <p className="text-xs text-slate-400">{description}</p>
+      </div>
+    </div>
+    <div className="text-right shrink-0">
+      <span className="text-base font-extrabold text-white font-mono block">{value}</span>
+      <span className="text-[11px] text-slate-500 font-mono">{meta}</span>
+    </div>
+  </div>
+);
+
+const Slider: React.FC<{
+  label: string;
+  value: string;
+  min: number;
+  max: number;
+  step: number;
+  raw: number;
+  onChange: (value: number) => void;
+}> = ({ label, value, min, max, step, raw, onChange }) => (
+  <div>
+    <div className="flex justify-between text-slate-300 mb-1 text-xs">
+      <span>{label}</span>
+      <strong className="text-[#E6CA65] font-mono">{value}</strong>
+    </div>
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={raw}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="w-full accent-[#D4AF37] cursor-pointer"
+    />
+  </div>
+);

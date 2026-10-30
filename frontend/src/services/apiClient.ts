@@ -1,7 +1,9 @@
 import {
   User,
+  Role,
   Workspace,
   WorkspaceMember,
+  WorkspaceStats,
   Document,
   Chunk,
   YouTubeTranscript,
@@ -13,6 +15,10 @@ import {
   AutomationItem,
   AutomationRun,
   UsageStats,
+  HealthStatus,
+  AuditLogResponse,
+  WalletInfo,
+  VerificationQueue,
 } from '../types/api';
 import { mockApi } from '../mocks/mockApi';
 
@@ -27,6 +33,7 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 class ApiClient {
   private token: string | null = null;
+  private workspaceId: string | null = null;
 
   constructor() {
     this.token = localStorage.getItem('nexus_token');
@@ -45,6 +52,16 @@ class ApiClient {
     return this.token || localStorage.getItem('nexus_token');
   }
 
+  /**
+   * The tenant every tenant-scoped call should operate in. Routers such as
+   * /wallet and /verifications resolve the workspace from X-Workspace-Id and
+   * otherwise fall back to the user's *earliest* membership — the wrong tenant
+   * for anyone in more than one workspace.
+   */
+  setActiveWorkspace(workspaceId: string | null) {
+    this.workspaceId = workspaceId;
+  }
+
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = {
       ...(options.headers as Record<string, string>),
@@ -57,6 +74,10 @@ class ApiClient {
 
     if (!headers['Content-Type'] && !(options.body instanceof FormData)) {
       headers['Content-Type'] = 'application/json';
+    }
+
+    if (this.workspaceId) {
+      headers['X-Workspace-Id'] = this.workspaceId;
     }
 
     try {
@@ -142,11 +163,7 @@ class ApiClient {
   }
 
   async getMembers(workspaceId: string): Promise<WorkspaceMember[]> {
-    try {
-      return await this.request<WorkspaceMember[]>(`/workspaces/${workspaceId}/members`);
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getMembers(workspaceId));
-    }
+    return await this.request<WorkspaceMember[]>(`/workspaces/${workspaceId}/members`);
   }
 
   async addMember(workspaceId: string, email: string, role: string): Promise<WorkspaceMember> {
@@ -154,6 +171,21 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify({ email, role }),
     });
+  }
+
+  async updateMemberRole(workspaceId: string, userId: string, role: Role): Promise<WorkspaceMember> {
+    return await this.request<WorkspaceMember>(`/workspaces/${workspaceId}/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    });
+  }
+
+  async removeMember(workspaceId: string, userId: string): Promise<void> {
+    await this.request<void>(`/workspaces/${workspaceId}/members/${userId}`, { method: 'DELETE' });
+  }
+
+  async getWorkspaceStats(workspaceId: string): Promise<WorkspaceStats> {
+    return await this.request<WorkspaceStats>(`/workspaces/${workspaceId}/stats`);
   }
 
   // Documents
@@ -333,11 +365,25 @@ class ApiClient {
   }
 
   async getUsageStats(): Promise<UsageStats> {
-    try {
-      return await this.request<UsageStats>('/admin/usage');
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getUsageStats());
-    }
+    return await this.request<UsageStats>('/admin/usage');
+  }
+
+  async getHealth(): Promise<HealthStatus> {
+    return await this.request<HealthStatus>('/health');
+  }
+
+  // Wallet & credits (resolved server-side from X-Workspace-Id)
+  async getWallet(): Promise<WalletInfo> {
+    return await this.request<WalletInfo>('/wallet/');
+  }
+
+  // Paralegal verification ledger — the real "safety" queue for this tenant
+  async getVerificationQueue(): Promise<VerificationQueue> {
+    return await this.request<VerificationQueue>('/verifications/queue');
+  }
+
+  async getVerificationCertificate(propertyId: string): Promise<any> {
+    return await this.request<any>(`/verifications/${propertyId}/certificate`);
   }
 
   // CRM (Property OS) — real workspace-scoped endpoints
@@ -398,8 +444,8 @@ class ApiClient {
     return await this.request<any>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
   }
 
-  async getAuditLogs(): Promise<any[]> {
-    return await this.request<any[]>('/admin/audit');
+  async getAuditLogs(): Promise<AuditLogResponse[]> {
+    return await this.request<AuditLogResponse[]>('/admin/audit');
   }
 
   // Property OS AI agent — conversation, valuation, and approval-gated actions

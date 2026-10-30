@@ -37,7 +37,7 @@ interface AppContextType {
   setAureliaRole: (role: AureliaRole) => void;
   setSelectedHub: (hub: GlobalHub) => void;
   setSelectedCurrency: (curr: CurrencyCode) => void;
-  setCurrentWorkspace: (ws: Workspace) => void;
+  setCurrentWorkspace: (ws: Workspace | null) => void;
   setRole: (role: Role) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, name: string, password: string) => Promise<void>;
@@ -58,7 +58,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedHub, setSelectedHub] = useState<GlobalHub>('all');
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
+  const [currentWorkspace, setCurrentWorkspaceState] = useState<Workspace | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('properties');
   const [initialized, setInitialized] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -70,14 +70,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3500);
   };
 
+  /**
+   * The one place a tenant is switched. The role is re-derived from the
+   * membership the API returned, and the API client is told which workspace to
+   * send as X-Workspace-Id so tenant-scoped routers (wallet, verifications)
+   * never silently resolve to a different workspace the user also belongs to.
+   */
+  const setCurrentWorkspace = (ws: Workspace | null) => {
+    setCurrentWorkspaceState(ws);
+    setRole(ws?.role ?? 'viewer');
+    api.setActiveWorkspace(ws?.id ?? null);
+  };
+
   const applySession = (profile: User, wsList: Workspace[]) => {
     setUser(profile);
     setWorkspaces(wsList);
-    const ws = wsList[0] ?? null;
-    setCurrentWorkspace(ws);
     // The role comes from the caller's actual workspace membership, never a
-    // client-side guess. Default to least privilege when no workspace exists.
-    setRole(ws?.role ?? 'viewer');
+    // client-side guess. Least privilege when no workspace exists.
+    setCurrentWorkspace(wsList[0] ?? null);
   };
 
   useEffect(() => {
@@ -144,7 +154,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUser(null);
     setWorkspaces([]);
     setCurrentWorkspace(null);
-    setRole('viewer');
     showToast('Signed out', 'info');
   };
 
