@@ -362,6 +362,38 @@ class ApiClient {
     return await this.request<any>(`/deals/rooms/${id}`);
   }
 
+  // Public catalogue — each search result embeds a property brief
+  async getListings(params?: {
+    city?: string;
+    bedrooms?: number;
+    min_price?: number;
+    max_price?: number;
+    sort_by?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<any> {
+    const q = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') q.set(key, String(value));
+      });
+    }
+    const qs = q.toString();
+    return await this.request<any>(`/listings/${qs ? `?${qs}` : ''}`);
+  }
+
+  async getPropertyDetail(propertyId: string): Promise<any> {
+    return await this.request<any>(`/properties/${propertyId}`);
+  }
+
+  // Jurisdiction-accurate all-in acquisition cost (server-side country pack)
+  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string): Promise<any> {
+    const q = new URLSearchParams({ price: String(price), country_code: countryCode });
+    if (city) q.set('city', city);
+    if (stateCode) q.set('state_code', stateCode);
+    return await this.request<any>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
+  }
+
   async getAuditLogs(): Promise<any[]> {
     return await this.request<any[]>('/admin/audit');
   }

@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
-  SlidersHorizontal,
   ShieldCheck,
   Calculator,
   Compass,
@@ -10,120 +9,221 @@ import {
   Bath,
   Maximize2,
   CheckCircle2,
-  AlertTriangle,
+  AlertCircle,
   QrCode,
-  ExternalLink,
-  Star,
+  Building,
   Sparkles,
+  Eye,
+  MessageSquare,
+  FileText,
 } from 'lucide-react';
+import { api } from '../../services/apiClient';
 
-interface PropertyItem {
+interface ListingPropertyBrief {
   id: string;
   title: string;
-  locality: string;
-  city: string;
-  country: string;
-  price: string;
-  priceRaw: number;
+  city?: string | null;
+  state_province?: string | null;
+  country_code?: string | null;
+  property_type: string;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  carpet_area_sqft?: number | null;
+  built_up_area_sqft?: number | null;
+  facing?: string | null;
+  furnishing?: string | null;
+  society_name?: string | null;
+  rera_id?: string | null;
+  oc_cc_status?: string | null;
+  is_verified: boolean;
+  verification_level: string;
+  trust_score: number;
+  description?: string | null;
+}
+interface ListingItem {
+  id: string;
+  property_id: string;
+  asking_price: number;
   currency: string;
-  beds: number;
-  baths: number;
-  sqft: number;
-  facing: string;
-  trustScore: number;
-  verificationLevel: 'Source-Checked' | 'Professional-Reviewed' | 'Self-Declared';
-  priceHealth: 'Fair Price' | 'Underpriced' | 'Overpriced';
-  imageUrl: string;
-  waterRating: number;
-  powerRating: number;
-  noiseLevel: string;
-  reraId?: string;
-  ocCcVerified: boolean;
+  price_per_sqft?: number | null;
+  listing_health_score: number;
+  is_promoted?: boolean;
+  featured: boolean;
+  view_count: number;
+  inquiry_count: number;
+  status: string;
+  property?: ListingPropertyBrief | null;
+}
+interface PropertyDoc {
+  id: string;
+  document_type: string;
+  file_name?: string | null;
+  file_url?: string | null;
+  verification_level?: string | null;
+  source_name?: string | null;
+  notes?: string | null;
+  is_confidential?: boolean;
+}
+interface VerificationEvent {
+  id: string;
+  field_verified: string;
+  evidence_level: string;
+  source_name?: string | null;
+  verified_at?: string | null;
+}
+interface PropertyDetail extends ListingPropertyBrief {
+  media?: unknown[];
+  documents?: PropertyDoc[];
+  verifications?: VerificationEvent[];
+}
+interface AllInCost {
+  property_price: number;
+  stamp_duty: number;
+  registration_fee: number;
+  legal_fees: number;
+  agent_commission: number;
+  other_charges: number;
+  total_cost: number;
+  currency: string;
+  breakdown_notes: string[];
+  gst?: number | null;
+  tds?: number | null;
+  state_code?: string | null;
+  construction_stage?: string | null;
 }
 
-const mockProperties: PropertyItem[] = [
-  {
-    id: 'prop-1',
-    title: 'The Camellias Luxury Golf Residence',
-    locality: 'Golf Course Extension Road, Sector 42',
-    city: 'Gurugram',
-    country: 'India',
-    price: '₹ 18.5 Cr',
-    priceRaw: 185000000,
-    currency: 'INR',
-    beds: 4,
-    baths: 5,
-    sqft: 7400,
-    facing: 'North-East',
-    trustScore: 98,
-    verificationLevel: 'Professional-Reviewed',
-    priceHealth: 'Fair Price',
-    imageUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80',
-    waterRating: 5,
-    powerRating: 5,
-    noiseLevel: 'Ultra Quiet (<35dB)',
-    reraId: 'HRERA-GGM-2021-482',
-    ocCcVerified: true,
-  },
-  {
-    id: 'prop-2',
-    title: 'Park View City Heights 3BHK',
-    locality: 'Sector 50',
-    city: 'Gurugram',
-    country: 'India',
-    price: '₹ 1.85 Cr',
-    priceRaw: 18500000,
-    currency: 'INR',
-    beds: 3,
-    baths: 3,
-    sqft: 1850,
-    facing: 'East (Vastu Compliant)',
-    trustScore: 92,
-    verificationLevel: 'Source-Checked',
-    priceHealth: 'Underpriced',
-    imageUrl: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80',
-    waterRating: 4,
-    powerRating: 5,
-    noiseLevel: 'Moderate',
-    reraId: 'HRERA-GGM-2019-108',
-    ocCcVerified: true,
-  },
-  {
-    id: 'prop-3',
-    title: 'Marina Bay Skyline Penthouse',
-    locality: 'Dubai Marina Walk',
-    city: 'Dubai',
-    country: 'UAE',
-    price: 'AED 3,450,000',
-    priceRaw: 3450000,
-    currency: 'AED',
-    beds: 2,
-    baths: 2,
-    sqft: 1650,
-    facing: 'Full Marina View',
-    trustScore: 95,
-    verificationLevel: 'Professional-Reviewed',
-    priceHealth: 'Fair Price',
-    imageUrl: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80',
-    waterRating: 5,
-    powerRating: 5,
-    noiseLevel: 'Quiet',
-    ocCcVerified: true,
-  },
-];
+const VERIFICATION_LABEL: Record<string, string> = {
+  level1_self_declared: 'Self-Declared',
+  level2_doc_uploaded: 'Document Uploaded',
+  level3_source_checked: 'Source Checked',
+  level4_professional_reviewed: 'Professional Reviewed',
+  level5_exception: 'Exception',
+};
+
+function verificationLabel(level?: string | null): string {
+  if (!level) return 'Unverified';
+  return VERIFICATION_LABEL[level] || level.replace(/_/g, ' ');
+}
+
+function humanize(value?: string | null): string {
+  if (!value) return '—';
+  return value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatMoney(amount?: number | null, currency = 'INR'): string {
+  if (amount == null) return '—';
+  try {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
+  } catch {
+    return `${currency} ${Math.round(amount).toLocaleString()}`;
+  }
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
+}
 
 export const PropertyDiscoveryView: React.FC = () => {
+  const [listings, setListings] = useState<ListingItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedBhk, setSelectedBhk] = useState('All');
-  const [activeProperty, setActiveProperty] = useState<PropertyItem | null>(null);
-  const [showCostModal, setShowCostModal] = useState(false);
+
+  const [activeListing, setActiveListing] = useState<ListingItem | null>(null);
+  const [detail, setDetail] = useState<PropertyDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [showPassportModal, setShowPassportModal] = useState(false);
 
-  const filtered = mockProperties.filter((p) => {
-    if (selectedCity !== 'All' && p.city !== selectedCity) return false;
-    if (selectedBhk !== 'All' && p.beds.toString() !== selectedBhk) return false;
-    return true;
-  });
+  const [cost, setCost] = useState<AllInCost | null>(null);
+  const [costLoading, setCostLoading] = useState(false);
+  const [costError, setCostError] = useState<string | null>(null);
+  const [showCostModal, setShowCostModal] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
+        if (cancelled) return;
+        setListings((res?.results ?? []) as ListingItem[]);
+      } catch (e: any) {
+        if (!cancelled) setError(e?.message || 'Could not load the property catalogue from the server.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const cities = useMemo(() => {
+    const set = new Set<string>();
+    listings.forEach((l) => {
+      if (l.property?.city) set.add(l.property.city);
+    });
+    return ['All', ...Array.from(set).sort()];
+  }, [listings]);
+
+  const bedroomOptions = useMemo(() => {
+    const set = new Set<number>();
+    listings.forEach((l) => {
+      if (typeof l.property?.bedrooms === 'number') set.add(l.property.bedrooms);
+    });
+    return ['All', ...Array.from(set).sort((a, b) => a - b).map(String)];
+  }, [listings]);
+
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return listings.filter((l) => {
+      const p = l.property;
+      if (selectedCity !== 'All' && (p?.city ?? '') !== selectedCity) return false;
+      if (selectedBhk !== 'All' && String(p?.bedrooms ?? '') !== selectedBhk) return false;
+      if (term) {
+        const hay = `${p?.title ?? ''} ${p?.city ?? ''} ${p?.society_name ?? ''}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [listings, selectedCity, selectedBhk, searchTerm]);
+
+  const openPassport = async (listing: ListingItem) => {
+    setActiveListing(listing);
+    setShowPassportModal(true);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
+    try {
+      const d = await api.getPropertyDetail(listing.property_id);
+      setDetail(d as PropertyDetail);
+    } catch (e: any) {
+      setDetailError(e?.message || 'Could not load the property passport.');
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const openCost = async (listing: ListingItem) => {
+    setActiveListing(listing);
+    setShowCostModal(true);
+    setCost(null);
+    setCostError(null);
+    setCostLoading(true);
+    try {
+      const country = listing.property?.country_code || 'IN';
+      const c = await api.getAllInCost(listing.asking_price, country, listing.property?.city ?? undefined);
+      setCost(c as AllInCost);
+    } catch (e: any) {
+      setCostError(e?.message || 'Could not compute the all-in cost.');
+    } finally {
+      setCostLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -134,17 +234,17 @@ export const PropertyDiscoveryView: React.FC = () => {
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase tracking-wider">
               Global Property OS
             </span>
-            <span className="text-xs text-slate-400">Zero Listing Fees • Source-Labelled Trust</span>
+            <span className="text-xs text-slate-400">Live active listings • Source-Labelled Trust</span>
           </div>
           <h2 className="text-2xl font-bold text-white mt-1">Property Catalogue & Passport</h2>
           <p className="text-sm text-slate-400">
-            Browse multi-country resale & luxury inventory with auditable registry evidence.
+            Browse live active inventory with auditable registry evidence.
           </p>
         </div>
 
-        {/* Global Currency & Market Selector */}
-        <div className="flex items-center space-x-2 bg-[#1A2234] p-1.5 rounded-xl border border-slate-800">
-          {['All', 'Gurugram', 'Dubai', 'Mumbai'].map((city) => (
+        {/* City Filter */}
+        <div className="flex flex-wrap items-center gap-2 bg-[#1A2234] p-1.5 rounded-xl border border-slate-800">
+          {cities.map((city) => (
             <button
               key={city}
               onClick={() => setSelectedCity(city)}
@@ -160,12 +260,21 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       </div>
 
+      {error && (
+        <div className="flex items-start space-x-2 p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error} — showing nothing rather than placeholder listings.</span>
+        </div>
+      )}
+
       {/* Filter Bar */}
       <div className="bg-[#101623] border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center space-x-2 flex-1 min-w-[240px] bg-[#1A2234] px-3.5 py-2 rounded-xl border border-slate-700/60">
           <Search className="w-4 h-4 text-slate-400" />
           <input
             type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
             className="bg-transparent border-none text-xs text-slate-200 placeholder-slate-500 focus:outline-none w-full"
           />
@@ -173,7 +282,7 @@ export const PropertyDiscoveryView: React.FC = () => {
 
         <div className="flex items-center space-x-2">
           <span className="text-xs text-slate-400 font-medium">Bedrooms:</span>
-          {['All', '2', '3', '4'].map((bhk) => (
+          {bedroomOptions.map((bhk) => (
             <button
               key={bhk}
               onClick={() => setSelectedBhk(bhk)}
@@ -189,120 +298,137 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       </div>
 
+      {loading && <div className="text-xs text-slate-400">Loading live listings…</div>}
+
+      {!loading && !error && filtered.length === 0 && (
+        <div className="bg-[#101623] border border-slate-800 rounded-3xl p-8 text-center space-y-2 shadow-xl">
+          <Building className="w-6 h-6 text-slate-500 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-200">No active listings found</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            There are no active listings matching these filters. Sellers publish listings from the listing API; the
+            catalogue only ever shows real, active inventory.
+          </p>
+        </div>
+      )}
+
       {/* Property Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((prop) => (
-          <div
-            key={prop.id}
-            className="bg-[#101623] border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition-all flex flex-col group shadow-xl"
-          >
-            {/* Image Header with Badges */}
-            <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
-              <img
-                src={prop.imageUrl}
-                alt={prop.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-black/70 backdrop-blur-md text-emerald-400 border border-emerald-500/40 flex items-center space-x-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  <span>Trust Score: {prop.trustScore}%</span>
-                </span>
-                <span
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${
-                    prop.priceHealth === 'Underpriced'
-                      ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/30'
-                      : 'bg-indigo-950/80 text-indigo-300 border-indigo-500/30'
-                  }`}
-                >
-                  {prop.priceHealth}
-                </span>
-              </div>
-
-              <div className="absolute bottom-3 right-3">
-                <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-black/60 backdrop-blur-md text-slate-300 flex items-center space-x-1">
-                  <Compass className="w-3 h-3 text-amber-400" />
-                  <span>{prop.facing}</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Body */}
-            <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xl font-extrabold text-white">{prop.price}</span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    ₹{Math.round(prop.priceRaw / prop.sqft).toLocaleString('en-IN')}/sq.ft
+        {filtered.map((l) => {
+          const p = l.property;
+          const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
+          const ppsf = l.price_per_sqft ?? (area ? l.asking_price / area : null);
+          return (
+            <div
+              key={l.id}
+              className="bg-[#101623] border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition-all flex flex-col group shadow-xl"
+            >
+              {/* Media — listings carry no image in search, so show an honest placeholder */}
+              <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#1A2234] to-[#0B0F17] flex flex-col items-center justify-center">
+                <Building className="w-10 h-10 text-slate-600" />
+                <span className="mt-1 text-[10px] text-slate-500">Photo available in passport</span>
+                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-black/70 backdrop-blur-md text-emerald-400 border border-emerald-500/40 flex items-center space-x-1">
+                    <ShieldCheck className="w-3 h-3" />
+                    <span>Trust {Math.round(p?.trust_score ?? 0)}</span>
                   </span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-100 mt-1 line-clamp-1 group-hover:text-indigo-300 transition-colors">
-                  {prop.title}
-                </h3>
-                <p className="text-xs text-slate-400 flex items-center space-x-1 mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="truncate">{prop.locality}, {prop.city}</span>
-                </p>
-
-                {/* Specs */}
-                <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#1A2234] border border-slate-800 text-slate-300 text-xs">
-                  <div className="flex items-center space-x-1.5 justify-center">
-                    <Bed className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{prop.beds} Beds</span>
-                  </div>
-                  <div className="flex items-center space-x-1.5 justify-center border-x border-slate-700/60">
-                    <Bath className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{prop.baths} Baths</span>
-                  </div>
-                  <div className="flex items-center space-x-1.5 justify-center">
-                    <Maximize2 className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{prop.sqft} sqft</span>
-                  </div>
+                  <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-indigo-950/80 text-indigo-300 border-indigo-500/30">
+                    {verificationLabel(p?.verification_level)}
+                  </span>
+                  {(l.is_promoted || l.featured) && (
+                    <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-amber-950/80 text-amber-300 border-amber-500/30">
+                      {l.is_promoted ? 'Promoted' : 'Featured'}
+                    </span>
+                  )}
                 </div>
 
-                {/* Sach Wala Ghar Ground Truth Indicator */}
-                <div className="mt-3 p-2 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">Sach Wala Ghar:</span>
-                  <div className="flex items-center space-x-3 text-slate-300 font-medium">
-                    <span>💧 Paani {prop.waterRating}/5</span>
-                    <span>⚡ Power {prop.powerRating}/5</span>
+                {p?.facing && (
+                  <div className="absolute bottom-3 right-3">
+                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-black/60 backdrop-blur-md text-slate-300 flex items-center space-x-1">
+                      <Compass className="w-3 h-3 text-amber-400" />
+                      <span>{p.facing}</span>
+                    </span>
                   </div>
-                </div>
+                )}
               </div>
 
-              {/* Action Buttons */}
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
-                <button
-                  onClick={() => {
-                    setActiveProperty(prop);
-                    setShowPassportModal(true);
-                  }}
-                  className="py-2 px-3 rounded-xl bg-[#1A2234] hover:bg-[#222C42] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center space-x-1.5 active:scale-95 transition-transform"
-                >
-                  <QrCode className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Passport QR</span>
-                </button>
+              {/* Body */}
+              <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xl font-extrabold text-white">{formatMoney(l.asking_price, l.currency)}</span>
+                    <span className="text-[11px] text-slate-400 font-mono">{formatMoney(ppsf, l.currency)}/sq.ft</span>
+                  </div>
+                  <h3 className="font-bold text-sm text-slate-100 mt-1 line-clamp-1 group-hover:text-indigo-300 transition-colors">
+                    {p?.title || `Listing ${l.id.slice(0, 8)}`}
+                  </h3>
+                  <p className="text-xs text-slate-400 flex items-center space-x-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate">
+                      {[p?.society_name, p?.city].filter(Boolean).join(', ') || 'Location not recorded'}
+                    </span>
+                  </p>
 
-                <button
-                  onClick={() => {
-                    setActiveProperty(prop);
-                    setShowCostModal(true);
-                  }}
-                  className="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-indigo-600/30 active:scale-95 transition-transform"
-                >
-                  <Calculator className="w-3.5 h-3.5" />
-                  <span>All-In Cost</span>
-                </button>
+                  {/* Specs */}
+                  <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#1A2234] border border-slate-800 text-slate-300 text-xs">
+                    <div className="flex items-center space-x-1.5 justify-center">
+                      <Bed className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{p?.bedrooms ?? '—'} Beds</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 justify-center border-x border-slate-700/60">
+                      <Bath className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{p?.bathrooms ?? '—'} Baths</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 justify-center">
+                      <Maximize2 className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{area ? `${Math.round(area)} sqft` : '—'}</span>
+                    </div>
+                  </div>
+
+                  {/* Real listing telemetry (no invented resident ratings) */}
+                  <div className="mt-3 p-2 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">Listing Telemetry:</span>
+                    <div className="flex items-center space-x-3 text-slate-300 font-medium">
+                      <span className="flex items-center space-x-1">
+                        <Eye className="w-3 h-3" />
+                        <span>{l.view_count}</span>
+                      </span>
+                      <span className="flex items-center space-x-1">
+                        <MessageSquare className="w-3 h-3" />
+                        <span>{l.inquiry_count}</span>
+                      </span>
+                      <span>Health {Math.round(l.listing_health_score)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
+                  <button
+                    onClick={() => openPassport(l)}
+                    className="py-2 px-3 rounded-xl bg-[#1A2234] hover:bg-[#222C42] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center space-x-1.5 active:scale-95 transition-transform"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Passport</span>
+                  </button>
+
+                  <button
+                    onClick={() => openCost(l)}
+                    className="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-indigo-600/30 active:scale-95 transition-transform"
+                  >
+                    <Calculator className="w-3.5 h-3.5" />
+                    <span>All-In Cost</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Property Passport Modal */}
-      {showPassportModal && activeProperty && (
+      {/* Property Passport Modal — real media/docs/verifications from /properties/{id} */}
+      {showPassportModal && activeListing && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#101623] border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-[#101623] border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
@@ -317,56 +443,117 @@ export const PropertyDiscoveryView: React.FC = () => {
             </div>
 
             <div className="p-3 bg-[#1A2234] rounded-2xl border border-slate-800">
-              <h4 className="font-bold text-sm text-slate-100">{activeProperty.title}</h4>
-              <p className="text-xs text-slate-400">{activeProperty.locality}, {activeProperty.city}</p>
+              <h4 className="font-bold text-sm text-slate-100">
+                {detail?.title || activeListing.property?.title || `Listing ${activeListing.id.slice(0, 8)}`}
+              </h4>
+              <p className="text-xs text-slate-400">
+                {[detail?.society_name || activeListing.property?.society_name, detail?.city || activeListing.property?.city]
+                  .filter(Boolean)
+                  .join(', ') || 'Location not recorded'}
+              </p>
             </div>
 
-            {/* Checklist */}
-            <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-slate-200 font-medium">30-Year Encumbrance Certificate (EC)</span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-400 uppercase">Clear Title</span>
-              </div>
+            {detailLoading && <div className="text-xs text-slate-400">Loading passport evidence…</div>}
+            {detailError && (
+              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">{detailError}</div>
+            )}
 
-              <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-slate-200 font-medium">Occupation Certificate (OC / CC)</span>
+            {detail && (
+              <>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-3 rounded-xl bg-[#1A2234] border border-slate-800">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Verification Level</span>
+                    <span className="text-slate-200 font-semibold">{verificationLabel(detail.verification_level)}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#1A2234] border border-slate-800">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Trust Score</span>
+                    <span className="text-slate-200 font-semibold">
+                      {Math.round(detail.trust_score)}
+                      {detail.is_verified ? ' • Verified' : ' • Not yet verified'}
+                    </span>
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-400 uppercase">Verified</span>
-              </div>
 
-              <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-slate-200 font-medium">Co-op Society Dues & NOC</span>
+                {/* Evidence documents */}
+                <div className="space-y-2 text-xs">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Evidence Documents</span>
+                  {(detail.documents ?? []).length === 0 && (
+                    <div className="p-3 rounded-xl bg-[#1A2234] border border-slate-800 text-slate-500">
+                      No documents on file yet.
+                    </div>
+                  )}
+                  {(detail.documents ?? []).map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="p-3 rounded-xl bg-[#1A2234] border border-slate-800 flex items-center justify-between"
+                    >
+                      <div className="flex items-center space-x-2 min-w-0">
+                        <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="text-slate-200 font-medium block truncate">
+                            {doc.file_name || humanize(doc.document_type)}
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            {humanize(doc.document_type)}
+                            {doc.source_name ? ` • ${doc.source_name}` : ''}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase shrink-0">
+                        {verificationLabel(doc.verification_level)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <span className="text-[10px] font-bold text-emerald-400 uppercase">₹0 Dues</span>
-              </div>
 
-              <div className="p-3 rounded-xl bg-indigo-950/20 border border-indigo-500/30 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-indigo-400" />
-                  <span className="text-slate-200 font-medium">RERA Registration Authority</span>
+                {/* Verification events */}
+                <div className="space-y-2 text-xs">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Verified Fields</span>
+                  {(detail.verifications ?? []).length === 0 && (
+                    <div className="p-3 rounded-xl bg-[#1A2234] border border-slate-800 text-slate-500">
+                      No field-level verification events recorded yet.
+                    </div>
+                  )}
+                  {(detail.verifications ?? []).slice(0, 8).map((v) => (
+                    <div
+                      key={v.id}
+                      className="p-3 rounded-xl bg-indigo-950/20 border border-indigo-500/30 flex items-center justify-between"
+                    >
+                      <div className="flex items-center space-x-2 min-w-0">
+                        <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="text-slate-200 font-medium block truncate">{humanize(v.field_verified)}</span>
+                          <span className="text-[10px] text-slate-500">
+                            {v.source_name || 'Source not recorded'} • {formatDate(v.verified_at)}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-mono text-indigo-300 shrink-0">{verificationLabel(v.evidence_level)}</span>
+                    </div>
+                  ))}
                 </div>
-                <span className="text-[10px] font-mono text-indigo-300">{activeProperty.reraId || 'Verified Local'}</span>
-              </div>
-            </div>
 
-            <p className="text-[11px] text-slate-500 text-center italic">
-              Evidence validated via sub-registrar digital extracts and verified partner legal reviews.
-            </p>
+                {detail.rera_id && (
+                  <div className="p-3 rounded-xl bg-[#1A2234] border border-slate-800 flex items-center justify-between text-xs">
+                    <span className="text-slate-400">RERA Registration</span>
+                    <span className="text-[10px] font-mono text-indigo-300">{detail.rera_id}</span>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-slate-500 text-center italic">
+                  Every badge above is backed by a stored document or verification event. Absence is shown as absence,
+                  never as a claim.
+                </p>
+              </>
+            )}
           </div>
         </div>
       )}
 
-      {/* All-In Cost Modal */}
-      {showCostModal && activeProperty && (
+      {/* All-In Cost Modal — computed server-side from the jurisdiction pack */}
+      {showCostModal && activeListing && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#101623] border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-[#101623] border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center space-x-2">
                 <Calculator className="w-5 h-5 text-indigo-400" />
@@ -380,36 +567,70 @@ export const PropertyDiscoveryView: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-4 bg-[#1A2234] rounded-2xl border border-slate-800 space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-slate-700/60">
-                <span className="text-slate-400">Agreed Property Price:</span>
-                <span className="font-bold text-white">{activeProperty.price}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-700/60">
-                <span className="text-slate-400">State Stamp Duty (6%):</span>
-                <span className="font-medium text-slate-200">₹{(activeProperty.priceRaw * 0.06).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-700/60">
-                <span className="text-slate-400">Sub-Registrar Registration Fee:</span>
-                <span className="font-medium text-slate-200">₹50,000</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-700/60">
-                <span className="text-slate-400">Legal Title Search + Opinion:</span>
-                <span className="font-medium text-slate-200">₹35,000</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-700/60">
-                <span className="text-slate-400">Society Share Transfer Charges:</span>
-                <span className="font-medium text-slate-200">₹50,000</span>
-              </div>
-              <div className="flex justify-between pt-2 text-sm font-extrabold text-indigo-400">
-                <span>Total Net Outflow:</span>
-                <span>₹{(activeProperty.priceRaw * 1.06 + 135000).toLocaleString('en-IN')}</span>
-              </div>
-            </div>
+            {costLoading && <div className="text-xs text-slate-400">Computing from the jurisdiction pack…</div>}
+            {costError && (
+              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">{costError}</div>
+            )}
 
-            <p className="text-[11px] text-slate-500 text-center">
-              "No hidden surprise fee policy." Exact calculation according to state government gazettes.
-            </p>
+            {cost && (
+              <>
+                <div className="p-4 bg-[#1A2234] rounded-2xl border border-slate-800 space-y-2 text-xs">
+                  <div className="flex justify-between py-1 border-b border-slate-700/60">
+                    <span className="text-slate-400">Property Price:</span>
+                    <span className="font-bold text-white">{formatMoney(cost.property_price, cost.currency)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-700/60">
+                    <span className="text-slate-400">Stamp Duty:</span>
+                    <span className="font-medium text-slate-200">{formatMoney(cost.stamp_duty, cost.currency)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-700/60">
+                    <span className="text-slate-400">Registration Fee:</span>
+                    <span className="font-medium text-slate-200">{formatMoney(cost.registration_fee, cost.currency)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-700/60">
+                    <span className="text-slate-400">Legal Fees:</span>
+                    <span className="font-medium text-slate-200">{formatMoney(cost.legal_fees, cost.currency)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-700/60">
+                    <span className="text-slate-400">Agent Commission:</span>
+                    <span className="font-medium text-slate-200">{formatMoney(cost.agent_commission, cost.currency)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-700/60">
+                    <span className="text-slate-400">Other Charges:</span>
+                    <span className="font-medium text-slate-200">{formatMoney(cost.other_charges, cost.currency)}</span>
+                  </div>
+                  {cost.gst != null && (
+                    <div className="flex justify-between py-1 border-b border-slate-700/60">
+                      <span className="text-slate-400">GST:</span>
+                      <span className="font-medium text-slate-200">{formatMoney(cost.gst, cost.currency)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between pt-2 text-sm font-extrabold text-indigo-400">
+                    <span>Total Cost:</span>
+                    <span>{formatMoney(cost.total_cost, cost.currency)}</span>
+                  </div>
+                  {cost.tds != null && (
+                    <div className="flex justify-between pt-1 text-[11px] text-amber-300">
+                      <span>TDS (withheld from consideration):</span>
+                      <span>{formatMoney(cost.tds, cost.currency)}</span>
+                    </div>
+                  )}
+                </div>
+
+                {(cost.breakdown_notes ?? []).length > 0 && (
+                  <ul className="text-[11px] text-slate-500 space-y-1 list-disc pl-4">
+                    {cost.breakdown_notes.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <p className="text-[11px] text-slate-500 text-center">
+                  Statutory charges resolved from the jurisdiction pack
+                  {cost.state_code ? ` (${cost.state_code})` : ''}; TDS is withheld from the consideration, not added.
+                </p>
+              </>
+            )}
           </div>
         </div>
       )}
