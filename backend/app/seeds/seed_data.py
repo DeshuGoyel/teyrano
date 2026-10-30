@@ -31,12 +31,20 @@ from app.models.models import (
     Integration,
 )
 from app.services.llm_adapter import embedding_adapter
+from app.core.config import settings
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("seed")
 
 
 async def run_seed():
+    env = (settings.ENVIRONMENT or "").lower()
+    if env in ("production", "prod"):
+        raise RuntimeError(
+            "Refusing to run the demo seed in production: it creates known "
+            "weak-password accounts (Password123!) and a pre-paid enterprise "
+            "workspace. Provision real accounts through registration instead."
+        )
     logger.info("Initializing schema tables...")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
