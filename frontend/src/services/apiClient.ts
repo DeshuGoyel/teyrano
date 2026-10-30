@@ -18,6 +18,9 @@ import { mockApi } from '../mocks/mockApi';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
+// Exported so integrations can show the real endpoint rather than a hardcoded host.
+export const API_BASE_URL = BASE_URL;
+
 // Mock data is OPT-IN only. Anywhere else, a failed live call must surface its
 // real error instead of being masked by fake data (see "No Silent Mock Fallback").
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
@@ -292,11 +295,7 @@ class ApiClient {
 
   // Memory
   async getMemory(workspaceId: string): Promise<MemoryItem[]> {
-    try {
-      return await this.request<MemoryItem[]>(`/workspaces/${workspaceId}/memory`);
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getMemory(workspaceId));
-    }
+    return await this.request<MemoryItem[]>(`/workspaces/${workspaceId}/memory`);
   }
 
   async createMemory(workspaceId: string, key: string, value: string): Promise<MemoryItem> {
@@ -307,14 +306,10 @@ class ApiClient {
   }
 
   async updateMemory(memoryId: string, updates: Partial<MemoryItem>): Promise<MemoryItem> {
-    try {
-      return await this.request<MemoryItem>(`/memory/${memoryId}`, {
-        method: 'PATCH',
-        body: JSON.stringify(updates),
-      });
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.updateMemory(memoryId, updates));
-    }
+    return await this.request<MemoryItem>(`/memory/${memoryId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
   }
 
   async deleteMemory(memoryId: string): Promise<void> {
@@ -323,19 +318,18 @@ class ApiClient {
 
   // Automations & Admin
   async getAutomations(workspaceId: string): Promise<AutomationItem[]> {
-    try {
-      return await this.request<AutomationItem[]>(`/workspaces/${workspaceId}/automations`);
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getAutomations(workspaceId));
-    }
+    return await this.request<AutomationItem[]>(`/workspaces/${workspaceId}/automations`);
+  }
+
+  async createAutomation(workspaceId: string, provider = 'n8n'): Promise<AutomationItem> {
+    return await this.request<AutomationItem>(`/workspaces/${workspaceId}/automations`, {
+      method: 'POST',
+      body: JSON.stringify({ provider, config: {} }),
+    });
   }
 
   async getAutomationRuns(id: string): Promise<AutomationRun[]> {
-    try {
-      return await this.request<AutomationRun[]>(`/automations/${id}/runs`);
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getAutomationRuns(id));
-    }
+    return await this.request<AutomationRun[]>(`/automations/${id}/runs`);
   }
 
   async getUsageStats(): Promise<UsageStats> {
@@ -406,6 +400,61 @@ class ApiClient {
 
   async getAuditLogs(): Promise<any[]> {
     return await this.request<any[]>('/admin/audit');
+  }
+
+  // Property OS AI agent — conversation, valuation, and approval-gated actions
+  async aiChat(content: string, conversationId?: string): Promise<any> {
+    return await this.request<any>('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ content, conversation_id: conversationId }),
+    });
+  }
+
+  async getAiConversations(): Promise<any[]> {
+    return await this.request<any[]>('/ai/conversations');
+  }
+
+  async getValuation(payload: {
+    city?: string;
+    country_code?: string;
+    state_code?: string;
+    property_type?: string;
+    area_sqft?: number;
+    floor?: number;
+    building_age?: number;
+    construction_stage?: string;
+  }): Promise<any> {
+    return await this.request<any>('/ai/valuation', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async proposeAgentAction(
+    actionType: string,
+    payload: Record<string, unknown>,
+    conversationId?: string,
+  ): Promise<any> {
+    return await this.request<any>('/ai/actions', {
+      method: 'POST',
+      body: JSON.stringify({
+        action_type: actionType,
+        payload,
+        conversation_id: conversationId,
+      }),
+    });
+  }
+
+  async getAgentActions(status?: string): Promise<any[]> {
+    return await this.request<any[]>(`/ai/actions${status ? `?status=${status}` : ''}`);
+  }
+
+  async approveAgentAction(actionId: string): Promise<any> {
+    return await this.request<any>(`/ai/actions/${actionId}/approve`, { method: 'POST' });
+  }
+
+  async rejectAgentAction(actionId: string): Promise<any> {
+    return await this.request<any>(`/ai/actions/${actionId}/reject`, { method: 'POST' });
   }
 }
 

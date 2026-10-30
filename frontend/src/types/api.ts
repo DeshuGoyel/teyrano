@@ -138,11 +138,16 @@ export interface AutomationItem {
 }
 
 export interface AutomationRun {
-  run_id: string;
-  status: 'success' | 'failed' | 'pending';
-  event: string;
-  triggered_at: string;
-  duration_ms: number;
+  // The backend has no persisted run ledger yet (it returns an empty list), so
+  // every field is optional and the view renders defensively when data appears.
+  id?: string;
+  run_id?: string;
+  status?: string;
+  event?: string;
+  started_at?: string;
+  triggered_at?: string;
+  duration_ms?: number;
+  error?: string;
 }
 
 export interface HealthStatus {
