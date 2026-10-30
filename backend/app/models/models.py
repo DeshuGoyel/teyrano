@@ -60,6 +60,11 @@ class User(Base):
     phone = Column(String(32), nullable=True)
     password_hash = Column(String(255), nullable=False)
     password_changed_at = Column(DateTime(timezone=True), default=utc_now, nullable=True)
+    # Account recovery: only the SHA-256 hash of a single-use reset token is
+    # stored, with a short expiry, so a DB leak cannot mint a reset and a used
+    # token cannot be replayed.
+    password_reset_token_hash = Column(String(64), nullable=True, unique=True, index=True)
+    password_reset_expires_at = Column(DateTime(timezone=True), nullable=True)
     failed_login_attempts = Column(Integer, default=0, nullable=False)
     locked_until = Column(DateTime(timezone=True), nullable=True)
     # Platform-level operator flag. Distinct from the workspace-scoped

@@ -16,9 +16,12 @@ from app.core.security import (
     verify_password,
 )
 from app.models.models import RefreshToken, RoleEnum, User, Workspace, Membership
+from app.services.email import deliver_password_reset
 from app.schemas.schemas import (
     LogoutRequest,
     PasswordChange,
+    PasswordForgotRequest,
+    PasswordResetRequest,
     RefreshRequest,
     SessionInfo,
     TokenResponse,
@@ -299,3 +302,69 @@ async def change_password(
     await log_audit_event(db, current_user.id, "auth.password_changed", "user")
     await db.commit()
     return {"message": "Password changed. All other devices were signed out."}
+
+
+_RESET_GENERIC = {
+    "message": "If an account exists for that email, a password reset link has been sent."
+}
+
+
+@router.post("/forgot-password")
+async def forgot_password(payload: PasswordForgotRequest, db: AsyncSession = Depends(get_db)):
+    """Begin password recovery.
+
+    Always returns the same generic 200 so the response cannot be used to
+    enumerate which emails have accounts. For a real account we mint a
+    single-use, short-lived reset token, persist only its hash, and hand the
+    raw token to the notifier (which is honest about the missing transport)."""
+    user = (await db.execute(select(User).where(User.email == payload.email))).scalar_one_or_none()
+    if not user:
+        return _RESET_GENERIC
+
+    raw_token = create_refresh_token()
+    user.password_reset_token_hash = hash_refresh_token(raw_token)
+    user.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES
+    )
+    await log_audit_event(db, user.id, "auth.password_reset_requested", "user")
+    await db.commit()
+    deliver_password_reset(user.email, raw_token)
+    return _RESET_GENERIC
+
+
+@router.post("/reset-password")
+async def reset_password(payload: PasswordResetRequest, db: AsyncSession = Depends(get_db)):
+    """Complete recovery with a single-use token.
+
+    The token is consumed as the password changes (its hash is cleared), so it
+    cannot be replayed, and every existing session is revoked so a prior
+    compromise cannot survive the reset."""
+    invalid = HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Invalid or expired password reset token",
+    )
+    user = (await db.execute(
+        select(User).where(User.password_reset_token_hash == hash_refresh_token(payload.token))
+    )).scalar_one_or_none()
+    if not user:
+        raise invalid
+    expires = _aware(user.password_reset_expires_at)
+    if expires is None or expires <= datetime.now(timezone.utc):
+        raise invalid
+
+    now = datetime.now(timezone.utc)
+    user.password_hash = get_password_hash(payload.new_password)
+    user.password_changed_at = now
+    user.password_reset_token_hash = None
+    user.password_reset_expires_at = None
+    # A reset also clears any lockout an attacker may have triggered.
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await log_audit_event(db, user.id, "auth.password_reset", "user")
+    await db.commit()
+    return {"message": "Password reset. Please sign in with your new password."}

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     # Security
     SECRET_KEY: str = "nexus-development-secret-key-change-in-production-min-32-chars-long"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30  # short-lived JWT; sessions live on via refresh tokens
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 30  # single-use reset token lifetime
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     ALGORITHM: str = "HS256"
 

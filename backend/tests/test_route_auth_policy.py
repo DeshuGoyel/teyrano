@@ -31,6 +31,10 @@ PUBLIC_ALLOWLIST = {
     ("auth.py", "/register"),
     ("auth.py", "/login"),
     ("auth.py", "/refresh"),
+    # Recovery endpoints are public by design: they are protected by a
+    # single-use token / generic response, not an existing session.
+    ("auth.py", "/forgot-password"),
+    ("auth.py", "/reset-password"),
     ("admin.py", "/health"),
     # Public marketplace browse (ACTIVE listings / public property catalog only).
     ("listings.py", "/"),

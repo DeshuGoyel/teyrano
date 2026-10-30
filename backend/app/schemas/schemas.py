@@ -81,6 +81,20 @@ class PasswordChange(BaseModel):
         return validate_password_strength(v)
 
 
+class PasswordForgotRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_strength(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
 class SessionInfo(BaseModel):
     id: str
     created_at: datetime
