@@ -15,6 +15,18 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* One accent, one focus ring — visible for keyboard users on both the
+   dark console and the cream sign-in screen. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #3fbf94;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgba(15, 92, 72, 0.18);
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

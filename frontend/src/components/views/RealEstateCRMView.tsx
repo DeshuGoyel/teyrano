@@ -220,7 +220,8 @@ export const RealEstateCRMView: React.FC = () => {
           </div>
           <div>
             <span className="text-xs text-zinc-400 font-medium block">High Intent Hot</span>
-            <span className="text-xl font-extrabold text-white">{stats ? hotCount : '—'} Buyers</span>
+            <span className="text-xl font-extrabold text-white">{stats ? hotCount : '—'}</span>
+            <span className="ml-1 text-[11px] font-medium text-zinc-500">buyers</span>
           </div>
         </div>
 
@@ -230,7 +231,8 @@ export const RealEstateCRMView: React.FC = () => {
           </div>
           <div>
             <span className="text-xs text-zinc-400 font-medium block">Site Visits</span>
-            <span className="text-xl font-extrabold text-white">{stats ? stats.siteVisits : '—'} Scheduled</span>
+            <span className="text-xl font-extrabold text-white">{stats ? stats.siteVisits : '—'}</span>
+            <span className="ml-1 text-[11px] font-medium text-zinc-500">scheduled</span>
           </div>
         </div>
 
