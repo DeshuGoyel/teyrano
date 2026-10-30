@@ -16,6 +16,7 @@ from app.models.agent_profile import (
     AgentActionStatus,
 )
 from app.services.inquiry import create_listing_inquiry
+from app.services import market_intel
 from app.schemas.property_os import (
     AIAgentRequest,
     AIAgentResponse,
@@ -120,8 +121,10 @@ async def chat_with_ai_agent(
     elif any(k in query_lower for k in ["valuation", "price", "rate", "cost", "value", "worth", "sasta", "mehenga"]):
         intent = "valuation_inquiry"
         ai_text = (
-            "Property OS Automated Valuation Engine (AVM): Is micro-market mein verified registry data ke according "
-            "average capital values ₹8,500 - ₹12,000 / sq.ft hain. Past 12 months mein appreciation +11.4% rahi hai."
+            "Property OS Automated Valuation Engine (AVM): exact value aapke micro-market mein maujood "
+            "comparable ACTIVE listings se compute hoti hai (median price/sqft, adjusted for age & floor). "
+            "Poora valuation report chalao — real price/sqft, comparable count aur confidence clearly-"
+            "labelled source ke saath milenge, koi estimated figure nahi."
         )
         actions.append({"type": "open_avm", "label": "Run Full Property Valuation Report"})
         follow_ups = [
@@ -196,30 +199,32 @@ async def calculate_valuation(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Automated Valuation Model (AVM) for global residential & commercial assets.
-    Incorporates micro-market registry comps, building age, floor escalation, and market trends.
+    Automated Valuation Model (AVM). Uses the median price/sqft of comparable
+    ACTIVE listings we actually hold (falling back to a labelled reference band
+    when a market has no local comps yet), adjusted for building age & floor.
+    Confidence and comparables_count reflect the real sample size.
     """
     base_sqft = payload.area_sqft or 1500.0
-    country = payload.country_code.upper()
+    country = (payload.country_code or "").upper()
+    currency = {"IN": "INR", "AE": "AED", "UK": "GBP", "SG": "SGD"}.get(country, "USD")
 
-    if country == "IN":
-        base_rate = 9200.0
-        currency = "INR"
-    elif country == "AE":
-        base_rate = 1450.0
-        currency = "AED"
-    elif country == "UK":
-        base_rate = 650.0
-        currency = "GBP"
-    else:
-        base_rate = 450.0
-        currency = "USD"
+    ppsf, ppsf_source, ppsf_sample = await market_intel.estimate_price_per_sqft(
+        db, city=payload.city, country_code=country or None,
+        property_type=payload.property_type,
+    )
+    comps, comps_scope = await market_intel.comparables_count(
+        db, city=payload.city, country_code=country or None,
+        property_type=payload.property_type,
+    )
+    trend = await market_intel.price_trend(
+        db, city=payload.city, country_code=country or None,
+    )
 
     # Age and floor adjustments
     age_factor = max(0.75, 1.0 - ((payload.building_age or 3) * 0.015))
     floor_factor = 1.0 + ((payload.floor or 5) * 0.005)
 
-    adj_rate = base_rate * age_factor * floor_factor
+    adj_rate = ppsf * age_factor * floor_factor
     est_value = round(adj_rate * base_sqft, 2)
     range_low = round(est_value * 0.94, 2)
     range_high = round(est_value * 1.06, 2)
@@ -233,38 +238,50 @@ async def calculate_valuation(
     loan_fee = round(est_value * 0.005, 2)
     broker_fee = round(est_value * 0.01, 2)
     interiors = round(est_value * 0.05, 2)
-    total_acq_cost = est_value + stamp_amt + reg_fee + legal_fee + society_fee + loan_fee + broker_fee
+    other_charges = round(society_fee + loan_fee + interiors, 2)
+    total_acq_cost = round(est_value + stamp_amt + reg_fee + legal_fee + broker_fee + other_charges, 2)
 
     all_in = AllInCostResponse(
         property_price=est_value,
         currency=currency,
         stamp_duty=stamp_amt,
-        stamp_duty_rate_pct=stamp_rate * 100,
         registration_fee=reg_fee,
-        legal_due_diligence=legal_fee,
-        society_transfer_charges=society_fee,
-        loan_processing_charges=loan_fee,
-        broker_commission=broker_fee,
-        estimated_interiors=interiors,
+        legal_fees=legal_fee,
+        agent_commission=broker_fee,
+        other_charges=other_charges,
         total_cost=total_acq_cost,
         breakdown_notes=[
-            f"State Stamp Duty calculated at {stamp_rate*100}%",
-            "Registrar Office statutory documentation & e-stamp",
-            "Independent Title Search + 30yr Encumbrance verification",
-            "Society NOC, transfer share certificate allotment",
+            f"State Stamp Duty calculated at {stamp_rate * 100}% (statutory reference rate)",
+            "Registrar office deed registration charges",
+            "Independent title search + 30yr encumbrance review",
+            "Society NOC/transfer + loan processing + estimated interiors",
         ],
     )
+
+    if ppsf_source == "comparable_active_listings":
+        methodology = (
+            f"Median price/sqft of {ppsf_sample} comparable ACTIVE listings "
+            f"({comps_scope}), adjusted for age & floor."
+        )
+    else:
+        methodology = (
+            "Reference rate band (no local comparable listings available), "
+            "adjusted for age & floor. Confirm with a full report."
+        )
 
     return ValuationResponse(
         estimated_value=est_value,
         currency=currency,
-        confidence="high",
+        confidence=market_intel.confidence_from_sample(comps),
+        confidence_basis=f"{comps} comparable listing(s)",
         price_range_low=range_low,
         price_range_high=range_high,
         price_per_sqft=round(adj_rate, 2),
-        comparables_count=24,
-        methodology="Hedonic regression + Sub-Registrar registry index + Localized price-delta",
-        market_trend="rising (+8.2% YoY)",
+        comparables_count=comps,
+        methodology=methodology,
+        market_trend=trend["label"],
+        price_trend_change_pct=trend["change_pct"],
+        data_source=ppsf_source,
         all_in_cost=all_in,
     )
 
@@ -345,25 +362,11 @@ async def generate_listing_content(
 async def get_market_insights(
     city: str = Query("Gurugram"),
     country_code: str = Query("IN"),
+    db: AsyncSession = Depends(get_db),
 ):
-    """AI real-time market trends, demand index, and future infrastructure forecast."""
-    return {
-        "city": city,
-        "country": country_code,
-        "avg_price_sqft": 10450.0,
-        "price_trend": "rising (+9.4% past 12 mo)",
-        "demand_score": 8.7,
-        "supply_status": "moderate_deficit",
-        "top_performing_micro_markets": [
-            {"locality": "Golf Course Extension", "avg_sqft": 14200.0, "appreciation": "+14.2%"},
-            {"locality": "Sector 57", "avg_sqft": 10800.0, "appreciation": "+8.9%"},
-            {"locality": "Dwarka Expressway", "avg_sqft": 9200.0, "appreciation": "+18.1%"},
-        ],
-        "infrastructure_catalysts": [
-            "Upcoming Metro Phase-2 Extension (Operational 2027)",
-            "Direct 6-lane elevated corridor to IGI Airport",
-        ],
-    }
+    """Market trends & demand for one city, computed from the platform's own
+    ACTIVE verified inventory (with provenance), not hard-coded figures."""
+    return await market_intel.market_insights(db, city=city, country_code=country_code)
 
 
 # ============================================================================

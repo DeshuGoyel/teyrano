@@ -1275,12 +1275,17 @@ class ValuationResponse(BaseModel):
     estimated_value: float
     currency: str
     confidence: str = Field(..., pattern="^(high|medium|low)$")
+    confidence_basis: Optional[str] = None
     price_range_low: float
     price_range_high: float
     price_per_sqft: float
     comparables_count: int
     methodology: str
-    market_trend: str = Field(..., pattern="^(rising|stable|falling)$")
+    # widened to allow an honest 'insufficient_history' when no verified price
+    # data exists, instead of forcing a fabricated rising/stable/falling claim
+    market_trend: str = Field(..., pattern="^(rising|stable|falling|insufficient_history)$")
+    price_trend_change_pct: Optional[float] = None
+    data_source: Optional[str] = None
     all_in_cost: Optional[AllInCostResponse] = None
 
 

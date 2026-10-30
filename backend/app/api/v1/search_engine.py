@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.core.rbac import get_current_user
 from app.models.models import User
 from app.models.property import Property, Listing, ListingStatus, PropertyType
+from app.services import market_intel
 from app.schemas.property_os import (
     PropertySearchRequest,
     ListingSearchResults,
@@ -172,32 +173,22 @@ async def autocomplete_locations(
 
 
 @router.get("/trending")
-async def get_trending_searches():
-    """Top trending global micro-markets and investment hubs."""
-    return [
-        {"name": "Golf Course Ext Rd", "city": "Gurugram", "country": "IN", "searches": "14.2k this week"},
-        {"name": "Dubai Marina & Creek", "city": "Dubai", "country": "AE", "searches": "28.5k this week"},
-        {"name": "Bandra West & BKC", "city": "Mumbai", "country": "IN", "searches": "19.8k this week"},
-        {"name": "Whitefield IT Corridor", "city": "Bengaluru", "country": "IN", "searches": "12.1k this week"},
-    ]
+async def get_trending_searches(
+    country_code: Optional[str] = Query(None, description="ISO alpha-2 to scope the ranking"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Top micro-markets ranked by REAL platform engagement on active listings
+    (inquiries + views). Formerly returned invented search counts."""
+    return await market_intel.trending_markets(db, country_code=country_code)
 
 
 @router.get("/wanted")
 async def list_wanted_listings():
-    """Inverted Waitlist: high-intent buyers looking for properties in specific societies."""
-    return [
-        {
-            "id": "wnt_1",
-            "locality": "Sector 54, Gurugram",
-            "requirement": "3 BHK East Facing, high floor, budget ₹2.2 Cr",
-            "matching_buyers_count": 8,
-            "demand_urgency": "high",
-        },
-        {
-            "id": "wnt_2",
-            "locality": "Downtown, Dubai",
-            "requirement": "1 BHK Burj View, high rental yield, budget 1.8M AED",
-            "matching_buyers_count": 15,
-            "demand_urgency": "immediate",
-        },
-    ]
+    """Inverted waitlist of high-intent buyers.
+
+    The data that would populate this (CRM Leads: preferred locations, budgets,
+    requirements) is workspace-private buyer intent. Publishing it — even in
+    aggregate — leaks other tenants' activity, and no anonymized public board
+    exists yet. So we return an honest empty list instead of the previous
+    fabricated sample waitlist."""
+    return []
