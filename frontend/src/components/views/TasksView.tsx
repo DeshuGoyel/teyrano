@@ -7,6 +7,8 @@ import { CheckSquare, Plus, Clock, User, Sparkles, X, Check, ArrowRight } from '
 export const TasksView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<TaskStatus>('todo');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -14,12 +16,19 @@ export const TasksView: React.FC = () => {
   const [newAssignee, setNewAssignee] = useState('');
 
   const loadTasks = async () => {
-    if (!currentWorkspace) return;
+    if (!currentWorkspace) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError(null);
     try {
       const list = await api.getTasks(currentWorkspace.id);
       setTasks(list || []);
-    } catch {
-      // Fallback
+    } catch (e: any) {
+      setLoadError(e?.message || 'Could not load tasks from the server.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -36,8 +45,8 @@ export const TasksView: React.FC = () => {
       await api.updateTask(taskId, { status: newStatus });
       setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)));
       showToast(`Task moved to ${newStatus.replace('_', ' ')}`, 'info');
-    } catch {
-      showToast('Failed to update task', 'error');
+    } catch (e: any) {
+      showToast(e?.message || 'Failed to update task', 'error');
     }
   };
 
@@ -58,8 +67,8 @@ export const TasksView: React.FC = () => {
       setNewDesc('');
       setNewAssignee('');
       showToast('New task added', 'success');
-    } catch {
-      showToast('Failed to create task', 'error');
+    } catch (e: any) {
+      showToast(e?.message || 'Failed to create task', 'error');
     }
   };
 
@@ -71,6 +80,18 @@ export const TasksView: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
+      {!currentWorkspace && (
+        <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-300 text-xs">
+          No workspace is attached to this session, so tasks cannot be loaded.
+        </div>
+      )}
+      {loadError && (
+        <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+          {loadError} — showing nothing rather than an empty placeholder board.
+        </div>
+      )}
+      {loading && <div className="text-xs text-slate-400">Loading tasks…</div>}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
-import { Document, UsageStats } from '../../types/api';
+import { Document } from '../../types/api';
 import {
   FileText,
   Database,
@@ -18,23 +18,29 @@ import {
 } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {
-  const { currentWorkspace, setActiveTab, showToast } = useApp();
-  const [stats, setStats] = useState<UsageStats | null>(null);
-  const [recentDocs, setRecentDocs] = useState<Document[]>([]);
+  const { currentWorkspace, setActiveTab } = useApp();
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [activeTasks, setActiveTasks] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!currentWorkspace) {
+      setLoading(false);
+      return;
+    }
     const loadDashboard = async () => {
+      setLoading(true);
+      setLoadError(null);
       try {
-        setLoading(true);
-        const [usage, docs] = await Promise.all([
-          api.getUsageStats(),
-          currentWorkspace ? api.getDocuments(currentWorkspace.id) : Promise.resolve([]),
+        const [docs, tasks] = await Promise.all([
+          api.getDocuments(currentWorkspace.id),
+          api.getTasks(currentWorkspace.id),
         ]);
-        setStats(usage);
-        setRecentDocs(docs.slice(0, 5));
+        setDocuments(docs);
+        setActiveTasks(tasks.filter((t) => t.status !== 'done').length);
       } catch (err: any) {
-        showToast('Error loading live metrics, displaying cached state', 'info');
+        setLoadError(err?.message || 'Could not load dashboard data from the server.');
       } finally {
         setLoading(false);
       }
@@ -42,8 +48,26 @@ export const DashboardView: React.FC = () => {
     loadDashboard();
   }, [currentWorkspace]);
 
+  const hasData = !loading && !loadError && !!currentWorkspace;
+  const indexedCount = documents.filter((d) => d.status === 'indexed').length;
+  const failedCount = documents.filter((d) => d.status === 'failed').length;
+  const recentDocs = documents.slice(0, 5);
+
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
+      {!currentWorkspace && (
+        <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-300 text-xs">
+          No workspace is attached to this session, so workspace metrics are unavailable.
+        </div>
+      )}
+      {loadError && (
+        <div className="flex items-start space-x-2 p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{loadError} — showing blanks rather than placeholder numbers.</span>
+        </div>
+      )}
+      {loading && <div className="text-xs text-slate-400">Loading live metrics…</div>}
+
       {/* Top Banner / Privacy Guarantee */}
       <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-950/40 via-[#1A2234] to-[#131926] border border-indigo-500/20 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center space-x-3.5">
@@ -69,11 +93,11 @@ export const DashboardView: React.FC = () => {
         {/* Metric 1: Total Resources */}
         <div className="p-4 sm:p-5 rounded-2xl bg-[#1A2234] border border-slate-800/80 shadow-md">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Indexed Assets</span>
+            <span className="text-xs font-medium">Knowledge Assets</span>
             <FileText className="w-4 h-4 text-indigo-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {stats ? stats.document_count : 5}
+            {hasData ? documents.length : '—'}
           </div>
           <span className="text-[11px] text-slate-500 mt-1 block">PDFs, Docs & Videos</span>
         </div>
@@ -81,13 +105,13 @@ export const DashboardView: React.FC = () => {
         {/* Metric 2: Verified Chunks */}
         <div className="p-4 sm:p-5 rounded-2xl bg-[#1A2234] border border-slate-800/80 shadow-md">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Vector Chunks</span>
+            <span className="text-xs font-medium">Ready for RAG</span>
             <Database className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {stats ? stats.indexed_chunk_count.toLocaleString() : '1,420'}
+            {hasData ? indexedCount : '—'}
           </div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Semantic embeddings</span>
+          <span className="text-[11px] text-slate-500 mt-1 block">Indexed & embeddable</span>
         </div>
 
         {/* Metric 3: Active Tasks */}
@@ -96,20 +120,34 @@ export const DashboardView: React.FC = () => {
             <span className="text-xs font-medium">Active Tasks</span>
             <CheckSquare className="w-4 h-4 text-purple-400" />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">3</div>
-          <span className="text-[11px] text-slate-500 mt-1 block">Extracted from AI chat</span>
+          <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            {activeTasks != null ? activeTasks : '—'}
+          </div>
+          <span className="text-[11px] text-slate-500 mt-1 block">Open tasks (todo + in progress)</span>
         </div>
 
         {/* Metric 4: Failed Jobs Banner */}
         <div className="p-4 sm:p-5 rounded-2xl bg-[#1A2234] border border-slate-800/80 shadow-md">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-medium">Job Status</span>
-            <AlertTriangle className={`w-4 h-4 ${stats?.failed_job_count === 0 ? 'text-emerald-400' : 'text-amber-400'}`} />
+            <AlertTriangle
+              className={`w-4 h-4 ${hasData && failedCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}
+            />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-400 tracking-tight">
-            {stats ? stats.failed_job_count : 0} Failed
+          <div
+            className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+              hasData && failedCount > 0 ? 'text-amber-400' : 'text-emerald-400'
+            }`}
+          >
+            {hasData ? failedCount : '—'} Failed
           </div>
-          <span className="text-[11px] text-emerald-500/80 mt-1 block">Pipelines 100% operational</span>
+          <span className="text-[11px] text-slate-500 mt-1 block">
+            {hasData
+              ? failedCount === 0
+                ? 'No failed ingestion jobs'
+                : 'Failed documents need review'
+              : 'Metrics unavailable'}
+          </span>
         </div>
       </div>
 
