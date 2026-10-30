@@ -277,18 +277,18 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase tracking-wider font-mono">
               Trust & Safety
             </span>
-            <span className="text-xs text-slate-400">Verification ledger · consent control · activity</span>
+            <span className="text-xs text-zinc-400">Verification ledger · consent control · activity</span>
           </div>
           <h2 className="text-2xl font-bold font-display tracking-tight text-white mt-1">
             Safety Desk & Privacy Centre
           </h2>
-          <p className="text-xs text-slate-400 max-w-3xl">
+          <p className="text-xs text-zinc-400 max-w-3xl">
             Property verification badges are earned one audited check at a time and stored in this workspace's ledger.
             Nothing here is pre-filled, and a property with no audited checks honestly reports zero.
           </p>
         </div>
 
-        <div className="bg-[#161D2B] p-1.5 rounded-2xl border border-slate-800 flex items-center space-x-1">
+        <div className="bg-[#1D2321] p-1.5 rounded-2xl border border-zinc-800 flex items-center space-x-1">
           <TabButton active={activeTab === 'verification'} onClick={() => setActiveTab('verification')}>
             Verification ({queue ? queueItems.length : '—'})
           </TabButton>
@@ -308,20 +308,20 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       {/* ---------------------------- verification ---------------------------- */}
       {activeTab === 'verification' && (
         <div className="space-y-4">
-          <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="p-5 rounded-3xl bg-[#161A19] border border-zinc-800 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
               <div className="flex items-center space-x-2">
                 <ShieldAlert className="w-5 h-5 text-rose-400" />
                 <h3 className="font-bold text-base text-white font-display">Verification Queue</h3>
               </div>
               <div className="flex items-center space-x-3">
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-zinc-400 font-mono">
                   {queue ? `${pendingBadges.length} with open checks` : '—'}
                 </span>
                 <button
                   type="button"
                   onClick={loadVerification}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold flex items-center space-x-1"
+                  className="text-xs px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold flex items-center space-x-1"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${queueLoading ? 'animate-spin' : ''}`} />
                   <span>Reload</span>
@@ -332,11 +332,11 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             {queueError && <Banner tone="error">{queueError}</Banner>}
 
             {!queueError && queueLoading && queueItems.length === 0 && (
-              <p className="text-xs text-slate-500">Loading this workspace's verification ledger…</p>
+              <p className="text-xs text-zinc-500">Loading this workspace's verification ledger…</p>
             )}
 
             {!queueError && !queueLoading && queueItems.length === 0 && (
-              <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 text-xs text-slate-400">
+              <div className="p-4 rounded-2xl bg-[#1D2321] border border-zinc-800 text-xs text-zinc-400">
                 No verification records exist for this workspace yet. A record appears the first time an auditor
                 uploads evidence or signs off a badge — there is no seeded or default ledger.
               </div>
@@ -348,7 +348,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                 return (
                   <div
                     key={item.property_id}
-                    className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 hover:border-rose-500/40 transition-colors space-y-3"
+                    className="p-4 rounded-2xl bg-[#1D2321] border border-zinc-800 hover:border-rose-500/40 transition-colors space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center space-x-2">
@@ -363,29 +363,29 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                         </span>
                         <h4 className="font-bold text-sm text-white">{item.property_title}</h4>
                       </div>
-                      <span className="text-[11px] text-slate-400 font-mono">{item.city}</span>
+                      <span className="text-[11px] text-zinc-400 font-mono">{item.city}</span>
                     </div>
 
                     <div className="flex items-center space-x-3">
-                      <div className="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div className="flex-1 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                         <div
                           className={`h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-slate-400 font-mono shrink-0">
+                      <span className="text-[11px] text-zinc-400 font-mono shrink-0">
                         {item.passed_checks}/{item.total_checks} checks
                       </span>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-800">
-                      <span className="text-[11px] text-slate-500">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-zinc-800">
+                      <span className="text-[11px] text-zinc-500">
                         {item.document_count} evidence file{item.document_count === 1 ? '' : 's'} sealed in the vault
                       </span>
                       <button
                         type="button"
                         onClick={() => openCertificate(item)}
-                        className="py-1 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold self-start"
+                        className="py-1 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold self-start"
                       >
                         View certificate
                       </button>
@@ -397,8 +397,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
           </div>
 
           {certProperty && (
-            <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-3 shadow-xl">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="p-5 rounded-3xl bg-[#161A19] border border-zinc-800 space-y-3 shadow-xl">
+              <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
                 <div className="flex items-center space-x-2">
                   <Fingerprint className="w-4 h-4 text-emerald-400" />
                   <h3 className="font-bold text-sm text-white">Verification certificate</h3>
@@ -410,7 +410,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                     setCertificate(null);
                     setCertError(null);
                   }}
-                  className="text-[11px] text-slate-400 hover:text-slate-200"
+                  className="text-[11px] text-zinc-400 hover:text-zinc-200"
                 >
                   Close
                 </button>
@@ -420,7 +420,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
 
               {certificate && (
                 <>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-zinc-400">
                     {certificate.property_title} · {certificate.city} — {certificate.overall_score} of{' '}
                     {BADGE_KEYS.length} canonical checks passed.{' '}
                     {certificate.is_fully_verified ? 'Fully verified.' : 'Not fully verified.'}
@@ -431,11 +431,11 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                       return (
                         <div
                           key={key}
-                          className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-[#161D2B] border border-slate-800 text-xs"
+                          className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-[#1D2321] border border-zinc-800 text-xs"
                         >
                           <div className="min-w-0">
-                            <span className="text-slate-200 font-semibold block">{badgeLabel(key)}</span>
-                            <span className="text-[10px] text-slate-500 block truncate">
+                            <span className="text-zinc-200 font-semibold block">{badgeLabel(key)}</span>
+                            <span className="text-[10px] text-zinc-500 block truncate">
                               {check
                                 ? `${check.source} · ${check.ref} · auditor ${check.auditor}`
                                 : 'Not audited'}
@@ -444,13 +444,13 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                           {check?.passed ? (
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                           ) : (
-                            <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
+                            <XCircle className="w-4 h-4 text-zinc-600 shrink-0" />
                           )}
                         </div>
                       );
                     })}
                   </div>
-                  <p className="text-[10px] text-slate-500 font-mono break-all">
+                  <p className="text-[10px] text-zinc-500 font-mono break-all">
                     Seal {certificate.cryptographic_seal} · issued {new Date(certificate.issued_at).toLocaleString()}
                   </p>
                 </>
@@ -463,24 +463,24 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       {/* ------------------------------ privacy ------------------------------ */}
       {activeTab === 'privacy' && (
         <div className="space-y-4">
-          <div className="p-6 rounded-3xl bg-[#101520] border border-slate-800 space-y-4 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div className="p-6 rounded-3xl bg-[#161A19] border border-zinc-800 space-y-4 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
               <div className="flex items-center space-x-2">
-                <Lock className="w-5 h-5 text-indigo-400" />
+                <Lock className="w-5 h-5 text-emerald-400" />
                 <h3 className="font-bold text-base text-white font-display">Your stored preferences</h3>
               </div>
               <button
                 type="button"
                 onClick={handleExport}
                 disabled={exportBusy || !currentWorkspace}
-                className="text-xs py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold flex items-center space-x-1 shadow-md"
+                className="text-xs py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold flex items-center space-x-1 shadow-md"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{exportBusy ? 'Preparing…' : 'Export my data (JSON)'}</span>
               </button>
             </div>
 
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               The AI grounds answers only on memory records where you have granted consent. Revoking consent takes
               effect on your next question; the record itself is kept until you delete it. Only your own records are
               listed here.
@@ -498,26 +498,26 @@ export const SafetyPrivacyDeskView: React.FC = () => {
 
             <div className="space-y-2">
               {memories.length === 0 && !memoryError && (
-                <div className="p-4 rounded-2xl bg-[#161D2B] border border-slate-800 text-xs text-slate-400">
+                <div className="p-4 rounded-2xl bg-[#1D2321] border border-zinc-800 text-xs text-zinc-400">
                   You have no stored preferences in this workspace. The assistant works without them.
                 </div>
               )}
               {memories.map((memory) => (
                 <div
                   key={memory.id}
-                  className="p-3.5 bg-[#161D2B] rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="p-3.5 bg-[#1D2321] rounded-2xl border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="min-w-0">
-                    <h4 className="font-bold text-slate-200 flex items-center space-x-2">
+                    <h4 className="font-bold text-zinc-200 flex items-center space-x-2">
                       <span className="truncate">{memory.key}</span>
                       {!memory.editable && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400 font-mono">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-400 font-mono">
                           locked
                         </span>
                       )}
                     </h4>
-                    <span className="text-[11px] text-slate-400 block truncate">{memory.value}</span>
-                    <span className="text-[10px] text-slate-500 block">
+                    <span className="text-[11px] text-zinc-400 block truncate">{memory.value}</span>
+                    <span className="text-[10px] text-zinc-500 block">
                       updated {new Date(memory.updated_at).toLocaleString()}
                     </span>
                   </div>
@@ -527,7 +527,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                       className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
                         memory.consent
                           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          : 'bg-slate-700/40 text-slate-300 border-slate-600'
+                          : 'bg-zinc-700/40 text-zinc-300 border-zinc-600'
                       }`}
                     >
                       {memory.consent ? 'Consent granted' : 'Consent revoked'}
@@ -554,12 +554,12 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-2 shadow-xl">
+          <div className="p-5 rounded-3xl bg-[#161A19] border border-zinc-800 space-y-2 shadow-xl">
             <div className="flex items-center space-x-2">
               <Trash2 className="w-4 h-4 text-rose-400" />
               <h3 className="font-bold text-sm text-white">Deletion and erasure</h3>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               Individual documents can be deleted from the Knowledge Library by an Owner or Editor; deleting a
               document removes its indexed chunks with it. There is no self-service account purge endpoint in this
               deployment — a full erasure request is handled by an operator, and this screen will not pretend
@@ -572,23 +572,23 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       {/* ------------------------------ activity ----------------------------- */}
       {activeTab === 'activity' && (
         <div className="space-y-4">
-          <div className="p-6 rounded-3xl bg-[#101520] border border-slate-800 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="p-6 rounded-3xl bg-[#161A19] border border-zinc-800 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
               <div className="flex items-center space-x-2">
-                <FileCheck2 className="w-5 h-5 text-purple-400" />
+                <FileCheck2 className="w-5 h-5 text-teal-400" />
                 <h3 className="font-bold text-base text-white font-display">Workspace activity</h3>
               </div>
               <button
                 type="button"
                 onClick={loadActivity}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold flex items-center space-x-1"
+                className="text-xs px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold flex items-center space-x-1"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${activityLoading ? 'animate-spin' : ''}`} />
                 <span>Reload</span>
               </button>
             </div>
 
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               Derived from the created and updated timestamps of this workspace's records. It is an activity view, not
               a tamper-evident audit chain.
             </p>
@@ -597,27 +597,27 @@ export const SafetyPrivacyDeskView: React.FC = () => {
 
             <div className="space-y-1.5 max-h-96 overflow-y-auto">
               {!activityError && !activityLoading && activity.length === 0 && (
-                <p className="text-xs text-slate-500 py-2">Nothing has been recorded in this workspace yet.</p>
+                <p className="text-xs text-zinc-500 py-2">Nothing has been recorded in this workspace yet.</p>
               )}
               {activity.map((item) => (
                 <div
                   key={item.id}
-                  className="p-2.5 rounded-lg bg-[#161D2B] border border-slate-800 text-xs flex items-center justify-between gap-3"
+                  className="p-2.5 rounded-lg bg-[#1D2321] border border-zinc-800 text-xs flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center space-x-2 min-w-0">
                     {item.kind === 'document' ? (
-                      <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <FileText className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     ) : item.kind === 'report' ? (
                       <FileCheck2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     ) : item.kind === 'memory' ? (
                       <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                     )}
-                    <span className="text-slate-200 truncate">{item.label}</span>
-                    <span className="text-[10px] text-slate-500 font-mono shrink-0">{item.detail}</span>
+                    <span className="text-zinc-200 truncate">{item.label}</span>
+                    <span className="text-[10px] text-zinc-500 font-mono shrink-0">{item.detail}</span>
                   </div>
-                  <span className="text-[10px] text-slate-500 font-mono shrink-0">
+                  <span className="text-[10px] text-zinc-500 font-mono shrink-0">
                     {new Date(item.at).toLocaleString()}
                   </span>
                 </div>
@@ -625,13 +625,13 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-5 rounded-3xl bg-[#101520] border border-slate-800 space-y-3 shadow-xl">
+          <div className="p-5 rounded-3xl bg-[#161A19] border border-zinc-800 space-y-3 shadow-xl">
             <div className="flex items-center space-x-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <h3 className="font-bold text-sm text-white">Platform audit trail</h3>
             </div>
             {!isPlatformAdmin && (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Audit records span every tenant and are readable only by platform administrators. Nothing is shown
                 here rather than showing a sample.
               </p>
@@ -639,16 +639,16 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             {isPlatformAdmin && auditError && <Banner tone="error">{auditError}</Banner>}
             {isPlatformAdmin && !auditError && (
               <div className="space-y-1.5 max-h-72 overflow-y-auto font-mono text-[11px]">
-                {auditLogs.length === 0 && <p className="text-slate-500">No audit events recorded yet.</p>}
+                {auditLogs.length === 0 && <p className="text-zinc-500">No audit events recorded yet.</p>}
                 {auditLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-2 rounded-lg bg-black/40 border border-slate-800 flex items-center justify-between gap-3"
+                    className="p-2 rounded-lg bg-black/40 border border-zinc-800 flex items-center justify-between gap-3"
                   >
-                    <span className="text-slate-300 truncate">
-                      {log.action} <span className="text-slate-500">· {log.entity}</span>
+                    <span className="text-zinc-300 truncate">
+                      {log.action} <span className="text-zinc-500">· {log.entity}</span>
                     </span>
-                    <span className="text-slate-500 shrink-0">{new Date(log.created_at).toLocaleString()}</span>
+                    <span className="text-zinc-500 shrink-0">{new Date(log.created_at).toLocaleString()}</span>
                   </div>
                 ))}
               </div>
@@ -669,7 +669,7 @@ const TabButton: React.FC<{ active: boolean; onClick: () => void; children: Reac
     type="button"
     onClick={onClick}
     className={`py-1.5 px-3 rounded-xl text-xs font-semibold transition-all ${
-      active ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-slate-200'
+      active ? 'bg-emerald-600 text-white shadow-md' : 'text-zinc-400 hover:text-zinc-200'
     }`}
   >
     {children}
@@ -690,8 +690,8 @@ const Banner: React.FC<{ tone: 'error' | 'warn'; children: React.ReactNode }> = 
 );
 
 const MiniStat: React.FC<{ label: string; value?: number }> = ({ label, value }) => (
-  <div className="p-3 rounded-xl bg-[#161D2B] border border-slate-800">
-    <span className="text-[10px] text-slate-400 uppercase font-semibold block">{label}</span>
+  <div className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800">
+    <span className="text-[10px] text-zinc-400 uppercase font-semibold block">{label}</span>
     <span className="text-lg font-bold text-white mt-0.5 block font-mono">
       {value === undefined ? '—' : value}
     </span>

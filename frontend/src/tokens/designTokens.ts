@@ -7,22 +7,22 @@ export const designTokens = {
   colors: {
     // Calm neutral palette
     background: {
-      primary: '#0B0F17', // Deep slate dark mode base
-      secondary: '#131926',
-      card: '#1A2234',
-      elevated: '#222C42',
-      light: '#F8FAFC',
+      primary: '#0E1110', // Deep slate dark mode base
+      secondary: '#161A19',
+      card: '#1D2321',
+      elevated: '#262D2A',
+      light: '#EEF1EF',
     },
     foreground: {
-      primary: '#F8FAFC',
+      primary: '#EEF1EF',
       secondary: '#94A3B8',
       muted: '#64748B',
-      inverse: '#0B0F17',
+      inverse: '#0E1110',
     },
     // Single vivid accent: Electric Indigo
     accent: {
-      DEFAULT: '#6366F1',
-      hover: '#4F46E5',
+      DEFAULT: '#3FBF94',
+      hover: '#1E7F62',
       light: 'rgba(99, 102, 241, 0.15)',
       glow: 'rgba(99, 102, 241, 0.35)',
     },
@@ -31,18 +31,18 @@ export const designTokens = {
       success: '#10B981', // Emerald
       warning: '#F59E0B', // Amber
       error: '#EF4444',   // Rose
-      info: '#3B82F6',    // Sky
+      info: '#2AA37F',    // Sky
       neutral: '#6B7280', // Slate
     },
     // Role Badges
     roles: {
-      owner: '#8B5CF6',   // Purple
-      editor: '#3B82F6',  // Blue
+      owner: '#2AA37F',   // Purple
+      editor: '#2AA37F',  // Blue
       viewer: '#10B981',  // Emerald
     },
     border: {
       subtle: 'rgba(255, 255, 255, 0.08)',
-      focus: '#6366F1',
+      focus: '#3FBF94',
     },
   },
   typography: {

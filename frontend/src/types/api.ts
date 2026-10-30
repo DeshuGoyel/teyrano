@@ -234,3 +234,13 @@ export interface VerificationQueue {
   queue_length: number;
   items: VerificationQueueItem[];
 }
+
+// Public FX reference feed (`GET /fx/latest`). `source` says whether the numbers
+// came from the live provider, a stale cache, or the static fallback table.
+export interface FxRates {
+  base: string;
+  usd_per_unit: Record<string, number>;
+  source: 'live' | 'live_stale' | 'static';
+  as_of?: string | null;
+  note?: string;
+}

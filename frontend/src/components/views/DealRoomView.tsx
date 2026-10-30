@@ -197,13 +197,13 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
-      {listLoading && <div className="text-xs text-slate-400">Loading your deal rooms…</div>}
+      {listLoading && <div className="text-xs text-zinc-400">Loading your deal rooms…</div>}
 
       {!listLoading && !error && rooms.length === 0 && (
-        <div className="bg-[#101623] border border-slate-800 rounded-3xl p-8 text-center space-y-2 shadow-xl">
-          <Lock className="w-6 h-6 text-slate-500 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-200">No deal rooms yet</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
+        <div className="bg-[#161A19] border border-zinc-800 rounded-3xl p-8 text-center space-y-2 shadow-xl">
+          <Lock className="w-6 h-6 text-zinc-500 mx-auto" />
+          <h3 className="text-sm font-bold text-zinc-200">No deal rooms yet</h3>
+          <p className="text-xs text-zinc-400 max-w-md mx-auto">
             A deal room is created when an offer is accepted and both parties enter transaction mode. Rooms are
             visible only to their buyer, seller and invited participants.
           </p>
@@ -219,8 +219,8 @@ export const DealRoomView: React.FC = () => {
               onClick={() => setSelectedId(r.id)}
               className={`py-1.5 px-3 rounded-xl text-[11px] font-semibold border transition-all ${
                 r.id === selectedId
-                  ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30'
-                  : 'bg-[#1A2234] text-slate-300 border-slate-700 hover:border-indigo-500/50'
+                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-600/30'
+                  : 'bg-[#1D2321] text-zinc-300 border-zinc-700 hover:border-emerald-500/50'
               }`}
             >
               #{r.id.slice(0, 8)} • {humanize(r.current_stage)}
@@ -229,21 +229,21 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
-      {detailLoading && !detail && <div className="text-xs text-slate-400">Loading deal room…</div>}
+      {detailLoading && !detail && <div className="text-xs text-zinc-400">Loading deal room…</div>}
 
       {detail && (
         <>
           {/* Top Banner */}
-          <div className="bg-[#101623] border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+          <div className="bg-[#161A19] border border-zinc-800 rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <div className="flex items-center space-x-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">
                     Deal Room #{detail.id.slice(0, 8)}
                   </span>
-                  <span className="text-xs text-slate-400">Stage: {humanize(detail.current_stage)}</span>
+                  <span className="text-xs text-zinc-400">Stage: {humanize(detail.current_stage)}</span>
                   {!detail.is_active && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 font-bold uppercase">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-700 text-zinc-300 font-bold uppercase">
                       Closed
                     </span>
                   )}
@@ -251,24 +251,24 @@ export const DealRoomView: React.FC = () => {
                 <h2 className="text-2xl font-bold text-white mt-1">
                   Transaction Room · Listing {detail.listing_id.slice(0, 8)}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-zinc-400">
                   Buyer: {buyerName || detail.buyer_id.slice(0, 8)} • Seller: {sellerName || detail.seller_id.slice(0, 8)}
                 </p>
               </div>
 
-              <div className="flex items-center space-x-4 bg-[#1A2234] p-3 rounded-2xl border border-slate-700">
+              <div className="flex items-center space-x-4 bg-[#1D2321] p-3 rounded-2xl border border-zinc-700">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Agreed Deal Value</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Agreed Deal Value</span>
                   <span className="text-xl font-extrabold text-white">
                     {formatMoney(detail.agreed_price, detail.currency)}
                   </span>
                 </div>
-                <div className="border-l border-slate-700 pl-4">
+                <div className="border-l border-zinc-700 pl-4">
                   <span className="text-[10px] uppercase font-bold text-emerald-400 block">Earnest Money</span>
                   <span className="text-sm font-bold text-emerald-300">
                     {formatMoney(detail.earnest_money_amount, detail.currency)}
                   </span>
-                  <span className="block text-[10px] text-slate-400">
+                  <span className="block text-[10px] text-zinc-400">
                     {detail.earnest_money_status ? humanize(detail.earnest_money_status) : 'Not recorded'}
                   </span>
                 </div>
@@ -292,8 +292,8 @@ export const DealRoomView: React.FC = () => {
                         status === 'done'
                           ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
                           : status === 'active'
-                          ? 'bg-indigo-600/30 border-indigo-500 text-indigo-300 shadow-lg shadow-indigo-600/20 animate-pulse'
-                          : 'bg-[#1A2234] border-slate-800 text-slate-500'
+                          ? 'bg-emerald-600/30 border-emerald-500 text-emerald-300 shadow-lg shadow-emerald-600/20 animate-pulse'
+                          : 'bg-[#1D2321] border-zinc-800 text-zinc-500'
                       }`}
                     >
                       {STAGE_LABEL[stage]}
@@ -311,18 +311,18 @@ export const DealRoomView: React.FC = () => {
           </div>
 
           {/* Participants Bar */}
-          <div className="bg-[#101623] border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
-            <span className="text-xs text-slate-400 font-medium">
+          <div className="bg-[#161A19] border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+            <span className="text-xs text-zinc-400 font-medium">
               Deal Participants ({detail.participants.length}):
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {detail.participants.length === 0 && (
-                <span className="text-[11px] text-slate-500">No participants recorded</span>
+                <span className="text-[11px] text-zinc-500">No participants recorded</span>
               )}
               {detail.participants.map((p) => (
                 <div
                   key={p.id}
-                  className="px-2.5 py-1 rounded-xl border border-slate-700 bg-[#1A2234] text-xs font-medium flex items-center space-x-1.5 text-slate-300"
+                  className="px-2.5 py-1 rounded-xl border border-zinc-700 bg-[#1D2321] text-xs font-medium flex items-center space-x-1.5 text-zinc-300"
                 >
                   <UserCheck className="w-3 h-3" />
                   <span>
@@ -342,15 +342,15 @@ export const DealRoomView: React.FC = () => {
           </div>
 
           {/* Sub-view Switcher Tabs */}
-          <div className="flex items-center space-x-2 border-b border-slate-800 pb-2">
+          <div className="flex items-center space-x-2 border-b border-zinc-800 pb-2">
             {(['milestones', 'documents', 'chat'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setActiveTab(t)}
                 className={`py-2 px-4 rounded-xl text-xs font-semibold capitalize transition-all ${
                   activeTab === t
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#1A2234]'
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#1D2321]'
                 }`}
               >
                 {t === 'milestones' ? 'Transaction Milestones' : t === 'documents' ? 'Document Vault' : 'Deal Room Audit Feed'}
@@ -360,32 +360,32 @@ export const DealRoomView: React.FC = () => {
 
           {/* View Content */}
           {activeTab === 'milestones' && (
-            <div className="bg-[#101623] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+            <div className="bg-[#161A19] border border-zinc-800 rounded-3xl p-5 shadow-xl space-y-3">
               {detail.milestones.length === 0 && (
-                <div className="text-xs text-slate-500 text-center py-6">No milestones recorded yet.</div>
+                <div className="text-xs text-zinc-500 text-center py-6">No milestones recorded yet.</div>
               )}
               {detail.milestones.map((m) => (
                 <div
                   key={m.id}
                   className={`p-3.5 rounded-2xl border flex items-center justify-between text-xs transition-all ${
                     m.status === 'completed'
-                      ? 'bg-emerald-950/20 border-emerald-500/30 text-slate-200'
+                      ? 'bg-emerald-950/20 border-emerald-500/30 text-zinc-200'
                       : m.status === 'in_progress'
-                      ? 'bg-indigo-950/30 border-indigo-500/50 text-white shadow-md'
-                      : 'bg-[#1A2234] border-slate-800 text-slate-400'
+                      ? 'bg-emerald-950/30 border-emerald-500/50 text-white shadow-md'
+                      : 'bg-[#1D2321] border-zinc-800 text-zinc-400'
                   }`}
                 >
                   <div className="flex items-center space-x-3">
                     {m.status === 'completed' ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                     ) : m.status === 'in_progress' ? (
-                      <Clock className="w-5 h-5 text-indigo-400 animate-spin shrink-0" />
+                      <Clock className="w-5 h-5 text-emerald-400 animate-spin shrink-0" />
                     ) : (
-                      <div className="w-5 h-5 rounded-full border border-slate-600 shrink-0" />
+                      <div className="w-5 h-5 rounded-full border border-zinc-600 shrink-0" />
                     )}
                     <div>
-                      <h4 className="font-bold text-sm text-slate-100">{m.title}</h4>
-                      <span className="text-[11px] text-slate-400">
+                      <h4 className="font-bold text-sm text-zinc-100">{m.title}</h4>
+                      <span className="text-[11px] text-zinc-400">
                         {humanize(m.stage)} Phase •{' '}
                         {m.status === 'completed' ? formatDate(m.completed_at) : `Due ${formatDate(m.due_date)}`}
                       </span>
@@ -397,10 +397,10 @@ export const DealRoomView: React.FC = () => {
                       m.status === 'completed'
                         ? 'bg-emerald-500/20 text-emerald-300'
                         : m.status === 'in_progress'
-                        ? 'bg-indigo-500/20 text-indigo-300'
+                        ? 'bg-emerald-500/20 text-emerald-300'
                         : m.status === 'blocked'
                         ? 'bg-rose-500/20 text-rose-300'
-                        : 'bg-slate-800 text-slate-500'
+                        : 'bg-zinc-800 text-zinc-500'
                     }`}
                   >
                     {humanize(m.status)}
@@ -411,10 +411,10 @@ export const DealRoomView: React.FC = () => {
           )}
 
           {activeTab === 'documents' && (
-            <div className="bg-[#101623] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <span className="text-xs text-slate-400 font-medium">Deal Document Vault</span>
-                <button className="py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-md">
+            <div className="bg-[#161A19] border border-zinc-800 rounded-3xl p-5 shadow-xl space-y-3">
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+                <span className="text-xs text-zinc-400 font-medium">Deal Document Vault</span>
+                <button className="py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-md">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Upload Deed / NOC</span>
                 </button>
@@ -422,17 +422,17 @@ export const DealRoomView: React.FC = () => {
 
               <div className="space-y-2">
                 {detail.documents.length === 0 && (
-                  <div className="text-xs text-slate-500 text-center py-6">No documents uploaded yet.</div>
+                  <div className="text-xs text-zinc-500 text-center py-6">No documents uploaded yet.</div>
                 )}
                 {detail.documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="p-3 bg-[#1A2234] rounded-2xl border border-slate-700/60 flex items-center justify-between text-xs hover:border-indigo-500/40 transition-colors"
+                    className="p-3 bg-[#1D2321] rounded-2xl border border-zinc-700/60 flex items-center justify-between text-xs hover:border-emerald-500/40 transition-colors"
                   >
                     <div className="flex items-center space-x-3 min-w-0">
-                      <FileText className="w-5 h-5 text-indigo-400 shrink-0" />
+                      <FileText className="w-5 h-5 text-emerald-400 shrink-0" />
                       <div className="min-w-0">
-                        <h4 className="font-bold text-slate-100 flex items-center space-x-1.5 truncate">
+                        <h4 className="font-bold text-zinc-100 flex items-center space-x-1.5 truncate">
                           <span className="truncate">{doc.file_name}</span>
                           {doc.is_confidential && (
                             <span className="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0">
@@ -445,7 +445,7 @@ export const DealRoomView: React.FC = () => {
                             </span>
                           )}
                         </h4>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-zinc-400">
                           {humanize(doc.document_type)} • {formatBytes(doc.file_size)}
                         </span>
                       </div>
@@ -459,7 +459,7 @@ export const DealRoomView: React.FC = () => {
                         href={doc.file_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+                        className="p-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white"
                       >
                         <Download className="w-4 h-4" />
                       </a>
@@ -471,38 +471,38 @@ export const DealRoomView: React.FC = () => {
           )}
 
           {activeTab === 'chat' && (
-            <div className="bg-[#101623] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <div className="bg-[#161A19] border border-zinc-800 rounded-3xl p-5 shadow-xl space-y-4">
               <div className="space-y-3 text-xs">
                 {detail.messages.length === 0 && (
-                  <div className="text-xs text-slate-500 text-center py-6">No messages in this deal room yet.</div>
+                  <div className="text-xs text-zinc-500 text-center py-6">No messages in this deal room yet.</div>
                 )}
                 {detail.messages.map((m) => (
-                  <div key={m.id} className="p-3 rounded-2xl bg-[#1A2234] border border-slate-800">
+                  <div key={m.id} className="p-3 rounded-2xl bg-[#1D2321] border border-zinc-800">
                     <div className="flex items-center justify-between mb-1">
-                      <strong className={m.is_ai_generated ? 'text-indigo-300' : 'text-purple-300'}>
+                      <strong className={m.is_ai_generated ? 'text-emerald-300' : 'text-teal-300'}>
                         {m.sender?.name || (m.is_ai_generated ? 'AI Assistant' : 'System')}
                         {m.is_ai_generated && (
-                          <span className="ml-1.5 text-[9px] px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-500/30">
+                          <span className="ml-1.5 text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-500/30">
                             AI
                           </span>
                         )}
                       </strong>
-                      <span className="text-[10px] text-slate-500">{formatDateTime(m.created_at)}</span>
+                      <span className="text-[10px] text-zinc-500">{formatDateTime(m.created_at)}</span>
                     </div>
-                    <p className="text-slate-300 whitespace-pre-wrap">{m.content}</p>
+                    <p className="text-zinc-300 whitespace-pre-wrap">{m.content}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center space-x-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center space-x-2 pt-2 border-t border-zinc-800">
                 <input
                   disabled
                   placeholder="Messaging is not wired yet — use the API until the composer ships."
-                  className="flex-1 bg-[#1A2234] border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-400 disabled:opacity-70"
+                  className="flex-1 bg-[#1D2321] border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-400 disabled:opacity-70"
                 />
                 <button
                   disabled
-                  className="p-2 rounded-xl bg-indigo-600/40 text-white/60 cursor-not-allowed"
+                  className="p-2 rounded-xl bg-emerald-600/40 text-white/60 cursor-not-allowed"
                 >
                   <Send className="w-4 h-4" />
                 </button>

@@ -8,9 +8,9 @@
 
 body {
   margin: 0;
-  background-color: #0B0F17;
-  color: #F8FAFC;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #0E1110;
+  color: #EEF1EF;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -21,14 +21,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B0F17;
+  background: #0E1110;
 }
 ::-webkit-scrollbar-thumb {
-  background: #222C42;
+  background: #262D2A;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #34403B;
 }
 
 /* Safe area padding utilities */

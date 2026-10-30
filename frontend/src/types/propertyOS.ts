@@ -1,9 +1,9 @@
 /**
- * AURELIA — Autonomous AI Real Estate OS & Global CRM
+ * TEYRANO — Autonomous AI Real Estate OS & Global CRM
  * Complete TypeScript Type Contracts covering all 15 Blueprint Modules + Deep Research Frameworks
  */
 
-export type AureliaRole =
+export type TeyranoRole =
   | 'buyer'
   | 'seller'
   | 'agent'
@@ -41,7 +41,7 @@ export interface PropertyPassportRecord {
   status: 'verified' | 'clear' | 'flagged' | 'pending';
 }
 
-export interface AureliaProperty {
+export interface TeyranoProperty {
   id: string;
   title: string;
   tagline: string;
@@ -137,7 +137,7 @@ export interface DealRoomMilestone {
   targetDate: string;
   completedAt?: string;
   completedBy?: string;
-  responsibleRole: AureliaRole;
+  responsibleRole: TeyranoRole;
   notes?: string;
 }
 
@@ -155,7 +155,7 @@ export interface DealRoomDocument {
 export interface DealRoomInstance {
   id: string;
   dealNumber: string;
-  property: AureliaProperty;
+  property: TeyranoProperty;
   agreedPrice: number;
   currency: CurrencyCode;
   currentStage: 'offer' | 'escrow' | 'legal_audit' | 'financing' | 'registry' | 'closing';

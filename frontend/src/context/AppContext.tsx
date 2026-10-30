@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Workspace, Role } from '../types/api';
-import { AureliaRole, GlobalHub, CurrencyCode } from '../types/propertyOS';
+import { TeyranoRole, GlobalHub, CurrencyCode } from '../types/propertyOS';
 import { api } from '../services/apiClient';
 
 export type NavTab =
@@ -25,7 +25,7 @@ export type NavTab =
 interface AppContextType {
   user: User | null;
   role: Role;
-  aureliaRole: AureliaRole;
+  teyranoRole: TeyranoRole;
   selectedHub: GlobalHub;
   selectedCurrency: CurrencyCode;
   workspaces: Workspace[];
@@ -34,7 +34,7 @@ interface AppContextType {
   /** True once the initial session-restore attempt has finished. */
   initialized: boolean;
   setActiveTab: (tab: NavTab) => void;
-  setAureliaRole: (role: AureliaRole) => void;
+  setTeyranoRole: (role: TeyranoRole) => void;
   setSelectedHub: (hub: GlobalHub) => void;
   setSelectedCurrency: (curr: CurrencyCode) => void;
   setCurrentWorkspace: (ws: Workspace | null) => void;
@@ -54,7 +54,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // the app shows a real sign-in gate instead of pretending to be logged in.
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role>('viewer');
-  const [aureliaRole, setAureliaRole] = useState<AureliaRole>('agent');
+  const [teyranoRole, setTeyranoRole] = useState<TeyranoRole>('agent');
   const [selectedHub, setSelectedHub] = useState<GlobalHub>('all');
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -162,7 +162,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         user,
         role,
-        aureliaRole,
+        teyranoRole,
         selectedHub,
         selectedCurrency,
         workspaces,
@@ -170,7 +170,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeTab,
         initialized,
         setActiveTab,
-        setAureliaRole,
+        setTeyranoRole,
         setSelectedHub,
         setSelectedCurrency,
         setCurrentWorkspace,

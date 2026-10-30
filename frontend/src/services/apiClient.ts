@@ -19,6 +19,7 @@ import {
   AuditLogResponse,
   WalletInfo,
   VerificationQueue,
+  FxRates,
 } from '../types/api';
 import { mockApi } from '../mocks/mockApi';
 
@@ -415,6 +416,8 @@ class ApiClient {
   // Public catalogue — each search result embeds a property brief
   async getListings(params?: {
     city?: string;
+    country_code?: string;
+    listing_type?: string;
     bedrooms?: number;
     min_price?: number;
     max_price?: number;
@@ -442,6 +445,22 @@ class ApiClient {
     if (city) q.set('city', city);
     if (stateCode) q.set('state_code', stateCode);
     return await this.request<any>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
+  }
+
+  // Public FX reference feed. The response carries its own `source` flag so a
+  // surface can say whether the numbers are live, cached, or the fallback table.
+  async getFxRates(): Promise<FxRates> {
+    return await this.request<FxRates>('/fx/latest');
+  }
+
+  // Buyer inquiry — creates a real lead in the listing owner's CRM workspace.
+  async inquireListing(listingId: string, notes?: string): Promise<any> {
+    const q = new URLSearchParams();
+    if (notes) q.set('notes', notes);
+    const qs = q.toString();
+    return await this.request<any>(`/listings/${listingId}/inquire${qs ? `?${qs}` : ''}`, {
+      method: 'POST',
+    });
   }
 
   async getAuditLogs(): Promise<AuditLogResponse[]> {
