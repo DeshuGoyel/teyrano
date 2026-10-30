@@ -107,6 +107,64 @@ async def _require_room_party(db: AsyncSession, room: DealRoom, user: User):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant in this deal room")
 
 
+# ---------------------------------------------------------------------------
+# Stage-transition integrity
+# ---------------------------------------------------------------------------
+
+# The deal pipeline advances strictly one step at a time along this happy path.
+_LINEAR_STAGES: List[DealStage] = [
+    DealStage.OFFER_SUBMITTED,
+    DealStage.EARNEST_MONEY,
+    DealStage.LEGAL_VERIFICATION,
+    DealStage.LOAN_PROCESSING,
+    DealStage.REGISTRATION,
+    DealStage.POSSESSION,
+    DealStage.COMPLETED,
+]
+# Exception states (off the linear path).
+_EXCEPTION_STAGES = {DealStage.DISPUTED, DealStage.CANCELLED}
+# Once reached, the deal is closed and its stage can no longer change.
+_TERMINAL_STAGES = {DealStage.COMPLETED, DealStage.CANCELLED}
+
+
+def _assert_stage_transition(current: DealStage, target: DealStage) -> None:
+    """Server-side integrity for deal progression. Previously any party could
+    jump a room straight to POSSESSION/COMPLETED (or regress it, or reopen a
+    closed one) with no ordering. A deal may now only:
+      - advance exactly one step forward along the linear pipeline;
+      - be raised to DISPUTED, or CANCELLED, from an active stage;
+      - be CANCELLED from DISPUTED (reopening a dispute is a manual/admin act).
+    COMPLETED/CANCELLED are terminal. 'Completed' therefore can never be asserted
+    without walking the steps that earn it."""
+    if current in _TERMINAL_STAGES:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Deal is {current.value} and can no longer change stage",
+        )
+    if target == DealStage.CANCELLED:
+        return  # cancellable from any non-terminal stage
+    if current == DealStage.DISPUTED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A disputed deal can only be cancelled; resolve off-platform to reopen",
+        )
+    if target == DealStage.DISPUTED:
+        return  # raise a dispute from any active linear stage
+    # Linear, forward-only, single step.
+    if current not in _LINEAR_STAGES or target not in _LINEAR_STAGES:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Invalid stage transition")
+    idx = _LINEAR_STAGES.index(current)
+    if _LINEAR_STAGES.index(target) != idx + 1:
+        next_allowed = _LINEAR_STAGES[idx + 1].value if idx + 1 < len(_LINEAR_STAGES) else "none"
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Cannot move {current.value} -> {target.value}; advance one step at a "
+                f"time (next allowed stage is '{next_allowed}', or raise DISPUTED/CANCELLED)."
+            ),
+        )
+
+
 # ============================================================================
 # Offers & Counter-Offers
 # ============================================================================
@@ -422,11 +480,22 @@ async def advance_deal_stage(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Advance deal stage once verification conditions are satisfied."""
+    """Advance the deal one step along the pipeline. Transitions are validated
+    server-side (see _assert_stage_transition): no skipping ahead, no regressing,
+    and a closed deal cannot be reopened. Reaching REGISTRATION / POSSESSION also
+    stamps the corresponding date."""
     room = await _room_or_404(db, id)
     await _require_room_party(db, room, current_user)
 
+    from_stage = room.current_stage
+    _assert_stage_transition(from_stage, stage)
+
+    now = datetime.now(timezone.utc)
     room.current_stage = stage
+    if stage == DealStage.REGISTRATION and not room.registration_date:
+        room.registration_date = now
+    if stage == DealStage.POSSESSION and not room.possession_date:
+        room.possession_date = now
     await db.commit()
     await db.refresh(room)
     await log_audit_event(
@@ -434,7 +503,11 @@ async def advance_deal_stage(
         user_id=current_user.id,
         action="deal.stage_advanced",
         entity="deal_room",
-        metadata_info={"deal_room_id": room.id, "stage": stage.value},
+        metadata_info={
+            "deal_room_id": room.id,
+            "from_stage": from_stage.value,
+            "to_stage": stage.value,
+        },
     )
     return room
 
