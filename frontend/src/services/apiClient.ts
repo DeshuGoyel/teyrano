@@ -205,13 +205,15 @@ class ApiClient {
     });
   }
 
+  async reprocessYouTube(transcriptId: string): Promise<YouTubeTranscript> {
+    return await this.request<YouTubeTranscript>(`/youtube/${transcriptId}/reprocess`, {
+      method: 'POST',
+    });
+  }
+
   // Chat
   async getChatSessions(workspaceId: string): Promise<ChatSession[]> {
-    try {
-      return await this.request<ChatSession[]>(`/workspaces/${workspaceId}/chat/sessions`);
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getChatSessions(workspaceId));
-    }
+    return await this.request<ChatSession[]>(`/workspaces/${workspaceId}/chat/sessions`);
   }
 
   async createChatSession(workspaceId: string, title: string): Promise<ChatSession> {
@@ -222,22 +224,14 @@ class ApiClient {
   }
 
   async getMessages(sessionId: string): Promise<Message[]> {
-    try {
-      return await this.request<Message[]>(`/chat/sessions/${sessionId}/messages`);
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.getMessages(sessionId));
-    }
+    return await this.request<Message[]>(`/chat/sessions/${sessionId}/messages`);
   }
 
   async sendMessage(sessionId: string, content: string): Promise<Message> {
-    try {
-      return await this.request<Message>(`/chat/sessions/${sessionId}/messages`, {
-        method: 'POST',
-        body: JSON.stringify({ content }),
-      });
-    } catch (err) {
-      return this.mockOnly(err, () => mockApi.sendMessage(sessionId, content));
-    }
+    return await this.request<Message>(`/chat/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
   }
 
   async sendFeedback(messageId: string, feedback: 'thumbs_up' | 'thumbs_down'): Promise<any> {

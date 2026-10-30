@@ -2,43 +2,55 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { Document, Chunk } from '../../types/api';
-import {
-  UploadCloud,
-  FileText,
-  Search,
-  Filter,
-  Trash2,
-  RefreshCw,
-  Layers,
-  X,
-  FileCheck,
-  AlertCircle,
-  Camera,
-} from 'lucide-react';
+import { UploadCloud, Search, Trash2, RefreshCw, Layers, X, AlertCircle } from 'lucide-react';
+
+const STATUS_STYLES: Record<string, string> = {
+  indexed: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  processing: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
+  pending: 'bg-slate-500/10 text-slate-300 border-slate-500/20',
+  failed: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+};
+
+const statusStyle = (status: string) => STATUS_STYLES[status] ?? STATUS_STYLES.pending;
 
 export const KnowledgeLibraryView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [busyDocId, setBusyDocId] = useState<string | null>(null);
   const [activeChunkDoc, setActiveChunkDoc] = useState<Document | null>(null);
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [loadingChunks, setLoadingChunks] = useState(false);
+  const [chunkError, setChunkError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadDocuments = async () => {
-    if (!currentWorkspace) return;
+    if (!currentWorkspace) {
+      setDocuments([]);
+      setLoading(false);
+      return;
+    }
     try {
+      setLoading(true);
+      setLoadError(null);
       const docs = await api.getDocuments(currentWorkspace.id);
       setDocuments(docs);
-    } catch {
-      showToast('Could not load documents', 'error');
+    } catch (err: any) {
+      setDocuments([]);
+      setLoadError(err?.message || 'Could not load documents');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
+    setDocuments([]);
+    setActiveChunkDoc(null);
     loadDocuments();
   }, [currentWorkspace]);
 
@@ -64,7 +76,7 @@ export const KnowledgeLibraryView: React.FC = () => {
       }
       if (ok > 0) {
         showToast(
-          ok === 1 ? `Uploaded 1 file for vector indexing` : `Uploaded ${ok} of ${files.length} files for indexing`,
+          ok === 1 ? 'Uploaded 1 file for vector indexing' : `Uploaded ${ok} of ${files.length} files for indexing`,
           'success',
         );
         loadDocuments();
@@ -82,7 +94,7 @@ export const KnowledgeLibraryView: React.FC = () => {
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer?.files) uploadFiles(e.dataTransfer.files);
+    if (role !== 'viewer' && e.dataTransfer?.files) uploadFiles(e.dataTransfer.files);
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -101,31 +113,44 @@ export const KnowledgeLibraryView: React.FC = () => {
       return;
     }
     try {
+      setBusyDocId(docId);
       await api.deleteDocument(docId);
       showToast(`Deleted "${title}"`, 'info');
       setDocuments((prev) => prev.filter((d) => d.id !== docId));
-    } catch {
-      showToast('Failed to delete document', 'error');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete document', 'error');
+    } finally {
+      setBusyDocId(null);
+    }
+  };
+
+  const handleReindex = async (doc: Document) => {
+    if (role === 'viewer') {
+      showToast('Viewer role cannot re-index documents', 'error');
+      return;
+    }
+    try {
+      setBusyDocId(doc.id);
+      const res = await api.reindexDocument(doc.id);
+      showToast(`Re-index queued for "${doc.title}" (job ${String(res?.job_id).slice(0, 8)})`, 'success');
+      loadDocuments();
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to queue re-index', 'error');
+    } finally {
+      setBusyDocId(null);
     }
   };
 
   const handleInspectChunks = async (doc: Document) => {
     setActiveChunkDoc(doc);
+    setChunks([]);
+    setChunkError(null);
     try {
       setLoadingChunks(true);
       const res = await api.getChunks(doc.id);
-      setChunks(res || []);
-    } catch {
-      // Fallback chunks
-      setChunks([
-        {
-          id: 'chk_1',
-          document_id: doc.id,
-          content: `${doc.title} contains essential operational guidelines and architecture standards for vector retrieval.`,
-          page: 1,
-          chunk_index: 0,
-        },
-      ]);
+      setChunks(res ?? []);
+    } catch (err: any) {
+      setChunkError(err?.message || 'Could not load indexed chunks');
     } finally {
       setLoadingChunks(false);
     }
@@ -161,9 +186,9 @@ export const KnowledgeLibraryView: React.FC = () => {
           />
           <button
             onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading || role === 'viewer'}
+            disabled={isUploading || role === 'viewer' || !currentWorkspace}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 shadow-lg transition-all touch-target ${
-              role === 'viewer'
+              role === 'viewer' || !currentWorkspace
                 ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
                 : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/25 active:scale-95'
             }`}
@@ -174,14 +199,22 @@ export const KnowledgeLibraryView: React.FC = () => {
         </div>
       </div>
 
+      {!currentWorkspace && (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+          No workspace selected. Create or join a workspace before uploading documents.
+        </div>
+      )}
+
       {/* Drag & Drop Visual Box */}
       <div
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => role !== 'viewer' && fileInputRef.current?.click()}
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragEnter={handleDragOver}
         onDragLeave={handleDragLeave}
-        className={`p-6 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
+        className={`p-6 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-center transition-colors ${
+          role === 'viewer' ? 'cursor-not-allowed opacity-60 border-slate-800' : 'cursor-pointer'
+        } ${
           isDragging
             ? 'border-indigo-500 bg-indigo-500/10'
             : 'border-slate-800 hover:border-indigo-500/50 bg-[#1A2234]/40'
@@ -191,10 +224,14 @@ export const KnowledgeLibraryView: React.FC = () => {
           <UploadCloud className="w-6 h-6" />
         </div>
         <p className="text-xs font-semibold text-slate-200">
-          {isDragging ? 'Drop files to index' : 'Tap or drag files here to index into workspace'}
+          {role === 'viewer'
+            ? 'Read-only access — uploading is disabled'
+            : isDragging
+              ? 'Drop files to index'
+              : 'Tap or drag files here to index into workspace'}
         </p>
         <p className="text-[11px] text-slate-500 mt-1">
-          Supports PDF, DOCX, TXT, MD, HTML, CSV, PY, JSON up to 25MB • Mobile camera scanning supported
+          Supports PDF, DOCX, TXT, MD, HTML, CSV, PY, JSON up to 25MB
         </p>
       </div>
 
@@ -228,10 +265,29 @@ export const KnowledgeLibraryView: React.FC = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 flex items-start space-x-2">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-semibold">Could not load the knowledge base.</p>
+            <p className="text-rose-200/80">{loadError}</p>
+            <button onClick={loadDocuments} className="underline text-rose-100 hover:text-white">
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Document List / Grid */}
-      {filteredDocs.length === 0 ? (
+      {loading ? (
+        <div className="p-10 rounded-2xl bg-[#1A2234] border border-slate-800 text-center text-xs text-slate-400">
+          Loading indexed documents...
+        </div>
+      ) : filteredDocs.length === 0 ? (
         <div className="p-10 rounded-2xl bg-[#1A2234] border border-slate-800 text-center text-xs text-slate-500">
-          No matching documents found in this workspace.
+          {documents.length === 0
+            ? 'No documents indexed in this workspace yet.'
+            : 'No documents match the current search and type filters.'}
         </div>
       ) : (
         <div className="space-y-3">
@@ -251,12 +307,19 @@ export const KnowledgeLibraryView: React.FC = () => {
                     <span>•</span>
                     <span>{new Date(doc.created_at).toLocaleDateString()}</span>
                   </div>
+                  {doc.status === 'failed' && doc.error_message && (
+                    <p className="text-[10px] text-rose-300 mt-1 max-w-md truncate" title={doc.error_message}>
+                      {doc.error_message}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Status and Action Buttons */}
               <div className="flex items-center space-x-2 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-800/60">
-                <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span
+                  className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border ${statusStyle(doc.status)}`}
+                >
                   {doc.status}
                 </span>
 
@@ -269,10 +332,22 @@ export const KnowledgeLibraryView: React.FC = () => {
                   <span>Chunks</span>
                 </button>
 
+                {role !== 'viewer' && doc.type !== 'youtube' && (
+                  <button
+                    onClick={() => handleReindex(doc)}
+                    disabled={busyDocId === doc.id}
+                    className="p-1.5 rounded-lg bg-[#131926] hover:bg-indigo-950/40 border border-slate-800 text-slate-400 hover:text-indigo-300 transition-colors disabled:opacity-40"
+                    title="Re-index from the stored original file"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${busyDocId === doc.id ? 'animate-spin' : ''}`} />
+                  </button>
+                )}
+
                 {role !== 'viewer' && (
                   <button
                     onClick={() => handleDelete(doc.id, doc.title)}
-                    className="p-1.5 rounded-lg bg-[#131926] hover:bg-rose-950/40 border border-slate-800 text-slate-400 hover:text-rose-400 transition-colors"
+                    disabled={busyDocId === doc.id}
+                    className="p-1.5 rounded-lg bg-[#131926] hover:bg-rose-950/40 border border-slate-800 text-slate-400 hover:text-rose-400 transition-colors disabled:opacity-40"
                     title="Delete document"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -293,7 +368,9 @@ export const KnowledgeLibraryView: React.FC = () => {
                 <h3 className="font-bold text-sm text-white truncate max-w-md">
                   Indexed Chunks: {activeChunkDoc.title}
                 </h3>
-                <span className="text-[11px] text-slate-400">{chunks.length} semantic chunks generated</span>
+                <span className="text-[11px] text-slate-400">
+                  {loadingChunks ? 'Loading...' : `${chunks.length} semantic chunks generated`}
+                </span>
               </div>
               <button
                 onClick={() => setActiveChunkDoc(null)}
@@ -306,15 +383,22 @@ export const KnowledgeLibraryView: React.FC = () => {
             <div className="flex-1 overflow-y-auto py-4 space-y-3">
               {loadingChunks ? (
                 <div className="text-center py-8 text-xs text-slate-400">Loading vector chunks...</div>
+              ) : chunkError ? (
+                <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+                  <p className="font-semibold">Could not load chunks.</p>
+                  <p className="mt-1 text-rose-200/80">{chunkError}</p>
+                </div>
               ) : chunks.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500">No chunk breakdown available for this asset.</div>
+                <div className="text-center py-8 text-xs text-slate-500">
+                  This document has no indexed chunks yet (status: {activeChunkDoc.status}).
+                </div>
               ) : (
                 chunks.map((chk, i) => (
                   <div key={chk.id || i} className="p-3.5 rounded-xl bg-[#1A2234] border border-slate-800/80 text-xs space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
                       <span>Chunk #{chk.chunk_index + 1}</span>
                       {chk.page && <span className="text-indigo-400">Page {chk.page}</span>}
-                      {chk.timestamp_start !== undefined && (
+                      {chk.timestamp_start !== undefined && chk.timestamp_start !== null && (
                         <span className="text-rose-400">{chk.timestamp_start}s - {chk.timestamp_end}s</span>
                       )}
                     </div>

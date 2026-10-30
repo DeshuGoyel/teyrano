@@ -63,6 +63,7 @@ export interface YouTubeTranscript {
   language: string;
   status: DocumentStatus;
   created_at: string;
+  document?: Document;
 }
 
 export interface Citation {

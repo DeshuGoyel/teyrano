@@ -3,7 +3,6 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { ChatSession, Message, Citation } from '../../types/api';
 import {
-  MessageSquare,
   Send,
   ThumbsUp,
   ThumbsDown,
@@ -13,9 +12,7 @@ import {
   X,
   Plus,
   BookOpen,
-  Clock,
-  ArrowRight,
-  ShieldCheck,
+  AlertCircle,
 } from 'lucide-react';
 
 export const ChatView: React.FC = () => {
@@ -25,6 +22,11 @@ export const ChatView: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [creatingSession, setCreatingSession] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -34,15 +36,24 @@ export const ChatView: React.FC = () => {
 
   useEffect(() => {
     const loadSessions = async () => {
-      if (!currentWorkspace) return;
+      if (!currentWorkspace) {
+        setSessions([]);
+        setActiveSession(null);
+        setSessionsLoading(false);
+        return;
+      }
       try {
+        setSessionsLoading(true);
+        setSessionsError(null);
         const sessList = await api.getChatSessions(currentWorkspace.id);
-        setSessions(sessList || []);
-        if (sessList && sessList.length > 0) {
-          setActiveSession(sessList[0]);
-        }
-      } catch {
-        // Fallback
+        setSessions(sessList ?? []);
+        setActiveSession(sessList?.[0] ?? null);
+      } catch (err: any) {
+        setSessions([]);
+        setActiveSession(null);
+        setSessionsError(err?.message || 'Could not load chat sessions');
+      } finally {
+        setSessionsLoading(false);
       }
     };
     loadSessions();
@@ -50,16 +61,25 @@ export const ChatView: React.FC = () => {
 
   useEffect(() => {
     const loadMessages = async () => {
-      if (!activeSession) return;
+      if (!activeSession) {
+        setMessages([]);
+        setMessagesError(null);
+        return;
+      }
       try {
+        setMessagesLoading(true);
+        setMessagesError(null);
         const msgs = await api.getMessages(activeSession.id);
-        setMessages(msgs || []);
-      } catch {
-        // Fallback
+        setMessages(msgs ?? []);
+      } catch (err: any) {
+        setMessages([]);
+        setMessagesError(err?.message || 'Could not load messages for this session');
+      } finally {
+        setMessagesLoading(false);
       }
     };
     loadMessages();
-  }, [activeSession]);
+  }, [activeSession?.id]);
 
   useEffect(() => {
     scrollToBottom();
@@ -68,13 +88,16 @@ export const ChatView: React.FC = () => {
   const handleCreateNewSession = async () => {
     if (!currentWorkspace) return;
     try {
+      setCreatingSession(true);
       const newSess = await api.createChatSession(currentWorkspace.id, 'New Discovery Chat');
       setSessions((prev) => [newSess, ...prev]);
       setActiveSession(newSess);
       setMessages([]);
       showToast('Started new chat session', 'info');
-    } catch {
-      showToast('Failed to create chat session', 'error');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to create chat session', 'error');
+    } finally {
+      setCreatingSession(false);
     }
   };
 
@@ -86,7 +109,7 @@ export const ChatView: React.FC = () => {
     setInput('');
     setIsSending(true);
 
-    // Optimistic user message
+    // Optimistic user message; reconciled with server-assigned ids below.
     const tempUserMsg: Message = {
       id: `temp_u_${Date.now()}`,
       session_id: activeSession.id,
@@ -98,9 +121,18 @@ export const ChatView: React.FC = () => {
 
     try {
       const asstResponse = await api.sendMessage(activeSession.id, queryText);
-      setMessages((prev) => [...prev.filter((m) => m.id !== tempUserMsg.id), tempUserMsg, asstResponse]);
+      // The endpoint persists the user turn and returns only the assistant
+      // message, so re-read the session to show both with real ids.
+      try {
+        const msgs = await api.getMessages(activeSession.id);
+        setMessages(msgs ?? [tempUserMsg, asstResponse]);
+      } catch {
+        setMessages((prev) => [...prev.filter((m) => m.id !== tempUserMsg.id), tempUserMsg, asstResponse]);
+      }
     } catch (err: any) {
-      showToast(err.message || 'Chat query failed', 'error');
+      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
+      setInput(queryText);
+      showToast(err?.message || 'Chat query failed', 'error');
     } finally {
       setIsSending(false);
     }
@@ -109,85 +141,111 @@ export const ChatView: React.FC = () => {
   const handleFeedback = async (msgId: string, type: 'thumbs_up' | 'thumbs_down') => {
     try {
       await api.sendFeedback(msgId, type);
-      setMessages((prev) =>
-        prev.map((m) => (m.id === msgId ? { ...m, feedback: type } : m))
-      );
-      showToast('Feedback submitted for quality monitoring', 'success');
-    } catch {
-      showToast('Feedback recorded', 'info');
+      setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, feedback: type } : m)));
+      showToast('Feedback recorded', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not record feedback', 'error');
     }
   };
 
   const handleConvertToTask = async (msgId: string) => {
     try {
       const task = await api.generateTaskFromMessage(msgId);
-      showToast(`Created task: "${task.title.slice(0, 30)}..."`, 'success');
-    } catch {
-      showToast('Action item converted to new task', 'success');
+      showToast(`Created task: "${task.title.slice(0, 30)}"`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not create a task from this message', 'error');
     }
   };
 
+  const canChat = !!currentWorkspace && !!activeSession;
+
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-100px)] animate-in fade-in duration-300">
+      {!currentWorkspace && (
+        <div className="mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+          No workspace selected. Create or join a workspace to ask questions over your indexed knowledge.
+        </div>
+      )}
+
+      {sessionsError && (
+        <div className="mb-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{sessionsError}</span>
+        </div>
+      )}
+
       {/* Session Selector Strip (Horizontal chip scroll on mobile) */}
       <div className="flex items-center space-x-2 pb-3 border-b border-slate-800/80 overflow-x-auto shrink-0">
         <button
           onClick={handleCreateNewSession}
-          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 shadow-md shadow-indigo-600/20 active:scale-95"
+          disabled={creatingSession || !currentWorkspace}
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 shadow-md shadow-indigo-600/20 active:scale-95 disabled:opacity-40 disabled:hover:bg-indigo-600"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Chat</span>
+          <span>{creatingSession ? 'Starting...' : 'New Chat'}</span>
         </button>
 
-        {sessions.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => setActiveSession(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium truncate max-w-[180px] shrink-0 border transition-all ${
-              activeSession?.id === s.id
-                ? 'bg-[#1A2234] border-indigo-500/60 text-white font-semibold'
-                : 'bg-[#131926] border-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            {s.title}
-          </button>
-        ))}
+        {sessionsLoading ? (
+          <span className="text-[11px] text-slate-500 shrink-0">Loading sessions...</span>
+        ) : (
+          sessions.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => setActiveSession(s)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium truncate max-w-[180px] shrink-0 border transition-all ${
+                activeSession?.id === s.id
+                  ? 'bg-[#1A2234] border-indigo-500/60 text-white font-semibold'
+                  : 'bg-[#131926] border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {s.title}
+            </button>
+          ))
+        )}
       </div>
 
       {/* Messages Feed */}
       <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
-        {messages.length === 0 ? (
+        {messagesLoading ? (
+          <div className="text-center py-8 text-xs text-slate-400">Loading conversation...</div>
+        ) : messagesError ? (
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+            <p className="font-semibold">Could not load this conversation.</p>
+            <p className="mt-1 text-rose-200/80">{messagesError}</p>
+          </div>
+        ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-xl shadow-indigo-500/10">
               <Sparkles className="w-6 h-6" />
             </div>
             <h3 className="font-bold text-base text-white">Ask NEXUS AI Anything</h3>
             <p className="text-xs text-slate-400 max-w-sm">
-              Answers are grounded strictly in your indexed documents and video transcripts with precision citations.
+              {activeSession
+                ? 'Answers are grounded strictly in your indexed documents and video transcripts, with citations back to the source text.'
+                : 'Start a new chat session to ask questions over your indexed documents and transcripts.'}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-md w-full pt-2">
-              {[
-                'How does incremental indexing prevent rebuilds?',
-                'What are our security & zero-training guarantees?',
-                'Summarize the key architectural pillars of NEXUS.',
-                'What action items are pending for production?',
-              ].map((prompt, i) => (
-                <button
-                  key={i}
-                  onClick={() => setInput(prompt)}
-                  className="p-2.5 rounded-xl bg-[#1A2234] hover:bg-[#222C42] border border-slate-800 text-[11px] text-slate-300 text-left transition-colors"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
+            {activeSession && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-md w-full pt-2">
+                {[
+                  'Summarize the key points across my documents.',
+                  'What obligations or deadlines are mentioned?',
+                  'Which documents cover pricing and fees?',
+                  'List the open questions that remain unanswered.',
+                ].map((prompt, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setInput(prompt)}
+                    className="p-2.5 rounded-xl bg-[#1A2234] hover:bg-[#222C42] border border-slate-800 text-[11px] text-slate-300 text-left transition-colors"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
-            >
+            <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
               <div
                 className={`max-w-[90%] sm:max-w-[75%] rounded-2xl p-4 text-xs leading-relaxed space-y-2.5 shadow-md ${
                   msg.role === 'user'
@@ -212,7 +270,7 @@ export const ChatView: React.FC = () => {
                       >
                         <BookOpen className="w-2.5 h-2.5 text-indigo-400" />
                         <span>
-                          [{idx + 1}] {c.document_title ? c.document_title.slice(0, 18) : 'Doc'}
+                          [{idx + 1}] {c.document_title ? c.document_title.slice(0, 18) : 'Document'}
                           {c.page ? ` (p.${c.page})` : c.timestamp ? ` (${c.timestamp}s)` : ''}
                         </span>
                       </button>
@@ -265,15 +323,15 @@ export const ChatView: React.FC = () => {
         <div className="flex items-center space-x-2 bg-[#1A2234] border border-slate-800 focus-within:border-indigo-500 rounded-2xl p-1.5 shadow-xl">
           <input
             type="text"
-            placeholder="Ask a question about your knowledge base..."
+            placeholder={canChat ? 'Ask a question about your knowledge base...' : 'Start a new chat to ask a question'}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={isSending}
-            className="flex-1 px-3.5 py-2 bg-transparent text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            disabled={isSending || !canChat}
+            className="flex-1 px-3.5 py-2 bg-transparent text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none disabled:opacity-60"
           />
           <button
             type="submit"
-            disabled={isSending || !input.trim()}
+            disabled={isSending || !input.trim() || !canChat}
             className="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 disabled:opacity-40 disabled:hover:bg-indigo-600 transition-all active:scale-95 touch-target shadow-md shadow-indigo-600/30"
           >
             <Send className="w-4 h-4" />
@@ -306,12 +364,12 @@ export const ChatView: React.FC = () => {
                   Page {activeCitation.page}
                 </span>
               )}
-              {activeCitation.timestamp !== undefined && (
+              {activeCitation.timestamp !== undefined && activeCitation.timestamp !== null && (
                 <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-mono text-[11px] font-semibold border border-rose-500/30">
                   Video Interval: {activeCitation.timestamp}s
                 </span>
               )}
-              <span>Verbatim Document Quote</span>
+              <span>Retrieved chunk</span>
             </div>
 
             <div className="p-4 rounded-xl bg-[#1A2234] border border-slate-800 text-xs text-slate-200 leading-relaxed italic border-l-4 border-l-indigo-500">
@@ -319,8 +377,8 @@ export const ChatView: React.FC = () => {
             </div>
 
             <div className="text-[11px] text-slate-500 flex items-center space-x-1.5 pt-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Verified cryptographic ground truth from your workspace index.</span>
+              <Layers className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Quoted verbatim from the chunk retrieved for this answer.</span>
             </div>
           </div>
         </div>
