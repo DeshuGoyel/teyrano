@@ -2,12 +2,14 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
 from app.core import database as db_core
 from app.core.database import get_db
 from app.core.rbac import (
     get_current_user,
     require_editor,
     require_viewer,
+    ensure_workspace_member,
     log_audit_event,
 )
 from app.models.models import (
@@ -18,11 +20,30 @@ from app.models.models import (
     DocumentStatus,
     Job,
     JobStatus,
+    RoleEnum,
 )
 from app.schemas.schemas import YouTubeCreate, YouTubeResponse
 from app.services.youtube import process_youtube_ingestion
 
 router = APIRouter(tags=["YouTube"])
+
+
+def _with_document():
+    """Transcript rows are serialized with their parent document, so the
+    relationship must be eager-loaded (async sessions cannot lazy-load)."""
+    return selectinload(Transcript.document)
+
+
+async def _transcript_or_404(db: AsyncSession, transcript_id: str) -> Transcript:
+    stmt = (
+        select(Transcript)
+        .options(_with_document())
+        .where(Transcript.id == transcript_id)
+    )
+    transcript = (await db.execute(stmt)).scalar_one_or_none()
+    if not transcript or not transcript.document:
+        raise HTTPException(status_code=404, detail="YouTube transcript not found")
+    return transcript
 
 
 async def run_youtube_background(document_id: str, transcript_id: str, job_id: str):
@@ -103,6 +124,7 @@ async def list_workspace_youtube(
     stmt = (
         select(Transcript)
         .join(Document, Transcript.document_id == Document.id)
+        .options(_with_document())
         .where(Document.workspace_id == id)
         .order_by(Transcript.created_at.desc())
     )
@@ -116,12 +138,10 @@ async def get_youtube(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get single YouTube transcript detail."""
-    stmt = select(Transcript).where(Transcript.id == id)
-    result = await db.execute(stmt)
-    tr = result.scalar_one_or_none()
-    if not tr:
-        raise HTTPException(status_code=404, detail="YouTube transcript not found")
+    """Get single YouTube transcript detail. Caller must belong to the owning
+    workspace."""
+    tr = await _transcript_or_404(db, id)
+    await ensure_workspace_member(db, current_user, tr.document.workspace_id)
     return tr
 
 
@@ -132,16 +152,12 @@ async def reprocess_youtube(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Re-fetch transcript and refresh vector embeddings."""
-    stmt = select(Transcript).where(Transcript.id == id)
-    result = await db.execute(stmt)
-    tr = result.scalar_one_or_none()
-    if not tr:
-        raise HTTPException(status_code=404, detail="YouTube transcript not found")
-
-    doc_stmt = select(Document).where(Document.id == tr.document_id)
-    doc_res = await db.execute(doc_stmt)
-    doc = doc_res.scalar_one_or_none()
+    """Re-fetch transcript and refresh vector embeddings. Editor+ only."""
+    tr = await _transcript_or_404(db, id)
+    await ensure_workspace_member(
+        db, current_user, tr.document.workspace_id, [RoleEnum.OWNER, RoleEnum.EDITOR]
+    )
+    doc = tr.document
 
     job = Job(
         type="reprocess_youtube",
@@ -151,8 +167,7 @@ async def reprocess_youtube(
     )
     db.add(job)
     tr.status = DocumentStatus.PENDING
-    if doc:
-        doc.status = DocumentStatus.PENDING
+    doc.status = DocumentStatus.PENDING
 
     await log_audit_event(
         db, current_user.id, "youtube.reprocess", "transcript", {"transcript_id": id}
