@@ -9,6 +9,7 @@ from app.core.rbac import (
     get_current_user,
     require_editor,
     require_viewer,
+    ensure_workspace_member,
     log_audit_event,
 )
 from app.models.models import (
@@ -23,6 +24,15 @@ from app.schemas.schemas import ReportCreate, ReportResponse
 from app.services.llm_adapter import llm_adapter
 
 router = APIRouter(tags=["Reports"])
+
+
+async def _report_or_404(db: AsyncSession, report_id: str) -> Report:
+    report = (await db.execute(
+        select(Report).where(Report.id == report_id)
+    )).scalar_one_or_none()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return report
 
 
 @router.get("/workspaces/{id}/reports", response_model=List[ReportResponse])
@@ -92,12 +102,13 @@ async def get_report(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch report details."""
-    stmt = select(Report).where(Report.id == id)
-    result = await db.execute(stmt)
-    rep = result.scalar_one_or_none()
-    if not rep:
-        raise HTTPException(status_code=404, detail="Report not found")
+    """Fetch report details. Caller must belong to the owning workspace.
+
+    A report synthesizes a tenant's documents and tasks into an executive
+    summary, so reading one by id is a tenant-sensitive access exactly like the
+    document vault — membership is verified before any content is returned."""
+    rep = await _report_or_404(db, id)
+    await ensure_workspace_member(db, current_user, rep.workspace_id)
     return rep
 
 
@@ -108,12 +119,12 @@ async def export_report(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Export report content in requested format (csv or pdf/text)."""
-    stmt = select(Report).where(Report.id == id)
-    result = await db.execute(stmt)
-    rep = result.scalar_one_or_none()
-    if not rep:
-        raise HTTPException(status_code=404, detail="Report not found")
+    """Export report content in requested format (csv or pdf/text).
+
+    The export carries the same synthesized tenant content as the read, so the
+    owning-workspace membership check is applied before any bytes leave."""
+    rep = await _report_or_404(db, id)
+    await ensure_workspace_member(db, current_user, rep.workspace_id)
 
     if format == "csv":
         output = io.StringIO()
