@@ -33,6 +33,26 @@ from app.schemas.property_os import (
 router = APIRouter(prefix="/properties", tags=["Properties"])
 
 
+async def _owned_property_or_404(db: AsyncSession, property_id: str, current_user: User) -> Property:
+    """Load a property and require the caller to own it (or be a platform admin).
+
+    Media, legal documents and verification events all feed the public trust
+    surface, so a non-owner must never be able to attach evidence to — or inflate
+    the trust of — somebody else's listing. This closes the cross-tenant forgery
+    where any authenticated user could mark an arbitrary property "verified"."""
+    prop = (await db.execute(
+        select(Property).where(Property.id == property_id)
+    )).scalar_one_or_none()
+    if not prop:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+    if prop.owner_id != current_user.id and not getattr(current_user, "is_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the property owner can modify its trust evidence",
+        )
+    return prop
+
+
 @router.post("/", response_model=PropertyResponse, status_code=status.HTTP_201_CREATED)
 async def create_property(
     payload: PropertyCreate,
@@ -163,17 +183,15 @@ async def add_property_media(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Attach media asset (photo, 3D tour, drone, schematic floor plan) to property."""
-    stmt = select(Property).where(Property.id == property_id)
-    result = await db.execute(stmt)
-    prop = result.scalar_one_or_none()
-    if not prop:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+    """Attach media asset (photo, 3D tour, drone, schematic floor plan) to property.
 
-    new_media = PropertyMedia(
-        property_id=property_id,
-        **payload.model_dump(),
-    )
+    Owner-only: media shapes the public passport, so a stranger cannot inject
+    assets onto someone else's listing."""
+    await _owned_property_or_404(db, property_id, current_user)
+
+    data = payload.model_dump()
+    data.pop("property_id", None)  # path id is authoritative; avoid duplicate kwarg
+    new_media = PropertyMedia(property_id=property_id, **data)
     db.add(new_media)
     await db.commit()
     await db.refresh(new_media)
@@ -198,18 +216,13 @@ async def upload_property_document(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Upload legal/structural verification documents."""
-    stmt = select(Property).where(Property.id == property_id)
-    result = await db.execute(stmt)
-    prop = result.scalar_one_or_none()
-    if not prop:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+    """Upload legal/structural verification documents. Owner-only — evidence
+    attached to a property's passport must come from its owner (or an admin)."""
+    await _owned_property_or_404(db, property_id, current_user)
 
-    new_doc = PropertyDocument(
-        property_id=property_id,
-        uploaded_by=current_user.id,
-        **payload.model_dump(),
-    )
+    data = payload.model_dump()
+    data.pop("property_id", None)
+    new_doc = PropertyDocument(property_id=property_id, uploaded_by=current_user.id, **data)
     db.add(new_doc)
     await db.commit()
     await db.refresh(new_doc)
@@ -235,18 +248,18 @@ async def record_verification_event(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Log an official title, RERA, or local registry check event."""
-    stmt = select(Property).where(Property.id == property_id)
-    result = await db.execute(stmt)
-    prop = result.scalar_one_or_none()
-    if not prop:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+    """Log an official title, RERA, or local registry check event.
 
-    event = VerificationEvent(
-        property_id=property_id,
-        reviewer_id=current_user.id,
-        **payload.model_dump(),
-    )
+    Owner/admin only: this advances the property's public trust badge, so it is
+    exactly the "fake guarantee" attack surface if left open — a stranger must
+    never be able to mark someone else's property verified. The authoritative
+    7-badge flow lives in /verifications; this endpoint records the owner's own
+    registry evidence."""
+    prop = await _owned_property_or_404(db, property_id, current_user)
+
+    data = payload.model_dump()
+    data.pop("property_id", None)
+    event = VerificationEvent(property_id=property_id, reviewer_id=current_user.id, **data)
     db.add(event)
     
     # Update property verification level if higher confidence
@@ -271,12 +284,28 @@ async def submit_resident_review(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Submit authentic resident review (Sach Wala Ghar: water, electricity, sound, parking reality)."""
-    review = ResidentReview(
-        property_id=property_id,
-        reviewer_id=current_user.id,
-        **payload.model_dump(),
-    )
+    """Submit authentic resident review (Sach Wala Ghar: water, electricity, sound, parking reality).
+
+    The property must exist, and one reviewer may review a given property only
+    once, so the rating feed cannot be spammed by repeated writes."""
+    exists = (await db.execute(
+        select(Property.id).where(Property.id == property_id)
+    )).scalar_one_or_none()
+    if not exists:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+
+    dup = (await db.execute(
+        select(ResidentReview.id).where(
+            ResidentReview.property_id == property_id,
+            ResidentReview.reviewer_id == current_user.id,
+        ).limit(1)
+    )).scalar_one_or_none()
+    if dup:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You have already reviewed this property")
+
+    data = payload.model_dump()
+    data.pop("property_id", None)
+    review = ResidentReview(property_id=property_id, reviewer_id=current_user.id, **data)
     db.add(review)
     await db.commit()
     await db.refresh(review)
