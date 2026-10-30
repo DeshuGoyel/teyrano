@@ -26,6 +26,11 @@ async def _register(client: AsyncClient, email: str):
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
 
+# The full checklist a hold must satisfy before it may be released.
+from app.models.escrow import unverified_conditions
+CONDITION_KEYS = list(unverified_conditions().keys())
+
+
 async def _mk_hold(client, hdr, deal_id, amount=10000.0):
     res = await client.post(f"{PAY}/escrow/create-token-hold", headers=hdr, json={
         "deal_id": deal_id, "property_id": "prop-1", "token_amount": amount, "currency": "INR",
@@ -80,12 +85,31 @@ async def test_release_and_refund_are_admin_only(async_client: AsyncClient):
     denied = await async_client.post(f"{PAY}/escrow/deal-release/release", headers=buyer, json={"reason": "done"})
     assert denied.status_code == 403
 
-    # A bootstrapped platform admin can, and is recorded as the actor.
+    # A bootstrapped platform admin can, but only after the guarantee is earned:
+    # deposit verified and every registry condition flipped. Then it is released
+    # and the releasing admin is recorded as the actor.
     from app.core.config import settings
     original = settings.BOOTSTRAP_ADMIN_EMAILS
     settings.BOOTSTRAP_ADMIN_EMAILS = ["escrow.admin@secmail.io"]
     try:
         admin = await _register(async_client, "escrow.admin@secmail.io")
+
+        # Premature release: nothing verified yet → 409, and it lists the blockers.
+        premature = await async_client.post(f"{PAY}/escrow/deal-release/release", headers=admin, json={"reason": "done"})
+        assert premature.status_code == 409, premature.text
+        blockers = premature.json()["detail"]
+        assert blockers["payment_verified"] is False
+        assert set(blockers["unmet_conditions"]) == set(CONDITION_KEYS)
+
+        # Earn the guarantee: verify deposit, then every registry condition.
+        assert (await async_client.post(f"{PAY}/escrow/verify-deposit", headers=admin, json={
+            "deal_id": "deal-release", "gateway": "bank_escrow", "payment_id": "UTR-release",
+        })).status_code == 200
+        for key in CONDITION_KEYS:
+            vr = await async_client.post(f"{PAY}/escrow/deal-release/verify-condition", headers=admin,
+                                         json={"check": key, "verified": True})
+            assert vr.status_code == 200, vr.text
+
         released = await async_client.post(f"{PAY}/escrow/deal-release/release", headers=admin, json={"reason": "Sale executed"})
         assert released.status_code == 200, released.text
         body = released.json()
@@ -99,6 +123,41 @@ async def test_release_and_refund_are_admin_only(async_client: AsyncClient):
     assert again.status_code == 409
     refund = await async_client.post(f"{PAY}/escrow/deal-release/refund?reason=oops", headers=admin)
     assert refund.status_code == 409
+
+
+async def test_verify_condition_is_admin_only_and_whitelisted(async_client: AsyncClient):
+    buyer = await _register(async_client, "escrow.cond.buyer@secmail.io")
+    await _mk_hold(async_client, buyer, "deal-cond")
+
+    # A workspace owner cannot flip a registry guarantee — admin/officer only.
+    assert (await async_client.post(f"{PAY}/escrow/deal-cond/verify-condition", headers=buyer,
+                                    json={"check": CONDITION_KEYS[0], "verified": True})).status_code == 403
+
+    from app.core.config import settings
+    original = settings.BOOTSTRAP_ADMIN_EMAILS
+    settings.BOOTSTRAP_ADMIN_EMAILS = ["escrow.cond.admin@secmail.io"]
+    try:
+        admin = await _register(async_client, "escrow.cond.admin@secmail.io")
+        # A partial checklist still blocks release.
+        ok = await async_client.post(f"{PAY}/escrow/deal-cond/verify-condition", headers=admin,
+                                     json={"check": CONDITION_KEYS[0], "verified": True})
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["conditions"][CONDITION_KEYS[0]] is True
+
+        # Unknown key is rejected — the checklist cannot be injected with.
+        bad = await async_client.post(f"{PAY}/escrow/deal-cond/verify-condition", headers=admin,
+                                      json={"check": "check_99_injected", "verified": True})
+        assert bad.status_code == 400
+
+        # Deposit verified but conditions incomplete → release blocked.
+        assert (await async_client.post(f"{PAY}/escrow/verify-deposit", headers=admin, json={
+            "deal_id": "deal-cond", "gateway": "bank_escrow", "payment_id": "UTR-cond",
+        })).status_code == 200
+        blocked = await async_client.post(f"{PAY}/escrow/deal-cond/release", headers=admin, json={"reason": "x"})
+        assert blocked.status_code == 409
+        assert CONDITION_KEYS[0] not in blocked.json()["detail"]["unmet_conditions"]
+    finally:
+        settings.BOOTSTRAP_ADMIN_EMAILS = original
 
 
 async def test_verify_deposit_requires_verifiable_reference(async_client: AsyncClient):

@@ -12,6 +12,11 @@ Hardening notes (this replaces an earlier fully-open version):
   trustworthy and is ignored for authorization.
 - The 7 registry checks start UNVERIFIED instead of being pre-set to True at
   hold creation, so we never fabricate a "guarantee" that has not been earned.
+- Release is integrity-gated: a hold can only be released once the deposit is
+  ``payment_verified`` and every registry condition has been flipped True through
+  the admin-only ``verify-condition`` endpoint. A premature release attempt is
+  rejected with 409 and the exact list of unmet prerequisites — the guarantee is
+  earned by the workflow, never asserted by the actor.
 """
 
 import hashlib
@@ -74,9 +79,23 @@ class EscrowReleaseRequest(BaseModel):
     reason: str = "Sale Agreement executed and registry checks verified"
 
 
+class EscrowVerifyConditionRequest(BaseModel):
+    """Record the outcome of one registry/verification check against a hold.
+    The key is whitelisted to the fixed set of release conditions so a caller
+    cannot inject arbitrary JSON into the checklist."""
+    check: str = Field(..., min_length=1, max_length=60, description="condition key")
+    verified: bool = Field(True, description="pass/fail result of the check")
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+# The complete, immutable set of conditions that must all be satisfied before
+# an escrow hold may be released. Derived once from the model so the checklist
+# and the release gate can never drift apart.
+RELEASE_CONDITION_KEYS = tuple(unverified_conditions().keys())
+
+
 async def _hold_or_404(db: AsyncSession, deal_id: str) -> EscrowHold:
     hold = (await db.execute(select(EscrowHold).where(EscrowHold.deal_id == deal_id))).scalar_one_or_none()
     if not hold:
@@ -116,6 +135,21 @@ def _serialize(hold: EscrowHold) -> dict:
         "release_reason": hold.release_reason,
         "refund_reason": hold.refund_reason,
     }
+
+
+def _release_blockers(hold: EscrowHold) -> dict:
+    """Return the unmet prerequisites blocking release, or an empty dict when
+    the hold is genuinely releasable. Enforces the model's promise — 'nothing is
+    guaranteed until a real verification workflow flips them' — so an admin can
+    never release an unpaid/unverified hold and fabricate a guarantee."""
+    conditions = hold.conditions or {}
+    unmet = [k for k in RELEASE_CONDITION_KEYS if not conditions.get(k)]
+    blockers = {}
+    if not hold.payment_verified:
+        blockers["payment_verified"] = False
+    if unmet:
+        blockers["unmet_conditions"] = unmet
+    return blockers
 
 
 # ============================================================================
@@ -270,6 +304,37 @@ async def verify_escrow_deposit(
     return _serialize(hold)
 
 
+@router.post("/escrow/{deal_id}/verify-condition")
+async def verify_escrow_condition(
+    deal_id: str,
+    req: EscrowVerifyConditionRequest,
+    admin: User = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Record the outcome of one registry/verification check on a LOCKED hold.
+    Platform admin (escrow officer) only — the identity that flips a guarantee
+    must be a real authenticated officer, never a self-declared body role. The
+    key is whitelisted so the checklist cannot be tampered with arbitrary JSON."""
+    if req.check not in RELEASE_CONDITION_KEYS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown escrow condition key")
+
+    hold = await _hold_or_404(db, deal_id)
+    if hold.status != EscrowStatus.LOCKED:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Escrow already {hold.status.value}")
+
+    conditions = dict(hold.conditions or {})
+    conditions[req.check] = bool(req.verified)
+    hold.conditions = conditions
+    await db.commit()
+    await db.refresh(hold)
+
+    await log_audit_event(
+        db=db, user_id=admin.id, action="escrow.condition_verified", entity="escrow_hold",
+        metadata_info={"escrow_id": hold.id, "check": req.check, "verified": req.verified},
+    )
+    return _serialize(hold)
+
+
 @router.get("/escrow/{deal_id}/status")
 async def get_escrow_status(
     deal_id: str,
@@ -295,6 +360,16 @@ async def release_escrow(
     hold = await _hold_or_404(db, deal_id)
     if hold.status != EscrowStatus.LOCKED:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Escrow already {hold.status.value}")
+
+    blockers = _release_blockers(hold)
+    if blockers:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "Escrow cannot be released until every prerequisite is verified",
+                **blockers,
+            },
+        )
 
     hold.status = EscrowStatus.RELEASED
     hold.release_reason = req.reason
