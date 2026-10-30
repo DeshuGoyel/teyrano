@@ -16,14 +16,22 @@ async def test_rbac_workspace_update(async_client: AsyncClient, seed_test_users:
     )
     assert res_viewer.status_code == 403
 
-    # 2. Owner updating workspace -> 200 OK
+    # 2. Owner renaming the workspace -> 200 OK
     res_owner = await async_client.patch(
         f"/api/v1/workspaces/{ws_id}",
-        json={"name": "Updated By Owner", "plan": "enterprise"},
+        json={"name": "Updated By Owner"},
         headers={"Authorization": f"Bearer {owner_token}"},
     )
     assert res_owner.status_code == 200
     assert res_owner.json()["name"] == "Updated By Owner"
+
+    # 3. But plan is a paid entitlement: an owner cannot self-escalate it.
+    res_escalate = await async_client.patch(
+        f"/api/v1/workspaces/{ws_id}",
+        json={"plan": "enterprise"},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert res_escalate.status_code == 403
 
 
 @pytest.mark.asyncio

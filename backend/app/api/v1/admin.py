@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
+from sqlalchemy import func, text
 from app.core.database import get_db
 from app.core.config import settings
 from app.core.rbac import require_platform_admin
@@ -28,16 +29,34 @@ router = APIRouter(tags=["Admin & Health"])
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check():
-    """Health check endpoint for Docker container checks, load balancers, and monitoring."""
-    return HealthResponse(
-        status="healthy",
+async def health_check(db: AsyncSession = Depends(get_db)):
+    """Liveness/readiness probe that tells the truth.
+
+    The database is actually pinged (SELECT 1). Redis reports ``not_configured``
+    because this deployment does not (yet) wire a Redis client — reporting it
+    "connected" would be a false readiness signal. A failed DB ping returns 503
+    so a load balancer pulls the instance out rather than routing traffic to it."""
+    db_state = "connected"
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception:
+        db_state = "unavailable"
+
+    healthy = db_state == "connected"
+    payload = HealthResponse(
+        status="healthy" if healthy else "degraded",
         environment=settings.ENVIRONMENT,
-        database="connected",
-        redis="connected",
+        database=db_state,
+        redis="not_configured",
         storage=settings.STORAGE_BACKEND,
         timestamp=datetime.now(timezone.utc),
     )
+    if not healthy:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=payload.model_dump(mode="json"),
+        )
+    return payload
 
 
 @router.get("/admin/jobs", response_model=List[JobResponse])

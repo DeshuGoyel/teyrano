@@ -106,7 +106,17 @@ async def update_workspace(
 
     if payload.name is not None:
         ws.name = payload.name
-    if payload.plan is not None:
+    if payload.plan is not None and payload.plan != ws.plan:
+        # Plan is a billing entitlement, not a free-form label: an owner cannot
+        # self-upgrade to enterprise by editing the record. Only a platform
+        # admin (billing authority) may change it, and only to a known plan.
+        if not getattr(current_user, "is_admin", False):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Plan changes are managed by billing. Contact support to upgrade.",
+            )
+        if payload.plan not in ("free", "pro", "enterprise"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown plan")
         ws.plan = payload.plan
 
     await log_audit_event(
