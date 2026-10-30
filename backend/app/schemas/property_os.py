@@ -1066,27 +1066,32 @@ class AgentSearchRequest(BaseModel):
 
 
 class AgentReviewCreate(BaseModel):
-    agent_id: str = Field(..., min_length=36, max_length=36)
-    deal_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    """A review of an agent. The subject agent comes from the URL path, never
+    the body — so a client cannot redirect its reputation attack onto someone
+    else's storefront by replaying an ``agent_id``."""
+
+    deal_room_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    role_of_reviewer: str = Field("buyer", pattern="^(buyer|seller|buyer_agent|seller_agent)$")
     rating: float = Field(..., ge=1.0, le=5.0)
-    review_text: Optional[str] = None
-    communication_rating: Optional[int] = Field(None, ge=1, le=5)
-    knowledge_rating: Optional[int] = Field(None, ge=1, le=5)
-    negotiation_rating: Optional[int] = Field(None, ge=1, le=5)
-    responsiveness_rating: Optional[int] = Field(None, ge=1, le=5)
+    review_text: Optional[str] = Field(None, max_length=4000)
+    communication_rating: Optional[float] = Field(None, ge=1, le=5)
+    knowledge_rating: Optional[float] = Field(None, ge=1, le=5)
+    negotiation_rating: Optional[float] = Field(None, ge=1, le=5)
+    responsiveness_rating: Optional[float] = Field(None, ge=1, le=5)
 
 
 class AgentReviewResponse(ORMModel):
     id: str
     agent_id: str
     reviewer_id: str
-    deal_id: Optional[str] = None
+    deal_room_id: Optional[str] = None
+    role_of_reviewer: str
     rating: float
     review_text: Optional[str] = None
-    communication_rating: Optional[int] = None
-    knowledge_rating: Optional[int] = None
-    negotiation_rating: Optional[int] = None
-    responsiveness_rating: Optional[int] = None
+    communication_rating: Optional[float] = None
+    knowledge_rating: Optional[float] = None
+    negotiation_rating: Optional[float] = None
+    responsiveness_rating: Optional[float] = None
     is_verified_deal: bool
     created_at: datetime
 
@@ -1095,26 +1100,43 @@ class AgentReviewResponse(ORMModel):
 
 
 class MandateCreate(BaseModel):
+    """Field names mirror the ``mandates`` columns exactly (``valid_from`` /
+    ``valid_until``, no ``listing_id``); a request that names something the
+    table does not store used to blow up on an unexpected keyword.
+
+    ``agent_id`` is the agent being engaged and is required: only the property's
+    owner can grant a mandate, so the engagement is never self-declared by the
+    brokerage that benefits from it.
+    """
+
     property_id: str = Field(..., min_length=36, max_length=36)
-    listing_id: Optional[str] = Field(None, min_length=36, max_length=36)
-    mandate_type: str = Field(..., max_length=20)  # exclusive, non_exclusive, open
-    commission_pct: Optional[float] = Field(None, ge=0, le=100)
-    start_date: datetime
-    end_date: datetime
-    terms: Optional[str] = None
+    agent_id: str = Field(..., min_length=36, max_length=36)
+    seller_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    mandate_type: str = Field("exclusive", pattern="^(exclusive|non_exclusive|open)$")
+    commission_pct: Optional[float] = Field(None, gt=0, le=100)
+    commission_fixed: Optional[float] = Field(None, gt=0)
+    commission_currency: str = Field("USD", min_length=3, max_length=10)
+    valid_from: Optional[datetime] = None
+    valid_until: datetime
+    co_broke_allowed: bool = True
+    co_broke_split_pct: Optional[float] = Field(None, ge=0, le=100)
+    terms: Optional[str] = Field(None, max_length=4000)
 
 
 class MandateResponse(ORMModel):
     id: str
     agent_id: str
-    owner_id: str
+    seller_id: str
     property_id: str
-    listing_id: Optional[str] = None
     mandate_type: str
-    commission_pct: Optional[float] = None
-    start_date: datetime
-    end_date: datetime
     status: MandateStatus
+    commission_pct: Optional[float] = None
+    commission_fixed: Optional[float] = None
+    commission_currency: Optional[str] = None
+    valid_from: datetime
+    valid_until: datetime
+    co_broke_allowed: bool
+    co_broke_split_pct: Optional[float] = None
     terms: Optional[str] = None
     created_at: datetime
 
@@ -1123,21 +1145,29 @@ class MandateResponse(ORMModel):
 
 
 class CoBrokeCreate(BaseModel):
+    """``split_pct`` is the listing agent's share; the co-broker is always
+    booked at the complement, so the two columns can never disagree with each
+    other or sum to something other than 100%."""
+
     listing_id: str = Field(..., min_length=36, max_length=36)
-    partner_agent_id: str = Field(..., min_length=36, max_length=36)
-    split_pct: float = Field(..., gt=0, le=100)
-    terms: Optional[str] = None
+    co_broker_agent_id: str = Field(..., min_length=36, max_length=36)
+    split_pct: float = Field(50.0, gt=0, lt=100)
+    lead_id: Optional[str] = Field(None, min_length=36, max_length=36)
+    notes: Optional[str] = Field(None, max_length=4000)
 
 
 class CoBrokeResponse(ORMModel):
     id: str
     listing_id: str
-    initiator_agent_id: str
-    partner_agent_id: str
-    split_pct: float
+    listing_agent_id: str
+    co_broker_id: str
+    lead_id: Optional[str] = None
+    split_listing_agent_pct: float
+    split_co_broker_pct: float
     status: str
-    terms: Optional[str] = None
-    accepted_at: Optional[datetime] = None
+    agreed_at: Optional[datetime] = None
+    deal_value: Optional[float] = None
+    notes: Optional[str] = None
     created_at: datetime
 
 
@@ -1145,22 +1175,26 @@ class CoBrokeResponse(ORMModel):
 
 
 class AgentSubscriptionCreate(BaseModel):
-    plan: str = Field(..., max_length=50)  # basic, professional, premium, enterprise
+    """Tier names are the persisted ``AgentTier`` enum, so a request can never
+    ask for a plan the column would reject. The free tier is not purchasable —
+    it is the state you are already in."""
+
+    tier: AgentTier
     billing_cycle: str = Field("monthly", pattern="^(monthly|quarterly|annual)$")
-    payment_method: Optional[str] = Field(None, max_length=50)
+    auto_renew: bool = True
 
 
 class AgentSubscriptionResponse(ORMModel):
     id: str
     agent_id: str
-    plan: str
+    tier: AgentTier
     billing_cycle: str
-    amount: float
-    currency: str
+    price_amount: float
+    price_currency: str
     status: str
-    current_period_start: datetime
-    current_period_end: datetime
-    payment_method: Optional[str] = None
+    started_at: datetime
+    expires_at: datetime
+    payment_reference: Optional[str] = None
     auto_renew: bool
     created_at: datetime
 

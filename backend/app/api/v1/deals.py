@@ -523,6 +523,12 @@ async def add_deal_participant(
     room = await _room_or_404(db, id)
     await _require_room_party(db, room, current_user)
 
+    # The invitee must be a real account: the response nests their user record,
+    # and a ghost participant row would be an unassignable seat at the table.
+    invitee = (await db.execute(select(User).where(User.id == payload.user_id))).scalar_one_or_none()
+    if not invitee:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
     existing = (await db.execute(
         select(DealParticipant).where(
             DealParticipant.deal_room_id == room.id, DealParticipant.user_id == payload.user_id
@@ -533,19 +539,23 @@ async def add_deal_participant(
         existing.role = payload.role
         existing.permissions = payload.permissions
         await db.commit()
-        await db.refresh(existing)
-        return existing
+    else:
+        db.add(DealParticipant(
+            deal_room_id=room.id,
+            user_id=payload.user_id,
+            role=payload.role,
+            permissions=payload.permissions,
+        ))
+        await db.commit()
 
-    participant = DealParticipant(
-        deal_room_id=room.id,
-        user_id=payload.user_id,
-        role=payload.role,
-        permissions=payload.permissions,
-    )
-    db.add(participant)
-    await db.commit()
-    await db.refresh(participant)
-    return participant
+    # Re-read with the participant's user eager-loaded: the response nests it,
+    # and a lazy relationship load inside async serialization raises
+    # MissingGreenlet (this endpoint used to 500 for exactly that reason).
+    return (await db.execute(
+        select(DealParticipant)
+        .where(DealParticipant.deal_room_id == room.id, DealParticipant.user_id == payload.user_id)
+        .options(selectinload(DealParticipant.user))
+    )).scalar_one()
 
 
 # ============================================================================

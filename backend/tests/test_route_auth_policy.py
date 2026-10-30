@@ -43,6 +43,8 @@ PUBLIC_ALLOWLIST = {
     ("agent_profiles.py", "/search"),
     ("agent_profiles.py", "/{agent_id}"),
     ("agent_profiles.py", "/{agent_id}/listings"),
+    # Public review feed: read-only marketplace reputation (no PII, no writes).
+    ("agent_profiles.py", "/{agent_id}/reviews"),
     ("agent_profiles.py", "/subscriptions/plans"),
     # Stateless calculators / curated public market content (no DB mutation, no PII).
     ("ai_agent.py", "/all-in-cost"),
