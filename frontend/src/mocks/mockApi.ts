@@ -31,7 +31,7 @@ const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const mockApi = {
   // Auth
-  async login(email: string, password: string): Promise<{ access_token: string; user: User }> {
+  async login(email: string, _password: string): Promise<{ access_token: string; user: User }> {
     await delay();
     if (email.includes('error')) {
       throw new Error('Invalid credentials');
@@ -174,7 +174,7 @@ export const mockApi = {
     return mockAutomations.filter((a) => a.workspace_id === workspaceId);
   },
 
-  async getAutomationRuns(id: string): Promise<AutomationRun[]> {
+  async getAutomationRuns(_id: string): Promise<AutomationRun[]> {
     await delay();
     return [...mockAutomationRuns];
   },

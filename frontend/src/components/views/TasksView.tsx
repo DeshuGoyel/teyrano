@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { TaskItem, TaskStatus } from '../../types/api';
-import { CheckSquare, Plus, Clock, User, Sparkles, X, Check, ArrowRight } from 'lucide-react';
+import { CheckSquare, Plus, User, Sparkles, X } from 'lucide-react';
 
 export const TasksView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();

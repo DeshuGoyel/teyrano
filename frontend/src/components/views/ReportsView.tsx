@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { ReportItem } from '../../types/api';
-import { FileText, Download, Sparkles, Plus, Clock } from 'lucide-react';
+import { FileText, Download, Sparkles } from 'lucide-react';
 
 export const ReportsView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();

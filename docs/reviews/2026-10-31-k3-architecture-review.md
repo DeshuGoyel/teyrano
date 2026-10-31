@@ -78,7 +78,7 @@ The three High findings were fixed together, with tests, on the same day:
   in the body).
 - Tests: `backend/tests/test_guardrails_public_audit_publish.py`.
 
-Still open: **A6** (SPA is not crawlable), **A7** (no lint, no e2e). Q3–Q4 are
+Still open: **A6** (SPA is not crawlable). Q3–Q4 are
 unanswered.
 
 ### A4/A5 — fixed the same day (documented, not hidden)
@@ -102,3 +102,21 @@ Redis backing it does not have:
 → answers Q5: neither wire nor defer silently — the limit is honest and
 bounded, and a shared store remains a named prerequisite for horizontal
 scaling.
+
+### A7 — partly fixed: lint + unit tests, e2e still missing
+
+- **ESLint 9 (flat config)** over `src/`: `npm run lint`. 20 real errors were
+  found on the first run — all unused imports/vars (lucide icons, a destructured
+  `selectedCurrency`, two unused mock parameters). All fixed; the gate is now
+  **0 errors**, with 112 warnings kept visible (mostly `no-explicit-any` at the
+  API boundary and `react-hooks/exhaustive-deps`).
+- **Vitest 3 + jsdom**: `npm run test`, 4 tests over the two decisions that are
+  made at module load and invisible to typecheck — the API base resolves against
+  the page (no baked-in host) and the mock flag is off unless it is exactly
+  `"true"`.
+- CI runs `npm run lint` and `npm run test` before `npm run build`.
+- **Still missing: e2e (Playwright)**. No browser journey is executed anywhere, so
+  AC1 stays Partial. Adding it is a deliberate next step, not a claim.
+- Dependency note: `npm audit --omit=dev` reports **0** vulnerabilities in shipped
+  dependencies. The advisories that remain (incl. critical in `tinypool` via
+  vitest) are dev-only and need a vite/vitest major bump to clear.

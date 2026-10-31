@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   ArrowRight,
   Clock,
-  Sparkles,
 } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {

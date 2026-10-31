@@ -6,6 +6,12 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
+- **Frontend lint + unit tests** (K3 A7, partly): ESLint 9 flat config
+  (`npm run lint`, 0 errors; 112 warnings kept visible) and Vitest 3 + jsdom
+  (`npm run test`, 4 tests on API-base resolution and the mock flag). CI runs both
+  before the build. Twenty real lint errors — unused imports in five views and two
+  unused mock parameters — were fixed, not silenced. E2E (Playwright) is still
+  not wired and is documented as a gap.
 - **Guardrails slice** (closes K3 review findings A1–A3):
   - Tamper-evident audit trail — `audit_logs` gains `prev_hash`/`hash`, rows are
     chained SHA-256 and append-only (ORM listener + Postgres `REVOKE UPDATE,
