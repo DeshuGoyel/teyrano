@@ -45,6 +45,12 @@ The rule in one line: **if no model produced it, nothing may present it as if on
    models, name the fix (`alembic upgrade head`), and production refuses to boot; a
    missing `messages.ai_generated` column would otherwise surface as a 500 on the first
    chat message.
+10. **Fixtures announce themselves.** `VITE_USE_MOCK` is opt-in, but the mock layer ships
+    in the bundle either way, so demo mode is labelled where the user looks: the sticky
+    `Demo data` banner, the catalogue nav tag reading `Demo` instead of `Live`, and a
+    sign-in caption saying no backend is contacted. `apiClient` exports `IS_MOCK` for
+    this; `design_audit.py` fails the build if the label disappears. An API base URL of
+    `localhost` in a shipped bundle is the same bug in reverse - defaults are relative.
 
 ## Traps that have already bitten this codebase
 
@@ -68,5 +74,6 @@ The rule in one line: **if no model produced it, nothing may present it as if on
 
 `backend/tests/test_llm_adapter.py`, `test_ai_honesty.py`, `test_config_guards.py`,
 `test_listing_copy_honesty.py`, `test_schema_drift_guard.py`,
-`test_migrations_match_models.py`, and `frontend/scripts/design_audit.py` (provenance
-and fabrication sections). If a change makes one of these lie, the change is wrong.
+`test_migrations_match_models.py`, and `frontend/scripts/design_audit.py` (provenance,
+fabrication and demo-label sections). If a change makes one of these lie, the change is
+wrong.

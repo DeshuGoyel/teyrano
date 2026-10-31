@@ -158,6 +158,22 @@ for root, _dirs, files in os.walk(SRC):
 linked = nav_ids | (hops & routed)
 orphan_tabs = sorted(routed - linked - {"settings"})
 
+# ---- demo fixtures must announce themselves ---------------------------
+# VITE_USE_MOCK makes mock data opt-in, but the built bundle ships the fixtures either
+# way and a fixture screen is indistinguishable from live data on screen. So the opt-in
+# is only honest while the UI labels it: delete the banner and this audit fails.
+api_client = open(os.path.join(SRC, "services", "apiClient.ts"), encoding="utf-8").read()
+unlabelled_demo = []
+if "VITE_USE_MOCK" in api_client:
+    if not re.search(r"\bIS_MOCK\b", api_client):
+        unlabelled_demo.append("services/apiClient.ts: the mock opt-in is not exported, so no view can label it")
+    if not (re.search(r"\bIS_MOCK\b", shell) and re.search(r"Demo data", shell)):
+        unlabelled_demo.append("layout/AppShell.tsx: fixtures are opt-in but nothing says \"Demo data\" on screen")
+    for extra in ("views/LoginView.tsx",):
+        path = os.path.join(SRC, "components", extra)
+        if os.path.isfile(path) and "IS_MOCK" not in open(path, encoding="utf-8").read():
+            unlabelled_demo.append("%s: accepts any credentials in demo mode without saying so" % extra)
+
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
 views = []
 if os.path.isdir(VIEWS):
@@ -251,6 +267,8 @@ else:
 print("\n### FABRICATION SCAN (mock/stub/fake wording in views) - review, not a failure")
 hits = [v["name"] for v in views if v["fabricated"]]
 print("  %s" % (", ".join(hits) if hits else "clean"))
+
+section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
 
 print("\n%d finding(s)" % fails)
 sys.exit(1 if fails else 0)

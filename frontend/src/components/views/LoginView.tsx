@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Building2, ShieldCheck, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { IS_MOCK } from '../../services/apiClient';
 import { TeyranoMark } from '../brand/TeyranoMark';
 
 /**
@@ -222,6 +223,15 @@ export const LoginView: React.FC = () => {
               Access is enforced server-side; this screen only obtains a session token. Passwords are
               hashed and sessions expire.
             </p>
+
+            {/* Demo mode falls back to a fixture session when the API does not answer, which
+                reads exactly like an authentication bypass unless the screen says so. */}
+            {IS_MOCK && (
+              <p className="mt-2 rounded-xl border border-[#EBD3A8] bg-[#FCF2E2] p-3 text-[11px] leading-relaxed text-[#8A5200]">
+                Demo mode: if this form cannot reach the API, a local fixture session is used instead and any email and
+                password will get in. Nothing here authenticates or authorises you.
+              </p>
+            )}
           </section>
         </div>
       </div>

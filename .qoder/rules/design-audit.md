@@ -28,7 +28,11 @@ names mechanically, so "it looks fine" is never the evidence.
 6. **Every view has a page heading**, including its empty and error states. A view
    that starts with an empty-state card and no title is unfinished.
 7. **Never fabricate data.** Show `—`, an empty state, or a real API value. A disabled
-   control with an honest caption beats a working-looking fake one.
+   control with an honest caption beats a working-looking fake one. Opt-in demo data
+   (`VITE_USE_MOCK`) *is* fabricated, so the sticky `Demo data` banner in `AppShell.tsx`
+   and the caption on the sign-in form are part of the design system, not decoration —
+   the audit fails if the label disappears while the opt-in still exists. Same in
+   reverse: never bake a `localhost` API base into a shipped bundle.
 
 ## Token map
 

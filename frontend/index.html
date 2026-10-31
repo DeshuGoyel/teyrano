@@ -1477,7 +1477,12 @@ document.addEventListener('click',e=>{const p=document.getElementById('bellpop')
 /* ---------- Auth & onboarding ---------- */
 let AUTH={};
 /* ---------- Real account API (Teyrano backend) ---------- */
-const API_BASE=()=>localStorage.getItem('tk_api')||'http://localhost:8000/api/v1';
+/* Same-origin by default: the host forwards /api to the API (vercel.json rewrite, Vite
+   dev proxy), so a visitor on the public site is never pointed at a developer machine.
+   The old 'http://localhost:8000' default meant sign-in could not work for anyone, and
+   reading an override from localStorage would have let any script on this page aim the
+   credential form at a server of its own choosing. */
+const API_BASE=()=>'/api/v1';
 async function apiAuth(path,opts){opts=opts||{};const h={};if(opts.body)h['Content-Type']='application/json';const at=localStorage.getItem('tk_at');if(at)h['Authorization']='Bearer '+at;
  try{const res=await fetch(API_BASE()+path,{method:opts.method||(opts.body?'POST':'GET'),headers:h,body:opts.body?JSON.stringify(opts.body):undefined});
   const data=await res.json().catch(()=>({}));let detail=data.detail;if(typeof detail!=='string')detail=detail?'Please check your details — passwords need 8+ characters mixing letters with numbers or symbols.':'Something went wrong.';

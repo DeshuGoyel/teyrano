@@ -23,14 +23,24 @@ import {
 } from '../types/api';
 import { mockApi } from '../mocks/mockApi';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+// Relative by default so a built bundle works wherever it is served: the Vite dev
+// server proxies /api to :8000 and the production host rewrites /api to the API, so
+// nobody has to remember a build-time variable. Set VITE_API_URL to point the console
+// at an API on another origin.
+const BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
-// Exported so integrations can show the real endpoint rather than a hardcoded host.
-export const API_BASE_URL = BASE_URL;
+// Integrations need a URL they can paste into n8n or a checkout link, so what gets
+// *displayed* is resolved against the page it was displayed from - never a guess at
+// the deployment host baked into source.
+export const API_BASE_URL = /^https?:\/\//i.test(BASE_URL)
+  ? BASE_URL
+  : `${window.location.origin}${BASE_URL}`;
 
 // Mock data is OPT-IN only. Anywhere else, a failed live call must surface its
 // real error instead of being masked by fake data (see "No Silent Mock Fallback").
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+// Exported because fixtures on screen are only honest when the viewer is told: the
+// shell reads this to show the demo-data banner (see design_audit's label check).
+export const IS_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 class ApiClient {
   private token: string | null = null;
@@ -105,7 +115,7 @@ class ApiClient {
    * fake data would hide outages and fake working features.
    */
   private async mockOnly<T>(cause: unknown, mockCall: () => Promise<T>): Promise<T> {
-    if (USE_MOCK) {
+    if (IS_MOCK) {
       console.warn('[api] live request failed; serving mock because VITE_USE_MOCK=true:', cause);
       return mockCall();
     }

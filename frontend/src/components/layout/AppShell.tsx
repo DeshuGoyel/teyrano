@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp, NavTab } from '../../context/AppContext';
+import { IS_MOCK } from '../../services/apiClient';
 import { TeyranoRole, GlobalHub, CurrencyCode } from '../../types/propertyOS';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import {
@@ -24,6 +25,7 @@ import {
   Lock,
   Brain,
   Workflow,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -35,6 +37,9 @@ interface NavItemDef {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   tag?: string;
+  // A cautionary tag ("Demo") must not wear the positive green pill, or it reads as
+  // a verified/live badge exactly when the opposite is true.
+  tagCaution?: boolean;
   highlight?: boolean;
   isPrimary?: boolean;
 }
@@ -86,7 +91,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     {
       title: 'DISCOVERY & MATCHING',
       items: [
-        { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: 'Live' },
+        // In demo mode the catalogue is fixtures, so the entry point must not claim
+        // the data is live.
+        { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK },
         { id: 'ai-agent', label: 'AI Agent Console', icon: Bot, tag: 'Chat', highlight: true },
       ],
     },
@@ -254,7 +261,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     {item.tag && (
                       <span
                         className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-medium ${
-                          isActive
+                          item.tagCaution
+                            ? 'bg-[#FCF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                            : isActive
                             ? 'bg-[#FFFFFF] text-[#0F5C48]'
                             : item.isPrimary
                             ? 'bg-[#E3F0EB] text-[#0B4738]'
@@ -322,8 +331,20 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Top Navbar Header */}
-        <header className="sticky top-0 z-30 bg-[#F6F5F2]/95 backdrop-blur-md border-b border-[#E6E3DC] px-4 py-3 flex items-center justify-between">
+        {/* Top Navbar Header. The demo-data label sits inside this sticky wrapper so it
+            cannot be scrolled past, and shows on mobile without a second banner. */}
+        <div className="sticky top-0 z-30">
+        {IS_MOCK && (
+          <div className="flex items-center space-x-2 px-4 py-2 bg-[#FCF2E2] border-b border-[#EBD3A8] text-[#8A5200] text-[11px] font-semibold">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Demo data — <span className="font-mono">VITE_USE_MOCK=true</span>. Any request the API cannot answer is
+              filled from bundled fixtures, so a property, lead, deal or balance on this screen may be invented rather
+              than fetched.
+            </span>
+          </div>
+        )}
+        <header className="bg-[#F6F5F2]/95 backdrop-blur-md border-b border-[#E6E3DC] px-4 py-3 flex items-center justify-between">
           {/* Mobile Brand & Hamburger */}
           <div className="flex items-center space-x-3">
             <button
@@ -375,6 +396,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </div>
           </div>
         </header>
+        </div>
 
         {/* Main Content Area */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full pb-24 md:pb-8">
