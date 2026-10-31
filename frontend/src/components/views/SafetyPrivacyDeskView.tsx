@@ -87,6 +87,11 @@ export const SafetyPrivacyDeskView: React.FC = () => {
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteAck, setDeleteAck] = useState(false);
+  // The API's own confirmation of an erasure, shown before the session is
+  // dropped. It cannot ride on a toast: AppShell renders the toast, and the
+  // shell disappears with the session, so an irreversible action would complete
+  // with nothing on screen to say it did.
+  const [erasureNotice, setErasureNotice] = useState<string | null>(null);
 
   const isPlatformAdmin = Boolean(user?.is_admin);
   const userId = user?.id ?? null;
@@ -342,10 +347,13 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     setDeletionError(null);
     try {
       const result = await api.executeDeletion(deletion.pending.id);
-      // Every remaining call would be refused by the server, so the session is
-      // dropped here rather than left to fail one request at a time.
-      showToast(result.message, 'info');
-      logout();
+      // The server's own words, then the session goes: every remaining call would
+      // be refused, so it is dropped here rather than left to fail one request at
+      // a time. The delay exists only so the confirmation is readable first.
+      setErasureNotice(result.message);
+      setDeleteAck(false);
+      setDeletePassword('');
+      window.setTimeout(() => logout(), 4000);
     } catch (err: any) {
       setDeletionError(err?.message || 'Erasure was not performed');
       await loadSelfService();
@@ -740,6 +748,15 @@ export const SafetyPrivacyDeskView: React.FC = () => {
               mandates, and anonymises the contact entries in your CRM. Individual documents can also be deleted
               from the Knowledge Library by an Owner or Editor.
             </p>
+
+            {erasureNotice && (
+              <div className="p-4 rounded-2xl bg-[#E3F0EB] border border-[#BCDCCF] flex items-start space-x-2 text-xs text-[#0B4738]">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  {erasureNotice} This account no longer exists, so the session is being dropped.
+                </span>
+              </div>
+            )}
 
             {deletionError && <Banner tone="error">{deletionError}</Banner>}
 
