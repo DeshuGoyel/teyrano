@@ -1,3 +1,4 @@
+import logging
 import time
 from typing import Dict, Tuple
 from fastapi import Request, Response
@@ -5,9 +6,22 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from app.core.config import settings
 
-# In-memory sliding window rate limiter (backed by Redis in production)
+logger = logging.getLogger(__name__)
+
+# Per-process sliding-window counters. These live in this process only: with N
+# workers or replicas every client effectively gets N x the configured budget,
+# and a restart forgets the window. That limitation is stated out loud rather
+# than papered over - production logs it once, /health reports Redis as
+# `not_configured`, and docs/DEPLOYMENT.md says a shared store is required before
+# scaling out. Stale keys are swept so the dicts cannot grow without bound.
 client_request_counts: Dict[str, Tuple[int, float]] = {}
 auth_request_counts: Dict[str, Tuple[int, float]] = {}
+
+_WINDOW_SECONDS = 60
+# Sweep once the table is this large; the cost of a sweep is proportional to the
+# number of tracked IPs and is amortised over thousands of requests.
+_SWEEP_THRESHOLD = 4096
+_production_note_logged = False
 
 _AUTH_SENSITIVE_PATHS = (
     "/api/v1/auth/login",
@@ -17,40 +31,67 @@ _AUTH_SENSITIVE_PATHS = (
 )
 
 
+def sweep_stale(store: Dict[str, Tuple[int, float]], now: float, window: float = _WINDOW_SECONDS) -> int:
+    """Drop entries whose window has expired. Returns how many were removed."""
+    stale = [key for key, (_, window_start) in store.items() if now - window_start > window]
+    for key in stale:
+        del store[key]
+    return len(stale)
+
+
+def consume(store: Dict[str, Tuple[int, float]], key: str, limit: int, now: float,
+            window: float = _WINDOW_SECONDS) -> bool:
+    """Count one request for ``key``. False means the budget is spent."""
+    count, window_start = store.get(key, (0, now))
+    if now - window_start > window:
+        store[key] = (1, now)
+        return True
+    if count >= limit:
+        return False
+    store[key] = (count + 1, window_start)
+    if len(store) > _SWEEP_THRESHOLD:
+        sweep_stale(store, now, window)
+    return True
+
+
+def note_production_limitation() -> None:
+    """Say once, in production, that the limiter is not shared between workers."""
+    global _production_note_logged
+    if _production_note_logged:
+        return
+    _production_note_logged = True
+    logger.warning(
+        "Rate limiting is per-process (in-memory): each worker and replica enforces "
+        "its own budget. Run a single instance, or wire a shared store, before scaling out."
+    )
+
+
 class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        if settings.ENVIRONMENT.lower() in ("production", "prod"):
+            note_production_limitation()
+
         # 1. Basic IP-based rate limiting
         client_ip = request.client.host if request.client else "127.0.0.1"
         now = time.time()
-        
+
         # Exclude docs and health from strict limit
         path = request.url.path
         if not (path.startswith("/docs") or path.startswith("/openapi.json") or path == "/api/v1/health"):
-            count, window_start = client_request_counts.get(client_ip, (0, now))
-            if now - window_start > 60:
-                # Reset window
-                client_request_counts[client_ip] = (1, now)
-            else:
-                if count >= settings.RATE_LIMIT_PER_MINUTE:
-                    return JSONResponse(
-                        status_code=429,
-                        content={"detail": "Rate limit exceeded. Please wait a minute."},
-                    )
-                client_request_counts[client_ip] = (count + 1, window_start)
+            if not consume(client_request_counts, client_ip, settings.RATE_LIMIT_PER_MINUTE, now):
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded. Please wait a minute."},
+                )
 
         # 1b. Stricter per-IP window for credential endpoints (brute-force /
         # credential-stuffing damping; account lockout covers targeted attacks).
         if path in _AUTH_SENSITIVE_PATHS:
-            a_count, a_start = auth_request_counts.get(client_ip, (0, now))
-            if now - a_start > 60:
-                auth_request_counts[client_ip] = (1, now)
-            else:
-                if a_count >= settings.AUTH_RATE_LIMIT_PER_MINUTE:
-                    return JSONResponse(
-                        status_code=429,
-                        content={"detail": "Too many authentication attempts. Please wait a minute."},
-                    )
-                auth_request_counts[client_ip] = (a_count + 1, a_start)
+            if not consume(auth_request_counts, client_ip, settings.AUTH_RATE_LIMIT_PER_MINUTE, now):
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Too many authentication attempts. Please wait a minute."},
+                )
 
         # 2. Process request & timing
         start_time = time.time()

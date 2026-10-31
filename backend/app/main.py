@@ -1,10 +1,13 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.database import engine, Base, describe_database_target, enforce_schema_currency
 from app.core.middleware import SecurityAndRateLimitMiddleware
+# Importing registers the append-only ORM listener for audit_logs.
+from app.core import audit  # noqa: F401
 from app.api.router import api_router
 
 logging.basicConfig(level=logging.INFO)
@@ -108,6 +111,16 @@ app.add_middleware(
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Log the failure and return a clean shape, never a stack trace."""
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"error": {"code": "internal_error", "message": "Something went wrong on our side."}},
+    )
+
+
 @app.get("/", tags=["Root"])
 def root():
     return {
@@ -117,3 +130,13 @@ def root():
         "docs": "/docs",
         "openapi": "/openapi.json",
     }
+
+
+# Registered LAST so it only catches routes nothing else matched.
+@app.api_route("/{full_path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+async def not_found(full_path: str):
+    """Any unmatched route answers a structured 404 instead of a bare detail."""
+    return JSONResponse(
+        status_code=404,
+        content={"error": {"code": "not_found", "message": "No such route. See /docs for the API surface."}},
+    )

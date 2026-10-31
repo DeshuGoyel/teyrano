@@ -8,7 +8,6 @@ import {
   Bed,
   Bath,
   Maximize2,
-  CheckCircle2,
   AlertCircle,
   QrCode,
   Building,

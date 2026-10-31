@@ -2,17 +2,10 @@ import React, { useEffect, useState } from 'react';
 import {
   Users,
   Flame,
-  Phone,
   MessageSquare,
   Calendar,
-  CheckCircle2,
   Plus,
-  ArrowRight,
-  Filter,
-  DollarSign,
   TrendingUp,
-  FileCheck,
-  Building,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 

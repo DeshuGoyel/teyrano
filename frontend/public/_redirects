@@ -1,2 +1,7 @@
-# Single Page App routing for Cloudflare Pages & Netlify
-/*    /index.html   200
+# Teyrano has no path-based router: the public site is a set of real files and the
+# console's only URL is /app.html. In-page routing is #/hash, which never reaches the
+# server. So there is deliberately no SPA catch-all: answering /index.html with a 200
+# for any mistyped path is a soft 404, and search engines index it as the homepage.
+# Netlify honours the 404 status below; Cloudflare Pages ignores unsupported statuses
+# and serves public/404.html for unknown paths either way.
+/*    /404.html   404

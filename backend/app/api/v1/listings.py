@@ -8,7 +8,7 @@ from sqlalchemy import func, case, and_
 from app.core.database import get_db
 from app.core.rbac import get_current_user, log_audit_event, require_ws_editor
 from app.models.models import User, Membership
-from app.models.property import Property, Listing, ListingStatus, ListingType
+from app.models.property import Property, Listing, ListingStatus, ListingType, VerificationLevel
 from app.services.inquiry import create_listing_inquiry
 from app.services.fx import to_usd_sql, usd_multiplier_live
 from app.services import wallet as wallet_service
@@ -25,6 +25,35 @@ from app.schemas.property_os import (
 )
 
 router = APIRouter(prefix="/listings", tags=["Listings"])
+
+# Any evidence level above "self declared" is enough to publish; a plain owner
+# assertion is not. Admins may override deliberately (audited).
+_PUBLISHABLE_LEVELS = {
+    VerificationLevel.DOCUMENT_UPLOADED,
+    VerificationLevel.SOURCE_CHECKED,
+    VerificationLevel.PROFESSIONAL_REVIEWED,
+}
+
+
+async def _require_publishable(db: AsyncSession, listing: Listing, current_user: User) -> None:
+    """Refuse to make a listing public unless the home has verification evidence.
+
+    The promise is "know everything before you pay"; a home that is searchable
+    with 0 checks contradicts it. Admins may publish deliberately."""
+    if current_user.is_admin:
+        return
+    prop = (
+        await db.execute(select(Property).where(Property.id == listing.property_id))
+    ).scalar_one_or_none()
+    if prop is not None and (prop.is_verified or prop.verification_level in _PUBLISHABLE_LEVELS):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=(
+            "This home has no verification evidence yet, so it cannot go live. "
+            "Upload a document or wait for a reviewer; the listing stays a draft."
+        ),
+    )
 
 
 @router.post("/", response_model=ListingResponse, status_code=status.HTTP_201_CREATED)
@@ -48,7 +77,10 @@ async def create_listing(
 
     new_listing = Listing(
         seller_id=current_user.id,
-        status=ListingStatus.ACTIVE,
+        # A new listing is never public on creation. It becomes ACTIVE only through
+        # /go-live, which refuses homes with no verification evidence, so search can
+        # not present an unchecked home as a checked one.
+        status=ListingStatus.DRAFT,
         **payload.model_dump(),
     )
     db.add(new_listing)
@@ -212,6 +244,8 @@ async def update_listing(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
 
     update_dict = payload.model_dump(exclude_unset=True)
+    if update_dict.get("status") == ListingStatus.ACTIVE and listing.status != ListingStatus.ACTIVE:
+        await _require_publishable(db, listing, current_user)
     for key, value in update_dict.items():
         setattr(listing, key, value)
 
@@ -236,9 +270,37 @@ async def update_listing_status(
     if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
 
+    if new_status == ListingStatus.ACTIVE and listing.status != ListingStatus.ACTIVE:
+        await _require_publishable(db, listing, current_user)
+
     listing.status = new_status
     await db.commit()
     await db.refresh(listing)
+    return listing
+
+
+@router.post("/{listing_id}/go-live", response_model=ListingResponse)
+async def go_live_listing(
+    listing_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Publish a draft once the home has verification evidence.
+
+    409 when there is none: the listing stays a draft rather than appearing in
+    public search as a checked home it is not."""
+    listing = await _owned_listing(db, listing_id, current_user)
+    if listing.status == ListingStatus.ACTIVE:
+        return listing
+    await _require_publishable(db, listing, current_user)
+
+    listing.status = ListingStatus.ACTIVE
+    await db.commit()
+    await db.refresh(listing)
+    await log_audit_event(
+        db=db, user_id=current_user.id, action="listing.go_live", entity="listing",
+        metadata_info={"listing_id": listing.id},
+    )
     return listing
 
 

@@ -75,6 +75,15 @@ jobs:
 
       - run: npm ci
 
+      # Lint runs first: an unused import or a hook-dependency mistake is cheaper to
+      # read than a stack trace. Warnings (no-explicit-any, exhaustive-deps) do not
+      # fail the build; errors do.
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test
+
       # tsc runs before vite build, so a type error never ships behind a green bundle.
       - name: Typecheck and build
         run: npm run build
@@ -82,12 +91,27 @@ jobs:
       - name: Design audit (contrast, focus rings, accessible names, provenance)
         run: python scripts/design_audit.py
 
+      # The head of every page that ships: title, description, canonical, share card and
+      # the soft-404 rule on _redirects. Warnings (no og:image, script-rendered body) are
+      # reported without failing; a missing canonical is a failure.
+      - name: SEO audit (head, canonical, share card, soft 404)
+        run: python scripts/seo_audit.py
+
       - name: Fail on any console mock/fabrication marker in built output
         run: |
           if grep -rIl "lorem\|Lorem\|TODO: mock\|fake data" dist; then
             echo "Built output contains placeholder/fabricated content markers."
             exit 1
           fi
+
+      # The browser journeys run against the built bundle (playwright.config.ts
+      # starts preview itself), so no backend is required: the API is aborted
+      # per-test to prove a failed sign-in stays signed out.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E journeys
+        run: npm run e2e
 
   hygiene:
     runs-on: ubuntu-latest

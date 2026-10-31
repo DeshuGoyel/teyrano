@@ -98,6 +98,17 @@ async def list_audit_logs(
     return res.scalars().all()
 
 
+@router.get("/admin/audit/verify")
+async def verify_audit_trail(
+    current_user: User = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Check the audit hash chain and name the first broken row, if any."""
+    from app.core.audit import verify_audit_chain
+
+    return await verify_audit_chain(db)
+
+
 @router.get("/admin/usage", response_model=UsageStatsResponse)
 async def get_usage_statistics(
     current_user: User = Depends(require_platform_admin),

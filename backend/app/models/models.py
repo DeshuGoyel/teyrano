@@ -306,6 +306,10 @@ class AuditLog(Base):
     metadata_info = Column(JSON, nullable=True)
     ip = Column(String(45), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # Tamper-evident hash chain (migration 013). NULL on rows written before the
+    # chain existed; those are reported as "unchained", never retroactively hashed.
+    prev_hash = Column(String(64), nullable=True)
+    hash = Column(String(64), nullable=True, index=True)
 
     user = relationship("User", back_populates="audit_logs")
 

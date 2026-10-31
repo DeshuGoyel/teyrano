@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teyrano — Buy a home anywhere. Know everything before you pay.</title>
+<!-- Crawlers: the body of this page is rendered by script, so everything a crawler
+     must not have to guess lives here in the static head - description, canonical,
+     share card and the two structured-data entities. There is deliberately no
+     og:image: the repo ships no share image, and pointing at one that 404s is worse
+     than omitting the tag. -->
+<meta name="description" content="Buy a home in another country. See which of the seven checks are verified, the source and date behind each, and what is not checked yet. Design preview - not connected to live listings.">
+<link rel="canonical" href="https://teyrano.com/">
+<meta name="theme-color" content="#F6F5F2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Teyrano">
+<meta property="og:title" content="Teyrano - buy a home anywhere. Know everything before you pay.">
+<meta property="og:description" content="Which of the seven checks are verified, the source and date behind each one, and what is not checked yet. Design preview: no live catalogue.">
+<meta property="og:url" content="https://teyrano.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Teyrano - buy a home anywhere">
+<meta name="twitter:description" content="Seven sourced checks on every home, real buying costs for your nationality, and what is not checked yet.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Teyrano","url":"https://teyrano.com/"},{"@type":"WebSite","name":"Teyrano","url":"https://teyrano.com/"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1642,8 +1659,10 @@ function cookieBanner(){if(S.cookie||localStorage.getItem('ck_choice'))return;le
 function setCookie(v){S.cookie=v;try{localStorage.setItem('ck_choice',v)}catch(e){}const b=document.getElementById('ckb');if(b)b.remove();track('cookie_choice',{v});}
 setTimeout(cookieBanner,1200);
 
-/* ---------- static org JSON-LD ---------- */
-(function(){const s=document.createElement('script');s.type='application/ld+json';s.textContent=JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','name':'Teyrano','url':'https://teyrano.com','logo':'https://teyrano.com/logo.png','sameAs':['https://www.instagram.com/teyrano','https://www.linkedin.com/company/teyrano']},{'@type':'WebSite','name':'Teyrano','url':'https://teyrano.com','potentialAction':{'@type':'SearchAction','target':'https://teyrano.com/search?q={query}','query-input':'required name=query'}}]});document.head.appendChild(s);})();
+/* Organization + WebSite JSON-LD used to be injected here, at runtime, with a logo
+   URL that 404s, two social profiles nobody verified and a SearchAction pointing at
+   /search - a route this site does not serve (routing is #/hash). It now lives as a
+   static tag in the head, carrying only the two facts that are actually true. */
 function routeMeta(parts){const p=parts[0]||'';
  const M={'':['Teyrano — The safest way to buy a home in another country','Verified homes in Mumbai, Bengaluru, Dubai and London. 7 sourced checks on every listing, real buying costs for your nationality, deposits locked in escrow until checks pass.'],search:['Homes for sale and rent — verified listings | Teyrano','Search verified homes with sourced checks, real costs and foreign-buyer rules.'],map:['World property map — prices by area | Teyrano','Explore homes for sale, rent, commercial and land on a live world map with price heatmaps.'],sell:['Sell or rent out your home — free listing & valuation | Teyrano','Get a free home value estimate and list for free with verified checks that rank you higher.'],markets:['Live property market data & price outlook | Teyrano','Price per sq ft, 12-month change, yields, infrastructure projects and fair-price meter by city.'],security:['Privacy & security | Teyrano','How Teyrano protects your documents and data.'],help:['Help & support | Teyrano','Answers about buying from abroad, checks, deposits, agents and privacy.'],about:['About Teyrano','Why we built the safest way to buy a home in another country.'],'how-we-verify':['How we verify homes — 7 sourced checks | Teyrano','The seven checks on every Teyrano listing, their sources and how often we re-check.'],partners:['Partners | Teyrano','Licensed lawyers, escrow, KYC, lenders and insurers on Teyrano.'],press:['Press | Teyrano','Press kit, boilerplate and contact.'],contact:['Contact Teyrano','WhatsApp, callback and email support.'],legal:['Legal | Teyrano','Terms, privacy, cookies and disclaimers.'],journey:['My journey | Teyrano','Track visits, offers, checks and deposit.'],account:['Account | Teyrano','Your profile and notification settings.'],pro:['Teyrano Pro for agents','CRM, leads and co-broking for agents.'],admin:['Teyrano Ops','Internal console.']};
  if(p==='home'){const l=HOMES.find(x=>x.id===+parts[1]);if(l){setMeta(`${l.t} — ${money(l.price,l.cur)}${l.m!=='buy'?'/mo':''} · ${l.area}, ${l.city} | Teyrano`,`${l.beds?l.beds+'-bed ':''}${l.ty.toLowerCase()} in ${l.area}, ${l.city}. ${l.v} of 7 checks verified. ${l.tags.join(', ')}.`);setLD({'@context':'https://schema.org','@type':'RealEstateListing','name':l.t,'url':`https://teyrano.com/home/${l.id}`,'image':l.img.slice(0,3),'datePosted':'2026-10-15','offers':{'@type':'Offer','price':l.price,'priceCurrency':l.cur},'about':{'@type':l.ty==='Apartment'?'Apartment':'SingleFamilyResidence','numberOfRooms':l.beds||undefined,'floorSize':{'@type':'QuantitativeValue','value':l.sqft,'unitCode':'FTK'},'address':{'@type':'PostalAddress','addressLocality':l.city,'streetAddress':l.area}}});return;}}

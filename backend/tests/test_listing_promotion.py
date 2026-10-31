@@ -9,6 +9,10 @@ Proven here:
 """
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
+
+from tests.conftest import TestSessionLocal
+from app.models.property import Property
 
 pytestmark = pytest.mark.asyncio
 
@@ -42,7 +46,20 @@ async def _mk_listing(client, seller_hdr, price=500000):
         "property_id": prop.json()["id"], "listing_type": "sale", "asking_price": price,
     })
     assert res.status_code == 201, res.text
-    return res.json()["id"]
+    listing_id = res.json()["id"]
+
+    # A listing is a draft until the home has verification evidence. This fixture
+    # marks the property verified, then publishes through the gated endpoint, so
+    # the search-order assertions below see it exactly as a real verified home.
+    async with TestSessionLocal() as session:
+        row = (
+            await session.execute(select(Property).where(Property.id == prop.json()["id"]))
+        ).scalar_one()
+        row.is_verified = True
+        await session.commit()
+    published = await client.post(f"{LISTINGS}/{listing_id}/go-live", headers=seller_hdr)
+    assert published.status_code == 200, published.text
+    return listing_id
 
 
 async def _search_order(client):

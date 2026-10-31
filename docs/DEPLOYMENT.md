@@ -25,6 +25,13 @@ Use **best-of-breed managed services, one per concern**, and keep your own backe
 A full **self-host** alternative is provided in `docker-compose.prod.yml` (bottom of
 this file) — same image, your own Postgres/Redis/MinIO.
 
+**Static host rule:** `frontend/dist` carries the site *and* its crawl contract —
+`robots.txt`, `sitemap.xml` and `404.html` are produced by the `seoAssets` plugin in
+`frontend/vite.config.ts`. Do not add a catch-all rewrite to `vercel.json` or
+`public/_redirects`: the app is `appType: 'mpa'` with `#/hash` routing, so a
+fallback to `index.html` turns every mistyped path into a second homepage and
+`frontend/scripts/seo_audit.py` fails the build on it.
+
 ---
 
 ## Where data lives today (verified from source)
@@ -34,8 +41,9 @@ this file) — same image, your own Postgres/Redis/MinIO.
 | Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres |
 | Embeddings / RAG vectors | inside the DB (JSON arrays) | same tables, `chunks.embedding` JSON + cosine in application code |
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
-| Cache / queue / rate windows | Redis (in-memory fallback) | Redis |
-| Schema | **Alembic** `001..012` (single head) | same (`alembic upgrade head`) |
+| Cache / queue | not used by the app | not used by the app |
+| Rate-limit windows | **in-process memory**, per worker, swept of stale IPs | same — a shared store is **not** wired, so run one instance or add one before scaling out |
+| Schema | **Alembic** `001..013` (single head) | same (`alembic upgrade head`) |
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
