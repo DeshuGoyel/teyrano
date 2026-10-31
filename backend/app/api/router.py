@@ -10,6 +10,7 @@ from app.api.v1 import (
     reports,
     webhooks,
     admin,
+    privacy,
     # Property OS Routers
     properties,
     listings,
@@ -37,6 +38,8 @@ api_router.include_router(tasks.router)
 api_router.include_router(reports.router)
 api_router.include_router(webhooks.router)
 api_router.include_router(admin.router)
+# Privacy self-service: data export + account deletion (S21)
+api_router.include_router(privacy.router)
 
 # Register Property OS Real Estate Operating System sub-routers
 api_router.include_router(properties.router)

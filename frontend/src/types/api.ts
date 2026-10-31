@@ -251,3 +251,52 @@ export interface FxRates {
   as_of?: string | null;
   note?: string;
 }
+
+// -----------------------------
+// Privacy self-service (S21): GET /privacy/*
+// -----------------------------
+
+// Receipt for a served export. The contents are not in the row - they are the
+// file downloadExport fetches, and it exists only until expires_at.
+export interface ExportJob {
+  id: string;
+  status: 'completed' | 'failed';
+  filename: string;
+  size_bytes?: number | null;
+  // Section -> row count, so the member can see what was collected without
+  // re-downloading the file.
+  sections?: Record<string, number> | null;
+  error?: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface DeletionRequest {
+  id: string;
+  status: 'pending' | 'completed' | 'cancelled';
+  requested_at: string;
+  // When erasure becomes allowed. Before this instant the execute route answers
+  // 409, which is the point of the grace period.
+  eligible_at: string;
+  cancelled_at?: string | null;
+  completed_at?: string | null;
+  scope?: Record<string, unknown> | null;
+}
+
+// What the member is entitled to know before asking: the window, whether a
+// request is already running, and what deletion will NOT remove.
+export interface DeletionStatus {
+  grace_days: number;
+  export_retention_days: number;
+  erased: boolean;
+  pending?: DeletionRequest | null;
+  retained_after_deletion: string[];
+}
+
+export interface ErasureResult {
+  request_id: string;
+  status: DeletionRequest['status'];
+  erased_at: string;
+  scope: Record<string, unknown>;
+  message: string;
+}

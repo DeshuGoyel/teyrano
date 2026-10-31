@@ -6,6 +6,29 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
+- **Privacy self-service** (S21, was *Missing*): `GET/POST /privacy/exports`,
+  `GET /privacy/exports/{id}`, `GET …/download`, `DELETE …/{id}`,
+  `GET /privacy/deletion`, `POST /privacy/deletion`, `…/cancel`, `…/execute` and the
+  operator queue `GET /privacy/deletion-requests`, backed by `ExportJob` +
+  `DeletionRequest` (migration `014_privacy_lifecycle`) and `app/services/privacy.py`.
+  The snapshot is assembled **server-side** from every table carrying the account's
+  rows (chats, audit history and documents included, none of which the old
+  in-page stub could reach), written to storage, and returns a receipt — never the
+  contents inline. Exports expire (`EXPORT_RETENTION_DAYS`, default 7): a late
+  download is a **410** with the file deleted and the removal audited, a missing
+  file is a **503**, and there is no empty 200. Erasure re-checks the password, is
+  refused with **409** until `ACCOUNT_DELETION_GRACE_DAYS` (default 30) has run,
+  can be cancelled, and then tombstones the identity while deleting/transferring
+  only what belongs solely to that account — counterparties' deal rooms, the
+  payment/escrow ledger and the audit chain survive, and the response says so.
+  Public surfaces genuinely go away (listings leave `ACTIVE`, agent profile
+  deactivated with its licence flag cleared, contacts anonymised, mandates revoked).
+  The console's Privacy tab replaced the client-side stub that used to admit its own
+  gaps, and its calls are deliberately **not** mockable — a fixture export would be
+  invented rows and a mock erasure would report deleting nothing.
+  `backend/tests/test_privacy_export_delete.py` (13 tests) plus 6 new vitest cases;
+  `docs/AUTHZ.md` documents the account-scoped tier and `docs/DECISIONS.md` the
+  erase-the-identity-not-the-ledger trade-off. Backend suite 212 → **225**.
 - **Crawl surface** (K3 A6, partly): `robots.txt` and `sitemap.xml` are generated
   at build by the `seoAssets` Vite plugin from the pages that actually ship, so a
   deleted page cannot keep its entry and a new one cannot be forgotten. Every public
@@ -45,6 +68,13 @@ this project uses Conventional Commits.
   Missing/Blocked status.
 
 ### Changed
+- **The public preview stops saying the endpoints do not exist.** Its Privacy screen
+  toasted "this preview has no data-export endpoint" and "no self-service deletion"
+  — true when written, false now. Both buttons point at the real routes in the
+  signed-in console and say the preview itself makes no API calls.
+- Docs updated for S21: `docs/ARCHITECTURE.md` (22 routers, migrations `001..014`,
+  `privacy` service) and `docs/DEPLOYMENT.md` (single head `014`) no longer describe
+  the schema they were written against.
 - **A mistyped URL is a 404 again.** `frontend/public/_redirects` answered `/*` with
   `/index.html 200`, and Vite's SPA default did the same in dev and preview, so every
   typo was served a second copy of the homepage and could be indexed as it. The

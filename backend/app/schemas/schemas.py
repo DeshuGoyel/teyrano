@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 from app.models.models import RoleEnum, DocumentStatus, JobStatus, TaskStatus
+from app.models.privacy import DeletionRequestStatus, ExportJobStatus
 
 
 def validate_password_strength(password: str) -> str:
@@ -422,3 +423,75 @@ class WorkspaceStatsResponse(BaseModel):
     memory_count: int
     consented_memory_count: int
     integration_count: int
+
+
+# -----------------------------
+# Privacy (S21: export & delete)
+# -----------------------------
+class ExportJobResponse(ORMModel):
+    """Receipt for a served export. The payload is not in the row - it is the
+    file the download route serves until ``expires_at``."""
+
+    id: str
+    status: ExportJobStatus
+    filename: str
+    size_bytes: Optional[int] = None
+    # Section -> row counts, so the member can see what was collected without
+    # re-downloading the file.
+    sections: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+    created_at: datetime
+    expires_at: datetime
+
+
+class DeletionRequestResponse(ORMModel):
+    """Grace-period record. ``reason`` and the requester IP are deliberately not
+    echoed back - they are written once and stripped at erasure."""
+
+    id: str
+    status: DeletionRequestStatus
+    requested_at: datetime
+    eligible_at: datetime
+    cancelled_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    scope: Optional[Dict[str, Any]] = None
+
+
+class DeletionRequestCreate(BaseModel):
+    """Requesting erasure re-authenticates with the account password: the action
+    is irreversible after the grace period, so a leftover open tab on a shared
+    machine must not be enough to do it."""
+
+    password: str
+    acknowledge: bool
+    reason: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("acknowledge")
+    @classmethod
+    def must_acknowledge(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError(
+                "acknowledge must be true: you are confirming that you understand "
+                "the account and its records will be erased after the grace period"
+            )
+        return v
+
+
+class DeletionStatusResponse(BaseModel):
+    """What the member is entitled to know before they ask: the window, whether
+    a request is already running, and what deletion will not remove."""
+
+    grace_days: int
+    export_retention_days: int
+    erased: bool
+    pending: Optional[DeletionRequestResponse] = None
+    retained_after_deletion: List[str] = []
+
+
+class ErasureResultResponse(BaseModel):
+    request_id: str
+    status: DeletionRequestStatus
+    erased_at: datetime
+    # Counts of what was removed / withdrawn / anonymised. Never contents.
+    scope: Dict[str, Any]
+    message: str

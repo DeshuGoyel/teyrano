@@ -20,6 +20,10 @@ import {
   WalletInfo,
   VerificationQueue,
   FxRates,
+  ExportJob,
+  DeletionRequest,
+  DeletionStatus,
+  ErasureResult,
 } from '../types/api';
 import { mockApi } from '../mocks/mockApi';
 
@@ -73,7 +77,7 @@ class ApiClient {
     this.workspaceId = workspaceId;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private buildHeaders(options: RequestInit = {}): Record<string, string> {
     const headers: Record<string, string> = {
       ...(options.headers as Record<string, string>),
     };
@@ -90,6 +94,11 @@ class ApiClient {
     if (this.workspaceId) {
       headers['X-Workspace-Id'] = this.workspaceId;
     }
+    return headers;
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const headers = this.buildHeaders(options);
 
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -530,6 +539,87 @@ class ApiClient {
 
   async rejectAgentAction(actionId: string): Promise<any> {
     return await this.request<any>(`/ai/actions/${actionId}/reject`, { method: 'POST' });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Privacy self-service (S21): `/privacy/*`
+  //
+  // Deliberately not wrapped in mockOnly. A fixture export would be a file of
+  // invented rows, and a mock "delete my account" would report an erasure that
+  // erased nothing - both are the silent-mock-fallback failure this repo forbids.
+  // So in demo mode these calls show the API's real error, and that is what the
+  // Privacy tab displays.
+  // ---------------------------------------------------------------------------
+
+  /** Builds the snapshot server-side and stores it as a downloadable file. */
+  async createExport(): Promise<ExportJob> {
+    return await this.request<ExportJob>('/privacy/exports', { method: 'POST' });
+  }
+
+  async getExports(): Promise<ExportJob[]> {
+    return await this.request<ExportJob[]>('/privacy/exports');
+  }
+
+  /**
+   * Fetches the export file and hands it to the browser as a download. Past the
+   * retention window the API answers 410 and deletes the file, so an old link
+   * fails with the server's own message instead of downloading an empty object.
+   */
+  async downloadExport(jobId: string, filename: string): Promise<void> {
+    const response = await fetch(`${BASE_URL}/privacy/exports/${jobId}/download`, {
+      headers: this.buildHeaders(),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.detail || `Export download failed with status ${response.status}`);
+    }
+    const url = URL.createObjectURL(await response.blob());
+    try {
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async deleteExport(jobId: string): Promise<{ message: string; file_removed: boolean }> {
+    return await this.request<{ message: string; file_removed: boolean }>(
+      `/privacy/exports/${jobId}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  async getDeletionStatus(): Promise<DeletionStatus> {
+    return await this.request<DeletionStatus>('/privacy/deletion');
+  }
+
+  /**
+   * Schedules erasure for the end of the grace period. `password` is re-checked
+   * server-side, and `acknowledge` must be true - the checkbox in the UI is the
+   * member's own confirmation, not a field the client can quietly fill in.
+   */
+  async requestDeletion(password: string, acknowledge: boolean, reason?: string): Promise<DeletionRequest> {
+    return await this.request<DeletionRequest>('/privacy/deletion', {
+      method: 'POST',
+      body: JSON.stringify({ password, acknowledge, reason: reason || undefined }),
+    });
+  }
+
+  async cancelDeletion(requestId: string): Promise<DeletionRequest> {
+    return await this.request<DeletionRequest>(`/privacy/deletion/${requestId}/cancel`, {
+      method: 'POST',
+    });
+  }
+
+  /** Refused with 409 until the grace period has run out. */
+  async executeDeletion(requestId: string): Promise<ErasureResult> {
+    return await this.request<ErasureResult>(`/privacy/deletion/${requestId}/execute`, {
+      method: 'POST',
+    });
   }
 }
 

@@ -43,7 +43,7 @@ fallback to `index.html` turns every mistyped path into a second homepage and
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
 | Cache / queue | not used by the app | not used by the app |
 | Rate-limit windows | **in-process memory**, per worker, swept of stale IPs | same — a shared store is **not** wired, so run one instance or add one before scaling out |
-| Schema | **Alembic** `001..013` (single head) | same (`alembic upgrade head`) |
+| Schema | **Alembic** `001..014` (single head) | same (`alembic upgrade head`) |
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.

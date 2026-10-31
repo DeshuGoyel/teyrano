@@ -94,6 +94,13 @@ from app.models.wallet import (
     WalletTransactionKind,
 )
 
+from app.models.privacy import (
+    DeletionRequest,
+    ExportJob,
+    DeletionRequestStatus,
+    ExportJobStatus,
+)
+
 __all__ = [
     # Core
     "User",
@@ -175,4 +182,9 @@ __all__ = [
     "Wallet",
     "WalletTransaction",
     "WalletTransactionKind",
+    # Privacy lifecycle (S21)
+    "DeletionRequest",
+    "ExportJob",
+    "DeletionRequestStatus",
+    "ExportJobStatus",
 ]

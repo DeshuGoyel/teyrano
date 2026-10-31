@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     LOGIN_MAX_FAILED_ATTEMPTS: int = 5
     LOGIN_LOCKOUT_MINUTES: int = 15
 
+    # Privacy lifecycle (S21). Erasure is only *scheduled* until the grace period
+    # ends, so a hijacked session cannot wipe an account on the spot. Export
+    # files hold raw PII - including other people's contact details the member
+    # collected - so they expire instead of piling up on the object store.
+    ACCOUNT_DELETION_GRACE_DAYS: int = 30
+    EXPORT_RETENTION_DAYS: int = 7
+
     # Database
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
@@ -145,6 +152,25 @@ class Settings(BaseSettings):
                     "characters in production - not the development default and "
                     "not an un-edited .env template placeholder."
                 )
+        return v
+
+    @field_validator("ACCOUNT_DELETION_GRACE_DAYS", "EXPORT_RETENTION_DAYS")
+    @classmethod
+    def guard_retention_windows(cls, v: int, info) -> int:
+        # A negative window is a time machine (eligible in the past, expires
+        # before it exists). Zero grace is allowed in development so the erasure
+        # path can be exercised without faking clocks; production keeps a real
+        # waiting period, because that window is the only defence against a
+        # delete triggered by a stolen session.
+        if v < 0:
+            raise ValueError(f"{info.field_name} cannot be negative.")
+        env = (info.data.get("ENVIRONMENT") or "development").lower()
+        if env in ("production", "prod") and v < 1:
+            raise ValueError(
+                f"{info.field_name} must be at least 1 day in production - a zero "
+                "window removes the grace period that protects an account from a "
+                "hijacked delete request, and expires an export before it can be downloaded."
+            )
         return v
 
     @field_validator("LLM_PROVIDER", "EMBEDDING_PROVIDER")
