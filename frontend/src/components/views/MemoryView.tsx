@@ -167,7 +167,7 @@ export const MemoryView: React.FC = () => {
             value={newKey}
             onChange={(e) => setNewKey(e.target.value)}
             disabled={!canWrite || creating || !currentWorkspace}
-            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#0F5C48] disabled:opacity-60"
+            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#0F5C48] disabled:opacity-60"
           />
           <input
             type="text"
@@ -175,11 +175,11 @@ export const MemoryView: React.FC = () => {
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
             disabled={!canWrite || creating || !currentWorkspace}
-            className="sm:col-span-2 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#0F5C48] disabled:opacity-60"
+            className="sm:col-span-2 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#0F5C48] disabled:opacity-60"
           />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             {canWrite
               ? 'New facts start with consent granted and can be edited or revoked at any time.'
               : 'Viewer role is read-only. Ask a workspace owner or editor to store facts.'}
@@ -189,7 +189,7 @@ export const MemoryView: React.FC = () => {
             disabled={!newKey.trim() || !newValue.trim() || !canWrite || creating}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 transition-all touch-target shrink-0 ${
               !canWrite
-                ? 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed'
+                ? 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
                 : 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-lg shadow-[#0F5C48]/10 active:scale-95'
             }`}
           >
@@ -220,7 +220,7 @@ export const MemoryView: React.FC = () => {
             Loading memory facts...
           </div>
         ) : memories.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#6E737B] rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
+          <div className="p-8 text-center text-xs text-[#5F646D] rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
             {loadError
               ? 'Stored facts could not be retrieved.'
               : 'No memories stored yet. Add preferences or factual guidelines above.'}
@@ -277,7 +277,7 @@ export const MemoryView: React.FC = () => {
                   <p className="text-xs text-[#3D4148] leading-relaxed">{m.value}</p>
                 )}
                 {!m.editable && editingId !== m.id && (
-                  <p className="text-[10px] text-[#6E737B]">
+                  <p className="text-[10px] text-[#5F646D]">
                     Content is locked and cannot be edited. You can still revoke consent or delete it.
                   </p>
                 )}
@@ -294,7 +294,7 @@ export const MemoryView: React.FC = () => {
                   {m.consent ? (
                     <ToggleRight className="w-4 h-4 text-[#0F5C48]" />
                   ) : (
-                    <ToggleLeft className="w-4 h-4 text-[#6E737B]" />
+                    <ToggleLeft className="w-4 h-4 text-[#5F646D]" />
                   )}
                   <span>{m.consent ? 'Active' : 'Muted'}</span>
                 </button>

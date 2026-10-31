@@ -123,7 +123,7 @@ export const MonetizationEngineView: React.FC = () => {
           <div className="text-2xl font-black text-[#15171A] capitalize font-mono">
             {currentWorkspace?.plan ?? 'no workspace'}
           </div>
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             Plan changes are a billing action applied by a platform administrator. Subscription checkout is served by{' '}
             <span className="font-mono">{API_BASE_URL}/payments/subscribe</span> and returns an explicitly
             &quot;simulated&quot; order whenever gateway keys are absent.
@@ -154,7 +154,7 @@ export const MonetizationEngineView: React.FC = () => {
           <div className="text-2xl font-black text-[#15171A] font-mono">
             {wallet ? wallet.balance : walletError ? '—' : '…'}
           </div>
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             One credit buys one promotion-day; a bid only decides placement priority among already-paid listings.
             Credits move only through the server-side ledger.
           </p>
@@ -172,7 +172,7 @@ export const MonetizationEngineView: React.FC = () => {
             HMAC signature, Stripe by event), and a hold can only be released once every registry condition is
             verified and a platform escrow officer signs the release.
           </p>
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             No platform fee is charged on escrow today; the facilitation line in the model below is an assumption, not
             an invoice.
           </p>
@@ -186,13 +186,13 @@ export const MonetizationEngineView: React.FC = () => {
             <CreditCard className="w-4 h-4 text-[#0F5C48]" />
             <h3 className="font-bold text-sm text-[#15171A]">Recent credit ledger</h3>
           </div>
-          <span className="text-[11px] text-[#6E737B] font-mono">
+          <span className="text-[11px] text-[#5F646D] font-mono">
             {wallet ? `${wallet.transactions.length} entries` : 'workspace scoped'}
           </span>
         </div>
-        {walletLoading && !wallet && <p className="text-xs text-[#6E737B]">Loading the ledger…</p>}
+        {walletLoading && !wallet && <p className="text-xs text-[#5F646D]">Loading the ledger…</p>}
         {wallet && wallet.transactions.length === 0 && (
-          <p className="text-xs text-[#6E737B]">
+          <p className="text-xs text-[#5F646D]">
             No credit movements in this workspace yet. A top-up in this deployment is recorded as simulated; there is
             no live card capture behind it.
           </p>
@@ -205,7 +205,7 @@ export const MonetizationEngineView: React.FC = () => {
             >
               <div className="min-w-0">
                 <span className="text-[#2A2E34] font-semibold block truncate">{txn.reason}</span>
-                <span className="text-[10px] text-[#6E737B] block font-mono">
+                <span className="text-[10px] text-[#5F646D] block font-mono">
                   {txn.reference_type ?? 'ledger'}
                   {txn.created_at ? ` · ${new Date(txn.created_at).toLocaleString()}` : ''}
                 </span>
@@ -219,7 +219,7 @@ export const MonetizationEngineView: React.FC = () => {
                   {txn.kind === 'credit' ? '+' : '−'}
                   {txn.amount}
                 </span>
-                <span className="text-[10px] text-[#6E737B] font-mono">balance {txn.balance_after}</span>
+                <span className="text-[10px] text-[#5F646D] font-mono">balance {txn.balance_after}</span>
               </div>
             </div>
           ))}
@@ -409,7 +409,7 @@ export const MonetizationEngineView: React.FC = () => {
                   ₹ {(monthlyMargin / 100000).toFixed(2)} L
                 </span>
               </div>
-              <p className="text-[10px] text-[#6E737B] pt-2 border-t border-[#E6E3DC]">
+              <p className="text-[10px] text-[#5F646D] pt-2 border-t border-[#E6E3DC]">
                 These figures recompute as you drag and are never persisted.
               </p>
             </div>
@@ -435,7 +435,7 @@ const ModelKpi: React.FC<{
     >
       {value}
     </div>
-    <span className="text-[11px] text-[#6E737B] block mt-1 font-mono">{hint}</span>
+    <span className="text-[11px] text-[#5F646D] block mt-1 font-mono">{hint}</span>
   </div>
 );
 
@@ -472,7 +472,7 @@ const StreamRow: React.FC<{
     </div>
     <div className="text-right shrink-0">
       <span className="text-base font-extrabold text-[#15171A] font-mono block">{value}</span>
-      <span className="text-[11px] text-[#6E737B] font-mono">{meta}</span>
+      <span className="text-[11px] text-[#5F646D] font-mono">{meta}</span>
     </div>
   </div>
 );

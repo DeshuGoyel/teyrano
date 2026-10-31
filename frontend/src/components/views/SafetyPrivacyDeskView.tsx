@@ -332,7 +332,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             {queueError && <Banner tone="error">{queueError}</Banner>}
 
             {!queueError && queueLoading && queueItems.length === 0 && (
-              <p className="text-xs text-[#6E737B]">Loading this workspace's verification ledger…</p>
+              <p className="text-xs text-[#5F646D]">Loading this workspace's verification ledger…</p>
             )}
 
             {!queueError && !queueLoading && queueItems.length === 0 && (
@@ -379,7 +379,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[#E6E3DC]">
-                      <span className="text-[11px] text-[#6E737B]">
+                      <span className="text-[11px] text-[#5F646D]">
                         {item.document_count} evidence file{item.document_count === 1 ? '' : 's'} sealed in the vault
                       </span>
                       <button
@@ -435,7 +435,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                         >
                           <div className="min-w-0">
                             <span className="text-[#2A2E34] font-semibold block">{badgeLabel(key)}</span>
-                            <span className="text-[10px] text-[#6E737B] block truncate">
+                            <span className="text-[10px] text-[#5F646D] block truncate">
                               {check
                                 ? `${check.source} · ${check.ref} · auditor ${check.auditor}`
                                 : 'Not audited'}
@@ -444,13 +444,13 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                           {check?.passed ? (
                             <CheckCircle2 className="w-4 h-4 text-[#0F5C48] shrink-0" />
                           ) : (
-                            <XCircle className="w-4 h-4 text-[#8B9099] shrink-0" />
+                            <XCircle className="w-4 h-4 text-[#5F646D] shrink-0" />
                           )}
                         </div>
                       );
                     })}
                   </div>
-                  <p className="text-[10px] text-[#6E737B] font-mono break-all">
+                  <p className="text-[10px] text-[#5F646D] font-mono break-all">
                     Seal {certificate.cryptographic_seal} · issued {new Date(certificate.issued_at).toLocaleString()}
                   </p>
                 </>
@@ -517,7 +517,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                       )}
                     </h4>
                     <span className="text-[11px] text-[#5F646D] block truncate">{memory.value}</span>
-                    <span className="text-[10px] text-[#6E737B] block">
+                    <span className="text-[10px] text-[#5F646D] block">
                       updated {new Date(memory.updated_at).toLocaleString()}
                     </span>
                   </div>
@@ -597,7 +597,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
 
             <div className="space-y-1.5 max-h-96 overflow-y-auto">
               {!activityError && !activityLoading && activity.length === 0 && (
-                <p className="text-xs text-[#6E737B] py-2">Nothing has been recorded in this workspace yet.</p>
+                <p className="text-xs text-[#5F646D] py-2">Nothing has been recorded in this workspace yet.</p>
               )}
               {activity.map((item) => (
                 <div
@@ -615,9 +615,9 @@ export const SafetyPrivacyDeskView: React.FC = () => {
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
                     )}
                     <span className="text-[#2A2E34] truncate">{item.label}</span>
-                    <span className="text-[10px] text-[#6E737B] font-mono shrink-0">{item.detail}</span>
+                    <span className="text-[10px] text-[#5F646D] font-mono shrink-0">{item.detail}</span>
                   </div>
-                  <span className="text-[10px] text-[#6E737B] font-mono shrink-0">
+                  <span className="text-[10px] text-[#5F646D] font-mono shrink-0">
                     {new Date(item.at).toLocaleString()}
                   </span>
                 </div>
@@ -639,16 +639,16 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             {isPlatformAdmin && auditError && <Banner tone="error">{auditError}</Banner>}
             {isPlatformAdmin && !auditError && (
               <div className="space-y-1.5 max-h-72 overflow-y-auto font-mono text-[11px]">
-                {auditLogs.length === 0 && <p className="text-[#6E737B]">No audit events recorded yet.</p>}
+                {auditLogs.length === 0 && <p className="text-[#5F646D]">No audit events recorded yet.</p>}
                 {auditLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-2 rounded-lg bg-[#15171A]/40 border border-[#E6E3DC] flex items-center justify-between gap-3"
+                    className="p-2 rounded-lg bg-[#F1EFEA] border border-[#E6E3DC] flex items-center justify-between gap-3"
                   >
                     <span className="text-[#3D4148] truncate">
-                      {log.action} <span className="text-[#6E737B]">· {log.entity}</span>
+                      {log.action} <span className="text-[#5F646D]">· {log.entity}</span>
                     </span>
-                    <span className="text-[#6E737B] shrink-0">{new Date(log.created_at).toLocaleString()}</span>
+                    <span className="text-[#5F646D] shrink-0">{new Date(log.created_at).toLocaleString()}</span>
                   </div>
                 ))}
               </div>

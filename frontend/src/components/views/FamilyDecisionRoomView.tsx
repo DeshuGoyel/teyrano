@@ -326,7 +326,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                 <select
                   value={countryFilter}
                   onChange={(e) => setCountryFilter(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:outline-none focus:border-[#B9D9D4]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:border-[#B9D9D4]"
                 >
                   {countryOptions.map((code) => (
                     <option key={code} value={code}>
@@ -343,7 +343,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                   value={cityQuery}
                   onChange={(e) => setCityQuery(e.target.value)}
                   placeholder="e.g. Gurugram"
-                  className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:outline-none focus:border-[#B9D9D4]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:border-[#B9D9D4]"
                 />
               </label>
               <label className="block">
@@ -353,7 +353,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                 <select
                   value={minBedrooms}
                   onChange={(e) => setMinBedrooms(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:outline-none focus:border-[#B9D9D4]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:border-[#B9D9D4]"
                 >
                   <option value="any">Any</option>
                   <option value="1">1+</option>
@@ -374,7 +374,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                 </span>
               </label>
             </div>
-            <p className="text-[10px] text-[#6E737B]">
+            <p className="text-[10px] text-[#5F646D]">
               These filters narrow the catalogue page already loaded in this browser; they are not a
               server-side search.
             </p>
@@ -420,7 +420,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                       <div className="text-[11px] text-[#5F646D] mt-0.5">
                         {[p?.society_name, p?.city, p?.country_code].filter(Boolean).join(' · ') || '—'}
                       </div>
-                      <div className="text-[11px] text-[#6E737B] mt-1 font-mono">
+                      <div className="text-[11px] text-[#5F646D] mt-1 font-mono">
                         {money(item.asking_price, item.currency)}
                         {p?.bedrooms != null ? ` · ${p.bedrooms} bed` : ''}
                         {p?.carpet_area_sqft != null ? ` · ${p.carpet_area_sqft} sq ft` : ''}
@@ -435,7 +435,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                         isSelected
                           ? 'bg-[#E6F4F1] text-[#0F766E] border-[#B9D9D4]'
                           : isFull
-                            ? 'bg-[#F1EFEA] text-[#8B9099] border-[#E6E3DC] cursor-not-allowed'
+                            ? 'bg-[#F1EFEA] text-[#5F646D] border-[#E6E3DC] cursor-not-allowed'
                             : 'bg-[#F1EFEA] text-[#2A2E34] border-[#E6E3DC] hover:border-[#B9D9D4]'
                       }`}
                     >
@@ -461,7 +461,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
             <li>An enquiry is a real write: it creates a lead in the seller's CRM workspace and increments the listing's enquiry count.</li>
           </ul>
           <div className="p-3 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-[11px] text-[#5F646D] flex items-start space-x-2">
-            <StickyNote className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#6E737B]" />
+            <StickyNote className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#5F646D]" />
             <span>
               {notesPersisted
                 ? 'Local notes are being saved on this device.'
@@ -479,7 +479,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
               <Building2 className="w-4 h-4 text-[#0F766E]" />
               <span>Side-by-side comparison</span>
             </h3>
-            <p className="text-[11px] text-[#6E737B] mt-0.5">
+            <p className="text-[11px] text-[#5F646D] mt-0.5">
               Attributes only — no fit score, ranking, or recommendation is computed for you.
             </p>
           </div>
@@ -511,12 +511,12 @@ export const FamilyDecisionRoomView: React.FC = () => {
                       <div className="font-semibold text-sm text-[#15171A] line-clamp-2">
                         {item.property?.title ?? 'Untitled listing'}
                       </div>
-                      <div className="text-[10px] text-[#6E737B] font-normal mt-0.5">
+                      <div className="text-[10px] text-[#5F646D] font-normal mt-0.5">
                         {[item.property?.city, item.property?.country_code].filter(Boolean).join(', ') || '—'}
                       </div>
                       <button
                         onClick={() => toggleSelected(item.id)}
-                        className="mt-1 text-[10px] text-[#6E737B] hover:text-[#B4362B]"
+                        className="mt-1 text-[10px] text-[#5F646D] hover:text-[#B4362B]"
                       >
                         Remove
                       </button>
@@ -542,7 +542,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
           </div>
         )}
 
-        <div className="px-5 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[11px] text-[#6E737B] flex items-start space-x-2">
+        <div className="px-5 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[11px] text-[#5F646D] flex items-start space-x-2">
           <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
           <span>
             Prices stay in the currency the seller quoted; this room does not convert them. A dash
@@ -569,7 +569,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                     <h4 className="font-semibold text-sm text-[#15171A]">
                       {item.property?.title ?? 'Untitled listing'}
                     </h4>
-                    <span className="text-[11px] text-[#6E737B] font-mono">
+                    <span className="text-[11px] text-[#5F646D] font-mono">
                       {money(item.asking_price, item.currency)} · {verificationLabel(item.property?.verification_level)}
                     </span>
                   </div>
@@ -584,7 +584,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                             active
                               ? `${option.tone} bg-white/5`
-                              : 'text-[#6E737B] border-[#E6E3DC] hover:border-[#E6E3DC]'
+                              : 'text-[#5F646D] border-[#E6E3DC] hover:border-[#E6E3DC]'
                           }`}
                         >
                           {option.label}
@@ -598,11 +598,11 @@ export const FamilyDecisionRoomView: React.FC = () => {
                     onChange={(e) => setNoteText(propertyId, e.target.value)}
                     rows={3}
                     placeholder="What did the household agree on? (kept in this browser)"
-                    className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:outline-none focus:border-[#B9D9D4] resize-y"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-xs text-[#15171A] focus:border-[#B9D9D4] resize-y"
                   />
 
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-[#6E737B] font-mono">
+                    <span className="text-[10px] text-[#5F646D] font-mono">
                       {entry?.updatedAt ? `Saved ${new Date(entry.updatedAt).toLocaleString()}` : 'Not saved yet'}
                     </span>
                     <button
@@ -612,7 +612,7 @@ export const FamilyDecisionRoomView: React.FC = () => {
                         state === 'sent'
                           ? 'bg-[#E3F0EB] text-[#0B4738] border border-[#BCDCCF]'
                           : state === 'sending'
-                            ? 'bg-[#F1EFEA] text-[#6E737B] border border-[#E6E3DC] cursor-wait'
+                            ? 'bg-[#F1EFEA] text-[#5F646D] border border-[#E6E3DC] cursor-wait'
                             : 'bg-[#D7EBE7] hover:bg-[#D7EBE7] text-[#15171A]'
                       }`}
                     >

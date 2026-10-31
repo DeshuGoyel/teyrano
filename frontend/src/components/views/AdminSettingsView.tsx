@@ -203,7 +203,7 @@ export const AdminSettingsView: React.FC = () => {
     ? 'text-[#0F5C48] border-[#BCDCCF] bg-[#E3F0EB]'
     : health
     ? 'text-[#B4362B] border-[#E7BDB7] bg-[#FBEAE7]'
-    : 'text-[#5F646D] border-[#E6E3DC] bg-[#15171A]/40';
+    : 'text-[#5F646D] border-[#E6E3DC] bg-[#F1EFEA]';
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -267,7 +267,7 @@ export const AdminSettingsView: React.FC = () => {
             <Activity className="w-4 h-4 text-[#0F5C48]" />
             <h3 className="font-semibold text-sm text-[#2A2E34]">Workspace Usage</h3>
           </div>
-          <span className="text-[11px] text-[#6E737B] font-mono">
+          <span className="text-[11px] text-[#5F646D] font-mono">
             {stats ? `${stats.workspace_id.slice(0, 8)} · plan ${stats.plan}` : 'this tenant only'}
           </span>
         </div>
@@ -282,7 +282,7 @@ export const AdminSettingsView: React.FC = () => {
           <Metric label="Open tasks" value={stats?.open_task_count} hint={stats ? `of ${stats.task_count} total` : undefined} />
           <Metric label="Reports" value={stats?.report_count} />
         </div>
-        <p className="text-[11px] text-[#6E737B]">
+        <p className="text-[11px] text-[#5F646D]">
           Documents, chunks and messages are counted for this workspace only. A missing value shows as a dash while
           loading; it is never substituted with a placeholder number.
         </p>
@@ -295,7 +295,7 @@ export const AdminSettingsView: React.FC = () => {
             <Users className="w-4 h-4 text-[#0F766E]" />
             <h3 className="font-semibold text-sm text-[#2A2E34]">Team Members & Permissions</h3>
           </div>
-          <span className="text-[11px] text-[#6E737B] font-mono">
+          <span className="text-[11px] text-[#5F646D] font-mono">
             Plan: {currentWorkspace?.plan ?? '—'}
           </span>
         </div>
@@ -318,12 +318,12 @@ export const AdminSettingsView: React.FC = () => {
               placeholder="teammate@company.com"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              className="flex-1 px-3.5 py-2 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
+              className="flex-1 px-3.5 py-2 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
             />
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as Role)}
-              className="px-3 py-2 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
+              className="px-3 py-2 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
             >
               {ROLE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -342,7 +342,7 @@ export const AdminSettingsView: React.FC = () => {
           </form>
         )}
         {isOwner && (
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             Adding a member attaches an <em>existing</em> account by email. No invitation email is delivered — the
             person must already have signed up.
           </p>
@@ -350,10 +350,10 @@ export const AdminSettingsView: React.FC = () => {
 
         <div className="space-y-2">
           {loading && members.length === 0 && (
-            <p className="text-xs text-[#6E737B] py-2">Loading members…</p>
+            <p className="text-xs text-[#5F646D] py-2">Loading members…</p>
           )}
           {!loading && members.length === 0 && !loadError && (
-            <p className="text-xs text-[#6E737B] py-2">This workspace has no members yet.</p>
+            <p className="text-xs text-[#5F646D] py-2">This workspace has no members yet.</p>
           )}
           {members.map((member) => {
             const isSelf = member.user_id === user?.id;
@@ -372,7 +372,7 @@ export const AdminSettingsView: React.FC = () => {
                       <span>{displayName(member)}</span>
                       {isSelf && <span className="text-[10px] text-[#0F5C48] font-mono">you</span>}
                     </span>
-                    <span className="text-[10px] text-[#6E737B] block">
+                    <span className="text-[10px] text-[#5F646D] block">
                       {member.user?.email || member.user_id}
                     </span>
                   </div>
@@ -438,7 +438,7 @@ export const AdminSettingsView: React.FC = () => {
         </div>
 
         {isOwner && (
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             Changing a role takes effect on the member's very next API call — permissions are checked server-side, so
             this is not a display-only setting.
           </p>
@@ -456,11 +456,11 @@ export const AdminSettingsView: React.FC = () => {
             <span className="text-sm font-bold text-[#15171A] capitalize">
               {currentWorkspace?.plan ?? 'No workspace'}
             </span>
-            <p className="text-[11px] text-[#6E737B] mt-0.5">
+            <p className="text-[11px] text-[#5F646D] mt-0.5">
               Plan is a billing entitlement. Changes are applied by a platform administrator, not from this screen.
             </p>
           </div>
-          <span className="text-[11px] text-[#6E737B] font-mono">
+          <span className="text-[11px] text-[#5F646D] font-mono">
             workspace {currentWorkspace?.id.slice(0, 8) ?? '—'}
           </span>
         </div>
@@ -473,7 +473,7 @@ export const AdminSettingsView: React.FC = () => {
             <Shield className="w-4 h-4 text-[#0F5C48]" />
             <h3 className="font-semibold text-sm text-[#2A2E34]">Platform Administration</h3>
           </div>
-          <span className="text-[11px] text-[#6E737B] font-mono">all tenants · admin only</span>
+          <span className="text-[11px] text-[#5F646D] font-mono">all tenants · admin only</span>
         </div>
 
         {!isPlatformAdmin && (
@@ -504,13 +504,13 @@ export const AdminSettingsView: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-semibold text-[#3D4148]">Audit trail</h4>
-                <span className="text-[11px] text-[#6E737B] font-mono">
+                <span className="text-[11px] text-[#5F646D] font-mono">
                   {auditLogs.length} most recent
                 </span>
               </div>
               <div className="space-y-1.5 max-h-64 overflow-y-auto">
                 {auditLogs.length === 0 && (
-                  <p className="text-xs text-[#6E737B] py-2">No audit events recorded yet.</p>
+                  <p className="text-xs text-[#5F646D] py-2">No audit events recorded yet.</p>
                 )}
                 {auditLogs.map((log) => (
                   <div
@@ -519,13 +519,13 @@ export const AdminSettingsView: React.FC = () => {
                   >
                     <div className="min-w-0">
                       <span className="font-mono text-[#0B4738] font-semibold block truncate">{log.action}</span>
-                      <span className="text-[10px] text-[#6E737B] block">
+                      <span className="text-[10px] text-[#5F646D] block">
                         {log.entity}
                         {log.user_id ? ` · user ${log.user_id.slice(0, 8)}` : ' · system'}
                         {log.ip ? ` · ${log.ip}` : ''}
                       </span>
                     </div>
-                    <span className="text-[10px] text-[#6E737B] font-mono shrink-0">
+                    <span className="text-[10px] text-[#5F646D] font-mono shrink-0">
                       {new Date(log.created_at).toLocaleString()}
                     </span>
                   </div>
@@ -543,7 +543,7 @@ export const AdminSettingsView: React.FC = () => {
             <Server className="w-4 h-4 text-[#0F5C48]" />
             <h3 className="font-semibold text-sm text-[#2A2E34]">Runtime Health</h3>
           </div>
-          <span className="text-[11px] text-[#6E737B] font-mono">
+          <span className="text-[11px] text-[#5F646D] font-mono">
             {health ? new Date(health.timestamp).toLocaleTimeString() : 'no probe yet'}
           </span>
         </div>
@@ -577,7 +577,7 @@ export const AdminSettingsView: React.FC = () => {
           </div>
         )}
         {health && (
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             Environment: <span className="font-mono">{health.environment}</span>. A component reported as
             &quot;not_configured&quot; is genuinely absent in this deployment, not silently substituted.
           </p>
@@ -604,7 +604,7 @@ const Metric: React.FC<{ label: string; value?: number; hint?: string; tone?: 'd
     >
       {value === undefined ? '—' : value}
     </span>
-    {hint && <span className="text-[10px] text-[#6E737B] block mt-0.5">{hint}</span>}
+    {hint && <span className="text-[10px] text-[#5F646D] block mt-0.5">{hint}</span>}
   </div>
 );
 

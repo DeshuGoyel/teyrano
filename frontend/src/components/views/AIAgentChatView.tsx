@@ -347,7 +347,7 @@ export const AIAgentChatView: React.FC = () => {
                                 ? `${Math.round(listing.property.carpet_area_sqft)} sqft`
                                 : 'area not recorded'}
                             </div>
-                            <div className="text-[10px] text-[#6E737B] mt-1">
+                            <div className="text-[10px] text-[#5F646D] mt-1">
                               Level: {listing.property?.verification_level || 'unknown'} • Trust{' '}
                               {listing.property?.trust_score ?? 0}
                             </div>
@@ -416,7 +416,7 @@ export const AIAgentChatView: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               placeholder="e.g. Gurgaon 3BHK under 2 cr, all-in cost calculate karo"
               disabled={isSending}
-              className="bg-transparent border-none text-xs md:text-sm text-[#15171A] placeholder-zinc-500 focus:outline-none flex-1 disabled:opacity-60"
+              className="bg-transparent border-none text-xs md:text-sm text-[#15171A] placeholder-zinc-500 flex-1 disabled:opacity-60"
             />
             <button
               type="submit"
@@ -452,7 +452,7 @@ export const AIAgentChatView: React.FC = () => {
           )}
 
           {!actionsError && actions.length === 0 ? (
-            <p className="text-[11px] text-[#6E737B]">
+            <p className="text-[11px] text-[#5F646D]">
               Nothing pending. Propose an inquiry from a listing card to queue one here.
             </p>
           ) : (
@@ -514,7 +514,7 @@ export const AIAgentChatView: React.FC = () => {
                 value={valuationCity}
                 onChange={(e) => setValuationCity(e.target.value)}
                 placeholder="e.g. Gurugram"
-                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#6E737B]"
+                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
               />
             </div>
 
@@ -527,7 +527,7 @@ export const AIAgentChatView: React.FC = () => {
                   value={valuationArea}
                   onChange={(e) => setValuationArea(e.target.value)}
                   placeholder="1650"
-                  className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#6E737B]"
+                  className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
                 />
               </div>
               <div>
@@ -537,7 +537,7 @@ export const AIAgentChatView: React.FC = () => {
                   value={valuationFloor}
                   onChange={(e) => setValuationFloor(e.target.value)}
                   placeholder="8"
-                  className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#6E737B]"
+                  className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
                 />
               </div>
             </div>
@@ -550,7 +550,7 @@ export const AIAgentChatView: React.FC = () => {
                 value={valuationAge}
                 onChange={(e) => setValuationAge(e.target.value)}
                 placeholder="3"
-                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#6E737B]"
+                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
               />
             </div>
 
@@ -574,7 +574,7 @@ export const AIAgentChatView: React.FC = () => {
                   Confidence: {valuation.confidence}
                   {valuation.confidence_basis ? ` (${valuation.confidence_basis})` : ''}
                 </div>
-                <div className="text-[10px] text-[#6E737B]">
+                <div className="text-[10px] text-[#5F646D]">
                   {money(valuation.price_per_sqft, valuation.currency)}/sqft • {valuation.comparables_count}{' '}
                   comparables • trend {valuation.market_trend}
                 </div>
@@ -587,7 +587,7 @@ export const AIAgentChatView: React.FC = () => {
                 )}
               </div>
             ) : (
-              <p className="text-[11px] text-[#6E737B]">
+              <p className="text-[11px] text-[#5F646D]">
                 Enter a carpet area to run the valuation. Results always show the comparables count behind the estimate.
               </p>
             )}

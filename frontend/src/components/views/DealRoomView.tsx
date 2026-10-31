@@ -215,7 +215,7 @@ export const DealRoomView: React.FC = () => {
 
       {!listLoading && !error && rooms.length === 0 && (
         <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-8 text-center space-y-2 shadow-xl">
-          <Lock className="w-6 h-6 text-[#6E737B] mx-auto" />
+          <Lock className="w-6 h-6 text-[#5F646D] mx-auto" />
           <h3 className="text-sm font-bold text-[#2A2E34]">No deal rooms yet</h3>
           <p className="text-xs text-[#5F646D] max-w-md mx-auto">
             A deal room is created when an offer is accepted and both parties enter transaction mode. Rooms are
@@ -306,8 +306,8 @@ export const DealRoomView: React.FC = () => {
                         status === 'done'
                           ? 'bg-[#E3F0EB]/40 border-[#BCDCCF] text-[#0B4738]'
                           : status === 'active'
-                          ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738] shadow-lg shadow-[#0F5C48]/10 animate-pulse'
-                          : 'bg-[#F1EFEA] border-[#E6E3DC] text-[#6E737B]'
+                          ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738] shadow-lg shadow-[#0F5C48]/10'
+                          : 'bg-[#F1EFEA] border-[#E6E3DC] text-[#5F646D]'
                       }`}
                     >
                       {STAGE_LABEL[stage]}
@@ -331,7 +331,7 @@ export const DealRoomView: React.FC = () => {
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {detail.participants.length === 0 && (
-                <span className="text-[11px] text-[#6E737B]">No participants recorded</span>
+                <span className="text-[11px] text-[#5F646D]">No participants recorded</span>
               )}
               {detail.participants.map((p) => (
                 <div
@@ -376,7 +376,7 @@ export const DealRoomView: React.FC = () => {
           {activeTab === 'milestones' && (
             <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-5 shadow-xl space-y-3">
               {detail.milestones.length === 0 && (
-                <div className="text-xs text-[#6E737B] text-center py-6">No milestones recorded yet.</div>
+                <div className="text-xs text-[#5F646D] text-center py-6">No milestones recorded yet.</div>
               )}
               {detail.milestones.map((m) => (
                 <div
@@ -414,7 +414,7 @@ export const DealRoomView: React.FC = () => {
                         ? 'bg-[#E3F0EB] text-[#0B4738]'
                         : m.status === 'blocked'
                         ? 'bg-[#FBEAE7] text-[#B4362B]'
-                        : 'bg-[#F1EFEA] text-[#6E737B]'
+                        : 'bg-[#F1EFEA] text-[#5F646D]'
                     }`}
                   >
                     {humanize(m.status)}
@@ -436,7 +436,7 @@ export const DealRoomView: React.FC = () => {
 
               <div className="space-y-2">
                 {detail.documents.length === 0 && (
-                  <div className="text-xs text-[#6E737B] text-center py-6">No documents uploaded yet.</div>
+                  <div className="text-xs text-[#5F646D] text-center py-6">No documents uploaded yet.</div>
                 )}
                 {detail.documents.map((doc) => (
                   <div
@@ -488,7 +488,7 @@ export const DealRoomView: React.FC = () => {
             <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-5 shadow-xl space-y-4">
               <div className="space-y-3 text-xs">
                 {detail.messages.length === 0 && (
-                  <div className="text-xs text-[#6E737B] text-center py-6">No messages in this deal room yet.</div>
+                  <div className="text-xs text-[#5F646D] text-center py-6">No messages in this deal room yet.</div>
                 )}
                 {detail.messages.map((m) => (
                   <div key={m.id} className="p-3 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
@@ -501,7 +501,7 @@ export const DealRoomView: React.FC = () => {
                           </span>
                         )}
                       </strong>
-                      <span className="text-[10px] text-[#6E737B]">{formatDateTime(m.created_at)}</span>
+                      <span className="text-[10px] text-[#5F646D]">{formatDateTime(m.created_at)}</span>
                     </div>
                     <p className="text-[#3D4148] whitespace-pre-wrap">{m.content}</p>
                   </div>
@@ -516,6 +516,7 @@ export const DealRoomView: React.FC = () => {
                 />
                 <button
                   disabled
+                  aria-label="Send message (not available yet)"
                   className="p-2 rounded-xl bg-[#E3F0EB] text-[#15171A]/60 cursor-not-allowed"
                 >
                   <Send className="w-4 h-4" />

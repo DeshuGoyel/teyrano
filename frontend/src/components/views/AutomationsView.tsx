@@ -151,7 +151,7 @@ export const AutomationsView: React.FC = () => {
             </div>
             <div>
               <h3 className="font-semibold text-sm text-[#2A2E34]">Registered Integrations</h3>
-              <span className="text-[11px] text-[#6E737B]">
+              <span className="text-[11px] text-[#5F646D]">
                 {loading
                   ? 'Loading...'
                   : integrations.length === 0
@@ -167,7 +167,7 @@ export const AutomationsView: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 shrink-0 transition-all ${
               canManage
                 ? 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-md shadow-[#0F5C48]/10 active:scale-95'
-                : 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed'
+                : 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
             } disabled:opacity-50`}
             title={canManage ? 'Register the n8n provider' : 'Viewer role cannot register integrations'}
           >
@@ -177,7 +177,7 @@ export const AutomationsView: React.FC = () => {
         </div>
 
         {integrations.length === 0 ? (
-          <p className="text-xs text-[#6E737B]">
+          <p className="text-xs text-[#5F646D]">
             {loading
               ? 'Loading integrations...'
               : 'No provider is registered yet. Registering n8n enables the run-history view below; the inbound webhook endpoint is always available to a caller holding the server-side shared secret.'}
@@ -213,7 +213,7 @@ export const AutomationsView: React.FC = () => {
               type="text"
               readOnly
               value={webhookUrl}
-              className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#0B4738] font-mono select-all focus:outline-none"
+              className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#0B4738] font-mono select-all"
             />
             <button
               onClick={() => copyToClipboard(webhookUrl)}
@@ -256,7 +256,7 @@ export const AutomationsView: React.FC = () => {
   }
 }`}
           </pre>
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             Supported events: <span className="font-mono">task.create</span>, <span className="font-mono">chat.query</span>.
           </p>
         </div>
@@ -267,7 +267,7 @@ export const AutomationsView: React.FC = () => {
         <h3 className="text-xs font-semibold text-[#5F646D] uppercase tracking-wider px-1">Execution Runs</h3>
         <div className="p-4 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md">
           {!selected ? (
-            <div className="text-center py-6 text-xs text-[#6E737B]">
+            <div className="text-center py-6 text-xs text-[#5F646D]">
               Select a registered integration to inspect its runs.
             </div>
           ) : runsError ? (
@@ -278,9 +278,9 @@ export const AutomationsView: React.FC = () => {
           ) : runsLoading ? (
             <div className="text-center py-6 text-xs text-[#5F646D]">Loading run history...</div>
           ) : runs.length === 0 ? (
-            <div className="text-center py-6 text-xs text-[#6E737B] space-y-1">
+            <div className="text-center py-6 text-xs text-[#5F646D] space-y-1">
               <p>No run history is recorded yet.</p>
-              <p className="text-[11px] text-[#8B9099]">
+              <p className="text-[11px] text-[#5F646D]">
                 Inbound webhook calls are written to the audit log; a per-integration run ledger is not persisted.
               </p>
             </div>
@@ -294,7 +294,7 @@ export const AutomationsView: React.FC = () => {
                   <div className="truncate">
                     <span className="font-mono font-semibold text-[#2A2E34]">{runLabel(run, index)}</span>
                     {(run.started_at || run.triggered_at) && (
-                      <span className="text-[10px] text-[#6E737B] block">
+                      <span className="text-[10px] text-[#5F646D] block">
                         {new Date((run.started_at || run.triggered_at) as string).toLocaleString()}
                       </span>
                     )}
@@ -304,7 +304,7 @@ export const AutomationsView: React.FC = () => {
                       {run.status || 'unknown'}
                     </span>
                     {typeof run.duration_ms === 'number' && (
-                      <span className="text-[10px] text-[#6E737B] block mt-0.5">{run.duration_ms}ms</span>
+                      <span className="text-[10px] text-[#5F646D] block mt-0.5">{run.duration_ms}ms</span>
                     )}
                   </div>
                 </div>

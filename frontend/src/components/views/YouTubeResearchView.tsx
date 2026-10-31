@@ -170,7 +170,7 @@ export const YouTubeResearchView: React.FC = () => {
             value={videoUrl}
             onChange={(e) => setVideoUrl(e.target.value)}
             disabled={ingesting || role === 'viewer' || !currentWorkspace}
-            className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#E7BDB7] disabled:opacity-60"
+            className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#E7BDB7] disabled:opacity-60"
           />
           <input
             type="text"
@@ -178,14 +178,14 @@ export const YouTubeResearchView: React.FC = () => {
             value={videoTitle}
             onChange={(e) => setVideoTitle(e.target.value)}
             disabled={ingesting || role === 'viewer' || !currentWorkspace}
-            className="sm:w-56 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#E7BDB7] disabled:opacity-60"
+            className="sm:w-56 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#E7BDB7] disabled:opacity-60"
           />
           <button
             type="submit"
             disabled={ingesting || !videoUrl || role === 'viewer' || !currentWorkspace}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-all touch-target shrink-0 ${
               role === 'viewer' || !currentWorkspace
-                ? 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed'
+                ? 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
                 : 'bg-[#F3D3CE] hover:bg-[#F3D3CE] text-[#15171A] shadow-lg shadow-rose-600/25 active:scale-95'
             }`}
           >
@@ -218,7 +218,7 @@ export const YouTubeResearchView: React.FC = () => {
               Loading videos...
             </div>
           ) : videos.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#6E737B]">
+            <div className="p-6 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#5F646D]">
               No YouTube videos added yet.
             </div>
           ) : (
@@ -239,7 +239,7 @@ export const YouTubeResearchView: React.FC = () => {
                     </div>
                     <div className="truncate">
                       <h4 className="text-xs font-semibold text-[#2A2E34] truncate">{videoLabel(vid)}</h4>
-                      <span className="text-[10px] text-[#6E737B] block">
+                      <span className="text-[10px] text-[#5F646D] block">
                         Lang: {vid.language} • {new Date(vid.created_at).toLocaleDateString()}
                       </span>
                     </div>
@@ -291,7 +291,7 @@ export const YouTubeResearchView: React.FC = () => {
 
           <div className="p-4 sm:p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
             {!selectedVideo ? (
-              <div className="text-center py-8 text-xs text-[#6E737B]">
+              <div className="text-center py-8 text-xs text-[#5F646D]">
                 Select an indexed video to inspect its transcript segments.
               </div>
             ) : segmentsLoading ? (
@@ -302,7 +302,7 @@ export const YouTubeResearchView: React.FC = () => {
                 <p className="mt-1 text-[#8E2A21]/80">{segmentsError}</p>
               </div>
             ) : segments.length === 0 ? (
-              <div className="text-center py-8 text-xs text-[#6E737B]">
+              <div className="text-center py-8 text-xs text-[#5F646D]">
                 {selectedVideo.status === 'indexed'
                   ? 'This transcript is indexed but has no chunks recorded.'
                   : `Transcript is ${selectedVideo.status}. Segments appear once ingestion completes.`}
@@ -320,7 +320,7 @@ export const YouTubeResearchView: React.FC = () => {
                           ? `[${formatSeconds(item.timestamp_start)} - ${formatSeconds(item.timestamp_end)}]`
                           : `[segment ${item.chunk_index + 1}]`}
                       </span>
-                      <span className="text-[11px] text-[#6E737B]">Segment #{item.chunk_index + 1}</span>
+                      <span className="text-[11px] text-[#5F646D]">Segment #{item.chunk_index + 1}</span>
                     </div>
                     <button
                       onClick={() => handleCopy(item.content, item.timestamp_start)}

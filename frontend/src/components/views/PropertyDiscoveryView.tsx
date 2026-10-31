@@ -276,7 +276,7 @@ export const PropertyDiscoveryView: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
-            className="bg-transparent border-none text-xs text-[#2A2E34] placeholder-zinc-500 focus:outline-none w-full"
+            className="bg-transparent border-none text-xs text-[#2A2E34] placeholder-zinc-500 w-full"
           />
         </div>
 
@@ -302,7 +302,7 @@ export const PropertyDiscoveryView: React.FC = () => {
 
       {!loading && !error && filtered.length === 0 && (
         <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-8 text-center space-y-2 shadow-xl">
-          <Building className="w-6 h-6 text-[#6E737B] mx-auto" />
+          <Building className="w-6 h-6 text-[#5F646D] mx-auto" />
           <h3 className="text-sm font-bold text-[#2A2E34]">No active listings found</h3>
           <p className="text-xs text-[#5F646D] max-w-md mx-auto">
             There are no active listings matching these filters. Sellers publish listings from the listing API; the
@@ -324,10 +324,10 @@ export const PropertyDiscoveryView: React.FC = () => {
             >
               {/* Media — listings carry no image in search, so show an honest placeholder */}
               <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#F1EFEA] to-[#F6F5F2] flex flex-col items-center justify-center">
-                <Building className="w-10 h-10 text-[#8B9099]" />
-                <span className="mt-1 text-[10px] text-[#6E737B]">Photo available in passport</span>
+                <Building className="w-10 h-10 text-[#5F646D]" />
+                <span className="mt-1 text-[10px] text-[#5F646D]">Photo available in passport</span>
                 <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#15171A]/40 backdrop-blur-md text-[#0F5C48] border border-[#BCDCCF] flex items-center space-x-1">
+                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#FFFFFF]/85 backdrop-blur-md text-[#0B4738] border border-[#BCDCCF] flex items-center space-x-1">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Trust {Math.round(p?.trust_score ?? 0)}</span>
                   </span>
@@ -343,7 +343,7 @@ export const PropertyDiscoveryView: React.FC = () => {
 
                 {p?.facing && (
                   <div className="absolute bottom-3 right-3">
-                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-[#15171A]/40 backdrop-blur-md text-[#3D4148] flex items-center space-x-1">
+                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-[#FFFFFF]/85 backdrop-blur-md text-[#3D4148] border border-[#E6E3DC] flex items-center space-x-1">
                       <Compass className="w-3 h-3 text-[#9A5B00]" />
                       <span>{p.facing}</span>
                     </span>
@@ -362,7 +362,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                     {p?.title || `Listing ${l.id.slice(0, 8)}`}
                   </h3>
                   <p className="text-xs text-[#5F646D] flex items-center space-x-1 mt-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#6E737B] shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-[#5F646D] shrink-0" />
                     <span className="truncate">
                       {[p?.society_name, p?.city].filter(Boolean).join(', ') || 'Location not recorded'}
                     </span>
@@ -385,7 +385,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                   </div>
 
                   {/* Real listing telemetry (no invented resident ratings) */}
-                  <div className="mt-3 p-2 rounded-xl bg-[#15171A]/40 border border-[#E6E3DC] flex items-center justify-between text-[11px]">
+                  <div className="mt-3 p-2 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] flex items-center justify-between text-[11px]">
                     <span className="text-[#5F646D]">Listing Telemetry:</span>
                     <div className="flex items-center space-x-3 text-[#3D4148] font-medium">
                       <span className="flex items-center space-x-1">
@@ -478,7 +478,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                 <div className="space-y-2 text-xs">
                   <span className="text-[11px] font-bold text-[#5F646D] uppercase tracking-wider">Evidence Documents</span>
                   {(detail.documents ?? []).length === 0 && (
-                    <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#6E737B]">
+                    <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#5F646D]">
                       No documents on file yet.
                     </div>
                   )}
@@ -493,7 +493,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                           <span className="text-[#2A2E34] font-medium block truncate">
                             {doc.file_name || humanize(doc.document_type)}
                           </span>
-                          <span className="text-[10px] text-[#6E737B]">
+                          <span className="text-[10px] text-[#5F646D]">
                             {humanize(doc.document_type)}
                             {doc.source_name ? ` • ${doc.source_name}` : ''}
                           </span>
@@ -510,7 +510,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                 <div className="space-y-2 text-xs">
                   <span className="text-[11px] font-bold text-[#5F646D] uppercase tracking-wider">Verified Fields</span>
                   {(detail.verifications ?? []).length === 0 && (
-                    <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#6E737B]">
+                    <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#5F646D]">
                       No field-level verification events recorded yet.
                     </div>
                   )}
@@ -523,7 +523,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                         <Sparkles className="w-4 h-4 text-[#0F5C48] shrink-0" />
                         <div className="min-w-0">
                           <span className="text-[#2A2E34] font-medium block truncate">{humanize(v.field_verified)}</span>
-                          <span className="text-[10px] text-[#6E737B]">
+                          <span className="text-[10px] text-[#5F646D]">
                             {v.source_name || 'Source not recorded'} • {formatDate(v.verified_at)}
                           </span>
                         </div>
@@ -540,7 +540,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                   </div>
                 )}
 
-                <p className="text-[11px] text-[#6E737B] text-center italic">
+                <p className="text-[11px] text-[#5F646D] text-center italic">
                   Every badge above is backed by a stored document or verification event. Absence is shown as absence,
                   never as a claim.
                 </p>
@@ -618,14 +618,14 @@ export const PropertyDiscoveryView: React.FC = () => {
                 </div>
 
                 {(cost.breakdown_notes ?? []).length > 0 && (
-                  <ul className="text-[11px] text-[#6E737B] space-y-1 list-disc pl-4">
+                  <ul className="text-[11px] text-[#5F646D] space-y-1 list-disc pl-4">
                     {cost.breakdown_notes.map((note, i) => (
                       <li key={i}>{note}</li>
                     ))}
                   </ul>
                 )}
 
-                <p className="text-[11px] text-[#6E737B] text-center">
+                <p className="text-[11px] text-[#5F646D] text-center">
                   Statutory charges resolved from the jurisdiction pack
                   {cost.state_code ? ` (${cost.state_code})` : ''}; TDS is withheld from the consideration, not added.
                 </p>

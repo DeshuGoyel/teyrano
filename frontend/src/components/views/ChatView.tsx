@@ -12,6 +12,7 @@ import {
   X,
   Plus,
   BookOpen,
+  MessageSquare,
   AlertCircle,
 } from 'lucide-react';
 
@@ -161,6 +162,18 @@ export const ChatView: React.FC = () => {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-100px)] animate-in fade-in duration-300">
+      {/* Every view announces itself, including this one — the heading is what tells a
+          screen-reader user which surface they have landed on. */}
+      <div className="shrink-0 pb-3">
+        <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
+          <MessageSquare className="w-5 h-5 text-[#0F5C48]" />
+          <span>Knowledge Chat</span>
+        </h2>
+        <p className="text-xs text-[#5F646D] mt-1">
+          Questions answered only from this workspace's indexed documents and transcripts, with citations.
+        </p>
+      </div>
+
       {!currentWorkspace && (
         <div className="mb-3 p-3 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
           No workspace selected. Create or join a workspace to ask questions over your indexed knowledge.
@@ -186,7 +199,7 @@ export const ChatView: React.FC = () => {
         </button>
 
         {sessionsLoading ? (
-          <span className="text-[11px] text-[#6E737B] shrink-0">Loading sessions...</span>
+          <span className="text-[11px] text-[#5F646D] shrink-0">Loading sessions...</span>
         ) : (
           sessions.map((s) => (
             <button
@@ -218,7 +231,7 @@ export const ChatView: React.FC = () => {
             <div className="w-12 h-12 rounded-2xl bg-[#E3F0EB] border border-[#BCDCCF] flex items-center justify-center text-[#0F5C48] shadow-xl shadow-[#0F5C48]/10">
               <Sparkles className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-base text-[#15171A]">Ask NEXUS AI Anything</h3>
+            <h3 className="font-bold text-base text-[#15171A]">Ask Teyrano Anything</h3>
             <p className="text-xs text-[#5F646D] max-w-sm">
               {activeSession
                 ? 'Answers are grounded strictly in your indexed documents and video transcripts, with citations back to the source text.'
@@ -296,7 +309,7 @@ export const ChatView: React.FC = () => {
                   >
                     <ThumbsDown className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-[#9AA0A8]">•</span>
+                  <span className="text-[#5F646D]">•</span>
                   <button
                     onClick={() => handleConvertToTask(msg.id)}
                     className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[10px] text-[#3D4148] hover:text-[#0B4738] transition-colors"
@@ -327,10 +340,11 @@ export const ChatView: React.FC = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isSending || !canChat}
-            className="flex-1 px-3.5 py-2 bg-transparent text-xs sm:text-sm text-[#15171A] placeholder:text-[#6E737B] focus:outline-none disabled:opacity-60"
+            className="flex-1 px-3.5 py-2 bg-transparent text-xs sm:text-sm text-[#15171A] placeholder:text-[#5F646D] disabled:opacity-60"
           />
           <button
             type="submit"
+            aria-label="Send message"
             disabled={isSending || !input.trim() || !canChat}
             className="w-10 h-10 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white flex items-center justify-center shrink-0 disabled:opacity-40 disabled:hover:bg-[#0B4738] transition-all active:scale-95 touch-target shadow-md shadow-[#0F5C48]/10"
           >
@@ -376,7 +390,7 @@ export const ChatView: React.FC = () => {
               "{activeCitation.quote}"
             </div>
 
-            <div className="text-[11px] text-[#6E737B] flex items-center space-x-1.5 pt-1">
+            <div className="text-[11px] text-[#5F646D] flex items-center space-x-1.5 pt-1">
               <Layers className="w-3.5 h-3.5 text-[#0F5C48]" />
               <span>Quoted verbatim from the chunk retrieved for this answer.</span>
             </div>

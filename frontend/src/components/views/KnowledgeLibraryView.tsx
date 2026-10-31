@@ -189,7 +189,7 @@ export const KnowledgeLibraryView: React.FC = () => {
             disabled={isUploading || role === 'viewer' || !currentWorkspace}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 shadow-lg transition-all touch-target ${
               role === 'viewer' || !currentWorkspace
-                ? 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed border border-[#E6E3DC]'
+                ? 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed border border-[#E6E3DC]'
                 : 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-[#0F5C48]/10 active:scale-95'
             }`}
           >
@@ -230,7 +230,7 @@ export const KnowledgeLibraryView: React.FC = () => {
               ? 'Drop files to index'
               : 'Tap or drag files here to index into workspace'}
         </p>
-        <p className="text-[11px] text-[#6E737B] mt-1">
+        <p className="text-[11px] text-[#5F646D] mt-1">
           Supports PDF, DOCX, TXT, MD, HTML, CSV, PY, JSON up to 25MB
         </p>
       </div>
@@ -238,13 +238,13 @@ export const KnowledgeLibraryView: React.FC = () => {
       {/* Search and Filters */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#6E737B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#5F646D] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search indexed documents..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#0F5C48]"
+            className="w-full pl-10 pr-4 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#0F5C48]"
           />
         </div>
 
@@ -284,7 +284,7 @@ export const KnowledgeLibraryView: React.FC = () => {
           Loading indexed documents...
         </div>
       ) : filteredDocs.length === 0 ? (
-        <div className="p-10 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#6E737B]">
+        <div className="p-10 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#5F646D]">
           {documents.length === 0
             ? 'No documents indexed in this workspace yet.'
             : 'No documents match the current search and type filters.'}
@@ -302,7 +302,7 @@ export const KnowledgeLibraryView: React.FC = () => {
                 </div>
                 <div className="truncate">
                   <h4 className="text-sm font-semibold text-[#2A2E34] truncate">{doc.title}</h4>
-                  <div className="flex items-center space-x-2 text-[10px] text-[#6E737B] mt-0.5">
+                  <div className="flex items-center space-x-2 text-[10px] text-[#5F646D] mt-0.5">
                     <span>{doc.file_size ? `${(doc.file_size / 1024).toFixed(0)} KB` : 'Transcript'}</span>
                     <span>•</span>
                     <span>{new Date(doc.created_at).toLocaleDateString()}</span>
@@ -389,7 +389,7 @@ export const KnowledgeLibraryView: React.FC = () => {
                   <p className="mt-1 text-[#8E2A21]/80">{chunkError}</p>
                 </div>
               ) : chunks.length === 0 ? (
-                <div className="text-center py-8 text-xs text-[#6E737B]">
+                <div className="text-center py-8 text-xs text-[#5F646D]">
                   This document has no indexed chunks yet (status: {activeChunkDoc.status}).
                 </div>
               ) : (

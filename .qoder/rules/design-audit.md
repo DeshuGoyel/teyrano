@@ -1,0 +1,72 @@
+---
+trigger: glob
+globs: frontend/src/**/*.{ts,tsx,css},frontend/*.html,frontend/tailwind.config.js
+---
+
+# Teyrano Design Audit
+
+Applies to every change in the frontend. Run `python frontend/scripts/design_audit.py`
+before declaring a UI task done — it measures contrast, focus rings and accessible
+names mechanically, so "it looks fine" is never the evidence.
+
+## Non-negotiables
+
+1. **Contrast.** Text/background pairs must clear 4.5:1 at body size, 3:1 at 24px+.
+   Small text (9–11px) is where this product fails most, so check it explicitly.
+   Never introduce a grey lighter than `#5F646D` for real content. Placeholder text
+   is content to a screen reader — same floor.
+2. **Focus must survive.** The global `:focus-visible` ring in `index.css` is
+   `!important` on purpose. Do not add `focus:outline-none`, and do not remove the
+   `!important` — a class-based `focus:outline-none` outranks an element selector and
+   silently kills the ring on every field in the console.
+3. **Icon-only buttons need `aria-label`.** A visible text label counts as a name;
+   an icon alone does not.
+4. **One accent.** `#0F5C48` is the only brand green in the console. No gradient,
+   no second hue, no glow.
+5. **No motion without a job.** `animate-pulse` is allowed only on a genuinely live
+   state (e.g. the typing indicator). Never on static status chips. No `animate-ping`.
+6. **Every view has a page heading**, including its empty and error states. A view
+   that starts with an empty-state card and no title is unfinished.
+7. **Never fabricate data.** Show `—`, an empty state, or a real API value. A disabled
+   control with an honest caption beats a working-looking fake one.
+
+## Token map
+
+| Role | Value | Use |
+|---|---|---|
+| page | `#F6F5F2` | body, main area |
+| surface | `#FFFFFF` | cards, sidebar, menus |
+| surface-2 | `#F1EFEA` | inset strips, row tints, hovers |
+| hairline | `#E6E3DC` | borders |
+| hairline-2 | `#D4D0C7` | stronger borders, inputs |
+| ink | `#15171A` | headings, primary text |
+| ink-2 | `#2A2E34` / `#3D4148` | body |
+| mute | `#5F646D` | secondary text — the lightest allowed |
+| brand | `#0F5C48` | fills, accent bar, focus |
+| brand-deep | `#0B4738` | green text on paper, hover fill |
+| brand-soft | `#E3F0EB` | active nav, positive chip |
+| warn | `#9A5B00` on `#FCF2E2` | amber chip |
+| danger | `#B4362B` on `#FBEAE7` | rose chip |
+
+Semantic colour carries meaning only: green = brand/positive, amber = caution,
+rose = error, teal = secondary. Do not use colour as decoration.
+
+## Traps that have already bitten this codebase
+
+- **Dark-skin tokens survive a theme flip.** A near-white ink (`#EEF1EF`) mapped onto
+  paper becomes invisible. After any theme change, grep for the old hex set and
+  re-measure — do not trust that a recolour is complete.
+- **`bg-black/40` is not one thing.** As a modal scrim over content it is correct
+  (`rgba(21,23,26,.4)`). As an inline panel or chip it becomes a grey box with
+  unreadable text. Only convert scrims that sit on `fixed inset-0`.
+- **A translucent brand tint is not a fill.** `bg-[#0F5C48]/20` needs dark green text,
+  not the white text its opaque sibling uses.
+- **Mid-tone brand green fails as text.** `#2AA37F`-class greens hit ~2.7:1 on mint
+  chips. Green *text* is `#0B4738`; green *fills* are `#0F5C48`.
+- **Shadows on paper must be weightless.** Use the `boxShadow` scale in
+  `tailwind.config.js` (near-black at 4–18% alpha). Dark-skin glows read as dirt.
+
+## Review order
+
+Correct data → correct state coverage (loading / empty / error / disabled) → contrast
+and focus → copy → spacing and rhythm. Never start at the palette.

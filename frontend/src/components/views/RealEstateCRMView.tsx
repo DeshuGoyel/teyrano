@@ -221,7 +221,7 @@ export const RealEstateCRMView: React.FC = () => {
           <div>
             <span className="text-xs text-[#5F646D] font-medium block">High Intent Hot</span>
             <span className="text-xl font-extrabold text-[#15171A]">{stats ? hotCount : '—'}</span>
-            <span className="ml-1 text-[11px] font-medium text-[#6E737B]">buyers</span>
+            <span className="ml-1 text-[11px] font-medium text-[#5F646D]">buyers</span>
           </div>
         </div>
 
@@ -232,7 +232,7 @@ export const RealEstateCRMView: React.FC = () => {
           <div>
             <span className="text-xs text-[#5F646D] font-medium block">Site Visits</span>
             <span className="text-xl font-extrabold text-[#15171A]">{stats ? stats.siteVisits : '—'}</span>
-            <span className="ml-1 text-[11px] font-medium text-[#6E737B]">scheduled</span>
+            <span className="ml-1 text-[11px] font-medium text-[#5F646D]">scheduled</span>
           </div>
         </div>
 
@@ -268,7 +268,7 @@ export const RealEstateCRMView: React.FC = () => {
               {/* Cards list */}
               <div className="space-y-3 flex-1">
                 {stageLeads.length === 0 && (
-                  <div className="text-[11px] text-[#6E737B] py-6 text-center">No leads</div>
+                  <div className="text-[11px] text-[#5F646D] py-6 text-center">No leads</div>
                 )}
                 {stageLeads.map((lead) => (
                   <div

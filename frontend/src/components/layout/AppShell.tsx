@@ -154,7 +154,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   Console
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#6E737B]">Property OS</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#5F646D]">Property OS</p>
             </div>
           </a>
         </div>
@@ -185,7 +185,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {hubSwitcherOpen && (
               <div className="absolute top-full left-0 w-full mt-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6E737B] px-2 py-1 block">Market label</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5F646D] px-2 py-1 block">Market label</span>
                 {hubs.map((h) => (
                   <button
                     key={h.id}
@@ -243,7 +243,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           ? 'text-[#0F5C48]'
                           : item.isPrimary
                           ? 'text-[#0F5C48]'
-                          : 'text-[#6E737B] group-hover:text-[#3D4148]'
+                          : 'text-[#5F646D] group-hover:text-[#3D4148]'
                       }`}
                     />
                     <span className="flex-1 text-left truncate">{item.label}</span>
@@ -280,7 +280,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="flex items-center space-x-2 truncate">
                 <span className="w-2 h-2 rounded-full bg-[#0F5C48]" />
                 <div className="text-left truncate">
-                  <span className="text-[10px] uppercase tracking-wider text-[#6E737B] block leading-tight">View as</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#5F646D] block leading-tight">View as</span>
                   <span className="font-semibold text-[#2A2E34] truncate block">{currentRole.label}</span>
                 </div>
               </div>
@@ -289,7 +289,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {roleSwitcherOpen && (
               <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6E737B] px-2 py-1 block">View as — label only</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5F646D] px-2 py-1 block">View as — label only</span>
                 {roles.map((r) => (
                   <button
                     key={r.id}
@@ -483,7 +483,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           {isActive && (
                             <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#0F5C48]" />
                           )}
-                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0F5C48]' : 'text-[#6E737B]'}`} />
+                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0F5C48]' : 'text-[#5F646D]'}`} />
                           <span className="truncate">{item.label}</span>
                         </button>
                       );

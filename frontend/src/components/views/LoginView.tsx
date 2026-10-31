@@ -67,7 +67,7 @@ export const LoginView: React.FC = () => {
   };
 
   const fieldClass =
-    'w-full px-3.5 py-3 rounded-xl bg-white border border-[#D4D0C7] text-sm text-[#15171A] placeholder:text-[#8B9099] focus:outline-none focus:border-[#0F5C48] focus:ring-2 focus:ring-[#0F5C48]/15 transition';
+    'w-full px-3.5 py-3 rounded-xl bg-white border border-[#D4D0C7] text-sm text-[#15171A] placeholder:text-[#5F646D] focus:border-[#0F5C48] focus:ring-2 focus:ring-[#0F5C48]/15 transition';
   const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[#5F646D]';
 
   return (
@@ -218,7 +218,7 @@ export const LoginView: React.FC = () => {
               </button>
             </form>
 
-            <p className="mt-5 border-t border-[#E6E3DC] pt-4 text-[11px] leading-relaxed text-[#8B9099]">
+            <p className="mt-5 border-t border-[#E6E3DC] pt-4 text-[11px] leading-relaxed text-[#5F646D]">
               Access is enforced server-side; this screen only obtains a session token. Passwords are
               hashed and sessions expire.
             </p>

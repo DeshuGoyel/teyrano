@@ -285,7 +285,7 @@ export const GlobalInvestmentView: React.FC = () => {
           <span className="text-2xl font-black font-mono text-[#15171A] mt-1 block">
             {loading ? '—' : markets.rows.length}
           </span>
-          <span className="text-[11px] text-[#6E737B]">
+          <span className="text-[11px] text-[#5F646D]">
             Country codes present in the catalogue, not a launch roadmap.
           </span>
         </div>
@@ -296,7 +296,7 @@ export const GlobalInvestmentView: React.FC = () => {
           <span className="text-2xl font-black font-mono text-[#15171A] mt-1 block">
             {loading ? '—' : catalogueTotal}
           </span>
-          <span className="text-[11px] text-[#6E737B]">
+          <span className="text-[11px] text-[#5F646D]">
             {loading ? 'Reading the public catalogue…' : `${listings.length} read in this view.`}
           </span>
         </div>
@@ -307,7 +307,7 @@ export const GlobalInvestmentView: React.FC = () => {
           <span className="text-2xl font-black font-mono text-[#15171A] mt-1 block">
             {loading ? '—' : currencies.length}
           </span>
-          <span className="text-[11px] text-[#6E737B] line-clamp-1">
+          <span className="text-[11px] text-[#5F646D] line-clamp-1">
             {currencies.length ? currencies.join(' · ') : 'No priced listings yet.'}
           </span>
         </div>
@@ -322,7 +322,7 @@ export const GlobalInvestmentView: React.FC = () => {
                 <Building2 className="w-4 h-4 text-[#0F5C48]" />
                 <span>Catalogue exposure by market</span>
               </h3>
-              <p className="text-[11px] text-[#6E737B] mt-0.5">{truncationNote}</p>
+              <p className="text-[11px] text-[#5F646D] mt-0.5">{truncationNote}</p>
             </div>
             <span className="text-[11px] font-mono text-[#5F646D]">
               {markets.grandTotalUsd > 0 ? `${money(markets.grandTotalUsd)} asked` : '—'}
@@ -366,7 +366,7 @@ export const GlobalInvestmentView: React.FC = () => {
                       <tr key={row.code} className="hover:bg-[#FFFFFF]">
                         <td className="px-5 py-3">
                           <div className="font-semibold text-[#15171A]">{row.name}</div>
-                          <div className="text-[10px] text-[#6E737B] font-mono">{row.code}</div>
+                          <div className="text-[10px] text-[#5F646D] font-mono">{row.code}</div>
                         </td>
                         <td className="px-3 py-3 text-right font-mono text-[#2A2E34]">{row.count}</td>
                         <td className="px-3 py-3 font-mono text-[#3D4148]">
@@ -404,7 +404,7 @@ export const GlobalInvestmentView: React.FC = () => {
             </div>
           )}
 
-          <div className="px-5 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[11px] text-[#6E737B] flex items-start space-x-2">
+          <div className="px-5 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[11px] text-[#5F646D] flex items-start space-x-2">
             <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
             <span>
               USD equivalents are the listing's own asking price multiplied by the reference rate for
@@ -421,7 +421,7 @@ export const GlobalInvestmentView: React.FC = () => {
               <ArrowLeftRight className="w-4 h-4 text-[#0F5C48]" />
               <span>Reference FX rates</span>
             </h3>
-            <p className="text-[11px] text-[#6E737B] mt-0.5">
+            <p className="text-[11px] text-[#5F646D] mt-0.5">
               USD value of one unit of each tracked currency.
             </p>
 
@@ -432,8 +432,8 @@ export const GlobalInvestmentView: React.FC = () => {
                 >
                   {sourceMeta.label}
                 </span>
-                <p className="text-[11px] text-[#6E737B]">{sourceMeta.detail}</p>
-                <p className="text-[10px] text-[#6E737B] font-mono">
+                <p className="text-[11px] text-[#5F646D]">{sourceMeta.detail}</p>
+                <p className="text-[10px] text-[#5F646D] font-mono">
                   as of: {fx.as_of ? new Date(fx.as_of).toLocaleString() : 'not reported'}
                 </p>
               </div>
@@ -489,7 +489,7 @@ export const GlobalInvestmentView: React.FC = () => {
           </div>
 
           {fx?.note && (
-            <div className="px-4 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[10px] text-[#6E737B]">
+            <div className="px-4 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[10px] text-[#5F646D]">
               {fx.note}
             </div>
           )}
@@ -513,7 +513,7 @@ export const GlobalInvestmentView: React.FC = () => {
                 min="0"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-sm text-[#15171A] font-mono focus:outline-none focus:border-[#0F5C48]"
+                className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-sm text-[#15171A] font-mono focus:border-[#0F5C48]"
               />
             </label>
             <label className="block">
@@ -523,7 +523,7 @@ export const GlobalInvestmentView: React.FC = () => {
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-sm text-[#15171A] font-mono focus:outline-none focus:border-[#0F5C48]"
+                className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-sm text-[#15171A] font-mono focus:border-[#0F5C48]"
               >
                 {fxRows.length === 0 && <option value={currency}>{currency}</option>}
                 {fxRows.map((row) => (
@@ -542,14 +542,14 @@ export const GlobalInvestmentView: React.FC = () => {
             <span className="text-xl font-black font-mono text-[#0B4738]">
               {convertedUsd == null ? '—' : money(convertedUsd)}
             </span>
-            <span className="block text-[10px] text-[#6E737B] font-mono mt-1">
+            <span className="block text-[10px] text-[#5F646D] font-mono mt-1">
               {calcRate == null
                 ? 'No reference rate for this currency.'
                 : `1 ${currency} = ${calcRate.toFixed(4)} USD`}
             </span>
           </div>
 
-          <p className="text-[11px] text-[#6E737B]">
+          <p className="text-[11px] text-[#5F646D]">
             Arithmetic on the reference table above. No transfer, invoice, or settlement happens
             here.
           </p>

@@ -1,0 +1,245 @@
+"""Teyrano design audit — the executable half of .qoder/rules/design-audit.md.
+
+Measures what the eye cannot count: contrast of every text/background hex pair
+that actually co-occur on an element, focus-ring suppression, icon-only buttons
+with no accessible name, and per-view state coverage.
+
+    python frontend/scripts/design_audit.py            # summary
+    python frontend/scripts/design_audit.py --all      # include passing views
+Exit code 1 if any hard rule fails, so it can gate a commit.
+"""
+import os
+import re
+import sys
+
+# Windows consoles default to cp437/cp1252, which cannot encode the punctuation in
+# the report headers. Reopen stdout as UTF-8 so the script is runnable anywhere.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+SRC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+VIEWS = os.path.join(SRC, "components", "views")
+
+PAPER = "F6F5F2"
+WHITE = "FFFFFF"
+MUTE_FLOOR = "5F646D"  # lightest grey allowed for real content
+
+# Tokens from the retired dark skin. Their presence means a theme flip is incomplete.
+DARK_RESIDUE = re.compile(
+    r"#(?:0E1110|121615|161A19|1A201E|1D2321|22302B|262D2A|34403B|3A4A44"
+    r"|16302A|EEF1EF|7FE0BF|A9F0D8|3FBF94|2AA37F|6E737B|8B9099|9AA0A8)",
+    re.I,
+)
+TEXT_RE = re.compile(r"(?<!hover:)text-\[#([0-9A-Fa-f]{6})\](?:/(\d{1,2}))?")
+BG_RE = re.compile(r"(?<!hover:)bg-\[#([0-9A-Fa-f]{6})\](?:/(\d{1,2}))?")
+SIZE_RE = re.compile(r"text-\[(\d+)px\]")
+NAMED = {"text-3xl": 30, "text-2xl": 24, "text-xl": 20, "text-lg": 18,
+         "text-base": 16, "text-sm": 14, "text-xs": 12}
+# An icon-only button: no text node between the tags, just an icon element.
+ICON_BUTTON = re.compile(
+    r"<button[^>]{0,600}?>\s*<[A-Z]\w*\s+className=\"[^\"]*\"\s*/>\s*</button>", re.S
+)
+
+
+def lum(hexs):
+    vals = []
+    for i in (0, 2, 4):
+        c = int(hexs[i:i + 2], 16) / 255
+        vals.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2]
+
+
+def ratio(a, b):
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def composite(fg, alpha, bg):
+    out = []
+    for i in (0, 2, 4):
+        f, b = int(fg[i:i + 2], 16), int(bg[i:i + 2], 16)
+        out.append(round(f * (alpha / 100.0) + b * (1 - alpha / 100.0)))
+    return "%02X%02X%02X" % tuple(out)
+
+
+def required(size):
+    """WCAG AA: 4.5:1 for normal text, 3:1 for 24px+ (or 19px bold — we assume not)."""
+    return 3.0 if size >= 24 else 4.5
+
+
+def files():
+    for dirpath, _dn, names in os.walk(SRC):
+        for n in sorted(names):
+            if n.endswith((".ts", ".tsx")):
+                p = os.path.join(dirpath, n)
+                yield os.path.relpath(p, SRC).replace("\\", "/"), open(p, encoding="utf-8").read()
+
+
+def saturation(hexs):
+    vals = [int(hexs[i:i + 2], 16) for i in (0, 2, 4)]
+    return max(vals) - min(vals)
+
+
+contrast, focus_kills, unnamed, residue, motion, gradients = [], [], [], [], [], []
+weak_greys = []
+brand_leaks = []
+
+for rel, text in files():
+    for m in DARK_RESIDUE.finditer(text):
+        residue.append((rel, text[:m.start()].count("\n") + 1, m.group(0)))
+    # Legacy product names in user-facing strings. X-Nexus-Secret is the real
+    # backend header alias, so it is accurate and exempt.
+    for m in re.finditer(r"NEXUS|Nexus|AURELIA|Aurelia", text):
+        line = text[:m.start()].count("\n")
+        ctx = text.split("\n")[line]
+        if "X-Nexus-Secret" in ctx or "nexus_token" in ctx:
+            continue
+        if rel.startswith("mocks/") or "Design Tokens" in ctx or "TypeScript API Types" in ctx:
+            continue
+        brand_leaks.append((rel, line + 1, ctx.strip()[:90]))
+    for m in re.finditer(r"animate-pulse|animate-ping|animate-bounce", text):
+        line = text[:m.start()].count("\n")
+        ctx = "\n".join(text.split("\n")[max(0, line - 4):line + 4])
+        # a live indicator (typing, streaming, polling) is an honest use of motion
+        live = bool(re.search(r"typing|isTyping|streaming|polling|in flight|Sending", ctx, re.I))
+        motion.append((rel, line + 1, m.group(0), live))
+    for m in re.finditer(r"bg-gradient-to", text):
+        gradients.append((rel, text[:m.start()].count("\n") + 1))
+
+    for m in re.finditer(r"focus:outline-none|focus:outline-0", text):
+        focus_kills.append((rel, text[:m.start()].count("\n") + 1))
+
+    for m in ICON_BUTTON.finditer(text):
+        if "aria-label" not in m.group(0) and "title=" not in m.group(0):
+            unnamed.append((rel, text[:m.start()].count("\n") + 1))
+
+    for i, line in enumerate(text.split("\n"), 1):
+        if "className" not in line:
+            continue
+        tokens = TEXT_RE.findall(line)
+        if not tokens:
+            continue
+        px = SIZE_RE.findall(line)
+        size = int(px[0]) if px else next((v for k, v in NAMED.items() if k in line), 12)
+        bgs = BG_RE.findall(line)
+        for fg, _a in tokens:
+            # Only washed-out *greys* are the mute-floor failure mode; saturated
+            # semantic inks (teal, amber) are judged by contrast alone below.
+            if saturation(fg) < 40 and lum(fg) > lum(MUTE_FLOOR) and not bgs:
+                weak_greys.append("%s:%s #%s @%spx" % (rel, i, fg, size))
+            if lum(fg) > lum(MUTE_FLOOR) and bgs and lum(bgs[0][0]) < 0.2:
+                pass  # light text on a dark fill: correct, ignore
+            if bgs:
+                bhex, a = bgs[0]
+                eff = composite(bhex, int(a), PAPER) if a else bhex
+                r = ratio(fg, eff)
+                where = "#%s%s" % (bhex, "/" + a if a else "")
+            else:
+                r, where = min(ratio(fg, WHITE), ratio(fg, PAPER)), "white/paper"
+            if r < required(size):
+                contrast.append((round(r, 2), size, rel, i, "#%s" % fg, where))
+
+# ---- per-view state coverage -------------------------------------------
+# Views reachable from the sidebar nav or the mobile bottom bar.
+shell = open(os.path.join(SRC, "components", "layout", "AppShell.tsx"), encoding="utf-8").read()
+app = open(os.path.join(SRC, "App.tsx"), encoding="utf-8").read()
+routed = set(re.findall(r"case '(\w[\w-]*)'", app))
+linked = set(re.findall(r"id: '(\w[\w-]*)' as NavTab", shell)) | set(re.findall(r"\{ id: '(\w[\w-]*)',", shell))
+orphan_tabs = sorted(routed - linked - {"settings"})
+
+NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
+views = []
+if os.path.isdir(VIEWS):
+    for name in sorted(os.listdir(VIEWS)):
+        if not name.endswith(".tsx"):
+            continue
+        text = open(os.path.join(VIEWS, name), encoding="utf-8").read()
+        views.append({
+            "name": name,
+            "heading": bool(re.search(r"<h[12][\s>]", text)),
+            "loading": bool(re.search(r"[Ll]oading|isFetching|inFlight|await ", text)),
+            "empty": bool(re.search(r"length === 0|length < 1|\.length\s*===?\s*0|[Nn]o\s+[\w'\-]+\s*(yet|found|recorded|rooms|leads|events|matches|results|data)", text)),
+            "error": bool(re.search(r"[Ee]rror|catch", text)),
+            "fabricated": bool(re.search(r"\bmock|\bstub\b|\bfake", text, re.I)),
+        })
+
+fails = 0
+
+
+def section(title, rows, note=""):
+    global fails
+    print("\n### %s" % title)
+    if not rows:
+        print("  clean")
+        return
+    fails += len(rows)
+    for r in rows:
+        print("  %s" % (r if isinstance(r, str) else " ".join(map(str, r))))
+    if note:
+        print("  %s" % note)
+
+
+print("### CONTRAST BELOW AA")
+if not contrast:
+    print("  clean")
+else:
+    fails += len(contrast)
+    seen = set()
+    for r, size, rel, i, fg, bg in sorted(contrast):
+        if (fg, bg) in seen:
+            continue
+        seen.add((fg, bg))
+        print("  %.2f:1  %spx  %s:%s  %s on %s" % (r, size, rel, i, fg, bg))
+    print("  (%d occurrences, %d distinct pairs)" % (len(contrast), len(seen)))
+
+section("TEXT LIGHTER THAN THE #5F646D MUTE FLOOR (greys only)", sorted(set(weak_greys))[:12])
+if len(weak_greys) > 12:
+    print("  ... %d total" % len(weak_greys))
+
+section("LEGACY BRAND NAME IN USER-FACING STRING",
+        ["%s:%s  %s" % (r, i, c) for r, i, c in brand_leaks])
+
+section("FOCUS RING SUPPRESSED (focus:outline-none)",
+        ["%s:%s" % (r, i) for r, i in focus_kills[:15]])
+
+section("ICON-ONLY BUTTONS WITH NO ACCESSIBLE NAME",
+        ["%s:%s" % (r, i) for r, i in unnamed])
+
+section("DARK-SKIN TOKEN RESIDUE", ["%s:%s %s" % (r, i, t) for r, i, t in residue[:15]])
+
+print("\n### MOTION")
+for rel, i, tok, live in motion:
+    print("  %-44s line %-4s %s  %s" % (rel, i, tok, "OK (live state)" if live else "REVIEW (static state)"))
+fails += sum(1 for _r, _i, _t, live in motion if not live)
+
+print("\n### GRADIENTS (paper-on-paper banners are intentional; anything else is not)")
+for rel, i in gradients:
+    print("  %s:%s" % (rel, i))
+
+print("\n### VIEW STATE COVERAGE")
+print("  %-34s %8s %8s %7s %7s" % ("view", "heading", "loading", "empty", "error"))
+for v in views:
+    if v["name"] in NON_DATA_VIEWS:
+        continue
+    complete = all([v["heading"], v["loading"], v["empty"], v["error"]])
+    if complete and "--all" not in sys.argv:
+        continue
+    print("  %-34s %8s %8s %7s %7s" % (
+        v["name"],
+        *["yes" if v[k] else "NO" for k in ("heading", "loading", "empty", "error")]))
+    if not v["heading"]:
+        fails += 1
+
+print("\n### VIEWS ROUTED IN App.tsx BUT UNREACHABLE FROM NAVIGATION")
+if not orphan_tabs:
+    print("  clean")
+else:
+    print("  %s" % ", ".join(orphan_tabs))
+    print("  (dead surface area: link them or delete the views)")
+
+print("\n### FABRICATION SCAN (mock/stub/fake wording in views) - review, not a failure")
+hits = [v["name"] for v in views if v["fabricated"]]
+print("  %s" % (", ".join(hits) if hits else "clean"))
+
+print("\n%d finding(s)" % fails)
+sys.exit(1 if fails else 0)

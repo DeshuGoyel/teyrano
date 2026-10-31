@@ -109,7 +109,7 @@ export const TasksView: React.FC = () => {
           disabled={role === 'viewer'}
           className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 shadow-lg transition-all touch-target ${
             role === 'viewer'
-              ? 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed'
+              ? 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
               : 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-[#0F5C48]/10 active:scale-95'
           }`}
         >
@@ -161,7 +161,7 @@ export const TasksView: React.FC = () => {
       {/* Mobile Card List (<768px, shows only selected tab) */}
       <div className="md:hidden space-y-3">
         {tasks.filter((t) => t.status === mobileTab).length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#6E737B] rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
+          <div className="p-8 text-center text-xs text-[#5F646D] rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
             No tasks in {mobileTab.replace('_', ' ')}
           </div>
         ) : (
@@ -200,7 +200,7 @@ export const TasksView: React.FC = () => {
                   placeholder="e.g. Audit staging index tuning"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
+                  className="w-full px-3.5 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
                 />
               </div>
 
@@ -211,7 +211,7 @@ export const TasksView: React.FC = () => {
                   placeholder="Additional execution details..."
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48] resize-none"
+                  className="w-full px-3.5 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48] resize-none"
                 />
               </div>
 
@@ -222,7 +222,7 @@ export const TasksView: React.FC = () => {
                   placeholder="e.g. Alex Mercer"
                   value={newAssignee}
                   onChange={(e) => setNewAssignee(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
+                  className="w-full px-3.5 py-2 bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
                 />
               </div>
             </div>
@@ -269,7 +269,7 @@ const TaskCard: React.FC<{
         <p className="text-[11px] text-[#5F646D] leading-relaxed line-clamp-2">{task.description}</p>
       )}
 
-      <div className="flex items-center justify-between text-[10px] text-[#6E737B] pt-1 border-t border-[#E6E3DC]">
+      <div className="flex items-center justify-between text-[10px] text-[#5F646D] pt-1 border-t border-[#E6E3DC]">
         <div className="flex items-center space-x-1.5">
           <User className="w-3 h-3 text-[#5F646D]" />
           <span>{task.assignee || 'Unassigned'}</span>

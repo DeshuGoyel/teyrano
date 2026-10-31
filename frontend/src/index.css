@@ -15,11 +15,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* One accent, one focus ring — visible for keyboard users on both the
-   paper console and the cream sign-in screen. */
+/* One accent, one focus ring. !important is deliberate: Tailwind's
+   `focus:outline-none` is a class selector and would outrank an element
+   selector, silently killing the ring on every form field in the console.
+   A focus indicator is not optional, so it must not be removable per-component. */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #0F5C48;
-  outline-offset: 2px;
+  outline: 2px solid #0F5C48 !important;
+  outline-offset: 2px !important;
   border-radius: 6px;
 }
 

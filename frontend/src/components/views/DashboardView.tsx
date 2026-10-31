@@ -99,7 +99,7 @@ export const DashboardView: React.FC = () => {
           <div className="text-2xl sm:text-3xl font-bold text-[#15171A] tracking-tight">
             {hasData ? documents.length : '—'}
           </div>
-          <span className="text-[11px] text-[#6E737B] mt-1 block">PDFs, Docs & Videos</span>
+          <span className="text-[11px] text-[#5F646D] mt-1 block">PDFs, Docs & Videos</span>
         </div>
 
         {/* Metric 2: Verified Chunks */}
@@ -111,7 +111,7 @@ export const DashboardView: React.FC = () => {
           <div className="text-2xl sm:text-3xl font-bold text-[#15171A] tracking-tight">
             {hasData ? indexedCount : '—'}
           </div>
-          <span className="text-[11px] text-[#6E737B] mt-1 block">Indexed & embeddable</span>
+          <span className="text-[11px] text-[#5F646D] mt-1 block">Indexed & embeddable</span>
         </div>
 
         {/* Metric 3: Active Tasks */}
@@ -123,7 +123,7 @@ export const DashboardView: React.FC = () => {
           <div className="text-2xl sm:text-3xl font-bold text-[#15171A] tracking-tight">
             {activeTasks != null ? activeTasks : '—'}
           </div>
-          <span className="text-[11px] text-[#6E737B] mt-1 block">Open tasks (todo + in progress)</span>
+          <span className="text-[11px] text-[#5F646D] mt-1 block">Open tasks (todo + in progress)</span>
         </div>
 
         {/* Metric 4: Failed Jobs Banner */}
@@ -141,7 +141,7 @@ export const DashboardView: React.FC = () => {
           >
             {hasData ? failedCount : '—'} Failed
           </div>
-          <span className="text-[11px] text-[#6E737B] mt-1 block">
+          <span className="text-[11px] text-[#5F646D] mt-1 block">
             {hasData
               ? failedCount === 0
                 ? 'No failed ingestion jobs'
@@ -164,7 +164,7 @@ export const DashboardView: React.FC = () => {
             </div>
             <div className="truncate">
               <span className="text-xs font-semibold text-[#2A2E34] block truncate">Upload Docs</span>
-              <span className="text-[10px] text-[#6E737B] truncate">PDF, DOCX, MD</span>
+              <span className="text-[10px] text-[#5F646D] truncate">PDF, DOCX, MD</span>
             </div>
           </button>
 
@@ -177,7 +177,7 @@ export const DashboardView: React.FC = () => {
             </div>
             <div className="truncate">
               <span className="text-xs font-semibold text-[#2A2E34] block truncate">Add YouTube</span>
-              <span className="text-[10px] text-[#6E737B] truncate">Video transcripts</span>
+              <span className="text-[10px] text-[#5F646D] truncate">Video transcripts</span>
             </div>
           </button>
 
@@ -189,7 +189,7 @@ export const DashboardView: React.FC = () => {
               <MessageSquare className="w-4 h-4" />
             </div>
             <div className="truncate">
-              <span className="text-xs font-semibold text-[#15171A] block truncate">Ask NEXUS AI</span>
+              <span className="text-xs font-semibold text-[#15171A] block truncate">Ask Teyrano AI</span>
               <span className="text-[10px] text-[#0B4738] truncate">Strict citations</span>
             </div>
           </button>
@@ -203,7 +203,7 @@ export const DashboardView: React.FC = () => {
             </div>
             <div className="truncate">
               <span className="text-xs font-semibold text-[#2A2E34] block truncate">New Task</span>
-              <span className="text-[10px] text-[#6E737B] truncate">Action board</span>
+              <span className="text-[10px] text-[#5F646D] truncate">Action board</span>
             </div>
           </button>
         </div>
@@ -226,7 +226,7 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {recentDocs.length === 0 ? (
-          <div className="text-center py-8 text-[#6E737B] text-xs">No documents indexed yet. Tap 'Upload Docs' above to begin.</div>
+          <div className="text-center py-8 text-[#5F646D] text-xs">No documents indexed yet. Tap 'Upload Docs' above to begin.</div>
         ) : (
           <div className="space-y-2.5">
             {recentDocs.map((doc) => (
@@ -240,7 +240,7 @@ export const DashboardView: React.FC = () => {
                   </div>
                   <div className="truncate">
                     <span className="text-xs font-medium text-[#2A2E34] truncate block">{doc.title}</span>
-                    <span className="text-[10px] text-[#6E737B] block">
+                    <span className="text-[10px] text-[#5F646D] block">
                       {new Date(doc.created_at).toLocaleDateString()}
                     </span>
                   </div>

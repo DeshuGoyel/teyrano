@@ -105,7 +105,7 @@ export const ReportsView: React.FC = () => {
             value={reportType}
             onChange={(e: any) => setReportType(e.target.value)}
             disabled={isGenerating || role === 'viewer'}
-            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
+            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
           >
             <option value="executive">Executive Brief</option>
             <option value="summary">Knowledge Summary</option>
@@ -117,14 +117,14 @@ export const ReportsView: React.FC = () => {
             value={focusArea}
             onChange={(e) => setFocusArea(e.target.value)}
             disabled={isGenerating || role === 'viewer'}
-            className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#0F5C48]"
+            className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#0F5C48]"
           />
           <button
             type="submit"
             disabled={isGenerating || role === 'viewer'}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-all touch-target shrink-0 ${
               role === 'viewer'
-                ? 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed'
+                ? 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
                 : 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-lg shadow-[#0F5C48]/10 active:scale-95'
             }`}
           >
@@ -140,7 +140,7 @@ export const ReportsView: React.FC = () => {
         <div className="space-y-3">
           <h3 className="text-xs font-semibold text-[#5F646D] uppercase tracking-wider px-1">Available Reports</h3>
           {reports.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#6E737B]">
+            <div className="p-6 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#5F646D]">
               No reports synthesized yet.
             </div>
           ) : (
@@ -156,7 +156,7 @@ export const ReportsView: React.FC = () => {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold capitalize text-[#2A2E34]">{r.type} Report</span>
-                  <span className="text-[10px] text-[#6E737B]">
+                  <span className="text-[10px] text-[#5F646D]">
                     {new Date(r.created_at).toLocaleDateString()}
                   </span>
                 </div>
@@ -196,7 +196,7 @@ export const ReportsView: React.FC = () => {
                 {selectedReport.content}
               </div>
             ) : (
-              <div className="text-center py-16 text-xs text-[#6E737B]">Select or synthesize a report to preview content.</div>
+              <div className="text-center py-16 text-xs text-[#5F646D]">Select or synthesize a report to preview content.</div>
             )}
           </div>
         </div>
