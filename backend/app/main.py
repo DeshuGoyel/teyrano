@@ -8,23 +8,23 @@ from app.core.middleware import SecurityAndRateLimitMiddleware
 from app.api.router import api_router
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("nexus")
+logger = logging.getLogger("teyrano")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: ensure tables created if running direct local
-    logger.info("Initializing NEXUS database schemas...")
+    logger.info("Initializing Teyrano database schemas...")
     try:
         from app.core.database import engine as current_engine
         async with current_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
     except Exception as e:
         logger.warning(f"Database schema initialization deferred: {e}")
-    logger.info("NEXUS Brain ready.")
+    logger.info("Teyrano knowledge engine ready.")
     yield
     # Shutdown
-    logger.info("Shutting down NEXUS API engine.")
+    logger.info("Shutting down Teyrano API engine.")
     try:
         from app.core.database import engine as current_engine
         await current_engine.dispose()
@@ -35,16 +35,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description=(
-        "Personal AI Brain + Market-Ready Knowledge Automation Platform.\n\n"
+        "Autonomous AI real-estate operating system: evidence-first knowledge work, "
+        "listings, CRM and deal rooms.\n\n"
         "Features:\n"
-        "- PDF, DOCX, TXT, MD & YouTube Ingestion\n"
-        "- Semantic Vector Search + RAG Chat with Strict Citations\n"
-        "- Editable Fact Memory with Consent\n"
-        "- Action Item Extraction & Task Management\n"
-        "- Dynamic Report Synthesis & Export\n"
-        "- Role-Based Access Control (Owner, Editor, Viewer)\n"
-        "- Secure n8n Webhook Automations & Audit Trails\n"
-        "- Privacy First: Zero training on user data"
+        "- PDF, DOCX, TXT, MD & YouTube ingestion into a per-workspace knowledge base\n"
+        "- Semantic search + RAG chat with strict citations\n"
+        "- Editable fact memory with consent\n"
+        "- Action-item extraction, tasks, reports, listings, deals and payments\n"
+        "- Role-based access control (Owner, Editor, Viewer) with tenant isolation\n"
+        "- Signed n8n webhook automations and immutable audit trails\n\n"
+        "Answer provenance: every assistant message reports `ai_generated` and "
+        "`model_provider`. When no model could answer, the message says so and carries "
+        "no citations - retrieved sources are never attached to text that was not "
+        "generated from them. Report and task generation return 503 instead of storing "
+        "fabricated output, and a document whose embeddings failed is marked `failed`.\n\n"
+        "Privacy: this application never trains on your content. Prompts and documents "
+        "are still transmitted to whichever AI provider you configure, so that "
+        "provider's retention terms apply to your data."
     ),
     version="1.0.0",
     docs_url="/docs",

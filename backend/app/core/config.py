@@ -4,6 +4,9 @@ from pydantic import AnyHttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_SECRET_MARKER = "change-in-production"
+# Values shipped in the .env templates. They are long enough to pass a naive
+# length check, so a copy-paste deploy would otherwise boot on a public secret.
+_PLACEHOLDER_SECRET_PREFIXES = ("REPLACE_", "generate-a-strong", "your-", "changeme")
 
 
 class Settings(BaseSettings):
@@ -130,14 +133,17 @@ class Settings(BaseSettings):
     @field_validator("SECRET_KEY")
     @classmethod
     def guard_production_secret(cls, v: str, info) -> str:
-        # Refuse to boot a production instance with the baked-in dev key or a
-        # weak key; this is the classic JWT forgery footgun.
+        # Refuse to boot a production instance with the baked-in dev key, an
+        # un-edited template placeholder or a weak key; this is the classic JWT
+        # forgery footgun.
         env = (info.data.get("ENVIRONMENT") or "development").lower()
         if env == "production":
-            if _DEV_SECRET_MARKER in v or len(v) < 32:
+            placeholder = v.startswith(_PLACEHOLDER_SECRET_PREFIXES)
+            if _DEV_SECRET_MARKER in v or placeholder or len(v) < 32:
                 raise ValueError(
                     "SECRET_KEY must be a unique, random value of at least 32 "
-                    "characters in production (never the development default)."
+                    "characters in production - not the development default and "
+                    "not an un-edited .env template placeholder."
                 )
         return v
 

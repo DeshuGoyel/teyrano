@@ -1,4 +1,4 @@
-# Teyrano / AURELIA — Deployment & Infrastructure Guide
+# Teyrano — Deployment & Infrastructure Guide
 
 This is the recommended way to run the FastAPI backend in production. It was
 written together with a storage audit of the repo (see "Where data lives").
@@ -104,13 +104,22 @@ The `backend` service runs `alembic upgrade head` before serving. Postgres uses 
       are never committed. If a real `.env` was already committed, purge it:
       `git rm --cached backend/.env` and **rotate every secret in it**.
 - [ ] **`ENVIRONMENT=production` and `DEBUG=False`.** The config refuses to boot in
-      production with the dev `SECRET_KEY`.
+      production with the development `SECRET_KEY`, with a `SECRET_KEY` under 32
+      characters, with an un-edited template placeholder, or with
+      `LLM_PROVIDER`/`EMBEDDING_PROVIDER=mock`. A deployment that cannot answer a
+      question says so (HTTP 503 for reports/tasks, a labelled "no answer generated"
+      chat reply, `status: failed` on indexing) instead of inventing output.
+- [ ] **A real AI provider is configured**, with a key that is not the template
+      `REPLACE` value. Placeholder keys are treated as unconfigured, so no provider
+      request is sent and chat degrades to a labelled no-answer, not to fake prose.
 - [ ] **`SECRET_KEY`, DB password, `N8N_WEBHOOK_SECRET`, gateway keys** are all unique
       and come from a secret store / env — never the repo.
 - [ ] **`CORS_ORIGINS`** = your real front-end origin(s). No `*`, no `localhost`.
 - [ ] **Payment webhooks** verify signatures (Stripe/Razorpay) before any state change.
 - [ ] **Backups/PITR** enabled on Postgres; lifecycle rule on the object bucket.
-- [ ] Re-run the suite: `pytest -q` (should stay green).
+- [ ] Re-run the suite: `pytest -q` (should stay green). CI (`.github/workflows/ci.yml`)
+      runs it plus `alembic upgrade head`, the frontend typecheck/build, the design audit
+      and an OpenAPI drift check on every push to `master`.
 
 ---
 

@@ -1,4 +1,4 @@
-"""Deal room domain models for the NEXUS AI real estate platform.
+"""Deal room domain models for the Teyrano real estate platform.
 
 Covers offers, deal rooms, participants, milestones, documents,
 and deal-room messaging/collaboration.

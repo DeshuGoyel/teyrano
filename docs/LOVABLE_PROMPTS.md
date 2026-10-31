@@ -1,4 +1,4 @@
-# NEXUS AI — Production Prompts for Lovable.dev
+# Teyrano — Production Prompts for Lovable.dev
 
 Use these prompts directly in Lovable.dev to scaffold each page and component.
 
@@ -6,7 +6,7 @@ Use these prompts directly in Lovable.dev to scaffold each page and component.
 
 ### Prompt 1: Design System & Mobile-First App Shell
 ```markdown
-Create a mobile-first, high-performance responsive application shell for "NEXUS AI — Personal AI Brain".
+Create a mobile-first, high-performance responsive application shell for "Teyrano — Personal AI Brain".
 
 Design System & Palette:
 - Theme: Calm dark slate theme (Background: #0B0F17, Card: #1A2234, Elevated: #222C42, Border: rgba(255,255,255,0.08)).
@@ -28,7 +28,7 @@ Use TanStack Query for data fetching with mockApi.ts as the initial data provide
 
 ### Prompt 2: Dashboard Overview
 ```markdown
-Build the mobile-first Dashboard page for NEXUS AI.
+Build the mobile-first Dashboard page for Teyrano.
 
 Components:
 1. Header Stat Cards (2x2 grid on mobile, 4 columns on desktop):
@@ -39,7 +39,7 @@ Components:
 2. Quick Actions Strip (Horizontal scroll on mobile, flex row on desktop with 44px buttons):
    - "Upload Document" (triggers file picker)
    - "Add YouTube" (opens modal)
-   - "Ask NEXUS" (navigates to /chat)
+   - "Ask Teyrano" (navigates to /chat)
    - "New Task" (opens task dialog)
 3. Zero-Training Privacy Guarantee Banner:
    - Subtle reassuring callout: "Privacy Assured: User data is never used to train foundation models."
@@ -51,7 +51,7 @@ Components:
 
 ### Prompt 3: Knowledge Library & Document Ingestion
 ```markdown
-Build the Knowledge Library page for NEXUS AI.
+Build the Knowledge Library page for Teyrano.
 
 Features:
 1. File Upload Dropzone:
@@ -76,7 +76,7 @@ Features:
 
 ### Prompt 4: YouTube Research & Transcript Viewer
 ```markdown
-Build the YouTube Research page for NEXUS AI.
+Build the YouTube Research page for Teyrano.
 
 Features:
 1. Add Video Section:
@@ -96,7 +96,7 @@ Features:
 
 ### Prompt 5: AI Chat & Precision Citations Drawer
 ```markdown
-Build the AI Chat interface with precision RAG citations for NEXUS AI.
+Build the AI Chat interface with precision RAG citations for Teyrano.
 
 Features:
 1. Session Management:
@@ -124,7 +124,7 @@ Features:
 
 ### Prompt 6: Tasks Board (Kanban & Mobile Tabs)
 ```markdown
-Build the Tasks Management page for NEXUS AI.
+Build the Tasks Management page for Teyrano.
 
 Features:
 1. View Modes:
@@ -143,11 +143,11 @@ Features:
 
 ### Prompt 7: Memory & User Privacy Controls
 ```markdown
-Build the Memory Management page for NEXUS AI.
+Build the Memory Management page for Teyrano.
 
 Features:
 1. Privacy Banner:
-   - Callout explaining: "NEXUS AI retains user facts solely for your personalized assistant experience. Memory is never used to train foundation models and can be edited or revoked at any time."
+   - Callout explaining: "Teyrano retains user facts solely for your personalized assistant experience. Memory is never used to train foundation models and can be edited or revoked at any time."
 2. Memory Fact Cards:
    - Key title (e.g., "preferred_tone", "target_platform").
    - Value description text.
@@ -162,7 +162,7 @@ Features:
 
 ### Prompt 8: Automations (n8n Webhook Center)
 ```markdown
-Build the Automations & Integrations page for NEXUS AI.
+Build the Automations & Integrations page for Teyrano.
 
 Features:
 1. n8n Connection Card:
@@ -179,7 +179,7 @@ Features:
 
 ### Prompt 9: Settings, Members & Audit Trail
 ```markdown
-Build the Settings and Administration page for NEXUS AI.
+Build the Settings and Administration page for Teyrano.
 
 Features:
 1. Workspace Members & Roles (Owner only):

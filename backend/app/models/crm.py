@@ -1,4 +1,4 @@
-"""CRM domain models for the NEXUS AI real estate platform.
+"""CRM domain models for the Teyrano real estate platform.
 
 Covers contacts, leads, pipelines, activities, site visits,
 campaigns, and communication logs.

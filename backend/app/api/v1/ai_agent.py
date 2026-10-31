@@ -326,27 +326,70 @@ async def generate_listing_content(
     city: str,
     amenities: List[str] = [],
 ):
-    """AI Listing Content Factory: generates high-converting titles, descriptions, and 15s reel script."""
-    headline = f"Ultra-Spacious {bedrooms} BHK Luxury {property_type.capitalize()} in {city} — Prime Facing & High ROI"
+    """Draft listing copy from exactly the fields the caller supplied.
+
+    Deterministic template, no model: the payload reports ``ai_generated: false``.
+    The previous version asserted "100% verified legal title, clear OC/CC certification",
+    "High ROI" and "zero society dues" on the basis of a bedroom count - unverifiable
+    legal and financial claims handed to anyone who calls this public endpoint, ready to
+    paste into a live listing. Anything the platform has not been told, or has not gone
+    through the verification workflow for, stays a visible CONFIRM placeholder.
+    """
+    amenity_list = ", ".join(a.strip() for a in amenities if a.strip())
+    type_label = (property_type.strip().capitalize() or "property")
+    clean_title = title.strip()
+
+    headline = f"{bedrooms} BHK {type_label} in {city.strip()}" + (f" - {clean_title}" if clean_title else "")
     description = (
-        f"Presenting a stunning {bedrooms}-bedroom {property_type} situated in one of {city}'s most prestigious addresses. "
-        f"Boasting expansive living layouts, abundant natural sunlight, and premium specifications throughout. "
-        f"Enjoy world-class amenities including {', '.join(amenities[:4]) if amenities else 'clubhouse, high-speed elevators, and 24/7 security'}. "
-        f"100% verified legal title, clear OC/CC certification, and immediate possession availability."
+        f"{bedrooms}-bedroom {type_label} in {city.strip()}."
+        + (f" Supplied features: {amenity_list}." if amenity_list else "")
+        + "\n\nTo confirm before publishing (not supplied, and not verified by the platform):"
+        "\n- CONFIRM: carpet / built-up area and floor"
+        "\n- CONFIRM: asking price and maintenance charges"
+        "\n- CONFIRM: possession date and handover status"
+        "\n- CONFIRM: project name and RERA registration number"
+        "\n- CONFIRM: title, OC/CC and encumbrance status via the verification workflow"
     )
+    first_amenity = amenity_list.split(",")[0].strip() if amenity_list else "the layout"
     reel_script = [
-        {"timestamp": "0-3s", "visual": "Drone zoom into society entrance", "audio": f"Dhoondh rahe hain {city} ka best {bedrooms} BHK?"},
-        {"timestamp": "3-7s", "visual": "Sunlit living room + grand balcony", "audio": "Massive carpet area, uninterrupted views aur luxury finish."},
-        {"timestamp": "7-11s", "visual": "Master bedroom + modular kitchen", "audio": "Verified title, zero society dues, ready to move."},
-        {"timestamp": "11-15s", "visual": "Call to action card + QR", "audio": "Bio mein link hai — instant site visit book karein!"},
+        {"timestamp": "0-3s", "visual": "Entrance and facade", "audio": f"{city.strip()} me {bedrooms} BHK - first look."},
+        {"timestamp": "3-7s", "visual": "Living room + balcony", "audio": f"{bedrooms} bedrooms, {first_amenity} - walk through."},
+        {"timestamp": "7-11s", "visual": "Kitchen and master bedroom", "audio": "On screen: carpet area, floor, possession date (add your confirmed figures)."},
+        {"timestamp": "11-15s", "visual": "Call to action card + QR", "audio": "Site visit book karein - details bio mein."},
     ]
 
     return {
         "headline": headline,
         "description_en": description,
-        "description_hi": f"पेश है {city} में एक शानदार {bedrooms} BHK {property_type}। सभी कानूनी जांच पूर्ण और तुरंत रहने योग्य।",
-        "tags": [city.lower(), f"{bedrooms}bhk", property_type.lower(), "luxuryhomes", "verifiedproperty"],
+        "description_hi": (
+            f"{city.strip()} में {bedrooms} BHK {type_label}"
+            + (f" — दिए गए फ़ीचर: {amenity_list}." if amenity_list else ".")
+            + "\n\nप्रकाशित करने से पहले स्वयं पुष्टि करें (प्लेटफ़ॉर्म ने सत्यापित नहीं किया):"
+            "\n- CONFIRM: कारपेट / बिल्ट-अप क्षेत्र और फ़्लोर"
+            "\n- CONFIRM: कीमत और मेंटेनेंस चार्ज"
+            "\n- CONFIRM: पॉज़ेशन / हैंडओवर तिथि"
+            "\n- CONFIRM: RERA पंजीकरण संख्या और टाइटल स्थिति"
+        ),
+        "tags": [t for t in [city.strip().lower(), f"{bedrooms}bhk", property_type.strip().lower()] if t] + ["newlisting"],
         "reel_script_15s": reel_script,
+        # Provenance of the copy itself: a template verified nothing, so every factual
+        # claim that goes live stays the seller's responsibility, not the platform's.
+        "generated_by": "template",
+        "ai_generated": False,
+        "requires_human_review": True,
+        "facts_used": {
+            "title": clean_title,
+            "property_type": type_label,
+            "bedrooms": bedrooms,
+            "city": city.strip(),
+            "amenities": [a.strip() for a in amenities if a.strip()],
+        },
+        "unverified_claims_omitted": [
+            "legal title / OC-CC status",
+            "expected return on investment",
+            "outstanding society dues",
+            "legal clearance",
+        ],
     }
 
 

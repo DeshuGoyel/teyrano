@@ -6,9 +6,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # This repo is on `master` today; `main` is listed so the workflow keeps working
+    # if the branch is ever renamed. Without a matching branch name CI never runs.
+    branches: [master, main]
   pull_request:
-    branches: [main]
+    branches: [master, main]
   workflow_dispatch:
 
 jobs:
@@ -44,6 +46,19 @@ jobs:
           DATABASE_URL: sqlite+aiosqlite:///./ci_migration_check.db
         run: python -m alembic upgrade head
 
+      # openapi.json is what the Lovable build is integrated against. When it drifts,
+      # the frontend is coding against endpoints that no longer exist (or missing new
+      # response fields), so a stale file has to be a build failure, not a surprise.
+      - name: Verify the committed OpenAPI contract is current
+        run: |
+          python dump_openapi.py
+          cd ..
+          if ! git diff --quiet -- openapi.json backend/openapi.json; then
+            echo "::error::openapi.json is stale. Run 'python backend/dump_openapi.py' and commit both files."
+            git --no-pager diff --stat -- openapi.json backend/openapi.json
+            exit 1
+          fi
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -73,3 +88,26 @@ jobs:
             echo "Built output contains placeholder/fabricated content markers."
             exit 1
           fi
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Teyrano is the product. AURELIA was never shipped and "NEXUS AI" was the engine
+      # name before the rebrand, so neither may come back into shipped files. The two
+      # exemptions are live identifiers, not copy: X-Nexus-Secret is the real webhook
+      # header alias and nexus_token is the localStorage key (renaming either breaks
+      # running n8n flows or logs every user out).
+      - name: No retired product names in shipped files
+        run: |
+          hits=$(git grep -nI -e AURELIA -e Aurelia -e "NEXUS AI" -e "Nexus AI" -- \
+            . ":(exclude)frontend/scripts/design_audit.py" ":(exclude).github/workflows/ci.yml" || true)
+          if [ -n "$hits" ]; then
+            echo "::error::A retired product name is back in shipped files."
+            echo "$hits"
+            exit 1
+          fi
+          # Keep the exemption honest: it only holds while these are still real.
+          git grep -qI "X-Nexus-Secret" -- backend/app/api/v1/webhooks.py
+          git grep -qI "nexus_token" -- frontend/src/services/apiClient.ts

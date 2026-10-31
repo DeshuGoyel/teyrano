@@ -1,0 +1,59 @@
+---
+trigger: glob
+globs: backend/app/**/*.py,frontend/src/**/*.{ts,tsx},backend/tests/**/*.py
+---
+
+# Teyrano AI Honesty Contract
+
+Applies to anything that generates, stores or renders model output: the LLM/embedding
+adapters, RAG, chat, reports, tasks, ingestion, and the console that displays them.
+The rule in one line: **if no model produced it, nothing may present it as if one did.**
+
+## Invariants
+
+1. **No silent fallback.** A provider that fails, is unreachable, is missing a key or
+   returns an empty completion raises (`LLMUnavailableError` /
+   `EmbeddingUnavailableError`). It never returns canned prose. Callers surface it.
+2. **No answer generated ⇒ no citations.** Retrieved chunks are attached only to text
+   that was actually generated from them. A degraded answer carries `citations: []`.
+3. **Every assistant message records provenance**: `ai_generated` (bool) and
+   `model_provider`. `NULL` means "predates provenance tracking" - the UI must label it
+   as unknown, never as an AI answer. Persist it; a badge derived only from a POST
+   response disappears on reload.
+4. **Write endpoints fail loudly.** Report generation and task extraction return
+   **503** and store nothing rather than persisting invented rows.
+5. **Indexing failure is visible.** If embeddings fail, the document is
+   `status=failed` with `error_message` set, and no chunk is persisted. A pseudo-random
+   vector is not a semantic embedding - storing one makes retrieval meaningless while
+   the UI reports INDEXED.
+6. **`mock` is a development choice, never a disguise.** It is labelled
+   `[no AI provider configured]`, produces no answer and no citations, and production
+   refuses to boot on it.
+7. **A template asserts nothing.** Deterministic copy writers (e.g.
+   `/ai/generate-listing`) state only facts the caller supplied, keep unknown facts as
+   visible `CONFIRM:` placeholders, and never claim legal title, OC/CC, ROI or dues
+   status. Label such payloads `ai_generated: false`.
+8. **Config is fail-fast.** Production refuses the development default `SECRET_KEY`, a
+   key under 32 chars, an un-edited template placeholder, and mock providers - at boot,
+   not at first request. A placeholder API key counts as unconfigured, so no request is
+   sent to spend retries on a guaranteed 401.
+
+## Traps that have already bitten this codebase
+
+- **A fabricated answer wearing real sources** is the worst failure mode here: it looks
+  verified because the citations *are* genuine. Fix the generator, not the citation
+  renderer.
+- **Empty results are not errors.** `search_failed` must come from a raised provider
+  error, not from `not scored` - "no matches" and "search broken" are different messages.
+- **Retries are `_post_json`'s job.** A test that stubs `_post_json` cannot observe the
+  retry budget; permanent 4xx (except 408/429) must not be retried.
+- **`logger` must exist** before a module uses it (`import logging` +
+  `logger = logging.getLogger(__name__)`).
+- **Nullable columns are the honest shape** for provenance: legacy rows must not be
+  retroactively claimed as AI-generated.
+
+## Tests that lock this in
+
+`backend/tests/test_llm_adapter.py`, `test_ai_honesty.py`, `test_config_guards.py`,
+`test_listing_copy_honesty.py`, and `frontend/scripts/design_audit.py` (provenance and
+fabrication sections). If a change makes one of these lie, the change is wrong.

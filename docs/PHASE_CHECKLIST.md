@@ -1,4 +1,4 @@
-# NEXUS AI — Phase-wise Delivery Checklist & Milestone Gates
+# Teyrano — Phase-wise Delivery Checklist & Milestone Gates
 
 ## Legend
 - [x] Completed & Verified
@@ -11,13 +11,15 @@
 ### Phase 0: Foundation (Days 1–3) — COMPLETED
 - [x] Repository monorepo structure created.
 - [x] Docker Compose configured (Postgres 15 with pgvector, Redis 7, MinIO S3, FastAPI service).
-- [x] Environment configuration (`.env.example` with zero-cost defaults, local storage, mock LLM/embedding fallback).
+- [x] Environment configuration (`.env.example` with zero-cost defaults: local storage, mock providers that refuse to fabricate answers and are rejected in production).
 - [x] SQLAlchemy 2.0 async models for all 15 core entities:
   - User, Workspace, Membership, Document, Chunk, Transcript, ChatSession, Message, Citation, Task, Report, Memory, Job, AuditLog, Integration.
 - [x] Alembic migration (`001_initial_schema.py`) and async `env.py`.
 - [x] Seed data script (`app/seeds/seed_data.py`) with Owner/Editor/Viewer users, sample documents, chunks, and citations.
 - [x] OpenAPI 3.1 JSON specification exported for Lovable frontend integration.
 - [x] Core test suite with Pytest & AsyncClient passing 100%.
+- [x] AI output provenance: every assistant message records `ai_generated` / `model_provider`, and a degraded or fixture answer is labelled instead of dressed up with citations.
+- [x] CI workflow (`.github/workflows/ci.yml`): backend pytest + Alembic head/migration check, frontend tsc + build, design audit, placeholder-content scan of `dist`.
 
 ### Phase 1: Auth & RBAC (Week 1)
 - [x] Register (`/auth/register`), Login (`/auth/login`), Logout (`/auth/logout`), Profile (`/auth/me`).

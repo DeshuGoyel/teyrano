@@ -1,5 +1,5 @@
 /**
- * NEXUS AI - TypeScript API Types matching Backend OpenAPI Schema
+ * Teyrano - TypeScript API Types matching Backend OpenAPI Schema
  */
 
 export type Role = 'owner' | 'editor' | 'viewer';

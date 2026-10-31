@@ -1,4 +1,4 @@
-"""Property & Listing domain models for the NEXUS AI real estate platform.
+"""Property & Listing domain models for the Teyrano real estate platform.
 
 Covers properties, listings, media, documents, verification events,
 and resident reviews — designed for international (multi-country) usage.

@@ -1,5 +1,5 @@
-# AURELIA — Autonomous AI Real Estate OS & Global CRM
-*(Powered by NEXUS Engine)*
+# TEYRANO — Autonomous AI Real Estate OS & Global CRM
+*(AI engine: Teyrano RAG)*
 
 > **World's First Autonomous AI Real Estate Agent, Evidence-First Operating System & Global CRM**  
 > Borderless multi-asset operating system uniting all 15 Master Blueprint Modules, 11 Deep Research Architecture & Safety Frameworks across 60+ Indian & International Cities (India, UAE, UK, USA, Singapore), backed by a multi-stream monetization engine.
@@ -10,7 +10,7 @@
 
 ```
                         ┌─────────────────────────────────────────────────────────┐
-                        │        AURELIA GLOBAL COMMAND CENTER (7 ROLES)          │
+                        │        TEYRANO GLOBAL COMMAND CENTER (7 ROLES)          │
                         │  Buyer • Seller • Agent CRM • Builder • Lawyer • Banker │
                         │            Global Hubs: 🇮🇳 IN | 🇦🇪 AE | 🇬🇧 UK | 🇺🇸 US | 🇸🇬 SG            │
                         └───────────────────────────┬─────────────────────────────┘
@@ -27,7 +27,7 @@
                                                     │
                                   ┌─────────────────┴─────────────────┐
                                   │      FASTAPI REST/ASYNC BACKEND   │
-                                  │   44 Models • 119 Schemas • 94 API │
+                                  │ 50 Models • 155 Schemas • 131 API │
                                   └─────────────────┬─────────────────┘
                                                     │
                                   ┌─────────────────┴─────────────────┐
@@ -152,16 +152,29 @@ The test suite runs against an isolated async in-memory SQLite database:
 
 ```bash
 cd backend
-.\venv\Scripts\pytest -v
+.\venv\Scripts\python.exe -m pytest -q
 ```
 
-All 8 test suites cover:
+The suite (40 files under `backend/tests/`) covers:
 - Registration, login, profile, and invalid credential handling.
-- Owner vs Editor vs Viewer RBAC permission barriers.
+- Owner vs Editor vs Viewer RBAC permission barriers, and cross-workspace isolation.
 - File upload format validation (PDF/DOCX/MD vs disallowed types).
 - RAG question-answering with citation link generation.
 - Thumbs up/down feedback logging.
 - n8n webhook authentication and automated task trigger.
+- **AI honesty:** a provider failure yields a labelled "no answer generated" message
+  with zero citations, reports/tasks answer 503, and a document whose embeddings failed
+  is marked `failed` - no layer ever substitutes invented text or a fake vector.
+- **Message provenance:** `ai_generated` / `model_provider` persist and survive a reload.
+- **Boot guards:** production refuses a template `SECRET_KEY` and the `mock` providers.
+- **Route auth policy:** every endpoint must either require a principal or be on an
+  explicit public allowlist, so a new anonymous data route fails CI.
+- Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
+
+`.github/workflows/ci.yml` runs the backend suite, `alembic upgrade head`, the frontend
+`tsc && vite build`, the design audit (`frontend/scripts/design_audit.py`), an OpenAPI
+drift check on the committed `openapi.json`, and a placeholder-content scan of `dist`
+on every push to `master`.
 
 ---
 
@@ -182,7 +195,10 @@ After running the seed script, you can test endpoints with these pre-configured 
 In `backend/.env`, set `LLM_PROVIDER` and `EMBEDDING_PROVIDER`:
 
 ```env
-# 1. Zero-Cost Mock Mode (Default - runs offline without API keys)
+# 1. Zero-Cost Development Mode (default - runs offline without API keys)
+#    "mock" never produces an answer: chat returns a labelled
+#    "[no AI provider configured]" notice with no citations, and production refuses to
+#    boot on it (a pseudo-random embedding is not a semantic index).
 LLM_PROVIDER="mock"
 EMBEDDING_PROVIDER="mock"
 
@@ -196,6 +212,12 @@ LLM_PROVIDER="openai"
 EMBEDDING_PROVIDER="openai"
 OPENAI_API_KEY="sk-..."
 ```
+
+If a configured provider fails, times out or returns an empty completion, the request
+fails honestly instead of falling back: chat answers with an explicit "no answer was
+generated" message (and no citations), `POST /reports` and task extraction return
+**503**, and indexing marks the document `failed` with the provider's error. An API key
+left at the template `REPLACE` value counts as unconfigured, so no request is sent.
 
 ---
 

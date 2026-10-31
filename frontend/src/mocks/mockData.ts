@@ -23,7 +23,7 @@ export const mockCurrentUser: User = {
 export const mockWorkspaces: Workspace[] = [
   {
     id: 'ws_core_001',
-    name: 'NEXUS Core Brain',
+    name: 'Teyrano Demo Brain',
     owner_id: 'usr_owner_001',
     plan: 'enterprise',
     role: 'owner',
@@ -80,7 +80,7 @@ export const mockDocuments: Document[] = [
   {
     id: 'doc_001',
     workspace_id: 'ws_core_001',
-    title: 'NEXUS System Architecture Whitepaper.pdf',
+    title: 'Teyrano System Architecture Whitepaper.pdf',
     type: 'pdf',
     status: 'indexed',
     file_size: 2450000,
@@ -154,7 +154,7 @@ export const mockMessages: Record<string, Message[]> = {
       id: 'msg_001',
       session_id: 'sess_001',
       role: 'user',
-      content: 'How does NEXUS AI enforce incremental indexing and guarantee privacy?',
+      content: 'How does Teyrano enforce incremental indexing and guarantee privacy?',
       created_at: '2026-10-09T16:00:10Z',
     },
     {
@@ -162,7 +162,7 @@ export const mockMessages: Record<string, Message[]> = {
       session_id: 'sess_001',
       role: 'assistant',
       content:
-        'NEXUS AI utilizes incremental indexing via cryptographic checksums and sliding semantic windows. Updates modify only target chunks without full database rebuilds [Source 1]. Additionally, customer data is never used to train foundation models, with multi-tenant data isolation strictly enforced by workspace UUIDs [Source 2].',
+        'Teyrano uses incremental indexing via cryptographic checksums and sliding semantic windows. Updates modify only target chunks without full database rebuilds [Source 1]. Additionally, customer data is never used to train foundation models, with multi-tenant data isolation strictly enforced by workspace UUIDs [Source 2].',
       feedback: 'thumbs_up',
       created_at: '2026-10-09T16:00:14Z',
       citations: [
@@ -173,7 +173,7 @@ export const mockMessages: Record<string, Message[]> = {
           chunk_id: 'chk_101',
           quote: 'Incremental indexing prevents full re-builds by checking document checksums and updating only modified or newly added chunks.',
           page: 4,
-          document_title: 'NEXUS System Architecture Whitepaper.pdf',
+          document_title: 'Teyrano System Architecture Whitepaper.pdf',
         },
         {
           id: 'cit_002',
@@ -253,7 +253,7 @@ export const mockReports: ReportItem[] = [
     workspace_id: 'ws_core_001',
     type: 'executive',
     content:
-      '# NEXUS Platform Executive Summary\n\n- **Indexed Resources:** 5 verified assets\n- **Active Automations:** n8n Pipeline Healthy\n- **Zero Training Guarantee:** 100% compliant with zero external data leakage.',
+      '# Teyrano Demo Executive Summary\n\n- **Indexed resources in this workspace:** 5 (demo fixtures, not customer data)\n- **Automations:** n8n pipeline configured\n- **Privacy:** this application never trains on your content; prompts and documents are still transmitted to whichever AI provider you configure, so that provider\'s retention terms apply.',
     format: 'markdown',
     created_at: '2026-10-09T18:00:00Z',
   },

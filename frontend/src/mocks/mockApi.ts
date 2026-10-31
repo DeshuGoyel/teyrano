@@ -122,7 +122,7 @@ export const mockApi = {
           chunk_id: 'chk_101',
           quote: 'Incremental indexing prevents full re-builds by checking document checksums and updating only modified or newly added chunks.',
           page: 4,
-          document_title: 'NEXUS System Architecture Whitepaper.pdf',
+          document_title: 'Teyrano System Architecture Whitepaper.pdf',
         },
       ],
     };

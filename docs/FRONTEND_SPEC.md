@@ -1,4 +1,4 @@
-# NEXUS AI — Frontend Specification & Architecture
+# Teyrano — Frontend Specification & Architecture
 
 ## 1. Component Tree Architecture
 
@@ -75,7 +75,7 @@ App
 - **Quick Actions:** Single tap buttons:
   - "Upload Document" (opens file sheet)
   - "Add YouTube Video" (opens URL modal)
-  - "Ask NEXUS AI" (jumps to chat)
+  - "Ask Teyrano" (jumps to chat)
   - "New Task" (opens task dialog)
 - **Recent Activity Feed:** Real-time stream of indexed documents, chat queries, and completed tasks.
 

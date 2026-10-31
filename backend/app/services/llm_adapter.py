@@ -1,13 +1,3 @@
-import asyncio
-import hashlib
-import logging
-from typing import List, Optional
-
-import httpx
-from app.core.config import settings
-
-logger = logging.getLogger(__name__)
-
 """Provider adapters for generation and embeddings.
 
 Honesty contract (the whole point of this module):
@@ -20,6 +10,15 @@ Honesty contract (the whole point of this module):
 Same rule for embeddings: a pseudo-random vector is not a semantic embedding, so
 a failed embed call raises and the document is marked FAILED rather than INDEXED.
 """
+import asyncio
+import hashlib
+import logging
+from typing import List, Optional
+
+import httpx
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 async def _post_json(
@@ -75,6 +74,16 @@ class EmbeddingUnavailableError(ProviderError):
     """No real embedding is available. Indexing must fail instead of storing junk."""
 
 
+# Values shipped in the .env templates. Sending them to a provider would spend a
+# request to be told 401, so an un-edited key counts as "not configured".
+_PLACEHOLDER_KEYS = ("", "REPLACE", "CHANGE_ME", "sk-proj-...", "sk-ant-...")
+
+
+def _key_configured(key: Optional[str]) -> bool:
+    value = (key or "").strip()
+    return value not in _PLACEHOLDER_KEYS and not value.startswith("REPLACE")
+
+
 class LLMAdapter:
     """Multi-provider LLM adapter: Mock (explicit dev mode), Ollama, OpenAI, Anthropic."""
 
@@ -92,9 +101,9 @@ class LLMAdapter:
 
     def _check_configured(self) -> None:
         """Raise if the chosen provider cannot possibly work. Called before any request."""
-        if self.provider == "openai" and not self.openai_key:
+        if self.provider == "openai" and not _key_configured(self.openai_key):
             raise LLMUnavailableError(self.provider, "no API key configured")
-        if self.provider == "anthropic" and not self.anthropic_key:
+        if self.provider == "anthropic" and not _key_configured(self.anthropic_key):
             raise LLMUnavailableError(self.provider, "no API key configured")
         if self.provider not in ("mock", "ollama", "openai", "anthropic"):
             raise LLMUnavailableError(self.provider, "unknown provider")
@@ -211,7 +220,7 @@ class EmbeddingAdapter:
         self.retries = settings.PROVIDER_MAX_RETRIES
 
     def _check_configured(self) -> None:
-        if self.provider == "openai" and not self.openai_key:
+        if self.provider == "openai" and not _key_configured(self.openai_key):
             raise EmbeddingUnavailableError(self.provider, "no API key configured")
         if self.provider not in ("mock", "ollama", "openai"):
             raise EmbeddingUnavailableError(self.provider, "unknown provider")

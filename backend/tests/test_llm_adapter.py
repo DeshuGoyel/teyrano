@@ -74,6 +74,26 @@ async def test_missing_api_key_is_an_error_not_a_silent_mock():
 
 
 @pytest.mark.asyncio
+async def test_unedited_template_key_counts_as_missing(monkeypatch):
+    """'.env.production.example' ships OPENAI_API_KEY="REPLACE". Sending it would spend
+    a provider request (and retries) to be told 401, so it must fail before the call."""
+    async def no_network(*args, **kwargs):  # pragma: no cover - must never run
+        raise AssertionError("a placeholder key must not reach the network")
+
+    monkeypatch.setattr(adapters, "_post_json", no_network)
+
+    for placeholder in ("REPLACE", "REPLACE_ME", "sk-proj-...", "", "   "):
+        a = _fresh_llm("openai", openai_key=placeholder)
+        with pytest.raises(LLMUnavailableError) as exc:
+            await a.generate_response("sys", "q")
+        assert "no API key configured" in exc.value.reason
+
+    e = _fresh_embed("openai", openai_key="REPLACE")
+    with pytest.raises(EmbeddingUnavailableError):
+        await e.get_embedding("some text")
+
+
+@pytest.mark.asyncio
 async def test_unknown_provider_raises():
     a = _fresh_llm("gemini")
     with pytest.raises(LLMUnavailableError):

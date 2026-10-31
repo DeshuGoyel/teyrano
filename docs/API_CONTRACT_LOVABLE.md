@@ -1,4 +1,4 @@
-# NEXUS AI — API Contract Summary for Lovable
+# Teyrano — API Contract Summary for Lovable
 
 ## Base URL
 - **Local Dev:** `http://localhost:8000/api/v1`
@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | `POST` | `/workspaces/{id}/chat/sessions` | Create chat session | `{ title? }` | `{ id, workspace_id, title }` |
 | `GET` | `/workspaces/{id}/chat/sessions` | List sessions | none | List of sessions |
-| `POST` | `/chat/sessions/{id}/messages` | Send message (executes RAG) | `{ content }` | `{ id, role, content, citations: [...] }` |
+| `POST` | `/chat/sessions/{id}/messages` | Send message (executes RAG) | `{ content }` | `{ id, role, content, citations: [...], ai_generated, model_provider }` |
 | `GET` | `/chat/sessions/{id}/messages` | Session history | none | Chronological message array |
 | `POST` | `/chat/messages/{id}/feedback` | Rate response | `{ feedback: "thumbs_up" \| "thumbs_down" }` | `{ feedback }` |
 
@@ -75,6 +75,24 @@
   "document_title": "System Architecture.pdf"
 }
 ```
+
+
+### Message provenance (read this before rendering an answer)
+
+Every assistant message carries where its text came from, so the UI can never present
+invented output as an AI answer:
+
+| Field | Meaning | Rendering rule |
+|---|---|---|
+| `ai_generated: true` | a configured model produced `content` | show normally, render `citations` |
+| `ai_generated: false` | no answer was generated (provider unavailable, or `mock` dev config) | show a "Not AI-generated" badge, state the reason, and expect `citations: []` |
+| `ai_generated: null` | row predates provenance tracking (seed data, legacy rows) | show "Provenance not recorded" |
+
+`model_provider` names the provider that was configured (`openai`, `anthropic`,
+`ollama`, ...). The invariant is **no answer generated => no citations**: the backend
+never attaches retrieved sources to text it did not generate. Report generation and
+task extraction answer **HTTP 503** rather than storing fabricated rows, and a document
+whose embeddings failed comes back as `status: "failed"` with `error_message` set.
 
 ---
 

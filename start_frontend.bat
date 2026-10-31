@@ -1,6 +1,6 @@
 @echo off
-title AURELIA Frontend (Vite)
-echo Starting AURELIA Frontend...
+title TEYRANO Frontend (Vite)
+echo Starting TEYRANO Frontend...
 cd /d "%~dp0\frontend"
 npm run dev
 pause

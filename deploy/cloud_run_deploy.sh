@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Google Cloud Run Automated Deployment Script for AURELIA / TEYRANO API
+# Google Cloud Run Automated Deployment Script for the TEYRANO API
 # ==============================================================================
 set -euo pipefail
 

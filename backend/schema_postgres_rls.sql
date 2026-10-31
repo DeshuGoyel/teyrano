@@ -12,7 +12,7 @@
 -- ============================================================================
 
 -- ============================================================================
--- AURELIA / TEYRANO PROPERTY OS — POSTGRESQL + PGVECTOR + ROW LEVEL SECURITY (RLS)
+-- TEYRANO PROPERTY OS — POSTGRESQL + PGVECTOR + ROW LEVEL SECURITY (RLS)
 -- Production Multi-Tenant Schema & Cryptographic Evidence Vault
 -- ============================================================================
 

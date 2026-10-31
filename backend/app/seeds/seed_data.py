@@ -78,7 +78,7 @@ async def run_seed():
 
         logger.info("Creating workspace and memberships...")
         workspace = Workspace(
-            name="NEXUS Core Brain",
+            name="Teyrano Demo Brain",
             owner_id=owner_user.id,
             plan="enterprise",
         )
@@ -94,7 +94,7 @@ async def run_seed():
         logger.info("Creating documents and chunks...")
         doc1 = Document(
             workspace_id=workspace.id,
-            title="NEXUS Architecture Whitepaper.pdf",
+            title="Teyrano Architecture Whitepaper.pdf",
             type="pdf",
             status=DocumentStatus.INDEXED,
             checksum="a1b2c3d4e5f6001",
@@ -111,8 +111,10 @@ async def run_seed():
         session.add_all([doc1, doc2])
         await session.flush()
 
-        # Seed Chunks with real normalized embeddings
-        c1_text = "NEXUS AI operates on a multi-tier modular architecture powered by FastAPI and pgvector. Data is segregated per workspace with strict tenant isolation."
+        # Chunk vectors come from the configured embedding provider. On the
+        # development "mock" provider they are deterministic pseudo-vectors, so
+        # semantic retrieval is only meaningful once a real provider is configured.
+        c1_text = "Teyrano operates on a multi-tier modular architecture powered by FastAPI and pgvector. Data is segregated per workspace with strict tenant isolation."
         c2_text = "Incremental indexing prevents full re-builds by checking document checksums and updating only modified or newly added chunks."
         c3_text = "Role-based access control enforces three tiers: Owner for workspace settings and billing, Editor for content and ingestion, and Viewer for query-only."
 
@@ -171,15 +173,19 @@ async def run_seed():
         msg_user = Message(
             session_id=chat.id,
             role="user",
-            content="How does NEXUS AI handle document updates without re-indexing the whole system?",
+            content="How does Teyrano handle document updates without re-indexing the whole system?",
         )
         session.add(msg_user)
         await session.flush()
 
+        # Demo content, written by this seed script - not produced by a model. It is
+        # labelled so the console cannot present a fixture as an AI answer.
         msg_asst = Message(
             session_id=chat.id,
             role="assistant",
-            content="NEXUS AI utilizes incremental indexing by computing cryptographic file checksums upon upload. When updates occur, only modified chunks are refreshed without rebuilding unaffected documents.",
+            content="Teyrano uses incremental indexing by computing cryptographic file checksums upon upload. When updates occur, only modified chunks are refreshed without rebuilding unaffected documents.",
+            ai_generated=False,
+            model_provider="seed-demo",
         )
         session.add(msg_asst)
         await session.flush()
@@ -235,7 +241,7 @@ async def run_seed():
         report1 = Report(
             workspace_id=workspace.id,
             type="executive",
-            content="# NEXUS AI Executive Brief\n\n- **Total Resources Indexed:** 3 documents & video transcripts\n- **Active Sessions:** 1\n- **Compliance:** 100% Zero user data model training guarantee",
+            content="# Teyrano Demo Executive Brief\n\n- **Resources in this workspace:** 3 documents, 4 indexed chunks, 1 video transcript\n- **Chat sessions:** 1\n- **Note:** every record in this workspace was created by `app/seeds/seed_data.py` and is demo data, not customer data.",
             format="markdown",
         )
         session.add(report1)
@@ -264,7 +270,7 @@ async def run_seed():
         session.add(audit1)
 
         await session.commit()
-        logger.info("Successfully completed NEXUS seed data initialization!")
+        logger.info("Successfully completed Teyrano demo seed initialization!")
 
 
 if __name__ == "__main__":

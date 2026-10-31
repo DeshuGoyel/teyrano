@@ -87,14 +87,14 @@ brand_leaks = []
 for rel, text in files():
     for m in DARK_RESIDUE.finditer(text):
         residue.append((rel, text[:m.start()].count("\n") + 1, m.group(0)))
-    # Legacy product names in user-facing strings. X-Nexus-Secret is the real
-    # backend header alias, so it is accurate and exempt.
+    # Retired product names anywhere in src, including the opt-in mock fixtures.
+    # X-Nexus-Secret (webhook header) and nexus_token (localStorage key) are live wire
+    # and storage identifiers, not copy - renaming them would break running n8n flows
+    # and log every user out, so they stay and are exempt.
     for m in re.finditer(r"NEXUS|Nexus|AURELIA|Aurelia", text):
         line = text[:m.start()].count("\n")
         ctx = text.split("\n")[line]
         if "X-Nexus-Secret" in ctx or "nexus_token" in ctx:
-            continue
-        if rel.startswith("mocks/") or "Design Tokens" in ctx or "TypeScript API Types" in ctx:
             continue
         brand_leaks.append((rel, line + 1, ctx.strip()[:90]))
     for m in re.finditer(r"animate-pulse|animate-ping|animate-bounce", text):

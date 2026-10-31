@@ -26,7 +26,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 
-# Register core NEXUS sub-routers
+# Register core Teyrano sub-routers
 api_router.include_router(auth.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(documents.router)
