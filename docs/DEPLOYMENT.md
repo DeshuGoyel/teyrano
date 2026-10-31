@@ -25,6 +25,13 @@ Use **best-of-breed managed services, one per concern**, and keep your own backe
 A full **self-host** alternative is provided in `docker-compose.prod.yml` (bottom of
 this file) — same image, your own Postgres/Redis/MinIO.
 
+**Static host rule:** `frontend/dist` carries the site *and* its crawl contract —
+`robots.txt`, `sitemap.xml` and `404.html` are produced by the `seoAssets` plugin in
+`frontend/vite.config.ts`. Do not add a catch-all rewrite to `vercel.json` or
+`public/_redirects`: the app is `appType: 'mpa'` with `#/hash` routing, so a
+fallback to `index.html` turns every mistyped path into a second homepage and
+`frontend/scripts/seo_audit.py` fails the build on it.
+
 ---
 
 ## Where data lives today (verified from source)

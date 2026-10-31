@@ -77,8 +77,8 @@ The three High findings were fixed together, with tests, on the same day:
   in the body).
 - Tests: `backend/tests/test_guardrails_public_audit_publish.py`.
 
-Still open: **A6** (SPA is not crawlable). Q3–Q4 are
-unanswered.
+Partly open: **A6** (crawl surface fixed, indexable city pages still not — see below).
+Q3–Q4 are unanswered.
 
 ### A4/A5 — fixed the same day (documented, not hidden)
 
@@ -112,11 +112,12 @@ scaling.
 - **Vitest 3 + jsdom**: `npm run test`, 4 tests over the two decisions made at
   module load — the API base resolves against the page (no baked-in host) and the
   mock flag is off unless it is exactly `"true"`.
-- **Playwright 1.x**: `npm run e2e`, 3 journeys against the **built bundle**
+- **Playwright 1.x**: `npm run e2e`, 7 journeys against the **built bundle**
   (`webServer` builds and previews it): the sign-in gate renders real labelled
   inputs with no demo banner; a sign-in whose API call is **aborted** shows the
   error, keeps the user on the gate and stores no token; the public page renders
-  its promise with no placeholder copy. `tsconfig` now typechecks `e2e/` too.
+  its promise with no placeholder copy; plus the four crawl assertions under A6.
+  `tsconfig` now typechecks `e2e/` too.
 - CI runs `npm run lint`, `npm run test`, `npm run build`, then
   `npx playwright install --with-deps chromium` + `npm run e2e`.
 - **AC1 is now met in form** (lint · typecheck · unit · integration · e2e). Scope
@@ -125,3 +126,38 @@ scaling.
 - Dependency note: `npm audit --omit=dev` reports **0** vulnerabilities in shipped
   dependencies. The advisories that remain (incl. critical in `tinypool` via
   vitest) are dev-only and need a vite/vitest major bump to clear.
+
+### A6 — crawl surface fixed; indexable city pages are not
+
+Fixed 2026-10-31. What a crawler can now read without running any script:
+
+- **`robots.txt` and `sitemap.xml` are generated at build** by a Vite plugin
+  (`seoAssets` in `vite.config.ts`) from the pages that actually ship, so neither
+  can rot: a deleted page cannot keep its entry and a new one cannot be forgotten.
+  The console (`/app.html`) and the API (`/api/`) are disallowed. `lastmod` is
+  deliberately absent — git does not preserve per-file mtimes, so any value would
+  be the build time, which trains crawlers to ignore it.
+- **Every public page has a real head**: description, canonical, `og:*`, a
+  `twitter:card` and a static Organization + WebSite JSON-LD block. The previous
+  JSON-LD was injected at runtime and carried a `logo` URL that 404s, two social
+  profiles nobody verified, and a `SearchAction` pointing at `/search` — a path the
+  site does not serve. It now claims only what is true.
+- **The console is `noindex`** (a `Disallow` only stops the crawl, not the index),
+  and there is a real `404.html` that is `noindex` too.
+- **No more soft 404s**: `_redirects` answered `/*` with `/index.html 200`, so every
+  mistyped path returned a second copy of the homepage. It now returns a 404, and
+  `appType: 'mpa'` stops Vite's dev/preview server doing the same thing. This is
+  safe because in-page routing is `#/hash` and never reaches the server.
+- **Gated**: `frontend/scripts/seo_audit.py` (runs in CI) fails a page with no
+  description, no canonical, a duplicate description, a canonical that disagrees
+  with the file's own path, or a `200` catch-all. Warnings it keeps visible rather
+  than failing: no `og:image` (the repo ships no share image) and thin static body.
+  Four Playwright assertions check the same contract in the built bundle.
+
+**Still open, and not fixable with meta tags:** `index.html` and `labs.html`
+serve **49 words** of static body — the catalogue, city pages and listing pages are
+built by script from a `#/buy/:city` hash route, so they are not separately
+indexable, and the audit reports exactly that on every run. The fix is
+pre-rendering real inventory to static HTML (SSG, with a backend job feeding it),
+which belongs to S23 proper and needs live listings to be more than a design
+preview. Writing fifty city pages by hand would be worse than the gap.

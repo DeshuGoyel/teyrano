@@ -6,12 +6,21 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
-- **E2E journeys** (K3 A7, completed): Playwright runs 3 browser tests against the
+- **Crawl surface** (K3 A6, partly): `robots.txt` and `sitemap.xml` are generated
+  at build by the `seoAssets` Vite plugin from the pages that actually ship, so a
+  deleted page cannot keep its entry and a new one cannot be forgotten. Every public
+  page now carries a description, canonical, `og:*`, `twitter:card` and a static
+  Organization + WebSite JSON-LD block; the console and the new `404.html` are
+  `noindex`. The previous JSON-LD was injected at runtime and claimed a `logo` URL
+  that 404s, two unverified social profiles and a `SearchAction` for `/search` — a
+  path this site does not serve. New gate: `frontend/scripts/seo_audit.py` (in CI)
+  plus 4 Playwright crawl assertions.
+- **E2E journeys** (K3 A7, completed): Playwright runs 7 browser tests against the
   **built bundle** (`npm run e2e`). They prove the sign-in gate renders real
   labelled inputs with no demo banner; that a sign-in whose API call is aborted
-  shows the error, stays on the gate and stores no token; and that the public page
-  renders its promise with no placeholder copy. CI installs chromium and runs
-  them. `tsconfig` now typechecks `e2e/` as well.
+  shows the error, stays on the gate and stores no token; that the public page
+  renders its promise with no placeholder copy; and the crawl contract above. CI
+  installs chromium and runs them. `tsconfig` now typechecks `e2e/` as well.
 - **Frontend lint + unit tests** (K3 A7): ESLint 9 flat config
   (`npm run lint`, 0 errors; 112 warnings kept visible) and Vitest 3 + jsdom
   (`npm run test`, 4 tests on API-base resolution and the mock flag). CI runs both
@@ -36,6 +45,11 @@ this project uses Conventional Commits.
   Missing/Blocked status.
 
 ### Changed
+- **A mistyped URL is a 404 again.** `frontend/public/_redirects` answered `/*` with
+  `/index.html 200`, and Vite's SPA default did the same in dev and preview, so every
+  typo was served a second copy of the homepage and could be indexed as it. The
+  rewrite is now a 404 and the app is `appType: 'mpa'`. Nothing path-based depended
+  on the fallback: in-page routing is `#/hash`, which never reaches the server.
 - **Rate limiting is honest about its scope** (K3 A4/A5). The limiter is still
   in-process, and now: says so instead of claiming a Redis backing; sweeps expired
   keys once the table passes 4 096 entries (no unbounded memory growth); logs the

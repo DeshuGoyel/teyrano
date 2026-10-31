@@ -10,6 +10,11 @@
       content="Teyrano workspace console — property catalogue, verification, CRM and deal rooms."
     />
     <title>Teyrano — Workspace Console</title>
+    <!-- The console is per-user and needs a session, so it is not content: it must
+         never appear in a search result. robots.txt also disallows the path, but the
+         meta tag is the control that actually works (Disallow only stops the crawl,
+         not the index). -->
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

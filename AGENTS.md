@@ -71,13 +71,21 @@ python dump_openapi.py              # refresh openapi.json if routes changed
 & npm.cmd run build                 # tsc + vite build
 & npm.cmd run e2e                   # playwright against the built bundle
 python scripts/design_audit.py      # contrast, focus, provenance, public-claims
+python scripts/seo_audit.py         # title, description, canonical, share card, soft 404
 ```
 
 `npm run e2e` builds and previews the bundle itself; it intercepts `/api` per test,
 so no backend is needed. The browser is installed once with
 `npx playwright install chromium` (CI does this). Frontend unit tests cover
-decision logic (API base URL, mock flag); rendering is covered by typecheck, build
-and `design_audit.py`.
+decision logic (API base URL, mock flag); the browser journeys cover the sign-in
+gate, the public page and the crawl contract (robots, sitemap, canonical, no soft
+404). Neither covers each console view.
+
+`robots.txt` and `sitemap.xml` are **generated at build** by the `seoAssets` plugin
+in `frontend/vite.config.ts` from the pages that actually ship, so do not add them
+by hand. The site is `appType: 'mpa'`: pages are real files, in-page routing is
+`#/hash`, and no catch-all rewrite may be added to `public/_redirects` - a `200`
+catch-all makes every typo a second homepage and `seo_audit.py` fails on it.
 
 CI (`.github/workflows/ci.yml`) runs these same commands; a stale `openapi.json`
 or a retired product name in shipped files fails the build.

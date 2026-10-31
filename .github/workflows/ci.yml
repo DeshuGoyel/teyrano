@@ -91,6 +91,12 @@ jobs:
       - name: Design audit (contrast, focus rings, accessible names, provenance)
         run: python scripts/design_audit.py
 
+      # The head of every page that ships: title, description, canonical, share card and
+      # the soft-404 rule on _redirects. Warnings (no og:image, script-rendered body) are
+      # reported without failing; a missing canonical is a failure.
+      - name: SEO audit (head, canonical, share card, soft 404)
+        run: python scripts/seo_audit.py
+
       - name: Fail on any console mock/fabrication marker in built output
         run: |
           if grep -rIl "lorem\|Lorem\|TODO: mock\|fake data" dist; then
