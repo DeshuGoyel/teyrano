@@ -72,6 +72,12 @@ class User(Base):
     # (audit trail, job queues, usage). Never settable from a request body —
     # only via the BOOTSTRAP_ADMIN_EMAILS allowlist at registration.
     is_admin = Column(Boolean, default=False, nullable=False)
+    # Set when an S21 erasure ran. The row is kept as an unidentifiable tombstone
+    # (see app/services/privacy.py) so counterparty deal and escrow records do not
+    # lose their other half; the identity columns are overwritten at the same time,
+    # so nothing in this row still resolves to a person. Also the session kill:
+    # get_current_user refuses an account whose erased_at is set.
+    erased_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     workspaces_owned = relationship("Workspace", back_populates="owner", cascade="all, delete-orphan")

@@ -32,6 +32,12 @@ async def get_current_user(
     user = result.scalar_one_or_none()
     if not user:
         raise credentials_exception
+    if user.erased_at is not None:
+        # An erased account keeps its row as an unidentifiable tombstone (other
+        # parties' deal and escrow records reference it), so the id in a
+        # still-valid JWT resolves to something. Refusing here is what makes
+        # deletion take effect immediately instead of at token expiry.
+        raise credentials_exception
     return user
 
 
