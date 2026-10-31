@@ -175,43 +175,122 @@ if "VITE_USE_MOCK" in api_client:
             unlabelled_demo.append("%s: accepts any credentials in demo mode without saying so" % extra)
 
 # ---- public marketing site: fixtures and unbacked gates ----------------
-# frontend/index.html is the public landing page. Its catalogue is a hardcoded HOMES
-# array and the only live calls are /auth/*, so without a visible notice a visitor reads
-# invented inventory, prices, verification ticks and market figures as real. These
-# phrases are the claims that were here and are not backed by the code.
+# Everything a visitor can open without signing in is a claim about the product:
+# index.html and app.html (the two build entries) plus every file in public/ that the
+# landing page embeds. These pages are static: their catalogue is a hardcoded HOMES
+# array, their market figures are generated in the page, and the only live calls are
+# /auth/* and a map geocoder. So a sentence in present tense about a message sent, an
+# escrow holding money, a check a reviewer ran or an ID verified is a claim no code
+# supports. Each phrase below was found in this repo and is not backed.
 PUBLIC_ISSUES = []
-PUBLIC_SITE = os.path.normpath(os.path.join(SRC, "..", "index.html"))
+FRONTEND_ROOT = os.path.normpath(os.path.join(SRC, ".."))
 LOGIN_VIEW = os.path.join(SRC, "components", "views", "LoginView.tsx")
 public_forbidden = [
-    "Live market intelligence",        # MKT/series() are generated, not fetched
-    "from registered sales",            # KPI caption over a fixture median
+    "Live market intelligence",         # MKT/series() are generated, not fetched
+    "from registered sales",             # KPI caption over a fixture median
     "History from registry transactions",
-    "27 languages",                    # interface ships in three
-    "Passkey on",                       # no WebAuthn in the backend
+    "27 languages",                      # interface ships in three
+    "Passkey on",                         # no WebAuthn in the backend
     "Every view is logged and can't be edited",
     "Independent penetration tests",
     "locked in licensed escrow desk",
     "Your money goes to a licensed escrow",
     "deposits only go to a licensed escrow",
     "Registry-checked listings",
+    # escrow partner accounts that do not exist yet
+    "Deposits go to a licensed escrow",
+    "Deposits only ever go to a licensed escrow",
+    "Real deposits only go to a licensed escrow",
+    "Your deposit goes to a licensed escrow",
+    "held by escrow partner",
+    # side effects the page cannot perform (there is no send anywhere in it)
+    # Anchored on toast(' where the same words are legitimate elsewhere: "Offer sent" is
+    # a real milestone label, toast('Offer sent') is a claim that someone was told.
+    "toast('Reminder sent",
+    "toast('Alert created",
+    "has been notified",
+    "vetted technicians notified",
+    "toast('Split agreement sent for e-signature",
+    "toast('Renewal agreement generated",
+    "toast('New code sent",
+    "toast('Shared on WhatsApp",
+    "toast('Your home is live",
+    "toast('Offer sent",
+    "toast('Application sent",
+    "toast('Request sent",
+    "toast('Rules saved",
+    "We email them for you",
+    # verification and identity nobody has run
+    "Confirmed with an official source or professional",
+    "we'll chase them before you pay",
+    "Teyrano keeps the payment step locked",
+    "You'll get a WhatsApp the moment",
+    "Agents now see you as a verified buyer",
+    "Verified buyers get replies",
+    "Passport or national ID · done once",
+    # assistant capabilities
+    "in English, Hinglish or Arabic",
+    "closed a median 3.4% under asking",
+    "Based on ${n} recent sales",
+    "Faster than 82% of agents",
+    "not found elsewhere online",            # reverse-image search is not built
+    "reviews reports within 24 hours",
 ]
-if os.path.isfile(PUBLIC_SITE):
-    public_html = open(PUBLIC_SITE, encoding="utf-8").read()
+
+
+def scan_public(path, name):
+    """Every shipped HTML page: unbacked claims, and labels where fixtures are shown."""
+    text = open(path, encoding="utf-8").read()
     for phrase in public_forbidden:
-        if phrase in public_html:
-            line = public_html[: public_html.index(phrase)].count("\n") + 1
-            PUBLIC_ISSUES.append("index.html:%s asserts a capability that is not built: %r" % (line, phrase))
-    if 'id="preview-notice"' not in public_html:
-        PUBLIC_ISSUES.append("index.html: fixture catalogue is shown with no preview notice on the page")
-    if '>Example</span>' not in public_html:
-        PUBLIC_ISSUES.append("index.html: listing cards no longer mark each home as an example")
-else:
-    public_html = ""
+        # Every occurrence, not the first: fixing one sentence must not hide the next copy
+        # of the same claim further down the page.
+        start = 0
+        while True:
+            at = text.find(phrase, start)
+            if at < 0:
+                break
+            line = text[:at].count("\n") + 1
+            PUBLIC_ISSUES.append(
+                "%s:%d asserts a capability the code does not have: %r" % (name, line, phrase))
+            start = at + len(phrase)
+    # A page that renders a hardcoded inventory must say so on the page, not only in a
+    # footer, because that is where a visitor reads prices and checkmarks as real.
+    if re.search(r"(let|const|var)\s+HOMES\s*=\s*\[", text):
+        if 'id="preview-notice"' not in text:
+            PUBLIC_ISSUES.append("%s: fixture catalogue with no preview notice on the page" % name)
+        if ">Example</span>" not in text:
+            PUBLIC_ISSUES.append("%s: listing cards do not mark each home as an example" % name)
+    return text
+
+
+shipped_html = [os.path.join(FRONTEND_ROOT, "index.html"),
+                os.path.join(FRONTEND_ROOT, "app.html")]
+pub_dir = os.path.join(FRONTEND_ROOT, "public")
+if os.path.isdir(pub_dir):
+    shipped_html += sorted(os.path.join(pub_dir, f) for f in os.listdir(pub_dir) if f.endswith(".html"))
+for p in shipped_html:
+    if os.path.isfile(p):
+        scan_public(p, os.path.relpath(p, FRONTEND_ROOT).replace(os.sep, "/"))
+
+# The founder documents exist twice: frontend/<name>.html and frontend/public/<name>.html.
+# Only the public/ copy is served; the other is a leftover. Today they match, and a silent
+# divergence would mean editing a file that no visitor ever sees.
+if os.path.isdir(pub_dir):
+    for f in os.listdir(pub_dir):
+        twin = os.path.join(FRONTEND_ROOT, f)
+        if f.endswith(".html") and os.path.isfile(twin):
+            a = open(twin, "rb").read()
+            b = open(os.path.join(pub_dir, f), "rb").read()
+            if a != b:
+                PUBLIC_ISSUES.append(
+                    "%s: the served copy in public/ and the copy at frontend/ differ - "
+                    "one of them is a file nobody reads" % f)
+
 if os.path.isfile(LOGIN_VIEW):
     login_copy = open(LOGIN_VIEW, encoding="utf-8").read()
     for phrase in public_forbidden:
         if phrase in login_copy:
-            PUBLIC_ISSUES.append("views/LoginView.tsx asserts a capability that is not built: %r" % phrase)
+            PUBLIC_ISSUES.append("views/LoginView.tsx asserts a capability the code does not have: %r" % phrase)
 
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
 views = []
