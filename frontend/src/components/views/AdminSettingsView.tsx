@@ -39,9 +39,9 @@ const ROLE_HINT: Record<Role, string> = {
 };
 
 const ROLE_STYLES: Record<Role, string> = {
-  owner: 'bg-teal-500/10 text-teal-300 border-teal-500/30',
-  editor: 'bg-teal-500/10 text-teal-300 border-teal-500/30',
-  viewer: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+  owner: 'bg-[#E6F4F1] text-[#0F766E] border-[#B9D9D4]',
+  editor: 'bg-[#E6F4F1] text-[#0F766E] border-[#B9D9D4]',
+  viewer: 'bg-[#E3F0EB] text-[#0B4738] border-[#BCDCCF]',
 };
 
 export const AdminSettingsView: React.FC = () => {
@@ -200,20 +200,20 @@ export const AdminSettingsView: React.FC = () => {
       : 'Degraded'
     : 'Checking…';
   const healthTone = health?.status === 'healthy'
-    ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+    ? 'text-[#0F5C48] border-[#BCDCCF] bg-[#E3F0EB]'
     : health
-    ? 'text-rose-300 border-rose-500/30 bg-rose-500/10'
-    : 'text-zinc-400 border-zinc-700 bg-zinc-800/60';
+    ? 'text-[#B4362B] border-[#E7BDB7] bg-[#FBEAE7]'
+    : 'text-[#5F646D] border-[#E6E3DC] bg-[#15171A]/40';
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight flex items-center space-x-2">
-            <Settings className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
+            <Settings className="w-5 h-5 text-[#0F5C48]" />
             <span>Workspace Settings & Administration</span>
           </h2>
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl">
+          <p className="text-xs text-[#5F646D] mt-1 max-w-2xl">
             {currentWorkspace
               ? `Managing "${currentWorkspace.name}". Every number on this page is read from this workspace's own records.`
               : 'No workspace is attached to this session yet.'}
@@ -229,7 +229,7 @@ export const AdminSettingsView: React.FC = () => {
               loadWorkspaceData();
               loadHealth();
             }}
-            className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold flex items-center space-x-1.5"
+            className="px-3 py-1.5 rounded-xl bg-[#F1EFEA] hover:bg-[#F1EFEA] text-[#3D4148] text-xs font-semibold flex items-center space-x-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -238,14 +238,14 @@ export const AdminSettingsView: React.FC = () => {
       </div>
 
       {!currentWorkspace && (
-        <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/20 text-xs text-amber-300 flex items-center space-x-2">
+        <div className="p-4 rounded-2xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200] flex items-center space-x-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>Create or join a workspace before administering team members.</span>
         </div>
       )}
 
       {loadError && (
-        <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 text-xs text-rose-300 flex items-start justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#B4362B] flex items-start justify-between gap-3">
           <div className="flex items-start space-x-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{loadError}</span>
@@ -253,7 +253,7 @@ export const AdminSettingsView: React.FC = () => {
           <button
             type="button"
             onClick={loadWorkspaceData}
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-200 font-semibold"
+            className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FBEAE7] border border-[#E7BDB7] text-[#8E2A21] font-semibold"
           >
             Retry
           </button>
@@ -261,13 +261,13 @@ export const AdminSettingsView: React.FC = () => {
       )}
 
       {/* Workspace telemetry — real, tenant-scoped counters */}
-      <div className="p-5 rounded-2xl bg-[#1D2321] border border-zinc-800 shadow-md space-y-3">
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+      <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
           <div className="flex items-center space-x-2">
-            <Activity className="w-4 h-4 text-emerald-400" />
-            <h3 className="font-semibold text-sm text-zinc-200">Workspace Usage</h3>
+            <Activity className="w-4 h-4 text-[#0F5C48]" />
+            <h3 className="font-semibold text-sm text-[#2A2E34]">Workspace Usage</h3>
           </div>
-          <span className="text-[11px] text-zinc-500 font-mono">
+          <span className="text-[11px] text-[#6E737B] font-mono">
             {stats ? `${stats.workspace_id.slice(0, 8)} · plan ${stats.plan}` : 'this tenant only'}
           </span>
         </div>
@@ -282,26 +282,26 @@ export const AdminSettingsView: React.FC = () => {
           <Metric label="Open tasks" value={stats?.open_task_count} hint={stats ? `of ${stats.task_count} total` : undefined} />
           <Metric label="Reports" value={stats?.report_count} />
         </div>
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-[11px] text-[#6E737B]">
           Documents, chunks and messages are counted for this workspace only. A missing value shows as a dash while
           loading; it is never substituted with a placeholder number.
         </p>
       </div>
 
       {/* Team members and roles */}
-      <div className="p-5 rounded-2xl bg-[#1D2321] border border-zinc-800 shadow-md space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+      <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
           <div className="flex items-center space-x-2">
-            <Users className="w-4 h-4 text-teal-400" />
-            <h3 className="font-semibold text-sm text-zinc-200">Team Members & Permissions</h3>
+            <Users className="w-4 h-4 text-[#0F766E]" />
+            <h3 className="font-semibold text-sm text-[#2A2E34]">Team Members & Permissions</h3>
           </div>
-          <span className="text-[11px] text-zinc-500 font-mono">
+          <span className="text-[11px] text-[#6E737B] font-mono">
             Plan: {currentWorkspace?.plan ?? '—'}
           </span>
         </div>
 
         {!isOwner && (
-          <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-500/20 text-xs text-amber-300 flex items-center space-x-2">
+          <div className="p-3 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200] flex items-center space-x-2">
             <Lock className="w-4 h-4 shrink-0" />
             <span>
               You are signed in as {role.toUpperCase()}. Roles are enforced by the API; changing members and roles
@@ -318,12 +318,12 @@ export const AdminSettingsView: React.FC = () => {
               placeholder="teammate@company.com"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              className="flex-1 px-3.5 py-2 bg-[#161A19] border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-emerald-500"
+              className="flex-1 px-3.5 py-2 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
             />
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as Role)}
-              className="px-3 py-2 bg-[#161A19] border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-emerald-500"
+              className="px-3 py-2 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:outline-none focus:border-[#0F5C48]"
             >
               {ROLE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -334,7 +334,7 @@ export const AdminSettingsView: React.FC = () => {
             <button
               type="submit"
               disabled={isInviting || !inviteEmail}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-600/20"
+              className="px-4 py-2 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center space-x-1.5 shadow-md shadow-[#0F5C48]/10"
             >
               <UserPlus className="w-4 h-4" />
               <span>{isInviting ? 'Adding…' : 'Add Member'}</span>
@@ -342,7 +342,7 @@ export const AdminSettingsView: React.FC = () => {
           </form>
         )}
         {isOwner && (
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-[#6E737B]">
             Adding a member attaches an <em>existing</em> account by email. No invitation email is delivered — the
             person must already have signed up.
           </p>
@@ -350,10 +350,10 @@ export const AdminSettingsView: React.FC = () => {
 
         <div className="space-y-2">
           {loading && members.length === 0 && (
-            <p className="text-xs text-zinc-500 py-2">Loading members…</p>
+            <p className="text-xs text-[#6E737B] py-2">Loading members…</p>
           )}
           {!loading && members.length === 0 && !loadError && (
-            <p className="text-xs text-zinc-500 py-2">This workspace has no members yet.</p>
+            <p className="text-xs text-[#6E737B] py-2">This workspace has no members yet.</p>
           )}
           {members.map((member) => {
             const isSelf = member.user_id === user?.id;
@@ -361,18 +361,18 @@ export const AdminSettingsView: React.FC = () => {
             return (
               <div
                 key={member.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-[#161A19] border border-zinc-800/80 text-xs"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC] text-xs"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-[10px] text-zinc-300">
+                  <div className="w-7 h-7 rounded-full bg-[#F1EFEA] flex items-center justify-center font-bold text-[10px] text-[#3D4148]">
                     {member.user?.name ? member.user.name.slice(0, 2).toUpperCase() : 'MB'}
                   </div>
                   <div>
-                    <span className="font-semibold text-zinc-200 flex items-center space-x-1.5">
+                    <span className="font-semibold text-[#2A2E34] flex items-center space-x-1.5">
                       <span>{displayName(member)}</span>
-                      {isSelf && <span className="text-[10px] text-emerald-400 font-mono">you</span>}
+                      {isSelf && <span className="text-[10px] text-[#0F5C48] font-mono">you</span>}
                     </span>
-                    <span className="text-[10px] text-zinc-500 block">
+                    <span className="text-[10px] text-[#6E737B] block">
                       {member.user?.email || member.user_id}
                     </span>
                   </div>
@@ -384,7 +384,7 @@ export const AdminSettingsView: React.FC = () => {
                       value={member.role}
                       disabled={busy}
                       onChange={(e) => handleRoleChange(member, e.target.value as Role)}
-                      className={`text-[10px] uppercase font-bold px-2.5 py-1 rounded-lg border bg-[#121615] ${ROLE_STYLES[member.role]}`}
+                      className={`text-[10px] uppercase font-bold px-2.5 py-1 rounded-lg border bg-[#F1EFEA] ${ROLE_STYLES[member.role]}`}
                       title={ROLE_HINT[member.role]}
                     >
                       {ROLE_OPTIONS.map((option) => (
@@ -408,14 +408,14 @@ export const AdminSettingsView: React.FC = () => {
                           type="button"
                           disabled={busy}
                           onClick={() => handleRemoveMember(member)}
-                          className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold disabled:opacity-50"
+                          className="px-2 py-1 rounded-lg bg-[#F3D3CE] hover:bg-[#F3D3CE] text-[#15171A] text-[10px] font-bold disabled:opacity-50"
                         >
                           {busy ? 'Removing…' : 'Confirm'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmRemove(null)}
-                          className="px-2 py-1 rounded-lg bg-zinc-800 text-zinc-300 text-[10px] font-semibold"
+                          className="px-2 py-1 rounded-lg bg-[#F1EFEA] text-[#3D4148] text-[10px] font-semibold"
                         >
                           Cancel
                         </button>
@@ -424,7 +424,7 @@ export const AdminSettingsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setConfirmRemove(member.user_id)}
-                        className="p-1.5 rounded-lg bg-zinc-800 hover:bg-rose-950 text-zinc-400 hover:text-rose-300 border border-zinc-700 hover:border-rose-500/40"
+                        className="p-1.5 rounded-lg bg-[#F1EFEA] hover:bg-[#F3D3CE] text-[#5F646D] hover:text-[#B4362B] border border-[#E6E3DC] hover:border-[#E7BDB7]"
                         title="Remove from workspace"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -438,7 +438,7 @@ export const AdminSettingsView: React.FC = () => {
         </div>
 
         {isOwner && (
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-[#6E737B]">
             Changing a role takes effect on the member's very next API call — permissions are checked server-side, so
             this is not a display-only setting.
           </p>
@@ -446,45 +446,45 @@ export const AdminSettingsView: React.FC = () => {
       </div>
 
       {/* Billing entitlement */}
-      <div className="p-5 rounded-2xl bg-[#1D2321] border border-zinc-800 shadow-md space-y-3">
+      <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
         <div className="flex items-center space-x-2">
-          <Crown className="w-4 h-4 text-[#3FBF94]" />
-          <h3 className="font-semibold text-sm text-zinc-200">Billing Plan</h3>
+          <Crown className="w-4 h-4 text-[#0F5C48]" />
+          <h3 className="font-semibold text-sm text-[#2A2E34]">Billing Plan</h3>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-xl bg-[#161A19] border border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC]">
           <div>
-            <span className="text-sm font-bold text-white capitalize">
+            <span className="text-sm font-bold text-[#15171A] capitalize">
               {currentWorkspace?.plan ?? 'No workspace'}
             </span>
-            <p className="text-[11px] text-zinc-500 mt-0.5">
+            <p className="text-[11px] text-[#6E737B] mt-0.5">
               Plan is a billing entitlement. Changes are applied by a platform administrator, not from this screen.
             </p>
           </div>
-          <span className="text-[11px] text-zinc-500 font-mono">
+          <span className="text-[11px] text-[#6E737B] font-mono">
             workspace {currentWorkspace?.id.slice(0, 8) ?? '—'}
           </span>
         </div>
       </div>
 
       {/* Platform administration — only for accounts that can actually read it */}
-      <div className="p-5 rounded-2xl bg-[#1D2321] border border-zinc-800 shadow-md space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+      <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
           <div className="flex items-center space-x-2">
-            <Shield className="w-4 h-4 text-emerald-400" />
-            <h3 className="font-semibold text-sm text-zinc-200">Platform Administration</h3>
+            <Shield className="w-4 h-4 text-[#0F5C48]" />
+            <h3 className="font-semibold text-sm text-[#2A2E34]">Platform Administration</h3>
           </div>
-          <span className="text-[11px] text-zinc-500 font-mono">all tenants · admin only</span>
+          <span className="text-[11px] text-[#6E737B] font-mono">all tenants · admin only</span>
         </div>
 
         {!isPlatformAdmin && (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#5F646D]">
             Cross-tenant metrics and the platform audit trail are restricted to platform administrators. Your own
             workspace numbers are shown above.
           </p>
         )}
 
         {isPlatformAdmin && adminError && (
-          <div className="p-3 rounded-xl bg-rose-950/20 border border-rose-500/30 text-xs text-rose-300 flex items-center space-x-2">
+          <div className="p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#B4362B] flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{adminError}</span>
           </div>
@@ -503,29 +503,29 @@ export const AdminSettingsView: React.FC = () => {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-zinc-300">Audit trail</h4>
-                <span className="text-[11px] text-zinc-500 font-mono">
+                <h4 className="text-xs font-semibold text-[#3D4148]">Audit trail</h4>
+                <span className="text-[11px] text-[#6E737B] font-mono">
                   {auditLogs.length} most recent
                 </span>
               </div>
               <div className="space-y-1.5 max-h-64 overflow-y-auto">
                 {auditLogs.length === 0 && (
-                  <p className="text-xs text-zinc-500 py-2">No audit events recorded yet.</p>
+                  <p className="text-xs text-[#6E737B] py-2">No audit events recorded yet.</p>
                 )}
                 {auditLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-2.5 rounded-lg bg-[#161A19] border border-zinc-800/80 text-xs flex items-start justify-between gap-3"
+                    className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E6E3DC] text-xs flex items-start justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <span className="font-mono text-emerald-300 font-semibold block truncate">{log.action}</span>
-                      <span className="text-[10px] text-zinc-500 block">
+                      <span className="font-mono text-[#0B4738] font-semibold block truncate">{log.action}</span>
+                      <span className="text-[10px] text-[#6E737B] block">
                         {log.entity}
                         {log.user_id ? ` · user ${log.user_id.slice(0, 8)}` : ' · system'}
                         {log.ip ? ` · ${log.ip}` : ''}
                       </span>
                     </div>
-                    <span className="text-[10px] text-zinc-500 font-mono shrink-0">
+                    <span className="text-[10px] text-[#6E737B] font-mono shrink-0">
                       {new Date(log.created_at).toLocaleString()}
                     </span>
                   </div>
@@ -537,18 +537,18 @@ export const AdminSettingsView: React.FC = () => {
       </div>
 
       {/* Runtime health — the probe either answered or it did not */}
-      <div className="p-5 rounded-2xl bg-[#1D2321] border border-zinc-800 shadow-md space-y-3">
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+      <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
           <div className="flex items-center space-x-2">
-            <Server className="w-4 h-4 text-emerald-400" />
-            <h3 className="font-semibold text-sm text-zinc-200">Runtime Health</h3>
+            <Server className="w-4 h-4 text-[#0F5C48]" />
+            <h3 className="font-semibold text-sm text-[#2A2E34]">Runtime Health</h3>
           </div>
-          <span className="text-[11px] text-zinc-500 font-mono">
+          <span className="text-[11px] text-[#6E737B] font-mono">
             {health ? new Date(health.timestamp).toLocaleTimeString() : 'no probe yet'}
           </span>
         </div>
         {healthError && (
-          <div className="p-3 rounded-xl bg-rose-950/20 border border-rose-500/30 text-xs text-rose-300 flex items-center space-x-2">
+          <div className="p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#B4362B] flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{healthError}</span>
           </div>
@@ -577,7 +577,7 @@ export const AdminSettingsView: React.FC = () => {
           </div>
         )}
         {health && (
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-[#6E737B]">
             Environment: <span className="font-mono">{health.environment}</span>. A component reported as
             &quot;not_configured&quot; is genuinely absent in this deployment, not silently substituted.
           </p>
@@ -595,16 +595,16 @@ const Metric: React.FC<{ label: string; value?: number; hint?: string; tone?: 'd
   hint,
   tone = 'default',
 }) => (
-  <div className="p-3 rounded-xl bg-[#161A19] border border-zinc-800">
-    <span className="text-[10px] text-zinc-400 uppercase font-semibold block">{label}</span>
+  <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC]">
+    <span className="text-[10px] text-[#5F646D] uppercase font-semibold block">{label}</span>
     <span
       className={`text-xl font-bold mt-1 block font-mono ${
-        tone === 'danger' && value ? 'text-rose-400' : 'text-white'
+        tone === 'danger' && value ? 'text-[#B4362B]' : 'text-[#15171A]'
       }`}
     >
       {value === undefined ? '—' : value}
     </span>
-    {hint && <span className="text-[10px] text-zinc-500 block mt-0.5">{hint}</span>}
+    {hint && <span className="text-[10px] text-[#6E737B] block mt-0.5">{hint}</span>}
   </div>
 );
 
@@ -615,14 +615,14 @@ const HealthRow: React.FC<{
   ok: boolean;
   neutral?: boolean;
 }> = ({ icon, label, value, ok, neutral }) => (
-  <div className="p-3 rounded-xl bg-[#161A19] border border-zinc-800 space-y-1">
-    <span className="text-[10px] text-zinc-400 uppercase font-semibold flex items-center space-x-1.5">
+  <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-1">
+    <span className="text-[10px] text-[#5F646D] uppercase font-semibold flex items-center space-x-1.5">
       {icon}
       <span>{label}</span>
     </span>
     <span
       className={`text-xs font-mono font-semibold flex items-center space-x-1.5 ${
-        neutral ? 'text-zinc-400' : ok ? 'text-emerald-400' : 'text-rose-300'
+        neutral ? 'text-[#5F646D]' : ok ? 'text-[#0F5C48]' : 'text-[#B4362B]'
       }`}
     >
       {!neutral && (ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />)}

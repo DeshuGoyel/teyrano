@@ -25,7 +25,7 @@ export const App: React.FC = () => {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen w-full bg-[#0E1110] flex items-center justify-center text-xs text-zinc-400">
+      <div className="min-h-screen w-full bg-[#F6F5F2] flex items-center justify-center text-xs text-[#5F646D]">
         Restoring session…
       </div>
     );

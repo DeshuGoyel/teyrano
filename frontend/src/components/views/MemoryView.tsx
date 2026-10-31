@@ -127,39 +127,39 @@ export const MemoryView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div>
-        <h2 className="text-xl font-bold text-white tracking-tight flex items-center space-x-2">
-          <Brain className="w-5 h-5 text-emerald-400" />
+        <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
+          <Brain className="w-5 h-5 text-[#0F5C48]" />
           <span>Long-Term Memory & User Privacy Controls</span>
         </h2>
-        <p className="text-xs text-zinc-400 mt-1">
+        <p className="text-xs text-[#5F646D] mt-1">
           Facts you store here are personal to you in this workspace. Only records with active consent are sent to the
           assistant as context for your own answers.
         </p>
       </div>
 
       {/* Privacy Guarantee Card — states only what the system actually does */}
-      <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/20 flex items-start space-x-3 text-xs text-zinc-300">
-        <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl bg-[#E3F0EB]/20 border border-[#BCDCCF] flex items-start space-x-3 text-xs text-[#3D4148]">
+        <ShieldCheck className="w-5 h-5 text-[#0F5C48] shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p>
-            <strong className="text-white">Scoped and consent-gated:</strong> memory is read per user and per workspace,
+            <strong className="text-[#15171A]">Scoped and consent-gated:</strong> memory is read per user and per workspace,
             so no other member ever sees your facts.
           </p>
-          <p className="text-zinc-400">
+          <p className="text-[#5F646D]">
             Revoking consent takes effect on your next question — the fact is no longer included in the prompt.
           </p>
         </div>
       </div>
 
       {!currentWorkspace && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+        <div className="p-4 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
           No workspace selected. Create or join a workspace to keep memory facts.
         </div>
       )}
 
       {/* Add Fact Form */}
-      <form onSubmit={handleCreateMemory} className="p-4 sm:p-5 rounded-2xl bg-[#1D2321] border border-zinc-800 shadow-md space-y-3">
-        <h3 className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Store Explicit User Preference / Fact</h3>
+      <form onSubmit={handleCreateMemory} className="p-4 sm:p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
+        <h3 className="text-xs font-semibold text-[#3D4148] uppercase tracking-wider">Store Explicit User Preference / Fact</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <input
             type="text"
@@ -167,7 +167,7 @@ export const MemoryView: React.FC = () => {
             value={newKey}
             onChange={(e) => setNewKey(e.target.value)}
             disabled={!canWrite || creating || !currentWorkspace}
-            className="px-3.5 py-2.5 bg-[#161A19] border border-zinc-800 rounded-xl text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#0F5C48] disabled:opacity-60"
           />
           <input
             type="text"
@@ -175,11 +175,11 @@ export const MemoryView: React.FC = () => {
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
             disabled={!canWrite || creating || !currentWorkspace}
-            className="sm:col-span-2 px-3.5 py-2.5 bg-[#161A19] border border-zinc-800 rounded-xl text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+            className="sm:col-span-2 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#6E737B] focus:outline-none focus:border-[#0F5C48] disabled:opacity-60"
           />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-[#6E737B]">
             {canWrite
               ? 'New facts start with consent granted and can be edited or revoked at any time.'
               : 'Viewer role is read-only. Ask a workspace owner or editor to store facts.'}
@@ -189,8 +189,8 @@ export const MemoryView: React.FC = () => {
             disabled={!newKey.trim() || !newValue.trim() || !canWrite || creating}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 transition-all touch-target shrink-0 ${
               !canWrite
-                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 active:scale-95'
+                ? 'bg-[#F1EFEA] text-[#6E737B] cursor-not-allowed'
+                : 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-lg shadow-[#0F5C48]/10 active:scale-95'
             }`}
           >
             <Plus className="w-4 h-4" />
@@ -200,12 +200,12 @@ export const MemoryView: React.FC = () => {
       </form>
 
       {loadError && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 flex items-start space-x-2">
+        <div className="p-4 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#8E2A21] flex items-start space-x-2">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold">Could not load stored memory.</p>
-            <p className="text-rose-200/80">{loadError}</p>
-            <button onClick={loadMemory} className="underline text-rose-100 hover:text-white">
+            <p className="text-[#8E2A21]/80">{loadError}</p>
+            <button onClick={loadMemory} className="underline text-[#8E2A21] hover:text-[#15171A]">
               Retry
             </button>
           </div>
@@ -214,13 +214,13 @@ export const MemoryView: React.FC = () => {
 
       {/* Memory Fact Cards */}
       <div className="space-y-3">
-        <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider px-1">Retained Memory Facts</h3>
+        <h3 className="text-xs font-semibold text-[#5F646D] uppercase tracking-wider px-1">Retained Memory Facts</h3>
         {loading ? (
-          <div className="p-8 text-center text-xs text-zinc-400 rounded-2xl bg-[#1D2321] border border-zinc-800">
+          <div className="p-8 text-center text-xs text-[#5F646D] rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
             Loading memory facts...
           </div>
         ) : memories.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-500 rounded-2xl bg-[#1D2321] border border-zinc-800">
+          <div className="p-8 text-center text-xs text-[#6E737B] rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC]">
             {loadError
               ? 'Stored facts could not be retrieved.'
               : 'No memories stored yet. Add preferences or factual guidelines above.'}
@@ -229,22 +229,22 @@ export const MemoryView: React.FC = () => {
           memories.map((m) => (
             <div
               key={m.id}
-              className="p-4 rounded-xl bg-[#1D2321] border border-zinc-800/80 hover:border-zinc-700 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
+              className="p-4 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] hover:border-[#E6E3DC] shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
             >
               <div className="space-y-1 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-emerald-400">{m.key}</span>
+                  <span className="font-mono text-xs font-bold text-[#0F5C48]">{m.key}</span>
                   <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                       m.consent
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                        : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                        ? 'bg-[#E3F0EB] text-[#0F5C48] border-[#BCDCCF]'
+                        : 'bg-[#FCF2E2] text-[#9A5B00] border-[#EBD3A8]'
                     }`}
                   >
                     {m.consent ? 'Consent Granted' : 'Consent Revoked'}
                   </span>
                   {!m.editable && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-zinc-500/10 text-zinc-300 border-zinc-500/30 flex items-center space-x-1">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-[#F1EFEA] text-[#3D4148] border-[#E6E3DC] flex items-center space-x-1">
                       <Lock className="w-2.5 h-2.5" />
                       <span>Locked</span>
                     </span>
@@ -257,44 +257,44 @@ export const MemoryView: React.FC = () => {
                       type="text"
                       value={editValue}
                       onChange={(e) => setEditValue(e.target.value)}
-                      className="flex-1 px-3 py-1.5 bg-[#161A19] border border-zinc-800 rounded-lg text-xs text-zinc-200"
+                      className="flex-1 px-3 py-1.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-lg text-xs text-[#2A2E34]"
                     />
                     <button
                       onClick={() => handleSaveEdit(m)}
                       disabled={busyId === m.id}
-                      className="p-1.5 rounded-lg bg-emerald-600 text-white disabled:opacity-40"
+                      className="p-1.5 rounded-lg bg-[#0F5C48] text-white disabled:opacity-40"
                     >
                       <Check className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
-                      className="p-1.5 rounded-lg bg-zinc-800 text-zinc-400"
+                      className="p-1.5 rounded-lg bg-[#F1EFEA] text-[#5F646D]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ) : (
-                  <p className="text-xs text-zinc-300 leading-relaxed">{m.value}</p>
+                  <p className="text-xs text-[#3D4148] leading-relaxed">{m.value}</p>
                 )}
                 {!m.editable && editingId !== m.id && (
-                  <p className="text-[10px] text-zinc-500">
+                  <p className="text-[10px] text-[#6E737B]">
                     Content is locked and cannot be edited. You can still revoke consent or delete it.
                   </p>
                 )}
               </div>
 
               {/* Action buttons: consent + delete stay available even when locked */}
-              <div className="flex items-center space-x-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-zinc-800/60 w-full sm:w-auto justify-end">
+              <div className="flex items-center space-x-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-[#E6E3DC] w-full sm:w-auto justify-end">
                 <button
                   onClick={() => handleToggleConsent(m)}
                   disabled={busyId === m.id}
-                  className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-[#161A19] hover:bg-[#262D2A] border border-zinc-800 text-xs text-zinc-300 disabled:opacity-40"
+                  className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-xs text-[#3D4148] disabled:opacity-40"
                   title={m.consent ? 'Revoke consent (stop using this fact)' : 'Grant consent (use this fact)'}
                 >
                   {m.consent ? (
-                    <ToggleRight className="w-4 h-4 text-emerald-400" />
+                    <ToggleRight className="w-4 h-4 text-[#0F5C48]" />
                   ) : (
-                    <ToggleLeft className="w-4 h-4 text-zinc-500" />
+                    <ToggleLeft className="w-4 h-4 text-[#6E737B]" />
                   )}
                   <span>{m.consent ? 'Active' : 'Muted'}</span>
                 </button>
@@ -305,7 +305,7 @@ export const MemoryView: React.FC = () => {
                     setEditValue(m.value);
                   }}
                   disabled={!m.editable || busyId === m.id}
-                  className="p-1.5 rounded-lg bg-[#161A19] hover:bg-[#262D2A] border border-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 disabled:hover:text-zinc-400"
+                  className="p-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[#5F646D] hover:text-[#15171A] disabled:opacity-30 disabled:hover:text-[#5F646D]"
                   title={m.editable ? 'Edit this fact' : 'This fact is locked by design'}
                 >
                   <Edit2 className="w-3.5 h-3.5" />
@@ -314,7 +314,7 @@ export const MemoryView: React.FC = () => {
                 <button
                   onClick={() => handleDelete(m)}
                   disabled={busyId === m.id}
-                  className="p-1.5 rounded-lg bg-[#161A19] hover:bg-rose-950/40 border border-zinc-800 text-zinc-400 hover:text-rose-400 disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#FBEAE7] border border-[#E6E3DC] text-[#5F646D] hover:text-[#B4362B] disabled:opacity-40"
                   title="Delete permanently"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

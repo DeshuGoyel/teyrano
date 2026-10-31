@@ -124,68 +124,68 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const currentHub = hubs.find((h) => h.id === selectedHub) || hubs[0];
 
   return (
-    <div className="min-h-screen bg-[#0E1110] text-zinc-100 flex flex-col md:flex-row antialiased font-sans selection:bg-[#3FBF94]/30 selection:text-[#E6FBF3]">
+    <div className="min-h-screen bg-[#F6F5F2] text-[#15171A] flex flex-col md:flex-row antialiased font-sans selection:bg-[#0F5C48]/30 selection:text-[#0B4738]">
       {/* Toast Notification Banner */}
       {toast && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm px-4 py-3 rounded-xl border shadow-2xl bg-[#161A19] border-[#3FBF94]/30 flex items-center space-x-3 transition-all animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-4 right-4 z-50 max-w-sm px-4 py-3 rounded-xl border shadow-lg bg-[#FFFFFF] border-[#0F5C48]/30 flex items-center space-x-3 transition-all animate-in fade-in slide-in-from-top-4">
           <div
             className={`w-2.5 h-2.5 rounded-full ${
               toast.type === 'error'
-                ? 'bg-rose-500'
+                ? 'bg-[#F3D3CE]'
                 : toast.type === 'info'
-                ? 'bg-[#3FBF94]'
-                : 'bg-emerald-400'
+                ? 'bg-[#0F5C48]'
+                : 'bg-[#E3F0EB]'
             }`}
           />
-          <span className="text-sm font-medium text-zinc-200">{toast.message}</span>
+          <span className="text-sm font-medium text-[#2A2E34]">{toast.message}</span>
         </div>
       )}
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-72 border-r border-[#22302B] bg-[#0E1110] h-screen sticky top-0 shrink-0 select-none">
+      <aside className="hidden md:flex flex-col w-72 border-r border-[#E6E3DC] bg-[#FFFFFF] h-screen sticky top-0 shrink-0 select-none">
         {/* Brand Header */}
-        <div className="p-5 border-b border-[#22302B] bg-[#0E1110]">
+        <div className="p-5 border-b border-[#E6E3DC] bg-[#FFFFFF]">
           <a href="/" className="flex items-center space-x-2.5">
             <TeyranoMark size={36} />
             <div>
               <div className="flex items-center space-x-2">
-                <h1 className="text-[15px] font-extrabold tracking-[-0.03em] text-[#EEF1EF]">Teyrano</h1>
-                <span className="rounded bg-[#16302A] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#7FE0BF]">
+                <h1 className="text-[15px] font-extrabold tracking-[-0.03em] text-[#15171A]">Teyrano</h1>
+                <span className="rounded bg-[#E3F0EB] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0B4738]">
                   Console
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-zinc-500">Property OS</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#6E737B]">Property OS</p>
             </div>
           </a>
         </div>
 
         {/* Global Hub & Currency Bar */}
-        <div className="px-4 py-3 border-b border-[#22302B] bg-[#121615]/60">
+        <div className="px-4 py-3 border-b border-[#E6E3DC] bg-[#F6F5F2]">
           <div className="relative">
             <button
               onClick={() => {
                 setHubSwitcherOpen(!hubSwitcherOpen);
                 setRoleSwitcherOpen(false);
               }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#1A201E] border border-[#34403B] hover:border-[#3FBF94]/40 text-xs transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0F5C48]/40 text-xs transition-colors"
             >
               <div className="flex items-center space-x-2 truncate">
-                <span className="font-mono text-[10px] font-semibold text-zinc-300 bg-[#22302B] px-1.5 py-0.5 rounded">
+                <span className="font-mono text-[10px] font-semibold text-[#3D4148] bg-[#E6E3DC] px-1.5 py-0.5 rounded">
                   {currentHub.code}
                 </span>
-                <span className="font-medium text-zinc-200 truncate">{currentHub.label}</span>
+                <span className="font-medium text-[#2A2E34] truncate">{currentHub.label}</span>
               </div>
               <div className="flex items-center space-x-1.5">
-                <span className="font-mono text-[11px] font-semibold text-[#3FBF94] bg-[#3FBF94]/10 px-1.5 py-0.5 rounded">
+                <span className="font-mono text-[11px] font-semibold text-[#0F5C48] bg-[#0F5C48]/10 px-1.5 py-0.5 rounded">
                   {currentHub.currency}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#5F646D]" />
               </div>
             </button>
 
             {hubSwitcherOpen && (
-              <div className="absolute top-full left-0 w-full mt-1.5 p-1.5 bg-[#1A201E] border border-[#3A4A44] rounded-xl shadow-2xl z-50 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 px-2 py-1 block">Market label</span>
+              <div className="absolute top-full left-0 w-full mt-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6E737B] px-2 py-1 block">Market label</span>
                 {hubs.map((h) => (
                   <button
                     key={h.id}
@@ -196,15 +196,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     }}
                     className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors ${
                       selectedHub === h.id
-                        ? 'bg-[#22302B] text-[#EEF1EF] font-semibold'
-                        : 'text-zinc-300 hover:bg-[#22302B]'
+                        ? 'bg-[#E3F0EB] text-[#0B4738] font-semibold'
+                        : 'text-[#3D4148] hover:bg-[#F1EFEA]'
                     }`}
                   >
                     <div className="flex items-center space-x-2">
-                      <span className="w-6 font-mono text-[10px] text-zinc-400">{h.code}</span>
+                      <span className="w-6 font-mono text-[10px] text-[#5F646D]">{h.code}</span>
                       <span>{h.label}</span>
                     </div>
-                    <span className="font-mono text-[10px] text-[#3FBF94]">{h.currency} ({h.symbol})</span>
+                    <span className="font-mono text-[10px] text-[#0F5C48]">{h.currency} ({h.symbol})</span>
                   </button>
                 ))}
               </div>
@@ -216,7 +216,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto custom-scrollbar">
           {navSections.map((section, sIdx) => (
             <div key={sIdx} className="space-y-1">
-              <span className="px-3 block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+              <span className="px-3 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F646D]">
                 {section.title}
               </span>
               {section.items.map((item) => {
@@ -228,22 +228,22 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     onClick={() => setActiveTab(item.id)}
                     className={`relative w-full flex items-center space-x-3 rounded-lg px-3 py-2 text-xs transition-colors duration-150 group ${
                       isActive
-                        ? 'bg-[#1D2321] font-semibold text-[#EEF1EF]'
+                        ? 'bg-[#E3F0EB] font-semibold text-[#0B4738]'
                         : item.isPrimary
-                        ? 'font-medium text-[#7FE0BF] hover:bg-[#16302A]'
-                        : 'font-medium text-zinc-400 hover:bg-[#161A19] hover:text-zinc-200'
+                        ? 'font-medium text-[#0B4738] hover:bg-[#F1EFEA]'
+                        : 'font-medium text-[#5F646D] hover:bg-[#F1EFEA] hover:text-[#2A2E34]'
                     }`}
                   >
                     {isActive && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#3FBF94]" />
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#0F5C48]" />
                     )}
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
                         isActive
-                          ? 'text-[#3FBF94]'
+                          ? 'text-[#0F5C48]'
                           : item.isPrimary
-                          ? 'text-[#3FBF94]'
-                          : 'text-zinc-500 group-hover:text-zinc-300'
+                          ? 'text-[#0F5C48]'
+                          : 'text-[#6E737B] group-hover:text-[#3D4148]'
                       }`}
                     />
                     <span className="flex-1 text-left truncate">{item.label}</span>
@@ -251,10 +251,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                       <span
                         className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-medium ${
                           isActive
-                            ? 'bg-[#22302B] text-zinc-300'
+                            ? 'bg-[#FFFFFF] text-[#0F5C48]'
                             : item.isPrimary
-                            ? 'bg-[#16302A] text-[#7FE0BF]'
-                            : 'bg-[#1D2321] text-zinc-500'
+                            ? 'bg-[#E3F0EB] text-[#0B4738]'
+                            : 'bg-[#F1EFEA] text-[#5F646D]'
                         }`}
                       >
                         {item.tag}
@@ -268,28 +268,28 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </nav>
 
         {/* Footer Role Switcher */}
-        <div className="p-3 border-t border-[#22302B] bg-[#0E1110]">
+        <div className="p-3 border-t border-[#E6E3DC] bg-[#FFFFFF]">
           <div className="relative">
             <button
               onClick={() => {
                 setRoleSwitcherOpen(!roleSwitcherOpen);
                 setHubSwitcherOpen(false);
               }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#1A201E] border border-[#34403B] hover:border-[#3FBF94]/50 text-xs transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0F5C48]/50 text-xs transition-colors"
             >
               <div className="flex items-center space-x-2 truncate">
-                <span className="w-2 h-2 rounded-full bg-[#3FBF94]" />
+                <span className="w-2 h-2 rounded-full bg-[#0F5C48]" />
                 <div className="text-left truncate">
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 block leading-tight">View as</span>
-                  <span className="font-semibold text-zinc-200 truncate block">{currentRole.label}</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#6E737B] block leading-tight">View as</span>
+                  <span className="font-semibold text-[#2A2E34] truncate block">{currentRole.label}</span>
                 </div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0 ml-1" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#5F646D] shrink-0 ml-1" />
             </button>
 
             {roleSwitcherOpen && (
-              <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#1A201E] border border-[#3A4A44] rounded-xl shadow-2xl z-50 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 px-2 py-1 block">View as — label only</span>
+              <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6E737B] px-2 py-1 block">View as — label only</span>
                 {roles.map((r) => (
                   <button
                     key={r.id}
@@ -299,15 +299,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     }}
                     className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
                       teyranoRole === r.id
-                        ? 'bg-[#22302B] text-[#EEF1EF] font-semibold'
-                        : 'text-zinc-300 hover:bg-[#22302B]'
+                        ? 'bg-[#E3F0EB] text-[#0B4738] font-semibold'
+                        : 'text-[#3D4148] hover:bg-[#F1EFEA]'
                     }`}
                   >
                     <div>
                       <span className="font-medium block">{r.label}</span>
-                      <span className="text-[10px] text-zinc-400 block">{r.desc}</span>
+                      <span className="text-[10px] text-[#5F646D] block">{r.desc}</span>
                     </div>
-                    {teyranoRole === r.id && <Check className="w-3.5 h-3.5 text-[#3FBF94]" />}
+                    {teyranoRole === r.id && <Check className="w-3.5 h-3.5 text-[#0F5C48]" />}
                   </button>
                 ))}
               </div>
@@ -319,26 +319,26 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Top Navbar Header */}
-        <header className="sticky top-0 z-30 bg-[#0E1110]/95 backdrop-blur-md border-b border-[#22302B] px-4 py-3 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#F6F5F2]/95 backdrop-blur-md border-b border-[#E6E3DC] px-4 py-3 flex items-center justify-between">
           {/* Mobile Brand & Hamburger */}
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-xl text-zinc-400 hover:text-white bg-[#1A201E] border border-[#34403B]"
+              className="md:hidden p-2 rounded-xl text-[#5F646D] hover:text-[#15171A] bg-[#FFFFFF] border border-[#D4D0C7]"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center space-x-2 md:hidden">
               <TeyranoMark size={24} />
-              <span className="text-sm font-extrabold tracking-[-0.02em] text-[#EEF1EF]">Teyrano</span>
+              <span className="text-sm font-extrabold tracking-[-0.02em] text-[#15171A]">Teyrano</span>
             </div>
             {/* Desktop Path Breadcrumb */}
-            <div className="hidden md:flex items-center space-x-2 text-xs text-zinc-400">
-              <span className="text-zinc-400">Market label:</span>
-              <span className="font-medium text-zinc-200">{currentHub.label}</span>
+            <div className="hidden md:flex items-center space-x-2 text-xs text-[#5F646D]">
+              <span className="text-[#5F646D]">Market label:</span>
+              <span className="font-medium text-[#2A2E34]">{currentHub.label}</span>
               <span>/</span>
-              <span className="text-zinc-400">Viewing as:</span>
-              <span className="font-semibold text-[#3FBF94]">{currentRole.label}</span>
+              <span className="text-[#5F646D]">Viewing as:</span>
+              <span className="font-semibold text-[#0F5C48]">{currentRole.label}</span>
             </div>
           </div>
 
@@ -359,14 +359,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               onClick={() => setActiveTab('ai-agent')}
               aria-label="Ask AI Agent"
-              className="flex items-center space-x-1.5 rounded-lg border border-[#262D2A] bg-[#161A19] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors duration-150 hover:bg-[#1D2321] hover:text-[#EEF1EF]"
+              className="flex items-center space-x-1.5 rounded-lg border border-[#E6E3DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#3D4148] transition-colors duration-150 hover:bg-[#F1EFEA] hover:text-[#15171A]"
             >
-              <Bot className="w-3.5 h-3.5 text-[#3FBF94]" />
+              <Bot className="w-3.5 h-3.5 text-[#0F5C48]" />
               <span className="hidden sm:inline">Ask AI Agent</span>
             </button>
 
             {/* Profile Avatar */}
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#22302B] bg-[#16302A] text-xs font-bold text-[#7FE0BF]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E3DC] bg-[#E3F0EB] text-xs font-bold text-[#0B4738]">
               {user?.name?.slice(0, 2).toUpperCase() || 'TY'}
             </div>
           </div>
@@ -379,7 +379,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </div>
 
       {/* Mobile Bottom Navigation (<768px, fixed bottom) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0E1110]/95 backdrop-blur-lg border-t border-[#22302B] px-3 py-1.5 flex items-center justify-around">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F6F5F2]/95 backdrop-blur-lg border-t border-[#E6E3DC] px-3 py-1.5 flex items-center justify-around">
         {[
           { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
           { id: 'ai-agent' as NavTab, label: 'AI Agent', icon: Bot, highlight: true },
@@ -395,17 +395,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all ${
-                isActive
-                  ? tab.isPrimary
-                    ? 'text-[#3FBF94]'
-                    : 'text-emerald-400'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                isActive ? 'text-[#0F5C48]' : 'text-[#5F646D] hover:text-[#2A2E34]'
               }`}
             >
               <div className="relative">
                 <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
                 {tab.highlight && (
-                  <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#3FBF94]" />
+                  <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#0F5C48]" />
                 )}
               </div>
               <span className={`text-[10px] mt-1 font-medium ${isActive ? 'font-bold' : ''}`}>
@@ -418,27 +414,27 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Mobile Slide-Up Full Drawer (<768px) */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end">
-          <div className="bg-[#161A19] border-t border-[#34403B] rounded-t-3xl max-h-[85vh] overflow-y-auto p-5 pb-8 animate-in slide-in-from-bottom duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-[#22302B]">
+        <div className="md:hidden fixed inset-0 z-50 bg-[#15171A]/40 backdrop-blur-sm flex flex-col justify-end">
+          <div className="bg-[#FFFFFF] border-t border-[#D4D0C7] rounded-t-3xl max-h-[85vh] overflow-y-auto p-5 pb-8 animate-in slide-in-from-bottom duration-200">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E6E3DC]">
               <div className="flex items-center space-x-2">
                 <TeyranoMark size={26} />
-                <h3 className="text-sm font-extrabold tracking-[-0.02em] text-[#EEF1EF]">Teyrano</h3>
-                <span className="rounded bg-[#16302A] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#7FE0BF]">
+                <h3 className="text-sm font-extrabold tracking-[-0.02em] text-[#15171A]">Teyrano</h3>
+                <span className="rounded bg-[#E3F0EB] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0B4738]">
                   Console
                 </span>
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg bg-[#1D2321] text-zinc-400 hover:text-white"
+                className="p-1.5 rounded-lg bg-[#F1EFEA] text-[#5F646D] hover:text-[#15171A]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Mobile Hub Switcher */}
-            <div className="py-3 border-b border-[#22302B]">
-              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">Market label</span>
+            <div className="py-3 border-b border-[#E6E3DC]">
+              <span className="text-[10px] font-bold text-[#5F646D] uppercase tracking-wider block mb-2">Market label</span>
               <div className="grid grid-cols-3 gap-2">
                 {hubs.map((h) => (
                   <button
@@ -449,11 +445,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     }}
                     className={`p-2 rounded-xl border text-center text-xs font-medium transition-all ${
                       selectedHub === h.id
-                        ? 'bg-[#3FBF94]/20 border-[#3FBF94] text-[#E6FBF3]'
-                        : 'bg-[#1A201E] border-[#34403B] text-zinc-300'
+                        ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738]'
+                        : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#3D4148]'
                     }`}
                   >
-                    <span className="block font-mono text-[11px] font-semibold text-zinc-400">{h.code}</span>
+                    <span className="block font-mono text-[11px] font-semibold text-[#5F646D]">{h.code}</span>
                     <span className="block text-[10px] truncate">{h.label}</span>
                   </button>
                 ))}
@@ -464,7 +460,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <div className="py-3 space-y-4">
               {navSections.map((sec, sIdx) => (
                 <div key={sIdx} className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                  <span className="text-[10px] font-bold text-[#5F646D] uppercase tracking-wider block">
                     {sec.title}
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -480,14 +476,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           }}
                           className={`relative flex items-center space-x-2 rounded-lg px-2.5 py-2 text-xs text-left transition-colors duration-150 ${
                             isActive
-                              ? 'bg-[#1D2321] font-semibold text-[#EEF1EF]'
-                              : 'font-medium text-zinc-400'
+                              ? 'bg-[#E3F0EB] font-semibold text-[#0B4738]'
+                              : 'font-medium text-[#5F646D]'
                           }`}
                         >
                           {isActive && (
-                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#3FBF94]" />
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#0F5C48]" />
                           )}
-                          <Icon className="w-4 h-4 shrink-0 text-[#3FBF94]" />
+                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0F5C48]' : 'text-[#6E737B]'}`} />
                           <span className="truncate">{item.label}</span>
                         </button>
                       );
@@ -498,8 +494,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </div>
 
             {/* Mobile Role Switcher */}
-            <div className="pt-3 border-t border-[#22302B]">
-              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">View as — label only</span>
+            <div className="pt-3 border-t border-[#E6E3DC]">
+              <span className="text-[10px] font-bold text-[#5F646D] uppercase tracking-wider block mb-2">View as — label only</span>
               <div className="grid grid-cols-2 gap-2">
                 {roles.map((r) => (
                   <button
@@ -510,12 +506,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     }}
                     className={`py-2 px-3 rounded-xl border text-xs text-left font-medium transition-all ${
                       teyranoRole === r.id
-                        ? 'bg-[#3FBF94]/20 border-[#3FBF94] text-[#E6FBF3]'
-                        : 'bg-[#1A201E] border-[#34403B] text-zinc-400'
+                        ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738]'
+                        : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#5F646D]'
                     }`}
                   >
                     <span className="block font-semibold">{r.label}</span>
-                    <span className="block text-[9px] text-zinc-400 truncate">{r.desc}</span>
+                    <span className="block text-[9px] text-[#5F646D] truncate">{r.desc}</span>
                   </button>
                 ))}
               </div>

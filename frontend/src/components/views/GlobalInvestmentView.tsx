@@ -63,17 +63,17 @@ const COUNTRY_NAME: Record<string, string> = {
 const FX_SOURCE: Record<string, { label: string; tone: string; detail: string }> = {
   live: {
     label: 'Live provider feed',
-    tone: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/40',
+    tone: 'text-[#0B4738] bg-[#E3F0EB] border-[#BCDCCF]',
     detail: 'Fetched from the public rate provider and cached for a few minutes server-side.',
   },
   live_stale: {
     label: 'Cached — provider unreachable',
-    tone: 'text-amber-300 bg-amber-500/10 border-amber-500/40',
+    tone: 'text-[#8A5200] bg-[#FCF2E2] border-[#EBD3A8]',
     detail: 'The provider could not be reached on this request, so the last successful fetch is being reused.',
   },
   static: {
     label: 'Static reference table',
-    tone: 'text-zinc-300 bg-zinc-700/30 border-zinc-600/60',
+    tone: 'text-[#3D4148] bg-[#F1EFEA] border-[#E6E3DC]',
     detail: 'The provider has never been reached. These are built-in reference rates, not a market quote.',
   },
 };
@@ -252,16 +252,16 @@ export const GlobalInvestmentView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#3FBF94]/20 text-[#7FE0BF] border border-[#3FBF94]/40 uppercase tracking-wider font-mono flex items-center space-x-1">
-              <Globe2 className="w-3.5 h-3.5 text-[#3FBF94]" />
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0F5C48]/20 text-[#0B4738] border border-[#0F5C48]/40 uppercase tracking-wider font-mono flex items-center space-x-1">
+              <Globe2 className="w-3.5 h-3.5 text-[#0F5C48]" />
               <span>Cross-Border Capital Desk</span>
             </span>
-            <span className="text-xs text-zinc-400">Reference data &amp; live catalogue exposure</span>
+            <span className="text-xs text-[#5F646D]">Reference data &amp; live catalogue exposure</span>
           </div>
-          <h2 className="text-2xl font-bold font-display tracking-tight text-white mt-1">
+          <h2 className="text-2xl font-bold font-display tracking-tight text-[#15171A] mt-1">
             Cross-Border Exposure &amp; FX Reference
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#5F646D]">
             What the platform can show today: where active inventory sits, which currency each
             price is quoted in, and the reference rates used to compare across markets.
           </p>
@@ -269,7 +269,7 @@ export const GlobalInvestmentView: React.FC = () => {
 
         <button
           onClick={() => setReloadKey((key) => key + 1)}
-          className="self-start md:self-auto py-2.5 px-4 rounded-xl bg-[#1D2321] hover:bg-[#22302B] border border-zinc-700 text-zinc-200 font-semibold text-xs flex items-center space-x-2"
+          className="self-start md:self-auto py-2.5 px-4 rounded-xl bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[#2A2E34] font-semibold text-xs flex items-center space-x-2"
         >
           <RefreshCw className="w-4 h-4" />
           <span>Refresh</span>
@@ -278,36 +278,36 @@ export const GlobalInvestmentView: React.FC = () => {
 
       {/* Real counters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-[#161A19] border border-zinc-800">
-          <span className="text-[10px] uppercase font-bold text-zinc-400 font-mono block">
+        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E6E3DC]">
+          <span className="text-[10px] uppercase font-bold text-[#5F646D] font-mono block">
             Markets with active inventory
           </span>
-          <span className="text-2xl font-black font-mono text-white mt-1 block">
+          <span className="text-2xl font-black font-mono text-[#15171A] mt-1 block">
             {loading ? '—' : markets.rows.length}
           </span>
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[11px] text-[#6E737B]">
             Country codes present in the catalogue, not a launch roadmap.
           </span>
         </div>
-        <div className="p-4 rounded-2xl bg-[#161A19] border border-zinc-800">
-          <span className="text-[10px] uppercase font-bold text-zinc-400 font-mono block">
+        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E6E3DC]">
+          <span className="text-[10px] uppercase font-bold text-[#5F646D] font-mono block">
             Active listings
           </span>
-          <span className="text-2xl font-black font-mono text-white mt-1 block">
+          <span className="text-2xl font-black font-mono text-[#15171A] mt-1 block">
             {loading ? '—' : catalogueTotal}
           </span>
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[11px] text-[#6E737B]">
             {loading ? 'Reading the public catalogue…' : `${listings.length} read in this view.`}
           </span>
         </div>
-        <div className="p-4 rounded-2xl bg-[#161A19] border border-zinc-800">
-          <span className="text-[10px] uppercase font-bold text-zinc-400 font-mono block">
+        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E6E3DC]">
+          <span className="text-[10px] uppercase font-bold text-[#5F646D] font-mono block">
             Currencies quoted
           </span>
-          <span className="text-2xl font-black font-mono text-white mt-1 block">
+          <span className="text-2xl font-black font-mono text-[#15171A] mt-1 block">
             {loading ? '—' : currencies.length}
           </span>
-          <span className="text-[11px] text-zinc-500 line-clamp-1">
+          <span className="text-[11px] text-[#6E737B] line-clamp-1">
             {currencies.length ? currencies.join(' · ') : 'No priced listings yet.'}
           </span>
         </div>
@@ -315,30 +315,30 @@ export const GlobalInvestmentView: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Market exposure */}
-        <div className="lg:col-span-2 rounded-3xl bg-[#161A19] border border-zinc-800 overflow-hidden">
-          <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
+        <div className="lg:col-span-2 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] overflow-hidden">
+          <div className="p-5 border-b border-[#E6E3DC] flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-sm text-white flex items-center space-x-2">
-                <Building2 className="w-4 h-4 text-[#3FBF94]" />
+              <h3 className="font-bold text-sm text-[#15171A] flex items-center space-x-2">
+                <Building2 className="w-4 h-4 text-[#0F5C48]" />
                 <span>Catalogue exposure by market</span>
               </h3>
-              <p className="text-[11px] text-zinc-500 mt-0.5">{truncationNote}</p>
+              <p className="text-[11px] text-[#6E737B] mt-0.5">{truncationNote}</p>
             </div>
-            <span className="text-[11px] font-mono text-zinc-400">
+            <span className="text-[11px] font-mono text-[#5F646D]">
               {markets.grandTotalUsd > 0 ? `${money(markets.grandTotalUsd)} asked` : '—'}
             </span>
           </div>
 
           {loading ? (
-            <div className="p-8 text-center text-xs text-zinc-400">Loading catalogue…</div>
+            <div className="p-8 text-center text-xs text-[#5F646D]">Loading catalogue…</div>
           ) : error ? (
-            <div className="p-6 text-xs text-rose-300 flex items-start space-x-2">
+            <div className="p-6 text-xs text-[#B4362B] flex items-start space-x-2">
               <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
               <span>{error}</span>
             </div>
           ) : markets.rows.length === 0 ? (
-            <div className="p-8 text-center text-xs text-zinc-400 space-y-1">
-              <p className="text-zinc-300 font-medium">No active listings are published yet.</p>
+            <div className="p-8 text-center text-xs text-[#5F646D] space-y-1">
+              <p className="text-[#3D4148] font-medium">No active listings are published yet.</p>
               <p>
                 Exposure figures are computed from real listings only — nothing is shown rather than
                 placeholder inventory. Publish a listing from the Property Catalogue to populate this
@@ -348,7 +348,7 @@ export const GlobalInvestmentView: React.FC = () => {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0E1110] text-zinc-400 font-mono text-[10px] uppercase">
+                <thead className="bg-[#F6F5F2] text-[#5F646D] font-mono text-[10px] uppercase">
                   <tr>
                     <th className="text-left px-5 py-2.5">Market</th>
                     <th className="text-right px-3 py-2.5">Listings</th>
@@ -358,40 +358,40 @@ export const GlobalInvestmentView: React.FC = () => {
                     <th className="text-right px-5 py-2.5">Share of value</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/80">
+                <tbody className="divide-y divide-[#E6E3DC]/80">
                   {markets.rows.map((row) => {
                     const share =
                       markets.grandTotalUsd > 0 ? (row.totalUsd / markets.grandTotalUsd) * 100 : 0;
                     return (
-                      <tr key={row.code} className="hover:bg-[#1A201E]">
+                      <tr key={row.code} className="hover:bg-[#FFFFFF]">
                         <td className="px-5 py-3">
-                          <div className="font-semibold text-zinc-100">{row.name}</div>
-                          <div className="text-[10px] text-zinc-500 font-mono">{row.code}</div>
+                          <div className="font-semibold text-[#15171A]">{row.name}</div>
+                          <div className="text-[10px] text-[#6E737B] font-mono">{row.code}</div>
                         </td>
-                        <td className="px-3 py-3 text-right font-mono text-zinc-200">{row.count}</td>
-                        <td className="px-3 py-3 font-mono text-zinc-300">
+                        <td className="px-3 py-3 text-right font-mono text-[#2A2E34]">{row.count}</td>
+                        <td className="px-3 py-3 font-mono text-[#3D4148]">
                           {row.currencies.length ? row.currencies.join(', ') : '—'}
                           {row.untracked > 0 && (
-                            <span className="block text-[10px] text-amber-400">
+                            <span className="block text-[10px] text-[#9A5B00]">
                               {row.untracked} unpriced by the reference table
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono text-zinc-200">
+                        <td className="px-3 py-3 text-right font-mono text-[#2A2E34]">
                           {row.lowestUsd == null ? '—' : money(row.lowestUsd)}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono text-zinc-200">
+                        <td className="px-3 py-3 text-right font-mono text-[#2A2E34]">
                           {row.highestUsd == null ? '—' : money(row.highestUsd)}
                         </td>
                         <td className="px-5 py-3">
                           <div className="flex items-center justify-end space-x-2">
-                            <div className="w-16 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                            <div className="w-16 h-1.5 rounded-full bg-[#F1EFEA] overflow-hidden">
                               <div
-                                className="h-full bg-[#3FBF94]"
+                                className="h-full bg-[#0F5C48]"
                                 style={{ width: `${Math.min(100, share)}%` }}
                               />
                             </div>
-                            <span className="font-mono text-zinc-300 w-10 text-right">
+                            <span className="font-mono text-[#3D4148] w-10 text-right">
                               {share.toFixed(1)}%
                             </span>
                           </div>
@@ -404,7 +404,7 @@ export const GlobalInvestmentView: React.FC = () => {
             </div>
           )}
 
-          <div className="px-5 py-3 bg-[#0E1110] border-t border-zinc-800 text-[11px] text-zinc-500 flex items-start space-x-2">
+          <div className="px-5 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[11px] text-[#6E737B] flex items-start space-x-2">
             <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
             <span>
               USD equivalents are the listing's own asking price multiplied by the reference rate for
@@ -415,13 +415,13 @@ export const GlobalInvestmentView: React.FC = () => {
         </div>
 
         {/* FX reference */}
-        <div className="rounded-3xl bg-[#161A19] border border-zinc-800 overflow-hidden flex flex-col">
-          <div className="p-5 border-b border-zinc-800">
-            <h3 className="font-bold text-sm text-white flex items-center space-x-2">
-              <ArrowLeftRight className="w-4 h-4 text-[#3FBF94]" />
+        <div className="rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] overflow-hidden flex flex-col">
+          <div className="p-5 border-b border-[#E6E3DC]">
+            <h3 className="font-bold text-sm text-[#15171A] flex items-center space-x-2">
+              <ArrowLeftRight className="w-4 h-4 text-[#0F5C48]" />
               <span>Reference FX rates</span>
             </h3>
-            <p className="text-[11px] text-zinc-500 mt-0.5">
+            <p className="text-[11px] text-[#6E737B] mt-0.5">
               USD value of one unit of each tracked currency.
             </p>
 
@@ -432,15 +432,15 @@ export const GlobalInvestmentView: React.FC = () => {
                 >
                   {sourceMeta.label}
                 </span>
-                <p className="text-[11px] text-zinc-500">{sourceMeta.detail}</p>
-                <p className="text-[10px] text-zinc-500 font-mono">
+                <p className="text-[11px] text-[#6E737B]">{sourceMeta.detail}</p>
+                <p className="text-[10px] text-[#6E737B] font-mono">
                   as of: {fx.as_of ? new Date(fx.as_of).toLocaleString() : 'not reported'}
                 </p>
               </div>
             )}
 
             {fxError && (
-              <p className="mt-3 text-[11px] text-rose-300 flex items-start space-x-1.5">
+              <p className="mt-3 text-[11px] text-[#B4362B] flex items-start space-x-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                 <span>{fxError}</span>
               </p>
@@ -449,36 +449,36 @@ export const GlobalInvestmentView: React.FC = () => {
 
           <div className="max-h-80 overflow-y-auto">
             {fxRows.length === 0 ? (
-              <div className="p-6 text-xs text-zinc-400">
+              <div className="p-6 text-xs text-[#5F646D]">
                 {loading ? 'Loading rates…' : 'No rates returned by the server.'}
               </div>
             ) : (
               <table className="w-full text-xs">
-                <thead className="bg-[#0E1110] text-zinc-400 font-mono text-[10px] uppercase sticky top-0">
+                <thead className="bg-[#F6F5F2] text-[#5F646D] font-mono text-[10px] uppercase sticky top-0">
                   <tr>
                     <th className="text-left px-4 py-2">Code</th>
                     <th className="text-right px-2 py-2">USD / 1</th>
                     <th className="text-right px-4 py-2">Units / USD</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/80">
+                <tbody className="divide-y divide-[#E6E3DC]/80">
                   {fxRows.map((row) => (
                     <tr
                       key={row.code}
-                      className={row.inCatalogue ? 'bg-[#3FBF94]/5' : undefined}
+                      className={row.inCatalogue ? 'bg-[#0F5C48]/5' : undefined}
                     >
-                      <td className="px-4 py-2 font-mono text-zinc-200">
+                      <td className="px-4 py-2 font-mono text-[#2A2E34]">
                         {row.code}
                         {row.inCatalogue && (
-                          <span className="ml-1.5 text-[9px] text-[#3FBF94] uppercase">
+                          <span className="ml-1.5 text-[9px] text-[#0F5C48] uppercase">
                             in catalogue
                           </span>
                         )}
                       </td>
-                      <td className="px-2 py-2 text-right font-mono text-zinc-300">
+                      <td className="px-2 py-2 text-right font-mono text-[#3D4148]">
                         {row.rate.toFixed(4)}
                       </td>
-                      <td className="px-4 py-2 text-right font-mono text-zinc-400">
+                      <td className="px-4 py-2 text-right font-mono text-[#5F646D]">
                         {row.inverse == null ? '—' : row.inverse.toFixed(2)}
                       </td>
                     </tr>
@@ -489,7 +489,7 @@ export const GlobalInvestmentView: React.FC = () => {
           </div>
 
           {fx?.note && (
-            <div className="px-4 py-3 bg-[#0E1110] border-t border-zinc-800 text-[10px] text-zinc-500">
+            <div className="px-4 py-3 bg-[#F6F5F2] border-t border-[#E6E3DC] text-[10px] text-[#6E737B]">
               {fx.note}
             </div>
           )}
@@ -498,14 +498,14 @@ export const GlobalInvestmentView: React.FC = () => {
 
       {/* Converter + honest scope */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="rounded-3xl bg-[#161A19] border border-zinc-800 p-5 space-y-3">
-          <h3 className="font-bold text-sm text-white flex items-center space-x-2">
-            <TrendingUp className="w-4 h-4 text-[#3FBF94]" />
+        <div className="rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] p-5 space-y-3">
+          <h3 className="font-bold text-sm text-[#15171A] flex items-center space-x-2">
+            <TrendingUp className="w-4 h-4 text-[#0F5C48]" />
             <span>Reference conversion</span>
           </h3>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[10px] uppercase font-bold text-zinc-400 font-mono block mb-1">
+              <span className="text-[10px] uppercase font-bold text-[#5F646D] font-mono block mb-1">
                 Amount
               </span>
               <input
@@ -513,17 +513,17 @@ export const GlobalInvestmentView: React.FC = () => {
                 min="0"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0E1110] border border-zinc-700 text-sm text-zinc-100 font-mono focus:outline-none focus:border-[#3FBF94]"
+                className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-sm text-[#15171A] font-mono focus:outline-none focus:border-[#0F5C48]"
               />
             </label>
             <label className="block">
-              <span className="text-[10px] uppercase font-bold text-zinc-400 font-mono block mb-1">
+              <span className="text-[10px] uppercase font-bold text-[#5F646D] font-mono block mb-1">
                 Currency
               </span>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#0E1110] border border-zinc-700 text-sm text-zinc-100 font-mono focus:outline-none focus:border-[#3FBF94]"
+                className="w-full px-3 py-2 rounded-xl bg-[#F6F5F2] border border-[#E6E3DC] text-sm text-[#15171A] font-mono focus:outline-none focus:border-[#0F5C48]"
               >
                 {fxRows.length === 0 && <option value={currency}>{currency}</option>}
                 {fxRows.map((row) => (
@@ -535,51 +535,51 @@ export const GlobalInvestmentView: React.FC = () => {
             </label>
           </div>
 
-          <div className="p-3 rounded-2xl bg-[#0E1110] border border-zinc-800">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 font-mono block">
+          <div className="p-3 rounded-2xl bg-[#F6F5F2] border border-[#E6E3DC]">
+            <span className="text-[10px] uppercase font-bold text-[#5F646D] font-mono block">
               USD equivalent
             </span>
-            <span className="text-xl font-black font-mono text-[#7FE0BF]">
+            <span className="text-xl font-black font-mono text-[#0B4738]">
               {convertedUsd == null ? '—' : money(convertedUsd)}
             </span>
-            <span className="block text-[10px] text-zinc-500 font-mono mt-1">
+            <span className="block text-[10px] text-[#6E737B] font-mono mt-1">
               {calcRate == null
                 ? 'No reference rate for this currency.'
                 : `1 ${currency} = ${calcRate.toFixed(4)} USD`}
             </span>
           </div>
 
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-[#6E737B]">
             Arithmetic on the reference table above. No transfer, invoice, or settlement happens
             here.
           </p>
         </div>
 
-        <div className="lg:col-span-2 rounded-3xl bg-[#161A19] border border-amber-500/30 p-5 space-y-3">
-          <h3 className="font-bold text-sm text-amber-200 flex items-center space-x-2">
+        <div className="lg:col-span-2 rounded-3xl bg-[#FFFFFF] border border-[#EBD3A8] p-5 space-y-3">
+          <h3 className="font-bold text-sm text-[#8A5200] flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4" />
             <span>What this desk does not do</span>
           </h3>
-          <ul className="text-[11px] text-zinc-400 space-y-2 list-disc pl-5">
+          <ul className="text-[11px] text-[#5F646D] space-y-2 list-disc pl-5">
             <li>
-              <strong className="text-zinc-200">No fractional ownership, SPV, syndication, or
+              <strong className="text-[#2A2E34]">No fractional ownership, SPV, syndication, or
               yield product.</strong>{' '}
               Nothing in this deployment issues units, pools investor capital, or pays a
               distribution. The figures above describe listings for sale, not investment offers.
             </li>
             <li>
-              <strong className="text-zinc-200">No securities registration is claimed.</strong> No
+              <strong className="text-[#2A2E34]">No securities registration is claimed.</strong> No
               SEBI SM-REIT, DIFC Cat-3C, or FCA vehicle is registered for any offering here, because
               there is no offering to register.
             </li>
             <li>
-              <strong className="text-zinc-200">No cross-border remittance or repatriation.</strong>{' '}
+              <strong className="text-[#2A2E34]">No cross-border remittance or repatriation.</strong>{' '}
               The platform does not move money between countries or handle FEMA paperwork. Money
               movement is limited to the non-custodial escrow holds on a specific deal room, and a
               hold is released only by a platform officer after conditions are met.
             </li>
             <li>
-              <strong className="text-zinc-200">No lender or DSA relationship.</strong> No mortgage
+              <strong className="text-[#2A2E34]">No lender or DSA relationship.</strong> No mortgage
               partner, pre-approval feed, or commission arrangement is live in this deployment.
             </li>
           </ul>

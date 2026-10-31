@@ -5,25 +5,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Teyrano dark surface stack (mirrors --surface / --surface2 / --line
-        // in index.html's [data-theme="dark"] block).
+        // Teyrano paper surface stack (mirrors --bg / --surface / --surface2
+        // in index.html).
         background: {
-          DEFAULT: '#0E1110',
-          secondary: '#161A19',
-          card: '#1D2321',
-          elevated: '#22302B',
+          DEFAULT: '#F6F5F2',
+          secondary: '#FFFFFF',
+          card: '#F1EFEA',
+          elevated: '#E6E3DC',
         },
         // Teyrano brand green — the only accent in the console.
         brand: {
-          50: '#E6FBF3',
-          100: '#CDF6E7',
-          200: '#A9F0D8',
-          300: '#7FE0BF',
-          400: '#3FBF94',
-          500: '#2AA37F',
-          600: '#1E7F62',
-          700: '#0F5C48',
-          800: '#0B4738',
+          50: '#F1F8F5',
+          100: '#E3F0EB',
+          200: '#C7E4D8',
+          300: '#9FD2BE',
+          400: '#4FA98C',
+          500: '#1E7F62',
+          600: '#0F5C48',
+          700: '#0B4738',
+          800: '#083528',
           900: '#06231B',
         },
         clay: {
@@ -31,17 +31,17 @@ export default {
           soft: '#FBE8E5',
         },
         obsidian: {
-          950: '#0A0C0B',
-          900: '#0E1110',
-          850: '#121615',
-          800: '#161A19',
-          700: '#1D2321',
-          600: '#262D2A',
+          950: '#15171A',
+          900: '#2A2E34',
+          850: '#3D4148',
+          800: '#5F646D',
+          700: '#6E737B',
+          600: '#D4D0C7',
         },
         accent: {
-          DEFAULT: '#3FBF94',
-          hover: '#2AA37F',
-          light: 'rgba(63, 191, 148, 0.15)',
+          DEFAULT: '#0F5C48',
+          hover: '#0B4738',
+          light: 'rgba(15, 92, 72, 0.10)',
         },
       },
       fontFamily: {
@@ -55,6 +55,15 @@ export default {
       },
       minWidth: {
         touch: '44px',
+      },
+      // Paper needs weightless depth: shadows read as contact shading, not glow.
+      boxShadow: {
+        sm: '0 1px 2px rgba(21, 23, 26, 0.04)',
+        DEFAULT: '0 1px 3px rgba(21, 23, 26, 0.06), 0 1px 2px rgba(21, 23, 26, 0.04)',
+        md: '0 2px 6px rgba(21, 23, 26, 0.05), 0 1px 2px rgba(21, 23, 26, 0.04)',
+        lg: '0 8px 20px -8px rgba(21, 23, 26, 0.10), 0 2px 6px rgba(21, 23, 26, 0.04)',
+        xl: '0 16px 32px -16px rgba(21, 23, 26, 0.14)',
+        '2xl': '0 24px 48px -24px rgba(21, 23, 26, 0.18)',
       },
     },
   },

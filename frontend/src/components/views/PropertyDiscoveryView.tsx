@@ -231,27 +231,27 @@ export const PropertyDiscoveryView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E3F0EB] text-[#0B4738] border border-[#BCDCCF] uppercase tracking-wider">
               Global Property OS
             </span>
-            <span className="text-xs text-zinc-400">Live active listings • Source-Labelled Trust</span>
+            <span className="text-xs text-[#5F646D]">Live active listings • Source-Labelled Trust</span>
           </div>
-          <h2 className="text-2xl font-bold text-white mt-1">Property Catalogue & Passport</h2>
-          <p className="text-sm text-zinc-400">
+          <h2 className="text-2xl font-bold text-[#15171A] mt-1">Property Catalogue & Passport</h2>
+          <p className="text-sm text-[#5F646D]">
             Browse live active inventory with auditable registry evidence.
           </p>
         </div>
 
         {/* City Filter */}
-        <div className="flex flex-wrap items-center gap-2 bg-[#1D2321] p-1.5 rounded-xl border border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2 bg-[#F1EFEA] p-1.5 rounded-xl border border-[#E6E3DC]">
           {cities.map((city) => (
             <button
               key={city}
               onClick={() => setSelectedCity(city)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 selectedCity === city
-                  ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[#0F5C48] text-white shadow-md shadow-[#0F5C48]/10'
+                  : 'text-[#5F646D] hover:text-[#2A2E34]'
               }`}
             >
               {city}
@@ -261,35 +261,35 @@ export const PropertyDiscoveryView: React.FC = () => {
       </div>
 
       {error && (
-        <div className="flex items-start space-x-2 p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+        <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-[#B4362B] text-xs">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error} — showing nothing rather than placeholder listings.</span>
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="bg-[#161A19] border border-zinc-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
-        <div className="flex items-center space-x-2 flex-1 min-w-[240px] bg-[#1D2321] px-3.5 py-2 rounded-xl border border-zinc-700/60">
-          <Search className="w-4 h-4 text-zinc-400" />
+      <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div className="flex items-center space-x-2 flex-1 min-w-[240px] bg-[#F1EFEA] px-3.5 py-2 rounded-xl border border-[#E6E3DC]">
+          <Search className="w-4 h-4 text-[#5F646D]" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
-            className="bg-transparent border-none text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none w-full"
+            className="bg-transparent border-none text-xs text-[#2A2E34] placeholder-zinc-500 focus:outline-none w-full"
           />
         </div>
 
         <div className="flex items-center space-x-2">
-          <span className="text-xs text-zinc-400 font-medium">Bedrooms:</span>
+          <span className="text-xs text-[#5F646D] font-medium">Bedrooms:</span>
           {bedroomOptions.map((bhk) => (
             <button
               key={bhk}
               onClick={() => setSelectedBhk(bhk)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
                 selectedBhk === bhk
-                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                  : 'bg-[#1D2321] border-zinc-800 text-zinc-400'
+                  ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738]'
+                  : 'bg-[#F1EFEA] border-[#E6E3DC] text-[#5F646D]'
               }`}
             >
               {bhk === 'All' ? 'Any BHK' : `${bhk} BHK`}
@@ -298,13 +298,13 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       </div>
 
-      {loading && <div className="text-xs text-zinc-400">Loading live listings…</div>}
+      {loading && <div className="text-xs text-[#5F646D]">Loading live listings…</div>}
 
       {!loading && !error && filtered.length === 0 && (
-        <div className="bg-[#161A19] border border-zinc-800 rounded-3xl p-8 text-center space-y-2 shadow-xl">
-          <Building className="w-6 h-6 text-zinc-500 mx-auto" />
-          <h3 className="text-sm font-bold text-zinc-200">No active listings found</h3>
-          <p className="text-xs text-zinc-400 max-w-md mx-auto">
+        <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-8 text-center space-y-2 shadow-xl">
+          <Building className="w-6 h-6 text-[#6E737B] mx-auto" />
+          <h3 className="text-sm font-bold text-[#2A2E34]">No active listings found</h3>
+          <p className="text-xs text-[#5F646D] max-w-md mx-auto">
             There are no active listings matching these filters. Sellers publish listings from the listing API; the
             catalogue only ever shows real, active inventory.
           </p>
@@ -320,22 +320,22 @@ export const PropertyDiscoveryView: React.FC = () => {
           return (
             <div
               key={l.id}
-              className="bg-[#161A19] border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all flex flex-col group shadow-xl"
+              className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-2xl overflow-hidden hover:border-[#E6E3DC] transition-all flex flex-col group shadow-xl"
             >
               {/* Media — listings carry no image in search, so show an honest placeholder */}
-              <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#1D2321] to-[#0E1110] flex flex-col items-center justify-center">
-                <Building className="w-10 h-10 text-zinc-600" />
-                <span className="mt-1 text-[10px] text-zinc-500">Photo available in passport</span>
+              <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#F1EFEA] to-[#F6F5F2] flex flex-col items-center justify-center">
+                <Building className="w-10 h-10 text-[#8B9099]" />
+                <span className="mt-1 text-[10px] text-[#6E737B]">Photo available in passport</span>
                 <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-black/70 backdrop-blur-md text-emerald-400 border border-emerald-500/40 flex items-center space-x-1">
+                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#15171A]/40 backdrop-blur-md text-[#0F5C48] border border-[#BCDCCF] flex items-center space-x-1">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Trust {Math.round(p?.trust_score ?? 0)}</span>
                   </span>
-                  <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-emerald-950/80 text-emerald-300 border-emerald-500/30">
+                  <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-[#E3F0EB]/80 text-[#0B4738] border-[#BCDCCF]">
                     {verificationLabel(p?.verification_level)}
                   </span>
                   {(l.is_promoted || l.featured) && (
-                    <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-amber-950/80 text-amber-300 border-amber-500/30">
+                    <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-[#FCF2E2] text-[#8A5200] border-[#EBD3A8]">
                       {l.is_promoted ? 'Promoted' : 'Featured'}
                     </span>
                   )}
@@ -343,8 +343,8 @@ export const PropertyDiscoveryView: React.FC = () => {
 
                 {p?.facing && (
                   <div className="absolute bottom-3 right-3">
-                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-black/60 backdrop-blur-md text-zinc-300 flex items-center space-x-1">
-                      <Compass className="w-3 h-3 text-amber-400" />
+                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-[#15171A]/40 backdrop-blur-md text-[#3D4148] flex items-center space-x-1">
+                      <Compass className="w-3 h-3 text-[#9A5B00]" />
                       <span>{p.facing}</span>
                     </span>
                   </div>
@@ -355,39 +355,39 @@ export const PropertyDiscoveryView: React.FC = () => {
               <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xl font-extrabold text-white">{formatMoney(l.asking_price, l.currency)}</span>
-                    <span className="text-[11px] text-zinc-400 font-mono">{formatMoney(ppsf, l.currency)}/sq.ft</span>
+                    <span className="text-xl font-extrabold text-[#15171A]">{formatMoney(l.asking_price, l.currency)}</span>
+                    <span className="text-[11px] text-[#5F646D] font-mono">{formatMoney(ppsf, l.currency)}/sq.ft</span>
                   </div>
-                  <h3 className="font-bold text-sm text-zinc-100 mt-1 line-clamp-1 group-hover:text-emerald-300 transition-colors">
+                  <h3 className="font-bold text-sm text-[#15171A] mt-1 line-clamp-1 group-hover:text-[#0B4738] transition-colors">
                     {p?.title || `Listing ${l.id.slice(0, 8)}`}
                   </h3>
-                  <p className="text-xs text-zinc-400 flex items-center space-x-1 mt-1">
-                    <MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                  <p className="text-xs text-[#5F646D] flex items-center space-x-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#6E737B] shrink-0" />
                     <span className="truncate">
                       {[p?.society_name, p?.city].filter(Boolean).join(', ') || 'Location not recorded'}
                     </span>
                   </p>
 
                   {/* Specs */}
-                  <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#1D2321] border border-zinc-800 text-zinc-300 text-xs">
+                  <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#3D4148] text-xs">
                     <div className="flex items-center space-x-1.5 justify-center">
-                      <Bed className="w-3.5 h-3.5 text-zinc-400" />
+                      <Bed className="w-3.5 h-3.5 text-[#5F646D]" />
                       <span>{p?.bedrooms ?? '—'} Beds</span>
                     </div>
-                    <div className="flex items-center space-x-1.5 justify-center border-x border-zinc-700/60">
-                      <Bath className="w-3.5 h-3.5 text-zinc-400" />
+                    <div className="flex items-center space-x-1.5 justify-center border-x border-[#E6E3DC]">
+                      <Bath className="w-3.5 h-3.5 text-[#5F646D]" />
                       <span>{p?.bathrooms ?? '—'} Baths</span>
                     </div>
                     <div className="flex items-center space-x-1.5 justify-center">
-                      <Maximize2 className="w-3.5 h-3.5 text-zinc-400" />
+                      <Maximize2 className="w-3.5 h-3.5 text-[#5F646D]" />
                       <span>{area ? `${Math.round(area)} sqft` : '—'}</span>
                     </div>
                   </div>
 
                   {/* Real listing telemetry (no invented resident ratings) */}
-                  <div className="mt-3 p-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80 flex items-center justify-between text-[11px]">
-                    <span className="text-zinc-400">Listing Telemetry:</span>
-                    <div className="flex items-center space-x-3 text-zinc-300 font-medium">
+                  <div className="mt-3 p-2 rounded-xl bg-[#15171A]/40 border border-[#E6E3DC] flex items-center justify-between text-[11px]">
+                    <span className="text-[#5F646D]">Listing Telemetry:</span>
+                    <div className="flex items-center space-x-3 text-[#3D4148] font-medium">
                       <span className="flex items-center space-x-1">
                         <Eye className="w-3 h-3" />
                         <span>{l.view_count}</span>
@@ -402,18 +402,18 @@ export const PropertyDiscoveryView: React.FC = () => {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800/80">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E6E3DC]">
                   <button
                     onClick={() => openPassport(l)}
-                    className="py-2 px-3 rounded-xl bg-[#1D2321] hover:bg-[#262D2A] border border-zinc-700 text-xs font-semibold text-zinc-200 flex items-center justify-center space-x-1.5 active:scale-95 transition-transform"
+                    className="py-2 px-3 rounded-xl bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-xs font-semibold text-[#2A2E34] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform"
                   >
-                    <QrCode className="w-3.5 h-3.5 text-emerald-400" />
+                    <QrCode className="w-3.5 h-3.5 text-[#0F5C48]" />
                     <span>Passport</span>
                   </button>
 
                   <button
                     onClick={() => openCost(l)}
-                    className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-600/30 active:scale-95 transition-transform"
+                    className="py-2 px-3 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0F5C48]/10 active:scale-95 transition-transform"
                   >
                     <Calculator className="w-3.5 h-3.5" />
                     <span>All-In Cost</span>
@@ -427,47 +427,47 @@ export const PropertyDiscoveryView: React.FC = () => {
 
       {/* Property Passport Modal — real media/docs/verifications from /properties/{id} */}
       {showPassportModal && activeListing && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#161A19] border border-zinc-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+        <div className="fixed inset-0 z-50 bg-[#15171A]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-lg animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
               <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                <h3 className="font-bold text-white text-base">Property Passport™</h3>
+                <ShieldCheck className="w-5 h-5 text-[#0F5C48]" />
+                <h3 className="font-bold text-[#15171A] text-base">Property Passport™</h3>
               </div>
               <button
                 onClick={() => setShowPassportModal(false)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white"
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F1EFEA] text-[#5F646D] hover:text-[#15171A]"
               >
                 Close
               </button>
             </div>
 
-            <div className="p-3 bg-[#1D2321] rounded-2xl border border-zinc-800">
-              <h4 className="font-bold text-sm text-zinc-100">
+            <div className="p-3 bg-[#F1EFEA] rounded-2xl border border-[#E6E3DC]">
+              <h4 className="font-bold text-sm text-[#15171A]">
                 {detail?.title || activeListing.property?.title || `Listing ${activeListing.id.slice(0, 8)}`}
               </h4>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[#5F646D]">
                 {[detail?.society_name || activeListing.property?.society_name, detail?.city || activeListing.property?.city]
                   .filter(Boolean)
                   .join(', ') || 'Location not recorded'}
               </p>
             </div>
 
-            {detailLoading && <div className="text-xs text-zinc-400">Loading passport evidence…</div>}
+            {detailLoading && <div className="text-xs text-[#5F646D]">Loading passport evidence…</div>}
             {detailError && (
-              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">{detailError}</div>
+              <div className="p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-[#B4362B] text-xs">{detailError}</div>
             )}
 
             {detail && (
               <>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800">
-                    <span className="text-[10px] uppercase font-bold text-zinc-400 block">Verification Level</span>
-                    <span className="text-zinc-200 font-semibold">{verificationLabel(detail.verification_level)}</span>
+                  <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC]">
+                    <span className="text-[10px] uppercase font-bold text-[#5F646D] block">Verification Level</span>
+                    <span className="text-[#2A2E34] font-semibold">{verificationLabel(detail.verification_level)}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800">
-                    <span className="text-[10px] uppercase font-bold text-zinc-400 block">Trust Score</span>
-                    <span className="text-zinc-200 font-semibold">
+                  <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC]">
+                    <span className="text-[10px] uppercase font-bold text-[#5F646D] block">Trust Score</span>
+                    <span className="text-[#2A2E34] font-semibold">
                       {Math.round(detail.trust_score)}
                       {detail.is_verified ? ' • Verified' : ' • Not yet verified'}
                     </span>
@@ -476,30 +476,30 @@ export const PropertyDiscoveryView: React.FC = () => {
 
                 {/* Evidence documents */}
                 <div className="space-y-2 text-xs">
-                  <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Evidence Documents</span>
+                  <span className="text-[11px] font-bold text-[#5F646D] uppercase tracking-wider">Evidence Documents</span>
                   {(detail.documents ?? []).length === 0 && (
-                    <div className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800 text-zinc-500">
+                    <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#6E737B]">
                       No documents on file yet.
                     </div>
                   )}
                   {(detail.documents ?? []).map((doc) => (
                     <div
                       key={doc.id}
-                      className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800 flex items-center justify-between"
+                      className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] flex items-center justify-between"
                     >
                       <div className="flex items-center space-x-2 min-w-0">
-                        <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <FileText className="w-4 h-4 text-[#0F5C48] shrink-0" />
                         <div className="min-w-0">
-                          <span className="text-zinc-200 font-medium block truncate">
+                          <span className="text-[#2A2E34] font-medium block truncate">
                             {doc.file_name || humanize(doc.document_type)}
                           </span>
-                          <span className="text-[10px] text-zinc-500">
+                          <span className="text-[10px] text-[#6E737B]">
                             {humanize(doc.document_type)}
                             {doc.source_name ? ` • ${doc.source_name}` : ''}
                           </span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-400 uppercase shrink-0">
+                      <span className="text-[10px] font-bold text-[#0F5C48] uppercase shrink-0">
                         {verificationLabel(doc.verification_level)}
                       </span>
                     </div>
@@ -508,39 +508,39 @@ export const PropertyDiscoveryView: React.FC = () => {
 
                 {/* Verification events */}
                 <div className="space-y-2 text-xs">
-                  <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Verified Fields</span>
+                  <span className="text-[11px] font-bold text-[#5F646D] uppercase tracking-wider">Verified Fields</span>
                   {(detail.verifications ?? []).length === 0 && (
-                    <div className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800 text-zinc-500">
+                    <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-[#6E737B]">
                       No field-level verification events recorded yet.
                     </div>
                   )}
                   {(detail.verifications ?? []).slice(0, 8).map((v) => (
                     <div
                       key={v.id}
-                      className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between"
+                      className="p-3 rounded-xl bg-[#E3F0EB]/20 border border-[#BCDCCF] flex items-center justify-between"
                     >
                       <div className="flex items-center space-x-2 min-w-0">
-                        <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <Sparkles className="w-4 h-4 text-[#0F5C48] shrink-0" />
                         <div className="min-w-0">
-                          <span className="text-zinc-200 font-medium block truncate">{humanize(v.field_verified)}</span>
-                          <span className="text-[10px] text-zinc-500">
+                          <span className="text-[#2A2E34] font-medium block truncate">{humanize(v.field_verified)}</span>
+                          <span className="text-[10px] text-[#6E737B]">
                             {v.source_name || 'Source not recorded'} • {formatDate(v.verified_at)}
                           </span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono text-emerald-300 shrink-0">{verificationLabel(v.evidence_level)}</span>
+                      <span className="text-[10px] font-mono text-[#0B4738] shrink-0">{verificationLabel(v.evidence_level)}</span>
                     </div>
                   ))}
                 </div>
 
                 {detail.rera_id && (
-                  <div className="p-3 rounded-xl bg-[#1D2321] border border-zinc-800 flex items-center justify-between text-xs">
-                    <span className="text-zinc-400">RERA Registration</span>
-                    <span className="text-[10px] font-mono text-emerald-300">{detail.rera_id}</span>
+                  <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] flex items-center justify-between text-xs">
+                    <span className="text-[#5F646D]">RERA Registration</span>
+                    <span className="text-[10px] font-mono text-[#0B4738]">{detail.rera_id}</span>
                   </div>
                 )}
 
-                <p className="text-[11px] text-zinc-500 text-center italic">
+                <p className="text-[11px] text-[#6E737B] text-center italic">
                   Every badge above is backed by a stored document or verification event. Absence is shown as absence,
                   never as a claim.
                 </p>
@@ -552,65 +552,65 @@ export const PropertyDiscoveryView: React.FC = () => {
 
       {/* All-In Cost Modal — computed server-side from the jurisdiction pack */}
       {showCostModal && activeListing && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#161A19] border border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+        <div className="fixed inset-0 z-50 bg-[#15171A]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-lg animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
               <div className="flex items-center space-x-2">
-                <Calculator className="w-5 h-5 text-emerald-400" />
-                <h3 className="font-bold text-white text-base">All-In Acquisition Cost</h3>
+                <Calculator className="w-5 h-5 text-[#0F5C48]" />
+                <h3 className="font-bold text-[#15171A] text-base">All-In Acquisition Cost</h3>
               </div>
               <button
                 onClick={() => setShowCostModal(false)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white"
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F1EFEA] text-[#5F646D] hover:text-[#15171A]"
               >
                 Close
               </button>
             </div>
 
-            {costLoading && <div className="text-xs text-zinc-400">Computing from the jurisdiction pack…</div>}
+            {costLoading && <div className="text-xs text-[#5F646D]">Computing from the jurisdiction pack…</div>}
             {costError && (
-              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">{costError}</div>
+              <div className="p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-[#B4362B] text-xs">{costError}</div>
             )}
 
             {cost && (
               <>
-                <div className="p-4 bg-[#1D2321] rounded-2xl border border-zinc-800 space-y-2 text-xs">
-                  <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                    <span className="text-zinc-400">Property Price:</span>
-                    <span className="font-bold text-white">{formatMoney(cost.property_price, cost.currency)}</span>
+                <div className="p-4 bg-[#F1EFEA] rounded-2xl border border-[#E6E3DC] space-y-2 text-xs">
+                  <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                    <span className="text-[#5F646D]">Property Price:</span>
+                    <span className="font-bold text-[#15171A]">{formatMoney(cost.property_price, cost.currency)}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                    <span className="text-zinc-400">Stamp Duty:</span>
-                    <span className="font-medium text-zinc-200">{formatMoney(cost.stamp_duty, cost.currency)}</span>
+                  <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                    <span className="text-[#5F646D]">Stamp Duty:</span>
+                    <span className="font-medium text-[#2A2E34]">{formatMoney(cost.stamp_duty, cost.currency)}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                    <span className="text-zinc-400">Registration Fee:</span>
-                    <span className="font-medium text-zinc-200">{formatMoney(cost.registration_fee, cost.currency)}</span>
+                  <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                    <span className="text-[#5F646D]">Registration Fee:</span>
+                    <span className="font-medium text-[#2A2E34]">{formatMoney(cost.registration_fee, cost.currency)}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                    <span className="text-zinc-400">Legal Fees:</span>
-                    <span className="font-medium text-zinc-200">{formatMoney(cost.legal_fees, cost.currency)}</span>
+                  <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                    <span className="text-[#5F646D]">Legal Fees:</span>
+                    <span className="font-medium text-[#2A2E34]">{formatMoney(cost.legal_fees, cost.currency)}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                    <span className="text-zinc-400">Agent Commission:</span>
-                    <span className="font-medium text-zinc-200">{formatMoney(cost.agent_commission, cost.currency)}</span>
+                  <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                    <span className="text-[#5F646D]">Agent Commission:</span>
+                    <span className="font-medium text-[#2A2E34]">{formatMoney(cost.agent_commission, cost.currency)}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                    <span className="text-zinc-400">Other Charges:</span>
-                    <span className="font-medium text-zinc-200">{formatMoney(cost.other_charges, cost.currency)}</span>
+                  <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                    <span className="text-[#5F646D]">Other Charges:</span>
+                    <span className="font-medium text-[#2A2E34]">{formatMoney(cost.other_charges, cost.currency)}</span>
                   </div>
                   {cost.gst != null && (
-                    <div className="flex justify-between py-1 border-b border-zinc-700/60">
-                      <span className="text-zinc-400">GST:</span>
-                      <span className="font-medium text-zinc-200">{formatMoney(cost.gst, cost.currency)}</span>
+                    <div className="flex justify-between py-1 border-b border-[#E6E3DC]">
+                      <span className="text-[#5F646D]">GST:</span>
+                      <span className="font-medium text-[#2A2E34]">{formatMoney(cost.gst, cost.currency)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between pt-2 text-sm font-extrabold text-emerald-400">
+                  <div className="flex justify-between pt-2 text-sm font-extrabold text-[#0F5C48]">
                     <span>Total Cost:</span>
                     <span>{formatMoney(cost.total_cost, cost.currency)}</span>
                   </div>
                   {cost.tds != null && (
-                    <div className="flex justify-between pt-1 text-[11px] text-amber-300">
+                    <div className="flex justify-between pt-1 text-[11px] text-[#8A5200]">
                       <span>TDS (withheld from consideration):</span>
                       <span>{formatMoney(cost.tds, cost.currency)}</span>
                     </div>
@@ -618,14 +618,14 @@ export const PropertyDiscoveryView: React.FC = () => {
                 </div>
 
                 {(cost.breakdown_notes ?? []).length > 0 && (
-                  <ul className="text-[11px] text-zinc-500 space-y-1 list-disc pl-4">
+                  <ul className="text-[11px] text-[#6E737B] space-y-1 list-disc pl-4">
                     {cost.breakdown_notes.map((note, i) => (
                       <li key={i}>{note}</li>
                     ))}
                   </ul>
                 )}
 
-                <p className="text-[11px] text-zinc-500 text-center">
+                <p className="text-[11px] text-[#6E737B] text-center">
                   Statutory charges resolved from the jurisdiction pack
                   {cost.state_code ? ` (${cost.state_code})` : ''}; TDS is withheld from the consideration, not added.
                 </p>
