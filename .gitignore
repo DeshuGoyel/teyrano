@@ -49,3 +49,6 @@ htmlcov/
 Thumbs.db
 .idea/
 .vscode/
+
+# Raw imported product bundle (contains the go-to-market plan); not part of the shipped app
+bundle_extracted/
