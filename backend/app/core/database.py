@@ -69,6 +69,18 @@ def describe_schema_drift(drift: Dict[str, List[str]]) -> str:
     return "; ".join(f"{table}: {', '.join(columns)}" for table, columns in sorted(drift.items()))
 
 
+def describe_database_target(bind_engine) -> str:
+    """Where this process actually talks, with any password masked.
+
+    Logged at boot because a mis-set DATABASE_URL is invisible otherwise: a relative
+    SQLite path resolves against whatever directory started the server, and SQLAlchemy
+    escapes a Windows drive letter in the URL, so the process silently opens a
+    *different* - usually empty - database. Every user in that state reads as "invalid
+    email or password", which points the investigation at the wrong system entirely.
+    """
+    return bind_engine.url.render_as_string(hide_password=True)
+
+
 async def enforce_schema_currency(bind_engine, environment: str) -> Dict[str, List[str]]:
     """Fail loudly when the database is behind the code instead of failing later.
 

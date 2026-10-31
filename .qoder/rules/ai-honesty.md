@@ -51,6 +51,11 @@ The rule in one line: **if no model produced it, nothing may present it as if on
     sign-in caption saying no backend is contacted. `apiClient` exports `IS_MOCK` for
     this; `design_audit.py` fails the build if the label disappears. An API base URL of
     `localhost` in a shipped bundle is the same bug in reverse - defaults are relative.
+11. **Boot names the database it opened.** A wrong `DATABASE_URL` is invisible by
+    default: relative SQLite paths resolve against the launcher's directory and a
+    Windows drive letter gets escaped in the URL, so the process serves an empty database
+    and every user reads as "invalid email or password". Startup logs the target
+    (password masked) and production refuses to serve with no creatable schema.
 
 ## Traps that have already bitten this codebase
 
@@ -65,6 +70,9 @@ The rule in one line: **if no model produced it, nothing may present it as if on
   `logger = logging.getLogger(__name__)`).
 - **Nullable columns are the honest shape** for provenance: legacy rows must not be
   retroactively claimed as AI-generated.
+- **A 401 can be an infrastructure failure wearing a credentials costume.** Before
+  investigating a user or a seed password, check which database the running process
+  opened - the boot log names it.
 - **Migrations and models drift apart silently.** `Base.metadata` is only complete if
   every model module is imported - `alembic/env.py` must import `app.models`, not just
   `app.models.models`, or autogenerate tries to drop the Property OS, CRM and deal-room

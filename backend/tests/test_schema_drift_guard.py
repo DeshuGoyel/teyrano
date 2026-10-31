@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.database import (
+    describe_database_target,
     describe_schema_drift,
     detect_schema_drift,
     enforce_schema_currency,
@@ -133,3 +134,57 @@ async def test_lifespan_boots_clean_and_production_failure_is_not_swallowed(monk
     with pytest.raises(RuntimeError, match="alembic upgrade head"):
         async with main_module.lifespan(main_module.app):
             pass
+
+
+def test_the_logged_database_target_hides_the_password():
+    """Boot must say which database it opened, without leaking the credential."""
+    engine = create_async_engine("postgresql+asyncpg://owner:sup3r-secret@db.internal:5432/teyrano")
+    try:
+        printed = describe_database_target(engine)
+    finally:
+        engine.sync_engine.dispose()
+    assert "sup3r-secret" not in printed
+    assert "db.internal" in printed
+
+
+class _UnusableBase:
+    """Stands in for a database the process cannot initialise at all.
+
+    Reached by a wrong DATABASE_URL: a relative SQLite path resolves against the
+    launcher's directory, so the app opens an empty file elsewhere.
+    """
+
+    class metadata:  # noqa: N801 - mirrors sqlalchemy's attribute name
+        @staticmethod
+        def create_all(bind):
+            raise RuntimeError("unable to open database file")
+
+
+@pytest.mark.asyncio
+async def test_production_refuses_to_boot_when_no_schema_can_be_created(monkeypatch):
+    import app.main as main_module
+
+    async def never_called(bind_engine, environment):  # pragma: no cover - guard
+        raise AssertionError("drift check must not run without a schema")
+
+    monkeypatch.setattr(main_module, "Base", _UnusableBase)
+    monkeypatch.setattr(main_module, "enforce_schema_currency", never_called)
+    monkeypatch.setattr(main_module.settings, "ENVIRONMENT", "production")
+    # The message has to name the database and the remedy, not just "it failed".
+    with pytest.raises(RuntimeError, match="no usable database schema"):
+        async with main_module.lifespan(main_module.app):
+            pass
+
+
+@pytest.mark.asyncio
+async def test_development_logs_the_database_it_actually_opened(monkeypatch, caplog):
+    """A development server still boots, but says which file it is really using."""
+    import app.main as main_module
+
+    monkeypatch.setattr(main_module, "Base", _UnusableBase)
+    monkeypatch.setattr(main_module.settings, "ENVIRONMENT", "development")
+    with caplog.at_level("INFO", logger="teyrano"):
+        async with main_module.lifespan(main_module.app):
+            pass
+    assert "Database target:" in caplog.text
+    assert "sqlite" in caplog.text

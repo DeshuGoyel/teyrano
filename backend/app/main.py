@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import engine, Base, enforce_schema_currency
+from app.core.database import engine, Base, describe_database_target, enforce_schema_currency
 from app.core.middleware import SecurityAndRateLimitMiddleware
 from app.api.router import api_router
 
@@ -16,13 +16,30 @@ async def lifespan(app: FastAPI):
     # Startup: ensure tables created if running direct local
     logger.info("Initializing Teyrano database schemas...")
     from app.core.database import engine as current_engine
+    # Name the database this process actually opened. Without it, a mis-set
+    # DATABASE_URL shows up as "invalid email or password" for every user, because a
+    # relative path resolved somewhere else and the empty file was created silently.
+    target = describe_database_target(current_engine)
+    logger.info(f"Database target: {target}")
     schema_ready = False
+    schema_error = None
     try:
         async with current_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         schema_ready = True
     except Exception as e:
+        schema_error = e
         logger.warning(f"Database schema initialization deferred: {e}")
+
+    if not schema_ready and (settings.ENVIRONMENT or "").lower() in ("production", "prod"):
+        # There is nothing to serve from: every sign-in would be rejected and every
+        # write would fail. A deploy that stops is honest; one that answers 401s from an
+        # empty database sends the operator chasing credentials.
+        raise RuntimeError(
+            f"Refusing to start: no usable database schema at {target} ({schema_error}). "
+            "Check DATABASE_URL resolves to the intended file or server, then run "
+            "`alembic upgrade head`."
+        )
 
     if schema_ready:
         # create_all adds missing tables but never ALTERs an existing one, so a

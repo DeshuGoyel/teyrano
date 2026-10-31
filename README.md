@@ -190,7 +190,10 @@ The suite (41 files under `backend/tests/`) covers:
   with zero citations, reports/tasks answer 503, and a document whose embeddings failed
   is marked `failed` - no layer ever substitutes invented text or a fake vector.
 - **Message provenance:** `ai_generated` / `model_provider` persist and survive a reload.
-- **Boot guards:** production refuses a template `SECRET_KEY` and the `mock` providers.
+- **Boot guards:** production refuses a template `SECRET_KEY` and the `mock` providers,
+  and refuses to serve when it cannot create its schema. Startup logs the database it
+  actually opened (password masked), because a mis-set `DATABASE_URL` otherwise reads as
+  "invalid email or password" for every user.
 - **Schema currency:** startup and the seed detect a database that is behind the models;
   `alembic upgrade head` is verified to build a schema with no drift against them.
 - **Route auth policy:** every endpoint must either require a principal or be on an
