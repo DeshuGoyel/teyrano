@@ -1,4 +1,4 @@
-"""Initial NEXUS schema
+"""Initial schema
 
 Revision ID: 001_initial_schema
 Revises: 
@@ -15,8 +15,13 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Enable pgvector extension if available
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector;")
+    # pgvector exists only on PostgreSQL. Embeddings are stored as a JSON float array
+    # and compared in application code, so nothing here needs the extension - but a
+    # PostgreSQL deployment may already rely on it, so keep enabling it there. On
+    # SQLite the statement is a syntax error, which used to make `alembic upgrade
+    # head` fail on any non-PostgreSQL database.
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("CREATE EXTENSION IF NOT EXISTS vector;")
 
     # Users
     op.create_table(

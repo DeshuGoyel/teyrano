@@ -164,7 +164,9 @@ class Chunk(Base):
     timestamp_start = Column(Float, nullable=True)
     timestamp_end = Column(Float, nullable=True)
     embedding_id = Column(String(100), nullable=True)
-    # Generic vector or JSON float array for high performance cosine similarity
+    # Dialect-portable embedding store: a JSON float array, compared with cosine
+    # similarity in application code (app/services/rag.py). No database vector index,
+    # so retrieval cost grows with the number of chunks scanned per query.
     embedding = Column(JSON, nullable=True)
     chunk_index = Column(Integer, default=0, nullable=False)
 

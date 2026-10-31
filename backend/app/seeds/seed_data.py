@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from datetime import datetime, timezone, timedelta
-from app.core.database import AsyncSessionLocal, engine, Base
+from app.core.database import AsyncSessionLocal, engine, Base, detect_schema_drift, describe_schema_drift
 from app.core.security import get_password_hash
 from app.models.models import (
     User,
@@ -48,6 +48,15 @@ async def run_seed():
     logger.info("Initializing schema tables...")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # The seed writes to every table, so a schema that predates a migration would
+    # fail mid-seed with a raw "no such column" error. Name the fix instead.
+    drift = await detect_schema_drift(engine)
+    if drift:
+        raise RuntimeError(
+            "Refusing to seed a database whose schema is behind the code - missing "
+            f"columns [{describe_schema_drift(drift)}]. Run `alembic upgrade head` first."
+        )
 
     async with AsyncSessionLocal() as session:
         # Check if already seeded

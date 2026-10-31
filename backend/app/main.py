@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, enforce_schema_currency
 from app.core.middleware import SecurityAndRateLimitMiddleware
 from app.api.router import api_router
 
@@ -15,12 +15,27 @@ logger = logging.getLogger("teyrano")
 async def lifespan(app: FastAPI):
     # Startup: ensure tables created if running direct local
     logger.info("Initializing Teyrano database schemas...")
+    from app.core.database import engine as current_engine
+    schema_ready = False
     try:
-        from app.core.database import engine as current_engine
         async with current_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+        schema_ready = True
     except Exception as e:
         logger.warning(f"Database schema initialization deferred: {e}")
+
+    if schema_ready:
+        # create_all adds missing tables but never ALTERs an existing one, so a
+        # database that predates a migration stays up and then fails on the first
+        # write with an opaque "no such column" error. Say it out loud at boot, and
+        # in production refuse to serve traffic at all.
+        try:
+            await enforce_schema_currency(current_engine, settings.ENVIRONMENT)
+        except RuntimeError:
+            raise
+        except Exception as e:  # an unreadable schema must not mask itself
+            logger.warning(f"Could not verify database schema against the models: {e}")
+
     logger.info("Teyrano knowledge engine ready.")
     yield
     # Shutdown

@@ -24,6 +24,8 @@ env/
 *.sqlite3
 backend/nexus_dev.db
 backend/test_temp.db
+# Local database backups taken before a schema rebuild (never commit a copy of the data)
+*.bak
 
 # ── Object/file storage & uploads ──────────────────────────────────────
 storage_data/

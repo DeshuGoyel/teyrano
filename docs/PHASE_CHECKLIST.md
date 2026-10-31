@@ -12,14 +12,18 @@
 - [x] Repository monorepo structure created.
 - [x] Docker Compose configured (Postgres 15 with pgvector, Redis 7, MinIO S3, FastAPI service).
 - [x] Environment configuration (`.env.example` with zero-cost defaults: local storage, mock providers that refuse to fabricate answers and are rejected in production).
-- [x] SQLAlchemy 2.0 async models for all 15 core entities:
+- [x] SQLAlchemy 2.0 async models - 50 mapped entities, 15 of them core:
   - User, Workspace, Membership, Document, Chunk, Transcript, ChatSession, Message, Citation, Task, Report, Memory, Job, AuditLog, Integration.
-- [x] Alembic migration (`001_initial_schema.py`) and async `env.py`.
+- [x] Alembic chain `001..012` (single head) plus async `env.py`. `005a_property_os_schema`
+      added the Property OS, CRM, deal-room and agent tables that only `create_all()` had
+      ever made, so `alembic upgrade head` now builds a complete database on Postgres and
+      SQLite; startup and the seed refuse a database that is behind the models.
 - [x] Seed data script (`app/seeds/seed_data.py`) with Owner/Editor/Viewer users, sample documents, chunks, and citations.
 - [x] OpenAPI 3.1 JSON specification exported for Lovable frontend integration.
 - [x] Core test suite with Pytest & AsyncClient passing 100%.
 - [x] AI output provenance: every assistant message records `ai_generated` / `model_provider`, and a degraded or fixture answer is labelled instead of dressed up with citations.
-- [x] CI workflow (`.github/workflows/ci.yml`): backend pytest + Alembic head/migration check, frontend tsc + build, design audit, placeholder-content scan of `dist`.
+- [x] CI workflow (`.github/workflows/ci.yml`): backend pytest + Alembic head/migration check, frontend tsc + build, design audit, placeholder-content scan of `dist`, OpenAPI drift check, brand/placeholder hygiene scan.
+- [x] Deployment honesty check (`backend/scripts/honesty_smoke.py`): asserts the running API labels what it cannot know, and exits non-zero otherwise.
 
 ### Phase 1: Auth & RBAC (Week 1)
 - [x] Register (`/auth/register`), Login (`/auth/login`), Logout (`/auth/logout`), Profile (`/auth/me`).

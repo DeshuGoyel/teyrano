@@ -27,11 +27,11 @@
                                                     │
                                   ┌─────────────────┴─────────────────┐
                                   │      FASTAPI REST/ASYNC BACKEND   │
-                                  │ 50 Models • 155 Schemas • 131 API │
+                                  │ 50 Models • 136 Schemas • 131 API │
                                   └─────────────────┬─────────────────┘
                                                     │
                                   ┌─────────────────┴─────────────────┐
-                                  │   POSTGRESQL + PGVECTOR / SQLITE  │
+                                  │   POSTGRESQL / SQLITE + JSON EMB  │
                                   │ 14 Canonical Entities • RERA Audit│
                                   └───────────────────────────────────┘
 ```
@@ -59,7 +59,11 @@
 2. **Precision Citations**: Every AI response includes verifiable citations (document name, page number, YouTube video interval timestamp, verbatim quote).
 3. **Incremental Indexing**: Uses SHA-256 cryptographic checksums and sliding-window chunking. Add, update, delete, and reindex without full system rebuilds.
 4. **Role-Based Access Control (RBAC)**: Owner, Editor, and Viewer permission tiers enforced via FastAPI dependencies.
-5. **Cost-First Modular AI**: Seamlessly switches between local zero-cost models (`mock`, `ollama`) and cloud providers (`openai`, `anthropic`).
+5. **Cost-First Modular AI**: Switch between local zero-cost providers (`ollama`) and
+   cloud providers (`openai`, `anthropic`). `mock` is the offline development provider:
+   it answers nothing, every message it stores is labelled
+   `[no AI provider configured]` with `ai_generated: false`, and production refuses to
+   boot on it.
 6. **Mobile-First UX**: Responsive touch-friendly layout with 44px touch targets, sticky keyboard safe-area padding, and PWA readiness.
 7. **Production Automation**: Inbound authenticated webhooks for n8n pipelines (`X-Nexus-Secret` verification) and immutable audit trails.
 
@@ -68,14 +72,14 @@
 ## 📁 Repository Structure
 
 ```
-nexus/
+teyrano/
 ├── backend/
-│   ├── alembic/                 # Database migrations (PostgreSQL + pgvector)
+│   ├── alembic/                 # Migrations 001-012 (PostgreSQL and SQLite)
 │   ├── app/
 │   │   ├── api/                 # API routers
 │   │   │   └── v1/              # Endpoints: auth, workspaces, documents, youtube, chat, memory, tasks, reports, webhooks, admin
 │   │   ├── core/                # Config, Database, Security, RBAC, Middleware
-│   │   ├── models/              # SQLAlchemy 2.0 async models (15 core entities)
+│   │   ├── models/              # SQLAlchemy 2.0 async models (50 entities)
 │   │   ├── schemas/             # Pydantic v2 validation contracts
 │   │   ├── seeds/               # Seed data generator script
 │   │   └── services/            # Ingestion, RAG retrieval, YouTube transcripts, LLM adapters
@@ -87,14 +91,14 @@ nexus/
 ├── frontend/
 │   └── src/
 │       ├── mocks/               # Realistic mock data and mock API client for Lovable
-│       ├── tokens/              # Mobile-first design tokens (WCAG 2.2 AA)
+│       ├── components/          # Layout + view components (mobile-first, WCAG 2.2 AA)
 │       └── types/               # TypeScript interfaces matching backend schemas
 ├── docs/
 │   ├── API_CONTRACT_LOVABLE.md  # Detailed API contract summary for frontend integration
 │   ├── FRONTEND_SPEC.md         # Component tree, page specs, and mobile navigation
 │   ├── LOVABLE_PROMPTS.md       # Production prompts for Lovable.dev page scaffolding
 │   └── PHASE_CHECKLIST.md       # Milestone gates and verification checklists
-├── docker-compose.yml           # Multi-container orchestration (Postgres pgvector, Redis, MinIO, API)
+├── docker-compose.yml           # Multi-container orchestration (Postgres, Redis, MinIO, API)
 └── openapi.json                 # Root OpenAPI 3.1 schema
 ```
 
@@ -104,7 +108,7 @@ nexus/
 
 ### 1. Run with Docker Compose (Recommended)
 
-To launch the full backend stack (PostgreSQL with pgvector, Redis, MinIO S3, and FastAPI):
+To launch the full backend stack (PostgreSQL, Redis, MinIO S3, and FastAPI):
 
 ```bash
 docker compose up -d --build
@@ -134,7 +138,7 @@ pip install -r requirements.txt
 # Copy environment variables
 cp .env.example .env
 
-# Run database migrations
+# Run database migrations (builds the full schema, PostgreSQL or SQLite)
 alembic upgrade head
 
 # Seed initial test data (Alex Mercer Owner, Documents, Citations, Tasks)
@@ -143,6 +147,26 @@ python app/seeds/seed_data.py
 # Launch FastAPI development server
 uvicorn app.main:app --reload --port 8000
 ```
+
+### Schema is migrations-only
+
+`alembic upgrade head` creates every one of the 50 tables. The server also calls
+`create_all()` at startup for convenience, but that only adds *missing tables* - it
+never ALTERs an existing one. So if the app reports schema drift at boot it prints the
+missing columns and, in production, refuses to start: run `alembic upgrade head`.
+Rebuilding a throwaway development database:
+
+```powershell
+cd backend
+Remove-Item nexus_dev.db -ErrorAction SilentlyContinue
+alembic upgrade head
+python -m app.seeds.seed_data
+```
+
+Embeddings are stored as JSON float arrays and cosine similarity is computed in the
+application, so search works on SQLite too. The Postgres image ships pgvector and
+revision `001` enables the extension, but no query uses it yet: index-based vector
+search is a scaling step, not a current capability.
 
 ---
 
@@ -155,7 +179,7 @@ cd backend
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite (40 files under `backend/tests/`) covers:
+The suite (41 files under `backend/tests/`) covers:
 - Registration, login, profile, and invalid credential handling.
 - Owner vs Editor vs Viewer RBAC permission barriers, and cross-workspace isolation.
 - File upload format validation (PDF/DOCX/MD vs disallowed types).
@@ -167,6 +191,8 @@ The suite (40 files under `backend/tests/`) covers:
   is marked `failed` - no layer ever substitutes invented text or a fake vector.
 - **Message provenance:** `ai_generated` / `model_provider` persist and survive a reload.
 - **Boot guards:** production refuses a template `SECRET_KEY` and the `mock` providers.
+- **Schema currency:** startup and the seed detect a database that is behind the models;
+  `alembic upgrade head` is verified to build a schema with no drift against them.
 - **Route auth policy:** every endpoint must either require a principal or be on an
   explicit public allowlist, so a new anonymous data route fails CI.
 - Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
@@ -175,6 +201,25 @@ The suite (40 files under `backend/tests/`) covers:
 `tsc && vite build`, the design audit (`frontend/scripts/design_audit.py`), an OpenAPI
 drift check on the committed `openapi.json`, and a placeholder-content scan of `dist`
 on every push to `master`.
+
+---
+
+### 4. Verify a running deployment tells the truth
+
+Unit tests prove the code; `backend/scripts/honesty_smoke.py` proves the deployment you
+just shipped - against a staging workspace, since it writes a chat session and a report:
+
+```bash
+cd backend
+python scripts/honesty_smoke.py --base-url https://api.your-domain.com \
+    --email you@your-domain.com --password '...'
+```
+
+It checks that an answer carries `ai_generated` provenance, that a degraded answer says
+so in its own text and cites nothing, that a report is either real AI or visibly
+labelled, that every `failed` document explains itself, and that a public listing draft
+asserts no legal-title, OC/CC, ROI or dues claim. Non-zero exit means the deployment is
+claiming something it cannot know.
 
 ---
 

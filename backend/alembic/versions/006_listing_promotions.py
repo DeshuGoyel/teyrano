@@ -6,7 +6,7 @@ pure ordering). The bid amount is never returned publicly — only a derived
 is_promoted badge.
 
 Revision ID: 006_listing_promotions
-Revises: 005_agent_actions
+Revises: 005a_property_os_schema
 Create Date: 2026-10-30 00:00:00.000000
 
 """
@@ -14,7 +14,10 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = '006_listing_promotions'
-down_revision = '005_agent_actions'
+# listings is created by 005a. Before that revision existed this ALTER ran against a
+# table only create_all() had ever made, so `alembic upgrade head` failed on any
+# database that had not been booted through the app first.
+down_revision = '005a_property_os_schema'
 branch_labels = None
 depends_on = None
 

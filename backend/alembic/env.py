@@ -6,7 +6,10 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 from app.core.config import settings
 from app.core.database import Base
-from app.models.models import *  # Import all models for metadata detection
+# Register EVERY mapped table. Importing only app.models.models left the Property OS,
+# CRM, deal room, escrow and wallet models out of target_metadata, so autogenerate saw
+# their real tables as unknown and would have emitted drop_table for all of them.
+import app.models  # noqa: F401
 
 config = context.config
 

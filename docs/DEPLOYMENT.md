@@ -15,7 +15,7 @@ Use **best-of-breed managed services, one per concern**, and keep your own backe
 
 | Concern | Recommended | Why |
 |---|---|---|
-| Relational DB + vectors | **Neon** (Postgres 15 + pgvector) or AWS RDS | Same `asyncpg` driver the app already uses; HA, PITR backups |
+| Relational DB (+ embeddings) | **Neon** (Postgres 15) or AWS RDS | Same `asyncpg` driver the app already uses; HA, PITR backups. Embeddings ride along as JSON, so no vector-specific service is required |
 | Object/file storage | **Cloudflare R2** (or any S3) | Already behind `STORAGE_BACKEND=s3`; zero egress fees |
 | Cache / queue / rate-limits | **Upstash Redis** | `rediss://` TLS; matches `REDIS_URL` |
 | Compute (API) | **Fly.io / Railway / Render** | Runs the existing `backend/Dockerfile` unchanged |
@@ -31,11 +31,11 @@ this file) — same image, your own Postgres/Redis/MinIO.
 
 | Data | Dev (`.env`) | Production |
 |---|---|---|
-| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres + pgvector |
-| Embeddings / RAG vectors | inside the DB | `document`/`chunk` tables, pgvector |
+| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres |
+| Embeddings / RAG vectors | inside the DB (JSON arrays) | same tables, `chunks.embedding` JSON + cosine in application code |
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
 | Cache / queue / rate windows | Redis (in-memory fallback) | Redis |
-| Schema | **Alembic** `001..007` | same (`alembic upgrade head`) |
+| Schema | **Alembic** `001..012` (single head) | same (`alembic upgrade head`) |
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
@@ -94,7 +94,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 The `backend` service runs `alembic upgrade head` before serving. Postgres uses the
-`pgvector/pgvector:pg15` image, so the `vector` extension is available for RAG.
+`pgvector/pgvector:pg15` image, so the `vector` extension is available - but nothing
+queries it yet: embeddings are JSON arrays compared in Python.
 
 ---
 
@@ -115,7 +116,16 @@ The `backend` service runs `alembic upgrade head` before serving. Postgres uses 
 - [ ] **`SECRET_KEY`, DB password, `N8N_WEBHOOK_SECRET`, gateway keys** are all unique
       and come from a secret store / env — never the repo.
 - [ ] **`CORS_ORIGINS`** = your real front-end origin(s). No `*`, no `localhost`.
+- [ ] **Database is migrated to head.** Startup compares the live schema against the
+      models: missing columns are logged with the fix (`alembic upgrade head`), and in
+      production the service refuses to boot. `create_all()` cannot repair an existing
+      table, so an unmigrated database would otherwise turn each affected write into a
+      500.
 - [ ] **Payment webhooks** verify signatures (Stripe/Razorpay) before any state change.
+- [ ] Run `python scripts/honesty_smoke.py --base-url https://api.<your-domain> --email
+      <account> --password <pwd>` against the deployed API. It exits non-zero if answers
+      arrive without provenance, if a degraded reply carries citations, or if the public
+      listing template asserts title/OC-CC/ROI it never verified.
 - [ ] **Backups/PITR** enabled on Postgres; lifecycle rule on the object bucket.
 - [ ] Re-run the suite: `pytest -q` (should stay green). CI (`.github/workflows/ci.yml`)
       runs it plus `alembic upgrade head`, the frontend typecheck/build, the design audit
@@ -149,6 +159,20 @@ enable the current file as-is.
 
 ## Migrations status
 
-Head is `007_escrow_holds`. Chain: `001_initial_schema → … → 005_agent_actions →
-006_listing_promotions → 007_escrow_holds`. Always `alembic upgrade head` on deploy;
-new columns need a migration because dev `create_all` never alters existing tables.
+Single head: `012_message_provenance`. Chain:
+`001_initial_schema → 002_add_storage_path → 003_auth_hardening → 004_platform_admin →
+005_agent_actions → 005a_property_os_schema → 006_listing_promotions →
+007_escrow_holds → 008_verification_records → 009_wallet → 010_password_reset →
+011_payments_reconciliation → 012_message_provenance`.
+
+`005a_property_os_schema` was added because revisions 001-005 covered only the
+knowledge-work tables: every Property OS, CRM, deal-room and agent-profile model existed
+solely because `create_all()` had made it at boot, so `alembic upgrade head` could not
+build a usable database (and `006` failed on the missing `listings` table it ALTERs).
+The prod compose entrypoint runs `alembic upgrade head`, so that container could not
+have started. `test_migrations_match_models.py` now asserts the chain builds exactly the
+model schema, and that it still runs on SQLite (`001` no longer issues
+`CREATE EXTENSION vector` unguarded).
+
+Always `alembic upgrade head` on deploy; new columns need a migration because dev
+`create_all()` never alters existing tables.
