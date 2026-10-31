@@ -746,7 +746,7 @@ let LANG='en';
 function header(active){
  return `<header class="hdr"><div class="wrap">
   <a class="logo" href="#/">${LOGO}Teyrano</a>
-  <nav class="mainnav"><a href="#/search?mode=buy" class="${active==='buy'?'on':''}">Buy</a><a href="#/search?mode=rent" class="${active==='rent'?'on':''}">Rent</a><a href="#/sell" class="${active==='sell'?'on':''}">Sell</a><a href="#/map" class="${active==='map'?'on':''}">World map</a><a href="#/markets" class="${active==='markets'?'on':''}">Markets</a><a href="#/strategy" class="${active==='strategy'?'on':''}">Strategy</a><a href="#/founding50" class="${active==='founding50'?'on':''}">Founding 50</a></nav>
+  <nav class="mainnav"><a href="#/search?mode=buy" class="${active==='buy'?'on':''}">Buy</a><a href="#/search?mode=rent" class="${active==='rent'?'on':''}">Rent</a><a href="#/sell" class="${active==='sell'?'on':''}">Sell</a><a href="#/map" class="${active==='map'?'on':''}">World map</a><a href="#/markets" class="${active==='markets'?'on':''}">Markets</a><a href="#/founding50" class="${active==='founding50'?'on':''}">Founding 50</a></nav>
   <div class="sp"></div>
   <div class="hdr-r">
    <div style="position:relative"><button class="chipbtn" onclick="togglePop(event)">🌐 <span class="lbl">${LANG.toUpperCase()} · ${S.cur==='LOCAL'?'Local':S.cur}</span></button><div id="pop" class="pop hide"></div></div>
@@ -757,7 +757,7 @@ function header(active){
    ${accountBtn()}
   </div></div></header>${tabbar(active)}`;
 }
-function footer(){return `<footer><div class="wrap"><span>${LOGO.replace('30','20').replace('30','20')} <b style="color:var(--ink)">Teyrano</b> · Preview build — all homes, agents and figures are sample data for product review.</span><span>Tax & fee figures are 2026 estimates</span><div style="flex-basis:100%"></div><div class="flinks"><a href="#/about">About</a><a href="#/how-we-verify">How we verify</a><a href="#/partners">Partners</a><a href="#/press">Press</a><a href="#/help">Help</a><a href="#/contact">Contact</a><a href="#/markets">Markets</a><a href="#/security">Privacy & security</a><a href="#/strategy">Strategy & Income</a><a href="#/founding50">Founding 50</a><a href="#/playbook">Playbook</a><a href="#/launch-ops">Launch Ops & SEO</a><a href="#/validation-kit">Validation Kit</a><a href="#/labs">Labs</a><a href="#/legal/terms">Terms</a><a href="#/legal/privacy">Privacy</a><a href="#/legal/cookies">Cookies</a><a href="#/legal/disclaimer">Not a broker</a><a href="#/legal/grievance">Grievance officer</a><a href="#/admin">Teyrano Ops (internal)</a><a href="/app.html">Workspace console</a></div><div class="flinks"><span>Popular:</span>${citySlugs().map(p=>`<a href="#/buy/${p[0]}">Buy in ${p[1]}</a>`).join('')}</div></div></footer>`;}
+function footer(){return `<footer><div class="wrap"><span>${LOGO.replace('30','20').replace('30','20')} <b style="color:var(--ink)">Teyrano</b> · Preview build — all homes, agents and figures are sample data for product review.</span><span>Tax & fee figures are 2026 estimates</span><div style="flex-basis:100%"></div><div class="flinks"><a href="#/about">About</a><a href="#/how-we-verify">How we verify</a><a href="#/partners">Partners</a><a href="#/press">Press</a><a href="#/help">Help</a><a href="#/contact">Contact</a><a href="#/markets">Markets</a><a href="#/security">Privacy & security</a><a href="#/founding50">Founding 50</a><a href="#/labs">Labs</a><a href="#/legal/terms">Terms</a><a href="#/legal/privacy">Privacy</a><a href="#/legal/cookies">Cookies</a><a href="#/legal/disclaimer">Not a broker</a><a href="#/legal/grievance">Grievance officer</a><a href="#/admin">Teyrano Ops (internal)</a><a href="/app.html">Workspace console</a></div><div class="flinks"><span>Popular:</span>${citySlugs().map(p=>`<a href="#/buy/${p[0]}">Buy in ${p[1]}</a>`).join('')}</div></div></footer>`;}
 function togglePop(e){e.stopPropagation();const p=$('#pop');if(!p.classList.contains('hide')){closePop();return;}p.innerHTML=`<label>Language</label><div class="seg"><button class="${LANG==='en'?'on':''}" onclick="setLang('en')">English</button><button class="${LANG==='hi'?'on':''}" onclick="setLang('hi')">Hinglish</button><button class="${LANG==='ar'?'on':''}" onclick="setLang('ar')">عربي</button></div><label>Show prices in</label><select class="sel" onchange="S.cur=this.value;route()">${['LOCAL','USD','EUR','GBP','INR','AED','SGD'].map(c=>`<option value="${c}" ${S.cur===c?'selected':''}>${c==='LOCAL'?'Local currency':c}</option>`).join('')}</select><label>Appearance</label><div class="seg"><button class="${document.documentElement.dataset.theme==='light'?'on':''}" onclick="setTheme('light')">Light</button><button class="${document.documentElement.dataset.theme==='dark'?'on':''}" onclick="setTheme('dark')">Dark</button></div><label>Data saver</label><div class="seg"><button class="${!S.lite?'on':''}" onclick="setLite(false)">Full</button><button class="${S.lite?'on':''}" onclick="setLite(true)">Lite</button></div><a class="btn btn-g btn-sm btn-block" href="#/sell" style="margin-top:14px">🏷 Sell or rent out</a><a class="btn btn-g btn-sm btn-block" href="#/pro" style="margin-top:8px">💼 For agents</a><a class="btn btn-g btn-sm btn-block" href="/app.html" style="margin-top:8px">Open workspace console</a><a class="btn btn-g btn-sm btn-block" href="#/security" style="margin-top:8px">🔒 Privacy & security</a>${S.user?`<a class="btn btn-g btn-sm btn-block" href="#/account" style="margin-top:8px">👤 My account</a>`:`<button class="btn btn-p btn-sm btn-block" style="margin-top:8px" onclick="closePop();openAuth()">Sign in / create account</button>`}`;p.classList.remove('hide');}
 function closePop(){const p=$('#pop');if(p)p.classList.add('hide');}
 document.addEventListener('click',e=>{const p=$('#pop');if(p&&!p.contains(e.target))closePop();});
@@ -1748,11 +1748,7 @@ function pageFrame(src, title) {
   </div>` + footer();
 }
 
-function pageStrategy() { return pageFrame('/strategy.html', 'Teyrano Strategy & Income Model'); }
 function pageFounding50() { return pageFrame('/founding50.html', 'Teyrano Founding 50 Cohort'); }
-function pagePlaybook() { return pageFrame('/playbook.html', 'Teyrano 0 → 1 Execution Playbook'); }
-function pageLaunchOps() { return pageFrame('/launch-ops.html', 'Teyrano Launch Operations & SEO Engine'); }
-function pageValidationKit() { return pageFrame('/validation-kit.html', 'Teyrano Agent Validation & Scripts'); }
 function pageLabs() { return pageFrame('/labs.html', 'Teyrano Labs Feature Packs'); }
 
 /* ================= ROUTER ================= */
@@ -1767,11 +1763,7 @@ function route(){const h=location.hash.slice(1)||'/';const[path,qs]=h.split('?')
  else if(parts[0]==='sell')html=pageSell();
  else if(parts[0]==='map')html=pageMap();
  
- else if(parts[0]==='strategy')html=pageStrategy();
  else if(parts[0]==='founding50')html=pageFounding50();
- else if(parts[0]==='playbook')html=pagePlaybook();
- else if(parts[0]==='launch-ops')html=pageLaunchOps();
- else if(parts[0]==='validation-kit')html=pageValidationKit();
  else if(parts[0]==='labs')html=pageLabs();
  else if(parts[0]==='agent')html=pageAgent(parts[1]);
  else if(parts[0]==='markets')html=pageMarkets();
