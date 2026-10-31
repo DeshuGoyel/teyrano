@@ -1,0 +1,83 @@
+# AGENTS.md — Teyrano build rules
+
+You are the implementation owner for Teyrano. This file is the contract for every
+task in this repo. Read it, then `docs/ARCHITECTURE.md`, `docs/DESIGN.md`,
+`docs/AUTHZ.md` and the relevant `docs/slices/*.md` before touching code.
+
+## Product (one paragraph)
+
+Teyrano is a cross-border home-buying platform. Launch corridor: India ↔ UAE
+(Mumbai, Bengaluru, Dubai), London later. Promise: "Buy a home anywhere. Know
+everything before you pay." Every listing is meant to show seven sourced checks
+(title, owner identity, no dues/encumbrance, approvals/permit, agent licence,
+price-vs-registry, photos-on-site), the true all-in cost for the buyer's
+nationality, and a deposit that goes only to a licensed escrow partner after
+checks pass.
+
+## Hard rules (never break)
+
+1. **Teyrano is a technology platform, NOT a broker. It NEVER holds customer
+   funds.** Escrow is a licensed partner; the app only displays its status.
+2. **No scraping of portals** (Bayut, Property Finder, 99acres, MagicBricks,
+   Zillow, …). Imports are consent-only, from the owner's own site.
+3. **No invented tax/legal numbers.** Every figure traces to a versioned rule and
+   is labelled "Estimate — verify before paying". If no rule exists, say "we
+   don't have verified rules yet" — never guess.
+4. **Exact addresses, phone numbers and documents are never public.**
+5. **Honesty doctrine (see `.qoder` rule `ai-honesty.md`):** if no model produced
+   it, nothing may present it as if one did. No silent mock fallback. An unbuilt
+   capability is written as *"designed to …"* with the missing piece named —
+   never in present tense. Public copy is a claim about the code: every sentence
+   must trace to an endpoint, a column or a persisted record.
+   `frontend/scripts/design_audit.py` enforces this and fails the build.
+
+## How to work a task
+
+- **One vertical slice per task.** Build the whole thin path (UI → API → DB →
+  test → copy) for one slice; nothing outside it.
+- **Plan before code.** For a slice, first list the files/tables/routes/tests it
+  touches, the risks, and a numbered plan; get an explicit "go" before writing.
+- **Branch `slice/sNN`**, Conventional Commits (`feat(s05): …`, `fix(copy): …`,
+  `chore(repo): …`). Keep the tree clean; commit each green step.
+- **Never edit old Alembic migrations.** Add a new timestamped revision.
+  `alembic upgrade head` is the ONLY schema source of truth — `create_all()`
+  never ALTERs an existing table, so a new column with no migration is a silent
+  runtime 500. There must be exactly one Alembic head.
+- **Never disable RLS, tests or the audit guard** to get green. If a guard fails,
+  the change is wrong or the guard's coverage claim is wrong — fix the right one.
+- **Validate every input** (Pydantic v2 schemas). Identity comes ONLY from the
+  server session (bearer token → `get_current_user`), never from the request body.
+- **Authorization is default-deny in the API layer** (see `docs/AUTHZ.md`), and
+  re-checked per object (tenant/party membership), never trusted from a client id.
+- **Audit every state change** via `log_audit_event()`. Never log secrets, full ID
+  numbers, document contents or OTPs.
+- **Every UI has loading / empty / error / signed-out states**, mobile-first at
+  360px, keyboard accessible with a visible focus ring, labels on all inputs, and
+  sample data labelled "Example/Sample".
+
+## Verification before "done"
+
+Run all of these and paste the summary; never claim a test passed without running it:
+
+```
+# backend (from backend/, uses venv)
+python -m pytest -q                 # full suite
+python -m alembic heads             # exactly one head
+python -m alembic upgrade head      # applies from scratch (SQLite dev)
+python dump_openapi.py              # refresh openapi.json if routes changed
+# frontend (PowerShell: use & npm.cmd, not npm)
+& npm.cmd run build                 # tsc + vite build
+python scripts/design_audit.py      # contrast, focus, provenance, public-claims
+```
+
+CI (`.github/workflows/ci.yml`) runs these same commands; a stale `openapi.json`
+or a retired product name in shipped files fails the build.
+
+## Stack (do not switch stacks casually)
+
+Backend FastAPI + SQLAlchemy 2 (async) + Alembic + Pydantic v2; custom JWT auth
+(python-jose + bcrypt); Postgres+pgvector in prod, SQLite in dev/tests; S3/R2 or
+local storage. Frontend React 18 + Vite 5 + TypeScript + Tailwind 3 + TanStack
+Query, plus a hand-written public SPA in `frontend/index.html`. See
+`docs/ARCHITECTURE.md`. `docs/DECISIONS.md` records why this stack was kept over
+the Next.js/Supabase template many prompt packs assume.
