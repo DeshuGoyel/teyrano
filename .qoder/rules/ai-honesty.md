@@ -48,14 +48,23 @@ The rule in one line: **if no model produced it, nothing may present it as if on
 10. **Fixtures announce themselves.** `VITE_USE_MOCK` is opt-in, but the mock layer ships
     in the bundle either way, so demo mode is labelled where the user looks: the sticky
     `Demo data` banner, the catalogue nav tag reading `Demo` instead of `Live`, and a
-    sign-in caption saying no backend is contacted. `apiClient` exports `IS_MOCK` for
-    this; `design_audit.py` fails the build if the label disappears. An API base URL of
-    `localhost` in a shipped bundle is the same bug in reverse - defaults are relative.
+    sign-in caption saying a fixture may still have come from the API (mock is a
+    *fallback*, so "no backend was contacted" would itself be a lie). `apiClient` exports
+    `IS_MOCK` for this; `design_audit.py` fails the build if the label disappears. An API
+    base URL of `localhost` in a shipped bundle is the same bug in reverse - defaults are
+    relative.
 11. **Boot names the database it opened.** A wrong `DATABASE_URL` is invisible by
     default: relative SQLite paths resolve against the launcher's directory and a
     Windows drive letter gets escaped in the URL, so the process serves an empty database
     and every user reads as "invalid email or password". Startup logs the target
     (password masked) and production refuses to serve with no creatable schema.
+12. **Marketing copy is a claim about the code.** README and `frontend/index.html` state
+    capabilities, so every sentence must trace to an endpoint, a column or a persisted
+    record. An unbuilt capability is written as *designed to*, with what is missing named -
+    never in present tense. `design_audit.py` forbids the phrases that were here and are
+    not true ("27 languages", "Live market intelligence", "from registered sales", "Passkey
+    on", money already sitting in escrow) and requires the preview notice and the `Example`
+    chip on listing cards to stay while the fixtures are there.
 
 ## Traps that have already bitten this codebase
 
@@ -73,6 +82,17 @@ The rule in one line: **if no model produced it, nothing may present it as if on
 - **A 401 can be an infrastructure failure wearing a credentials costume.** Before
   investigating a user or a seed password, check which database the running process
   opened - the boot log names it.
+- **An unconfigured integration must not return `success: true`.** The WhatsApp dispatcher's
+  "simulation mode" reported `delivered_in_sandbox`, so a CRM entry could claim an agent had
+  been notified when nothing left the process. Absent credentials are a refusal with a
+  reason, not a passing status.
+- **A default value is not a measurement.** Keyword matchers and `0.0` placeholders read
+  as real when they are echoed back under confident names (`language_detected`,
+  "AI Score: 0/100", a budget ceiling assumed from the word "crore"). Say what was actually
+  read, and list what was not understood.
+- **Copy is verified by a reader, not by intent.** The first pass on the demo banner claimed
+  "no backend is contacted" and was wrong, because mock only replaces a *failed* request.
+  Have the browser verifier try to falsify the sentence you just wrote.
 - **Migrations and models drift apart silently.** `Base.metadata` is only complete if
   every model module is imported - `alembic/env.py` must import `app.models`, not just
   `app.models.models`, or autogenerate tries to drop the Property OS, CRM and deal-room
@@ -81,7 +101,7 @@ The rule in one line: **if no model produced it, nothing may present it as if on
 ## Tests that lock this in
 
 `backend/tests/test_llm_adapter.py`, `test_ai_honesty.py`, `test_config_guards.py`,
-`test_listing_copy_honesty.py`, `test_schema_drift_guard.py`,
+`test_listing_copy_honesty.py`, `test_schema_drift_guard.py`, `test_unbacked_gates.py`,
 `test_migrations_match_models.py`, and `frontend/scripts/design_audit.py` (provenance,
-fabrication and demo-label sections). If a change makes one of these lie, the change is
-wrong.
+fabrication, demo-label and public-site-claims sections). If a change makes one of these
+lie, the change is wrong.

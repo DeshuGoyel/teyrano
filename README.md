@@ -1,8 +1,14 @@
-# TEYRANO — Autonomous AI Real Estate OS & Global CRM
+# TEYRANO — Property verification ledger, workspace console & CRM
 *(AI engine: Teyrano RAG)*
 
-> **World's First Autonomous AI Real Estate Agent, Evidence-First Operating System & Global CRM**  
-> Borderless multi-asset operating system uniting all 15 Master Blueprint Modules, 11 Deep Research Architecture & Safety Frameworks across 60+ Indian & International Cities (India, UAE, UK, USA, Singapore), backed by a multi-stream monetization engine.
+> A FastAPI backend plus a React console that hold a home's **verification record**, its
+> documents, the milestone checklist of a deal and the CRM around them — with an enforced
+> honesty contract: an AI answer that no model produced is labelled, a check nobody ran is
+> shown as not run, and an integration with no credentials refuses rather than pretends.
+>
+> The status table below is the honest inventory. It is deliberately unflattering: several
+> claims in the original blueprint are **not built**, and saying so is cheaper than being
+> found out by a buyer, a regulator or a paying agent.
 
 ---
 
@@ -10,24 +16,25 @@
 
 ```
                         ┌─────────────────────────────────────────────────────────┐
-                        │        TEYRANO GLOBAL COMMAND CENTER (7 ROLES)          │
-                        │  Buyer • Seller • Agent CRM • Builder • Lawyer • Banker │
-                        │            Global Hubs: 🇮🇳 IN | 🇦🇪 AE | 🇬🇧 UK | 🇺🇸 US | 🇸🇬 SG            │
+                        │        TEYRANO WORKSPACE CONSOLE (access tiers)          │
+                        │  Owner • Editor • Viewer  |  buyer, seller, agent,       │
+                        │  lawyer and lender records live in the CRM, not as logins │
                         └───────────────────────────┬─────────────────────────────┘
                                                     │
         ┌───────────────────┬───────────────────────┼───────────────────────┬───────────────────┐
         ▼                   ▼                       ▼                       ▼                   ▼
 ┌───────────────┐   ┌───────────────┐       ┌───────────────┐       ┌───────────────┐   ┌───────────────┐
-│ Autonomous AI │   │ Property      │       │ Broker OS &   │       │ Deal Room &   │   │ Monetization  │
-│ Real Estate   │   │ Passport &    │       │ Co-Broking    │       │ Smart Escrow  │   │ Engine & P&L  │
-│ Agent (Voice) │   │ 5-Tier Vault  │       │ Global CRM    │       │ 6 Milestones  │   │ Simulator     │
+│ RAG chat &     │   │ Property      │       │ CRM, agent     │       │ Deal room &   │   │ Unit-economics │
+│ assisted search│   │ Passport &    │       │ profiles &     │       │ escrow ledger │   │ simulator      │
+│ (text)         │   │ evidence vault│       │ co-broking     │       │ (no funds)    │   │ (arithmetic)   │
 └───────┬───────┘   └───────┬───────┘       └───────┬───────┘       └───────┬───────┘   └───────┬───────┘
         │                   │                       │                       │                   │
         └───────────────────┴───────────────────────┼───────────────────────┴───────────────────┘
                                                     │
                                   ┌─────────────────┴─────────────────┐
                                   │      FASTAPI REST/ASYNC BACKEND   │
-                                  │ 50 Models • 136 Schemas • 131 API │
+                                  │ 50 models • 136 schemas • 166     │
+                                  │ handlers over 131 path entries    │
                                   └─────────────────┬─────────────────┘
                                                     │
                                   ┌─────────────────┴─────────────────┐
@@ -38,25 +45,55 @@
 
 ---
 
-## 💎 Complete 15 Blueprint & Deep-Research Modules
+## 📊 Blueprint modules — shipped, partial, not built
 
-1. **Multi-Role Identity & Progressive Assurance**: 7 unified role profiles (Buyer, Seller, Agent CRM, Builder, Lawyer, Lender, NRI Investor) with DigiLocker Aadhaar/PAN, UAE Pass, Passport e-KYC.
-2. **Autonomous AI Real Estate Agent**: Hinglish voice & text chat, dynamic AVM valuations, reverse search, and listing generation.
-3. **Property Passport & 5-Tier Evidence Vault**: Level 1 (Self-declared) to Level 4 (Source-checked / Professional-reviewed) evidence audit ledger with QR share links.
-4. **Broker OS & Global CRM**: 5-stage Kanban pipeline, AI lead qualification score (0-100), hot flames, one-tap WhatsApp integration, co-broking commission splits.
-5. **Stage-Gated Deal Room & Escrow**: 6 transparent milestone gates (Token Advance, Title Search, Agreement to Sale, Bank Sanction, Sale Deed Registration, Possession Handover).
-6. **Monetization Engine & Real-Time Unit Economics Simulator**: 6 revenue streams (SaaS Subscriptions, Transaction Take-Rate, Bank DSA Commission @ 0.65%, Legal Audit Bundles, NRI Concierge Retainers, Developer Launch Fees).
-7. **Sharma Family Decision Room**: Weighted multi-stakeholder criteria (Budget, Vaastu, Commute, Schools), AI Family Fit % score, consensus voting locks.
-8. **Trust, Safety & DPDP 2025 Compliance Desk**: Automated duplicate listing detection, fraud queue, digital consent revokability, CERT-In audit trails.
-9. **Institutional Fractional SPV & NRI Capital Desk**: SEBI SM-REIT & DIFC Cat-3C commercial grade fractional investments, pre-leased Grade-A assets, projected net yields.
-10. **Global Multi-Currency Telemetry**: Instant conversion across INR (₹), AED (د.إ), GBP (£), USD ($), and SGD (S$) with localized stamp duty and legal cost calculators.
+Counted from the code, not from the plan. "Not built" means a grep of `backend/app` for
+the capability returns nothing.
+
+| Module | State | What the code actually does |
+|---|---|---|
+| Property Passport & tiered evidence vault | **Shipped** | `VerificationLevel` = `SELF_DECLARED`, `DOCUMENT_UPLOADED`, `SOURCE_CHECKED`, `PROFESSIONAL_REVIEWED`, `EXCEPTION`; a seven-badge ledger (`verifications.py`) stamps the authenticated auditor and time on every entry; QR verify URL + public read certificate; `overall_score` is `0` when nothing has been checked |
+| RAG chat, citations & assisted search | **Shipped** | Provider failures raise instead of returning canned prose; every assistant message stores `ai_generated` and `model_provider`; citations are attached only to text generated from retrieved chunks |
+| Valuations & market intelligence | **Shipped, narrow** | `market_intel.py` computes price trend and demand from this platform's own ACTIVE listings and reports `insufficient_history` below 5 comparable samples. It is not an AVM over registry transactions |
+| Documents, checksums & incremental indexing | **Shipped** | SHA-256 checksum, duplicate detection, background indexing; a failed embed leaves the document `status=failed` with the reason and stores no chunk |
+| CRM pipeline, agent profiles & co-broking | **Shipped as records** | Workspace-scoped leads, contacts, campaigns, co-broke splits and mandates with revocation. Splits are stored, not legally executed |
+| Stage-gated deal room & escrow ledger | **Ledger shipped, money not live** | `EscrowHold` refuses release while any release condition is unmet, and `payments.py` runs with `mode: "simulated"` and persists nothing without gateway keys. No payment or escrow partner account is connected |
+| Multi-currency & country cost packs | **Shipped as estimates** | Currency conversion plus stamp-duty and legal-fee packs per country, labelled as 2026 estimates in the UI |
+| Safety, consent & privacy desk | **Partial** | Memory consent is storable and revocable server-side; sessions rotate and a reused refresh token revokes the lot; the audit log is appended on staff actions. Regulator reporting (CERT-In), DPDP grievance workflow and an immutable/tamper-evident log are not implemented |
+| WhatsApp / SMS outreach | **Rails only** | `CommunicationsService` dispatches through Twilio or Gupshup when credentials exist; with none configured it now returns `success: false, provider: "not_configured"` instead of claiming a sandbox delivery |
+| Voice search | **Partial** | `/search/voice` parses a **transcript** with a keyword matcher. There is no speech-to-text and no read-aloud output |
+| Family Decision Room | **Front-end only** | Weighted criteria and consensus live in one browser's `localStorage` (`teyrano.family-room.notes.v1`); no table, no endpoint |
+| Unit-economics / monetisation simulator | **Arithmetic, not a ledger** | Sums a rate card for conversation. No invoices, no settlement, no revenue recorded |
+| Progressive assurance: DigiLocker, Aadhaar, PAN, UAE Pass, passport e-KYC | **Not built** | Zero references in `backend/app`. The `users` table holds email, name, phone and a password hash — nothing else. The console's sign-in caption says any credentials pass in demo mode, because they do |
+| AI lead qualification score (0-100) | **Not built** | `crm.py` stores `ai_score=0.0` with an explicit comment that a real, explainable score is a later slice |
+| Reverse search / buyer-side waitlist matching | **Not built** | `/search/wanted` returns an honest empty list; the underlying lead data is workspace-private and no anonymised board exists |
+| Fractional SPV, SEBI SM-REIT, DIFC Cat-3C, NRI capital desk | **Not built** | Zero references. `GlobalInvestmentView` is a rate-card table that states no vehicle is registered for any offering here |
+| PWA (installable, offline) | **Not built** | No service worker and no web app manifest — only a `theme-color` |
+
+The public landing page (`frontend/index.html`) is a **design preview**: its property
+catalogue is a hardcoded `HOMES` array and its market figures are generated locally, so
+the page carries an on-screen preview notice, an `Example` chip on every card, and
+sample-data captions on the market KPIs. `design_audit.py` fails if those labels
+disappear while the fixtures stay.
+
+---
+
+## 🧭 What is worth believing about scale
+
+There is no city-count or inventory claim here, because inventory is whatever is in the
+attached database and the marketing page's 9 markets are fixtures. Run
+`backend/scripts/honesty_smoke.py` against a live instance to see real counts per state.
 
 ---
 
 ## 🚀 Key Architectural Pillars
 
-1. **Strict Privacy Non-Negotiable**: User data is private and **never used to train foundation models**.
-2. **Precision Citations**: Every AI response includes verifiable citations (document name, page number, YouTube video interval timestamp, verbatim quote).
+1. **Strict Privacy Policy**: nothing in this codebase trains a model. There is no
+   training pipeline, and user data is never sent as training material.
+2. **Precision Citations**: an answer that a model generated carries verifiable
+   citations (document name, page number, YouTube video interval timestamp, verbatim
+   quote). An answer that no model generated carries none and says so - `citations: []`
+   on a degraded answer is the contract working, not a bug.
 3. **Incremental Indexing**: Uses SHA-256 cryptographic checksums and sliding-window chunking. Add, update, delete, and reindex without full system rebuilds.
 4. **Role-Based Access Control (RBAC)**: Owner, Editor, and Viewer permission tiers enforced via FastAPI dependencies.
 5. **Cost-First Modular AI**: Switch between local zero-cost providers (`ollama`) and
@@ -64,8 +101,13 @@
    it answers nothing, every message it stores is labelled
    `[no AI provider configured]` with `ai_generated: false`, and production refuses to
    boot on it.
-6. **Mobile-First UX**: Responsive touch-friendly layout with 44px touch targets, sticky keyboard safe-area padding, and PWA readiness.
-7. **Production Automation**: Inbound authenticated webhooks for n8n pipelines (`X-Nexus-Secret` verification) and immutable audit trails.
+6. **Mobile-first UX**: responsive layout with 44px touch targets and sticky keyboard
+   safe-area padding. Installability and offline (a manifest and a service worker) are not
+   implemented.
+7. **Production automation**: inbound authenticated webhooks for n8n pipelines
+   (`X-Nexus-Secret` verification) and an audit trail appended on staff and admin actions.
+   The trail is append-only by convention, not tamper-evident: hashing or an external
+   append-only store would be needed to claim it cannot be edited.
 
 ---
 
@@ -74,7 +116,7 @@
 ```
 teyrano/
 ├── backend/
-│   ├── alembic/                 # Migrations 001-012 (PostgreSQL and SQLite)
+│   ├── alembic/                 # Migrations 001-012 plus 005a (PostgreSQL and SQLite)
 │   ├── app/
 │   │   ├── api/                 # API routers
 │   │   │   └── v1/              # Endpoints: auth, workspaces, documents, youtube, chat, memory, tasks, reports, webhooks, admin
@@ -91,7 +133,7 @@ teyrano/
 ├── frontend/
 │   └── src/
 │       ├── mocks/               # Realistic mock data and mock API client for Lovable
-│       ├── components/          # Layout + view components (mobile-first, WCAG 2.2 AA)
+│       ├── components/          # Layout + view components (mobile-first; a11y enforced by design_audit.py)
 │       └── types/               # TypeScript interfaces matching backend schemas
 ├── docs/
 │   ├── API_CONTRACT_LOVABLE.md  # Detailed API contract summary for frontend integration
@@ -179,7 +221,7 @@ cd backend
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite (41 files under `backend/tests/`) covers:
+The suite (42 files under `backend/tests/`) covers:
 - Registration, login, profile, and invalid credential handling.
 - Owner vs Editor vs Viewer RBAC permission barriers, and cross-workspace isolation.
 - File upload format validation (PDF/DOCX/MD vs disallowed types).
@@ -199,11 +241,17 @@ The suite (41 files under `backend/tests/`) covers:
 - **Route auth policy:** every endpoint must either require a principal or be on an
   explicit public allowlist, so a new anonymous data route fails CI.
 - Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
+- **Unbacked gates** (`test_unbacked_gates.py`): messaging with no provider configured
+  returns `success: false` rather than a sandbox delivery, and voice search reports the
+  filters it actually read (`filters_applied` / `not_understood`) instead of inventing a
+  budget from the word "crore" or echoing the caller's language parameter back as a
+  detection.
 
-`.github/workflows/ci.yml` runs the backend suite, `alembic upgrade head`, the frontend
-`tsc && vite build`, the design audit (`frontend/scripts/design_audit.py`), an OpenAPI
-drift check on the committed `openapi.json`, and a placeholder-content scan of `dist`
-on every push to `master`.
+`.github/workflows/ci.yml` runs the backend suite, an Alembic single-head check, a
+from-scratch `alembic upgrade head`, the frontend `tsc && vite build`, the design audit
+(`frontend/scripts/design_audit.py`), an OpenAPI drift check on the committed
+`openapi.json`, a placeholder-content scan of `dist`, and a retired-product-name scan on
+every push to `master`.
 
 ---
 
