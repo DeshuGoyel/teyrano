@@ -9,10 +9,11 @@ Teyrano is a two-app system: a **FastAPI backend** (single API service) and a
 |---|---|---|
 | API | FastAPI (async), Python 3.12 | `backend/app/main.py`, 21 routers under `/api/v1` |
 | Validation | Pydantic v2 | `backend/app/schemas/`; every request/response typed |
-| ORM / migrations | SQLAlchemy 2 (async) + Alembic | `backend/app/models/`, `backend/alembic/versions/001..012` |
+| ORM / migrations | SQLAlchemy 2 (async) + Alembic | `backend/app/models/`, `backend/alembic/versions/001..013` |
 | DB | Postgres + pgvector (prod), SQLite (dev/tests) | `DATABASE_URL`; drift guard at boot |
 | Auth | Custom JWT (python-jose) + bcrypt (passlib) | access + refresh tokens, lockout, reset |
-| Cache/queue | Redis (Upstash) | configured; `/health` reports `not_configured` until a client is wired — honest signal |
+| Cache/queue | none wired | `REDIS_URL` is configured but no client connects; `/health` reports `not_configured` — honest signal |
+| Rate limiting | in-process sliding window per worker (`core/middleware.py`) | bounded (stale IPs swept) and documented per-process; production logs the limitation once |
 | Storage | S3-compatible (Cloudflare R2) or `local` | `STORAGE_BACKEND` |
 | LLM/embeddings | adapter w/ openai·anthropic·ollama·`mock` | `mock` is dev-only; prod refuses to boot on it |
 | Frontend | React 18 + Vite 5 + TS + Tailwind 3 + TanStack Query | `frontend/` |

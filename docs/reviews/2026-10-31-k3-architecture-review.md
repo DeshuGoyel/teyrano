@@ -78,5 +78,27 @@ The three High findings were fixed together, with tests, on the same day:
   in the body).
 - Tests: `backend/tests/test_guardrails_public_audit_publish.py`.
 
-Still open: **A4/A5** (limiter is in-process; health does not probe Redis),
-**A6** (SPA is not crawlable), **A7** (no lint, no e2e). Q3–Q5 are unanswered.
+Still open: **A6** (SPA is not crawlable), **A7** (no lint, no e2e). Q3–Q4 are
+unanswered.
+
+### A4/A5 — fixed the same day (documented, not hidden)
+
+The limiter stays in-process, and now says so everywhere instead of claiming a
+Redis backing it does not have:
+
+- The false comment (`# ... backed by Redis in production`) is gone; the module
+  docstring states that N workers/replicas each enforce their own budget and a
+  restart forgets the window.
+- `consume()` sweeps expired keys once the table passes 4 096 entries, so a
+  stream of unique IPs can no longer grow memory without bound.
+- Production logs the limitation **once** at the first request
+  (`note_production_limitation`).
+- `/health` already reported `redis="not_configured"`; `docs/ARCHITECTURE.md` and
+  `docs/DEPLOYMENT.md` now match it (they previously claimed Redis for rate
+  windows).
+- Tests: `backend/tests/test_rate_limiter.py` (budget, window reset, sweep,
+  one-time warning, 429).
+
+→ answers Q5: neither wire nor defer silently — the limit is honest and
+bounded, and a shared store remains a named prerequisite for horizontal
+scaling.

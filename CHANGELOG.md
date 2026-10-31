@@ -25,6 +25,12 @@ this project uses Conventional Commits.
   Missing/Blocked status.
 
 ### Changed
+- **Rate limiting is honest about its scope** (K3 A4/A5). The limiter is still
+  in-process, and now: says so instead of claiming a Redis backing; sweeps expired
+  keys once the table passes 4 096 entries (no unbounded memory growth); logs the
+  per-worker limitation once in production. `docs/ARCHITECTURE.md` and
+  `docs/DEPLOYMENT.md` no longer claim Redis for rate windows, and
+  migrations are listed as `001..013`.
 - **A listing is now created as `draft`, not `active`.** Publishing requires
   verification evidence: `update_listing`, `update_listing_status` and
   `POST /go-live` all answer **409** for a home with no evidence (admins excepted).

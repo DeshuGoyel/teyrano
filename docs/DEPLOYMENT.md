@@ -34,8 +34,9 @@ this file) — same image, your own Postgres/Redis/MinIO.
 | Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres |
 | Embeddings / RAG vectors | inside the DB (JSON arrays) | same tables, `chunks.embedding` JSON + cosine in application code |
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
-| Cache / queue / rate windows | Redis (in-memory fallback) | Redis |
-| Schema | **Alembic** `001..012` (single head) | same (`alembic upgrade head`) |
+| Cache / queue | not used by the app | not used by the app |
+| Rate-limit windows | **in-process memory**, per worker, swept of stale IPs | same — a shared store is **not** wired, so run one instance or add one before scaling out |
+| Schema | **Alembic** `001..013` (single head) | same (`alembic upgrade head`) |
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
