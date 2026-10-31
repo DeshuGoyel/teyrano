@@ -2847,6 +2847,399 @@
         ]
       }
     },
+    "/api/v1/privacy/exports": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "List Exports",
+        "description": "This account's export receipts, newest first.",
+        "operationId": "list_exports_api_v1_privacy_exports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportJobResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Exports Api V1 Privacy Exports Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Create Export",
+        "description": "Build a JSON snapshot of everything held for this account.\n\nAssembled inside the request, so the job is created already completed \u2014\nthere is no export worker in this build and no fake \"queued\" state. The file\nis written to the storage backend and downloadable until it expires.",
+        "operationId": "create_export_api_v1_privacy_exports_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportJobResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/privacy/exports/{job_id}": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Get Export",
+        "description": "Metadata for one export receipt (contents stay in the file).",
+        "operationId": "get_export_api_v1_privacy_exports__job_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Delete Export",
+        "description": "Withdraw an export copy before it expires.",
+        "operationId": "delete_export_api_v1_privacy_exports__job_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/exports/{job_id}/download": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Download Export",
+        "description": "Serve the export file while it is inside the retention window.\n\nPast ``expires_at`` the row stays (it is the record that the right was\nserved) but the file is removed on the first attempt to read it, so the PII\ncopy has a real end date instead of an aspiration.",
+        "operationId": "download_export_api_v1_privacy_exports__job_id__download_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/deletion": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Deletion Status",
+        "description": "The window, any pending request, and what deletion will not remove.",
+        "operationId": "deletion_status_api_v1_privacy_deletion_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Request Deletion",
+        "description": "Schedule account erasure for the end of the grace period.\n\nRe-authenticates with the password, and refuses to stack a second request on\na pending one: the clock must not be restartable (or extendable) by whoever\nreaches the endpoint first.",
+        "operationId": "request_deletion_api_v1_privacy_deletion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRequestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/privacy/deletion/{request_id}/cancel": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Cancel Deletion",
+        "description": "Withdraw a pending deletion request. Only pending ones can be withdrawn \u2014\na completed erasure is not a state you can talk your way back into.",
+        "operationId": "cancel_deletion_api_v1_privacy_deletion__request_id__cancel_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRequestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/deletion/{request_id}/execute": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Execute Deletion",
+        "description": "Erase the account now that the grace period has run.\n\nThe account holder may run it, and so may a platform operator (support\nticket, legal request) \u2014 nobody else. Before the grace period ends it is a\n409, which is the point of the window.",
+        "operationId": "execute_deletion_api_v1_privacy_deletion__request_id__execute_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/deletion-requests": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "List Deletion Requests",
+        "description": "Operator queue: pending erasure requests across all tenants.\n\nCross-tenant, so it is admin-only. Returns the grace-period clock and the\nstatus \u2014 no names, contacts or reasons.",
+        "operationId": "list_deletion_requests_api_v1_privacy_deletion_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeletionRequestResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Deletion Requests Api V1 Privacy Deletion Requests Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/properties/": {
       "post": {
         "tags": [
@@ -12791,6 +13184,154 @@
         ],
         "title": "DealStage"
       },
+      "DeletionRequestCreate": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "acknowledge": {
+            "type": "boolean",
+            "title": "Acknowledge"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "acknowledge"
+        ],
+        "title": "DeletionRequestCreate",
+        "description": "Requesting erasure re-authenticates with the account password: the action\nis irreversible after the grace period, so a leftover open tab on a shared\nmachine must not be enough to do it."
+      },
+      "DeletionRequestResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeletionRequestStatus"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "eligible_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Eligible At"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "requested_at",
+          "eligible_at"
+        ],
+        "title": "DeletionRequestResponse",
+        "description": "Grace-period record. ``reason`` and the requester IP are deliberately not\nechoed back - they are written once and stripped at erasure."
+      },
+      "DeletionRequestStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "completed",
+          "cancelled"
+        ],
+        "title": "DeletionRequestStatus"
+      },
+      "DeletionStatusResponse": {
+        "properties": {
+          "grace_days": {
+            "type": "integer",
+            "title": "Grace Days"
+          },
+          "export_retention_days": {
+            "type": "integer",
+            "title": "Export Retention Days"
+          },
+          "erased": {
+            "type": "boolean",
+            "title": "Erased"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeletionRequestResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retained_after_deletion": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Retained After Deletion",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "grace_days",
+          "export_retention_days",
+          "erased"
+        ],
+        "title": "DeletionStatusResponse",
+        "description": "What the member is entitled to know before they ask: the window, whether\na request is already running, and what deletion will not remove."
+      },
       "DocumentResponse": {
         "properties": {
           "id": {
@@ -12921,6 +13462,40 @@
           "chunk_count"
         ],
         "title": "DocumentStatusResponse"
+      },
+      "ErasureResultResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeletionRequestStatus"
+          },
+          "erased_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erased At"
+          },
+          "scope": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Scope"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "status",
+          "erased_at",
+          "scope",
+          "message"
+        ],
+        "title": "ErasureResultResponse"
       },
       "EscrowCreateOrderRequest": {
         "properties": {
@@ -13059,6 +13634,83 @@
           "gateway"
         ],
         "title": "EscrowVerifyDepositRequest"
+      },
+      "ExportJobResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExportJobStatus"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "filename",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ExportJobResponse",
+        "description": "Receipt for a served export. The payload is not in the row - it is the\nfile the download route serves until ``expires_at``."
+      },
+      "ExportJobStatus": {
+        "type": "string",
+        "enum": [
+          "completed",
+          "failed"
+        ],
+        "title": "ExportJobStatus"
       },
       "FeedbackCreate": {
         "properties": {

@@ -40,6 +40,30 @@ mapping is not yet a single enum — see `docs/BACKLOG.md` S01/S02/S12 gaps.
 - Enum single-source: schemas import the exact enum classes the DB columns use
   (`models.crm/deal/agent_profile`); never redefine them (drift caused real 500s).
 
+## Account-scoped self-service (`/privacy/*`, S21)
+
+Tier-4-adjacent, and worth stating because erasure is the one write that cannot be
+undone:
+
+- Every `/privacy` route resolves the account from the bearer token
+  (`current_user.id`). Path ids are lookup keys filtered by `user_id`, so another
+  account's export job or deletion request is a **404**, not someone else's data.
+- `GET /privacy/deletion-requests` (the cross-tenant queue) is the only route
+  behind `require_platform_admin`.
+- `POST /privacy/deletion/{id}/execute` accepts the account holder **or** a
+  platform operator, and records which: `executed_by` is set and
+  `by_operator` is true only when `record.user_id != current_user.id`. An admin
+  erasing their *own* account is not an operator action, and the audit row's actor
+  is always the caller — the subject is stored separately as `subject_user_id`.
+- Scheduling deletion re-verifies the password server-side, and erasure is refused
+  with **409** until `ACCOUNT_DELETION_GRACE_DAYS` has elapsed since the request.
+- An erased account is rejected by `get_current_user` (401), and its refresh tokens
+  are deleted with it, so neither an access token nor a stolen refresh chain
+  survives the erasure.
+- Privacy audit metadata carries ids, counts and booleans only — never the typed
+  password, the free-text reason, the requester IP (both are nulled at erasure) or
+  export contents.
+
 ## Audit
 
 `log_audit_event(db, user_id, action, entity, metadata_info, ip)` writes an
