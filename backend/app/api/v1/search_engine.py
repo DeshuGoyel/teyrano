@@ -1,4 +1,5 @@
 from typing import List, Optional, Dict, Any
+import re
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -16,6 +17,29 @@ from app.schemas.property_os import (
 )
 
 router = APIRouter(prefix="/search", tags=["Search Engine"])
+
+
+# Amounts a spoken Indian real-estate query can contain. Deliberately narrow:
+# an amount we cannot read is reported as unread, never assumed.
+_CRORE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:crores?|cr(?![a-z])|karor)")
+_LAKH_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:lakhs?|lacs?)")
+
+
+def _extract_budget(text: str) -> Optional[float]:
+    """Return the stated budget, or None when none was stated.
+
+    The first version of this endpoint saw the word 'crore' anywhere and set the
+    ceiling to ₹2,00,00,000 — so '10 crore farmhouses' was quietly filtered as
+    'under 2 crore'. A wrong filter is worse than no filter: the caller sees
+    plausible results and no error.
+    """
+    m = _CRORE_RE.search(text)
+    if m:
+        return float(m.group(1)) * 10_000_000
+    m = _LAKH_RE.search(text)
+    if m:
+        return float(m.group(1)) * 100_000
+    return None
 
 
 @router.post("/properties", response_model=ListingSearchResults)
@@ -80,13 +104,17 @@ async def advanced_property_search(
 
 @router.post("/voice")
 async def process_voice_search(
-    query_text: str = Query(..., description="Transcript of user voice search"),
+    query_text: str = Query(..., description="Transcript of a spoken search — produced by the caller; this endpoint does not decode audio"),
     language: str = Query("hi-IN"),
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Voice-First Natural Search Parser (Hinglish/Hindi/English/Regional):
-    Converts 'Gurgaon mein 3BHK chahiye metro paas 2 crore budget' into structured filter execution.
+    Natural-language filter parser over a search transcript.
+    Converts 'Gurgaon mein 3BHK chahiye metro paas 2 crore budget' into structured
+    filter execution with a keyword matcher, not a model. There is no speech-to-text
+    here: the caller supplies the text. Anything the matcher cannot read is listed
+    in `not_understood` and no filter is applied for it — a budget is only filtered
+    when the transcript actually states one.
     """
     query_lower = query_text.lower()
     detected_bedrooms = None
@@ -107,9 +135,8 @@ async def process_voice_search(
     elif "dubai" in query_lower:
         detected_city = "Dubai"
 
-    if "crore" in query_lower or "cr" in query_lower:
-        # Simple extraction
-        detected_max_budget = 20000000.0
+    # A budget is applied only when the transcript states an amount.
+    detected_max_budget = _extract_budget(query_lower)
 
     # Execute search
     stmt = select(Listing).join(Property).where(Listing.status == ListingStatus.ACTIVE)
@@ -124,15 +151,40 @@ async def process_voice_search(
     res = await db.execute(stmt)
     matches = res.scalars().all()
 
+    applied = [
+        name for name, value in (
+            ("city", detected_city),
+            ("bedrooms", detected_bedrooms),
+            ("max_budget", detected_max_budget),
+        )
+        if value is not None
+    ]
+    not_understood = [
+        name for name, value in (
+            ("city", detected_city),
+            ("bedrooms", detected_bedrooms),
+            ("budget", detected_max_budget),
+        )
+        if value is None
+    ]
+
     return {
         "original_transcript": query_text,
-        "language_detected": language,
+        # Echoed from the caller. Nothing in this endpoint detects a language.
+        "language_hint": language,
         "parsed_entities": {
             "city": detected_city,
             "bedrooms": detected_bedrooms,
             "max_budget": detected_max_budget,
-            "currency": "INR",
+            "currency": "INR" if detected_max_budget is not None else None,
         },
+        "filters_applied": applied,
+        "not_understood": not_understood,
+        "note": (
+            "No filter was recognised in this transcript, so the rows below are a "
+            "sample of active listings — not matches for the request."
+            if not applied else "Results satisfy: " + ", ".join(applied) + "."
+        ),
         "matches_count": len(matches),
         "results": [ListingResponse.model_validate(m).model_dump() for m in matches],
     }

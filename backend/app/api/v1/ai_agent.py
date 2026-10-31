@@ -47,10 +47,13 @@ async def chat_with_ai_agent(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    World's First AI Real Estate Agent:
-    - Multi-turn conversational search in any language (English, Hinglish, Spanish, etc.)
-    - Automatic intent parsing (Buy, Rent, Valuation, Legal Due Diligence, Market Trends)
-    - Recommends verified listings with exact match rationale
+    Conversational property assistant.
+    - Multi-turn chat over this workspace's listings. The model is not tuned for a
+      fixed language set: it answers in the language it is given, and only the
+      interface strings (English / Hinglish / Arabic) are translated today.
+    - Intent parsing (Buy, Rent, Valuation, Legal Due Diligence, Market Trends)
+    - Recommends candidate listings and states each one's recorded verification
+      level; a low level is reported, never hidden
     - Generates follow-up guidance and next-step actions
     """
     user_query = payload.content.strip()

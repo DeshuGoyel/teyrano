@@ -70,14 +70,20 @@ class CommunicationsService:
                     logger.error(f"Gupshup WhatsApp dispatch failed: {e}")
                     return {"success": False, "error": str(e)}
 
-        # Simulation Mode (Logged for dev & pilot verification)
-        logger.info(f"[SIMULATED WHATSAPP to {clean_phone}]: {message}")
+        # No provider configured. Nothing left this process, so nothing may be
+        # reported as sent: a caller reading success=True would log a delivery that
+        # never happened and tell an agent their lead had been notified.
+        logger.warning(
+            f"WhatsApp message NOT sent to {clean_phone}: no provider configured "
+            "(set TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN, or GUPSHUP_API_KEY)."
+        )
         return {
-            "success": True,
-            "provider": "simulation",
+            "success": False,
+            "delivered": False,
+            "provider": "not_configured",
             "to": clean_phone,
             "message": message,
-            "status": "delivered_in_sandbox"
+            "error": "No messaging provider is configured; the message was not sent.",
         }
 
     # =========================================================================
@@ -89,9 +95,14 @@ class CommunicationsService:
             f"👤 *Buyer:* {buyer_name}\n"
             f"📍 *Target:* {city}\n"
             f"💰 *Budget:* {budget}\n"
-            f"⚡ *AI Score:* {score}/100\n\n"
-            f"Tap to view in CRM: https://teyrano.com/#/pro/leads"
         )
+        # The CRM stores 0.0 until a real, explainable scorer exists. Sending
+        # "AI Score: 0/100" would present an unset field as a judgement.
+        if score and score > 0:
+            text += f"⚡ *Lead score:* {score}/100\n\n"
+        else:
+            text += "\n"
+        text += "View in CRM: https://teyrano.com/#/pro/leads"
         return await self.send_whatsapp_message(agent_phone, text)
 
     async def notify_visit_confirmed(self, recipient_phone: str, property_title: str, date: str, time: str, mode: str):
@@ -106,10 +117,11 @@ class CommunicationsService:
 
     async def notify_offer_and_escrow_hold(self, agent_phone: str, buyer_name: str, offer_amount: str, deal_id: str):
         text = (
-            f"🔒 *Milestone Offer & Escrow Locked*\n\n"
+            f"🔒 *Milestone offer & escrow hold recorded*\n\n"
             f"👤 *Buyer:* {buyer_name}\n"
             f"💵 *Offer Amount:* {offer_amount}\n"
-            f"🛡️ *Deposit:* 1% Token locked in licensed escrow desk\n"
+            f"🛡️ *Deposit:* 1% token — hold logged, funds not confirmed until the "
+            f"escrow partner verifies the deposit\n"
             f"🆔 *Deal ID:* {deal_id}\n\n"
             f"Review deal terms: https://teyrano.com/#/pro/deals"
         )

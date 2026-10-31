@@ -7246,7 +7246,7 @@
           "AI Agent"
         ],
         "summary": "Chat With Ai Agent",
-        "description": "World's First AI Real Estate Agent:\n- Multi-turn conversational search in any language (English, Hinglish, Spanish, etc.)\n- Automatic intent parsing (Buy, Rent, Valuation, Legal Due Diligence, Market Trends)\n- Recommends verified listings with exact match rationale\n- Generates follow-up guidance and next-step actions",
+        "description": "Conversational property assistant.\n- Multi-turn chat over this workspace's listings. The model is not tuned for a\n  fixed language set: it answers in the language it is given, and only the\n  interface strings (English / Hinglish / Arabic) are translated today.\n- Intent parsing (Buy, Rent, Valuation, Legal Due Diligence, Market Trends)\n- Recommends candidate listings and states each one's recorded verification\n  level; a low level is reported, never hidden\n- Generates follow-up guidance and next-step actions",
         "operationId": "chat_with_ai_agent_api_v1_ai_chat_post",
         "requestBody": {
           "content": {
@@ -7895,7 +7895,7 @@
           "Search Engine"
         ],
         "summary": "Process Voice Search",
-        "description": "Voice-First Natural Search Parser (Hinglish/Hindi/English/Regional):\nConverts 'Gurgaon mein 3BHK chahiye metro paas 2 crore budget' into structured filter execution.",
+        "description": "Natural-language filter parser over a search transcript.\nConverts 'Gurgaon mein 3BHK chahiye metro paas 2 crore budget' into structured\nfilter execution with a keyword matcher, not a model. There is no speech-to-text\nhere: the caller supplies the text. Anything the matcher cannot read is listed\nin `not_understood` and no filter is applied for it \u2014 a budget is only filtered\nwhen the transcript actually states one.",
         "operationId": "process_voice_search_api_v1_search_voice_post",
         "parameters": [
           {
@@ -7904,10 +7904,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "Transcript of user voice search",
+              "description": "Transcript of a spoken search \u2014 produced by the caller; this endpoint does not decode audio",
               "title": "Query Text"
             },
-            "description": "Transcript of user voice search"
+            "description": "Transcript of a spoken search \u2014 produced by the caller; this endpoint does not decode audio"
           },
           {
             "name": "language",
