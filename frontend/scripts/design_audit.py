@@ -140,11 +140,22 @@ for rel, text in files():
                 contrast.append((round(r, 2), size, rel, i, "#%s" % fg, where))
 
 # ---- per-view state coverage -------------------------------------------
-# Views reachable from the sidebar nav or the mobile bottom bar.
+# Reachability is not just the sidebar: the Dashboard quick-action strip and the
+# mobile bottom bar navigate too. Collect every literal setActiveTab() target in
+# the app, then keep only the ones App.tsx actually routes (that filter drops the
+# local sub-tab setters in views such as SafetyPrivacyDeskView, which reuse the
+# same setActiveTab name for their own useState).
 shell = open(os.path.join(SRC, "components", "layout", "AppShell.tsx"), encoding="utf-8").read()
 app = open(os.path.join(SRC, "App.tsx"), encoding="utf-8").read()
 routed = set(re.findall(r"case '(\w[\w-]*)'", app))
-linked = set(re.findall(r"id: '(\w[\w-]*)' as NavTab", shell)) | set(re.findall(r"\{ id: '(\w[\w-]*)',", shell))
+nav_ids = set(re.findall(r"id: '(\w[\w-]*)' as NavTab", shell)) | set(re.findall(r"\{ id: '(\w[\w-]*)',", shell))
+hops = set()
+for root, _dirs, files in os.walk(SRC):
+    for fname in files:
+        if fname.endswith((".ts", ".tsx")):
+            body = open(os.path.join(root, fname), encoding="utf-8").read()
+            hops |= set(re.findall(r"setActiveTab\('(\w[\w-]*)'\)", body))
+linked = nav_ids | (hops & routed)
 orphan_tabs = sorted(routed - linked - {"settings"})
 
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
@@ -230,7 +241,7 @@ for v in views:
     if not v["heading"]:
         fails += 1
 
-print("\n### VIEWS ROUTED IN App.tsx BUT UNREACHABLE FROM NAVIGATION")
+print("\n### VIEWS ROUTED IN App.tsx BUT UNREACHABLE FROM ANY NAVIGATION HOP")
 if not orphan_tabs:
     print("  clean")
 else:
