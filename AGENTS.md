@@ -77,9 +77,10 @@ python scripts/seo_audit.py         # title, description, canonical, share card,
 `npm run e2e` builds and previews the bundle itself; it intercepts `/api` per test,
 so no backend is needed. The browser is installed once with
 `npx playwright install chromium` (CI does this). Frontend unit tests cover
-decision logic (API base URL, mock flag); the browser journeys cover the sign-in
-gate, the public page and the crawl contract (robots, sitemap, canonical, no soft
-404). Neither covers each console view.
+decision logic (API base URL, mock flag, the privacy client contract); the browser
+journeys cover the sign-in gate, the console Privacy tab (S21) and the crawl contract
+(robots, sitemap, canonical, no soft 404). Neither covers the other console views —
+adding a journey for one is welcome; assuming the rest are tested is not.
 
 `robots.txt` and `sitemap.xml` are **generated at build** by the `seoAssets` plugin
 in `frontend/vite.config.ts` from the pages that actually ship, so do not add them

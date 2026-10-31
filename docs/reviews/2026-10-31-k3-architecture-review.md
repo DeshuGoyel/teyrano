@@ -109,20 +109,25 @@ scaling.
   destructured `selectedCurrency`, two unused mock parameters). All fixed; the gate
   is now **0 errors**, with 112 warnings kept visible (mostly `no-explicit-any` at
   the API boundary and `react-hooks/exhaustive-deps`).
-- **Vitest 3 + jsdom**: `npm run test`, 4 tests over the two decisions made at
-  module load — the API base resolves against the page (no baked-in host) and the
-  mock flag is off unless it is exactly `"true"`.
-- **Playwright 1.x**: `npm run e2e`, 7 journeys against the **built bundle**
+- **Vitest 3 + jsdom**: `npm run test`. First run: 4 tests over the two decisions
+  made at module load — the API base resolves against the page (no baked-in host) and
+  the mock flag is off unless it is exactly `"true"`. S21 took it to 10 by adding the
+  privacy client contract (bearer attached, `acknowledge` sent verbatim, an empty
+  reason omitted, a refused call never softened by the mock layer, an expired download
+  produces no object URL).
+- **Playwright 1.x**: `npm run e2e`, journeys against the **built bundle**
   (`webServer` builds and previews it): the sign-in gate renders real labelled
   inputs with no demo banner; a sign-in whose API call is **aborted** shows the
   error, keeps the user on the gate and stores no token; the public page renders
   its promise with no placeholder copy; plus the four crawl assertions under A6.
+  S21 added 8 more over the console Privacy tab, so the suite is **15**.
   `tsconfig` now typechecks `e2e/` too.
 - CI runs `npm run lint`, `npm run test`, `npm run build`, then
   `npx playwright install --with-deps chromium` + `npm run e2e`.
 - **AC1 is now met in form** (lint · typecheck · unit · integration · e2e). Scope
-  note, so this is not overread: the browser journeys cover the sign-in gate and
-  the public page, not each console view; backend integration lives in pytest.
+  note, so this is not overread: the browser journeys cover the sign-in gate, the
+  public page and the console Privacy tab — not each console view; backend
+  integration lives in pytest.
 - Dependency note: `npm audit --omit=dev` reports **0** vulnerabilities in shipped
   dependencies. The advisories that remain (incl. critical in `tinypool` via
   vitest) are dev-only and need a vite/vitest major bump to clear.

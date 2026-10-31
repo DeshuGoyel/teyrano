@@ -26,7 +26,8 @@ this project uses Conventional Commits.
   The console's Privacy tab replaced the client-side stub that used to admit its own
   gaps, and its calls are deliberately **not** mockable — a fixture export would be
   invented rows and a mock erasure would report deleting nothing.
-  `backend/tests/test_privacy_export_delete.py` (13 tests) plus 6 new vitest cases;
+  `backend/tests/test_privacy_export_delete.py` (13 tests), 6 new vitest cases and 8
+  new Playwright cases;
   `docs/AUTHZ.md` documents the account-scoped tier and `docs/DECISIONS.md` the
   erase-the-identity-not-the-ledger trade-off. Backend suite 212 → **225**.
 - **Crawl surface** (K3 A6, partly): `robots.txt` and `sitemap.xml` are generated
@@ -38,12 +39,24 @@ this project uses Conventional Commits.
   that 404s, two unverified social profiles and a `SearchAction` for `/search` — a
   path this site does not serve. New gate: `frontend/scripts/seo_audit.py` (in CI)
   plus 4 Playwright crawl assertions.
-- **E2E journeys** (K3 A7, completed): Playwright runs 7 browser tests against the
-  **built bundle** (`npm run e2e`). They prove the sign-in gate renders real
-  labelled inputs with no demo banner; that a sign-in whose API call is aborted
-  shows the error, stays on the gate and stores no token; that the public page
+- **E2E journeys** (K3 A7, completed; extended for S21): Playwright runs 15 browser
+  tests against the **built bundle** (`npm run e2e`). They prove the sign-in gate
+  renders real labelled inputs with no demo banner; that a sign-in whose API call is
+  aborted shows the error, stays on the gate and stores no token; that the public page
   renders its promise with no placeholder copy; and the crawl contract above. CI
   installs chromium and runs them. `tsconfig` now typechecks `e2e/` as well.
+  8 of those tests drive the Privacy tab end to end (`e2e/privacy.spec.ts`) against a
+  stubbed `/api/v1`, and any endpoint the tab calls that is not in the stub table
+  returns a 500 naming the path, so a new call cannot pass unnoticed. They cover what
+  only a browser can: the receipts on screen are the ones the API listed (row counts
+  summed from the response, not from a file), an empty ledger says so, a refused
+  export shows the server's `detail` and adds no invented row, a 410 download surfaces
+  the retention message and re-reads the list, "Erase my account now" does not exist
+  while the grace period is running, erasure posts to `/execute` and ends the session,
+  and cancelling re-reads the status instead of assuming it worked. What they
+  deliberately do not cover: the browser save dialog behind a *successful* download
+  (vitest pins that contract), and the real server behaviour behind the routes
+  (`backend/tests/test_privacy_export_delete.py`).
 - **Frontend lint + unit tests** (K3 A7): ESLint 9 flat config
   (`npm run lint`, 0 errors; 112 warnings kept visible) and Vitest 3 + jsdom
   (`npm run test`, 4 tests on API-base resolution and the mock flag). CI runs both
@@ -68,6 +81,12 @@ this project uses Conventional Commits.
   Missing/Blocked status.
 
 ### Changed
+- **An erasure confirms itself on the page that caused it.** The Privacy tab used to
+  toast the server's message and drop the session in the same tick — and AppShell owns
+  the toast, so the confirmation died with the shell and the most irreversible action
+  in the product finished with nothing on screen saying it did. The API's own `message`
+  now renders inside the deletion card, and the session is dropped four seconds later
+  so it can be read first.
 - **The public preview stops saying the endpoints do not exist.** Its Privacy screen
   toasted "this preview has no data-export endpoint" and "no self-service deletion"
   — true when written, false now. Both buttons point at the real routes in the
