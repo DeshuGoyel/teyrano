@@ -66,15 +66,18 @@ python -m alembic heads             # exactly one head
 python -m alembic upgrade head      # applies from scratch (SQLite dev)
 python dump_openapi.py              # refresh openapi.json if routes changed
 # frontend (PowerShell: use & npm.cmd, not npm)
-& npm.cmd run lint                  # eslint (errors fail; warnings printed)
+& npm.cmd run lint                  # eslint src + e2e (errors fail; warnings printed)
 & npm.cmd run test                  # vitest unit tests
 & npm.cmd run build                 # tsc + vite build
+& npm.cmd run e2e                   # playwright against the built bundle
 python scripts/design_audit.py      # contrast, focus, provenance, public-claims
 ```
 
-E2E (Playwright) is **not** wired yet - do not describe it as covered. Frontend
-unit tests cover decision logic (API base URL, mock flag); rendering is covered
-by typecheck, build and `design_audit.py`.
+`npm run e2e` builds and previews the bundle itself; it intercepts `/api` per test,
+so no backend is needed. The browser is installed once with
+`npx playwright install chromium` (CI does this). Frontend unit tests cover
+decision logic (API base URL, mock flag); rendering is covered by typecheck, build
+and `design_audit.py`.
 
 CI (`.github/workflows/ci.yml`) runs these same commands; a stale `openapi.json`
 or a retired product name in shipped files fails the build.

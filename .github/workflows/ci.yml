@@ -98,6 +98,15 @@ jobs:
             exit 1
           fi
 
+      # The browser journeys run against the built bundle (playwright.config.ts
+      # starts preview itself), so no backend is required: the API is aborted
+      # per-test to prove a failed sign-in stays signed out.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E journeys
+        run: npm run e2e
+
   hygiene:
     runs-on: ubuntu-latest
     steps:

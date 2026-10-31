@@ -6,12 +6,17 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
-- **Frontend lint + unit tests** (K3 A7, partly): ESLint 9 flat config
+- **E2E journeys** (K3 A7, completed): Playwright runs 3 browser tests against the
+  **built bundle** (`npm run e2e`). They prove the sign-in gate renders real
+  labelled inputs with no demo banner; that a sign-in whose API call is aborted
+  shows the error, stays on the gate and stores no token; and that the public page
+  renders its promise with no placeholder copy. CI installs chromium and runs
+  them. `tsconfig` now typechecks `e2e/` as well.
+- **Frontend lint + unit tests** (K3 A7): ESLint 9 flat config
   (`npm run lint`, 0 errors; 112 warnings kept visible) and Vitest 3 + jsdom
   (`npm run test`, 4 tests on API-base resolution and the mock flag). CI runs both
   before the build. Twenty real lint errors — unused imports in five views and two
-  unused mock parameters — were fixed, not silenced. E2E (Playwright) is still
-  not wired and is documented as a gap.
+  unused mock parameters — were fixed, not silenced.
 - **Guardrails slice** (closes K3 review findings A1–A3):
   - Tamper-evident audit trail — `audit_logs` gains `prev_hash`/`hash`, rows are
     chained SHA-256 and append-only (ORM listener + Postgres `REVOKE UPDATE,

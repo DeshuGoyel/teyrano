@@ -30,14 +30,13 @@ Verdict: **CHANGES REQUIRED** (two High findings touch the product's core promis
 
 ## Acceptance-criteria check (S00)
 
-- AC1 lint/typecheck/unit/integration/e2e — **Partial** (no lint, no e2e).
-- AC2 secret scan / `.env.example` lists vars — **Partial** (`.env.example`
-  omits `POSTGRES_*`, `REDIS_HOST/PORT`, `LOCAL_STORAGE_DIR`, `S3_REGION`,
-  `OLLAMA_BASE_URL`, `BOOTSTRAP_ADMIN_EMAILS`, `MAX_UPLOAD_SIZE_BYTES`,
-  `PASSWORD_RESET_EXPIRE_MINUTES`, `RAZORPAY_WEBHOOK_SECRET`).
-- AC3 tamper-evident audit — **Not met** (A3).
-- AC4 404 / friendly error — **Not met** for the API (only the SPA has a
-  not-found page; no global 500 handler that logs and returns a clean shape).
+- AC1 lint/typecheck/unit/integration/e2e — **Met** (2026-10-31): eslint, tsc,
+  Vitest, pytest, Playwright. See the A7 entry for the e2e scope.
+- AC2 secret scan / `.env.example` lists vars — **Met** (2026-10-31): every
+  `core/config.py` setting is now documented, including the nine that were missing.
+- AC3 tamper-evident audit — **Met** (A3).
+- AC4 404 / friendly error — **Met**: structured `not_found` and `internal_error`
+  envelopes for the API.
 - AC5 docs exist — **Met** (K2: AGENTS, ARCHITECTURE, DESIGN, AUTHZ, DECISIONS,
   BACKLOG, CHANGELOG).
 
@@ -103,20 +102,26 @@ Redis backing it does not have:
 bounded, and a shared store remains a named prerequisite for horizontal
 scaling.
 
-### A7 — partly fixed: lint + unit tests, e2e still missing
+### A7 — fixed: lint, unit and e2e
 
-- **ESLint 9 (flat config)** over `src/`: `npm run lint`. 20 real errors were
-  found on the first run — all unused imports/vars (lucide icons, a destructured
-  `selectedCurrency`, two unused mock parameters). All fixed; the gate is now
-  **0 errors**, with 112 warnings kept visible (mostly `no-explicit-any` at the
-  API boundary and `react-hooks/exhaustive-deps`).
-- **Vitest 3 + jsdom**: `npm run test`, 4 tests over the two decisions that are
-  made at module load and invisible to typecheck — the API base resolves against
-  the page (no baked-in host) and the mock flag is off unless it is exactly
-  `"true"`.
-- CI runs `npm run lint` and `npm run test` before `npm run build`.
-- **Still missing: e2e (Playwright)**. No browser journey is executed anywhere, so
-  AC1 stays Partial. Adding it is a deliberate next step, not a claim.
+- **ESLint 9 (flat config)** over `src/` and `e2e/`: `npm run lint`. 20 real errors
+  were found on the first run — all unused imports/vars (lucide icons, a
+  destructured `selectedCurrency`, two unused mock parameters). All fixed; the gate
+  is now **0 errors**, with 112 warnings kept visible (mostly `no-explicit-any` at
+  the API boundary and `react-hooks/exhaustive-deps`).
+- **Vitest 3 + jsdom**: `npm run test`, 4 tests over the two decisions made at
+  module load — the API base resolves against the page (no baked-in host) and the
+  mock flag is off unless it is exactly `"true"`.
+- **Playwright 1.x**: `npm run e2e`, 3 journeys against the **built bundle**
+  (`webServer` builds and previews it): the sign-in gate renders real labelled
+  inputs with no demo banner; a sign-in whose API call is **aborted** shows the
+  error, keeps the user on the gate and stores no token; the public page renders
+  its promise with no placeholder copy. `tsconfig` now typechecks `e2e/` too.
+- CI runs `npm run lint`, `npm run test`, `npm run build`, then
+  `npx playwright install --with-deps chromium` + `npm run e2e`.
+- **AC1 is now met in form** (lint · typecheck · unit · integration · e2e). Scope
+  note, so this is not overread: the browser journeys cover the sign-in gate and
+  the public page, not each console view; backend integration lives in pytest.
 - Dependency note: `npm audit --omit=dev` reports **0** vulnerabilities in shipped
   dependencies. The advisories that remain (incl. critical in `tinypool` via
   vitest) are dev-only and need a vite/vitest major bump to clear.
