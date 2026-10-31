@@ -174,6 +174,45 @@ if "VITE_USE_MOCK" in api_client:
         if os.path.isfile(path) and "IS_MOCK" not in open(path, encoding="utf-8").read():
             unlabelled_demo.append("%s: accepts any credentials in demo mode without saying so" % extra)
 
+# ---- public marketing site: fixtures and unbacked gates ----------------
+# frontend/index.html is the public landing page. Its catalogue is a hardcoded HOMES
+# array and the only live calls are /auth/*, so without a visible notice a visitor reads
+# invented inventory, prices, verification ticks and market figures as real. These
+# phrases are the claims that were here and are not backed by the code.
+PUBLIC_ISSUES = []
+PUBLIC_SITE = os.path.normpath(os.path.join(SRC, "..", "index.html"))
+LOGIN_VIEW = os.path.join(SRC, "components", "views", "LoginView.tsx")
+public_forbidden = [
+    "Live market intelligence",        # MKT/series() are generated, not fetched
+    "from registered sales",            # KPI caption over a fixture median
+    "History from registry transactions",
+    "27 languages",                    # interface ships in three
+    "Passkey on",                       # no WebAuthn in the backend
+    "Every view is logged and can't be edited",
+    "Independent penetration tests",
+    "locked in licensed escrow desk",
+    "Your money goes to a licensed escrow",
+    "deposits only go to a licensed escrow",
+    "Registry-checked listings",
+]
+if os.path.isfile(PUBLIC_SITE):
+    public_html = open(PUBLIC_SITE, encoding="utf-8").read()
+    for phrase in public_forbidden:
+        if phrase in public_html:
+            line = public_html[: public_html.index(phrase)].count("\n") + 1
+            PUBLIC_ISSUES.append("index.html:%s asserts a capability that is not built: %r" % (line, phrase))
+    if 'id="preview-notice"' not in public_html:
+        PUBLIC_ISSUES.append("index.html: fixture catalogue is shown with no preview notice on the page")
+    if '>Example</span>' not in public_html:
+        PUBLIC_ISSUES.append("index.html: listing cards no longer mark each home as an example")
+else:
+    public_html = ""
+if os.path.isfile(LOGIN_VIEW):
+    login_copy = open(LOGIN_VIEW, encoding="utf-8").read()
+    for phrase in public_forbidden:
+        if phrase in login_copy:
+            PUBLIC_ISSUES.append("views/LoginView.tsx asserts a capability that is not built: %r" % phrase)
+
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
 views = []
 if os.path.isdir(VIEWS):
@@ -269,6 +308,7 @@ hits = [v["name"] for v in views if v["fabricated"]]
 print("  %s" % (", ".join(hits) if hits else "clean"))
 
 section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
+section("PUBLIC SITE CLAIMING MORE THAN THE CODE DOES (hard rule)", PUBLIC_ISSUES)
 
 print("\n%d finding(s)" % fails)
 sys.exit(1 if fails else 0)

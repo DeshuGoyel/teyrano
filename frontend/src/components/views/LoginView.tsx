@@ -16,18 +16,18 @@ const PAPER = '#F6F5F2';
 const PROMISES: { icon: React.ComponentType<{ className?: string }>; title: string; body: string }[] = [
   {
     icon: ShieldCheck,
-    title: 'Registry-checked listings',
-    body: 'Ownership, approvals and dues are recorded against each property — you see what was checked and when.',
+    title: 'A verification ledger, not a badge',
+    body: 'Each of the seven checks is a stored event with who recorded it, when, and the source they looked at — registry and court feeds are not connected yet, so an unchecked home says so.',
   },
   {
     icon: Building2,
     title: 'One passport per home',
-    body: 'Photos, documents, verification events and the all-in cost sit in a single auditable record.',
+    body: 'Photos, documents, verification events and the all-in cost estimate sit in a single workspace-scoped record with a checksum for every upload.',
   },
   {
     icon: Wallet,
-    title: 'Non-custodial money',
-    body: 'Escrow holds stay with the payment partner; a platform officer releases only when conditions are met.',
+    title: 'Non-custodial by design',
+    body: 'The escrow ledger refuses release while any condition is unmet. Teyrano holds no funds, and no payment or escrow partner account is connected yet.',
   },
 ];
 

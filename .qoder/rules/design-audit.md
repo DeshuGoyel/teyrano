@@ -33,6 +33,12 @@ names mechanically, so "it looks fine" is never the evidence.
    and the caption on the sign-in form are part of the design system, not decoration —
    the audit fails if the label disappears while the opt-in still exists. Same in
    reverse: never bake a `localhost` API base into a shipped bundle.
+8. **The public landing page is a claim about the product.** `frontend/index.html`
+   renders a hardcoded `HOMES` array and generated market figures, so its preview
+   notice, the `Example` chip on every card, the sample-data captions on the market
+   KPIs and the *designed to* wording on escrow are load-bearing. The audit fails on
+   capability phrases the backend does not implement (KYC/registry/passkeys/27
+   languages) — reword the copy, do not extend the list.
 
 ## Token map
 
