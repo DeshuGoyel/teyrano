@@ -232,6 +232,10 @@ class MessageResponse(ORMModel):
     role: str
     content: str
     feedback: Optional[str] = None
+    # Provenance, surfaced so the console can badge a reply that no model produced.
+    # None means 'recorded before provenance tracking' and is not claimed as real.
+    ai_generated: Optional[bool] = None
+    model_provider: Optional[str] = None
     created_at: datetime
     citations: List[CitationResponse] = []
 

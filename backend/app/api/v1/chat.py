@@ -75,7 +75,9 @@ async def send_message(
 ):
     """
     Post a user message, run RAG retrieval over indexed workspace documents & transcripts,
-    generate answer with strict citations, and return assistant message with citation metadata.
+    generate an answer with strict citations, and return the assistant message with its
+    citation metadata and provenance. If no answer could be generated, the message says
+    so and carries no citations.
     """
     stmt = select(ChatSession).where(ChatSession.id == id)
     result = await db.execute(stmt)
@@ -91,29 +93,34 @@ async def send_message(
         session_id=id,
         role="user",
         content=payload.content,
+        ai_generated=False,
     )
     db.add(user_msg)
     await db.flush()
 
-    # 2. Execute RAG retrieval & answer generation
-    answer_text, citations_meta = await generate_rag_answer(
+    # 2. Execute RAG retrieval & answer generation. generate_rag_answer never invents
+    # an answer: if the provider is down it says so and returns no citations.
+    rag = await generate_rag_answer(
         db=db,
         workspace_id=session.workspace_id,
         query=payload.content,
         user_id=current_user.id,
     )
 
-    # 3. Save assistant message
+    # 3. Save assistant message with its provenance, so a degraded reply stays
+    # labelled after a reload instead of silently becoming a normal answer.
     asst_msg = Message(
         session_id=id,
         role="assistant",
-        content=answer_text,
+        content=rag.text,
+        ai_generated=rag.ai_generated,
+        model_provider=rag.model_provider,
     )
     db.add(asst_msg)
     await db.flush()
 
     # 4. Attach citations to assistant message
-    for c in citations_meta:
+    for c in rag.citations:
         citation_obj = Citation(
             message_id=asst_msg.id,
             document_id=c.get("document_id"),

@@ -84,6 +84,13 @@ export interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
   feedback?: 'thumbs_up' | 'thumbs_down';
+  /**
+   * Provenance from the backend. false = no model produced this text (provider was
+   * down, or the deployment has no AI configured). null/undefined = stored before
+   * provenance was tracked, which must never be presented as a verified answer.
+   */
+  ai_generated?: boolean | null;
+  model_provider?: string | null;
   created_at: string;
   citations?: Citation[];
 }

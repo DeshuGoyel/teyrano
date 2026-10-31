@@ -8,6 +8,19 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+"""Provider adapters for generation and embeddings.
+
+Honesty contract (the whole point of this module):
+  * A configured live provider that fails, is unreachable, or returns an empty
+    completion raises LLMUnavailableError. It never fabricates an answer.
+  * A missing API key is a misconfiguration and raises too. Silent degradation to
+    a canned string would let a broken deployment look like a working product.
+  * Only an *explicitly chosen* mock provider produces synthetic output, and that
+    output is labelled so it cannot be mistaken for an AI answer.
+Same rule for embeddings: a pseudo-random vector is not a semantic embedding, so
+a failed embed call raises and the document is marked FAILED rather than INDEXED.
+"""
+
 
 async def _post_json(
     url: str,
@@ -17,7 +30,12 @@ async def _post_json(
     timeout: float,
     retries: int,
 ) -> dict:
-    """POST JSON with bounded exponential-backoff retries. Raises on final failure."""
+    """POST JSON with bounded exponential-backoff retries. Raises on final failure.
+
+    Client errors are not retried: a 401 (bad key), 404 (wrong model/endpoint) or 422
+    (bad request) fails identically on every attempt, so retrying only burns quota and
+    delays the honest error. 408/429 and 5xx are transient and do get retried.
+    """
     last_exc: Optional[Exception] = None
     async with httpx.AsyncClient(timeout=timeout) as client:
         for attempt in range(retries + 1):
@@ -25,7 +43,14 @@ async def _post_json(
                 res = await client.post(url, json=payload, headers=headers)
                 res.raise_for_status()
                 return res.json()
-            except Exception as e:  # network, HTTP status, or JSON decode error
+            except httpx.HTTPStatusError as e:
+                last_exc = e
+                code = e.response.status_code
+                if 400 <= code < 500 and code not in (408, 429):
+                    break  # permanent: do not hammer the provider with a bad request
+                if attempt < retries:
+                    await asyncio.sleep(0.5 * (2 ** attempt))
+            except Exception as e:  # network, or a body that is not JSON
                 last_exc = e
                 if attempt < retries:
                     await asyncio.sleep(0.5 * (2 ** attempt))
@@ -33,12 +58,29 @@ async def _post_json(
     raise last_exc
 
 
-class LLMAdapter:
-    """Multi-provider LLM adapter supporting Mock, Ollama, OpenAI, and Anthropic.
+class ProviderError(RuntimeError):
+    """Base class for 'no real provider output could be produced'."""
 
-    Live provider calls are best-effort: any failure after retries degrades to the
-    deterministic mock response so chat stays available instead of returning a 500.
-    """
+    def __init__(self, provider: str, reason: str):
+        self.provider = provider
+        self.reason = reason
+        super().__init__(f"{self.__class__.__name__}: provider '{provider}' - {reason}")
+
+
+class LLMUnavailableError(ProviderError):
+    """No AI answer is available. Callers must surface this, never paper over it."""
+
+
+class EmbeddingUnavailableError(ProviderError):
+    """No real embedding is available. Indexing must fail instead of storing junk."""
+
+
+class LLMAdapter:
+    """Multi-provider LLM adapter: Mock (explicit dev mode), Ollama, OpenAI, Anthropic."""
+
+    #: Prefix on every synthetic dev response. Tests and the UI key off this string,
+    #: so a fabricated answer can never be presented as a real one.
+    DEV_MARKER = "[no AI provider configured]"
 
     def __init__(self):
         self.provider = settings.LLM_PROVIDER
@@ -48,24 +90,28 @@ class LLMAdapter:
         self.timeout = settings.LLM_TIMEOUT_SECONDS
         self.retries = settings.PROVIDER_MAX_RETRIES
 
-    def _use_live(self) -> bool:
-        if self.provider == "ollama":
-            return True
-        if self.provider == "openai":
-            return bool(self.openai_key)
-        if self.provider == "anthropic":
-            return bool(self.anthropic_key)
-        return False
+    def _check_configured(self) -> None:
+        """Raise if the chosen provider cannot possibly work. Called before any request."""
+        if self.provider == "openai" and not self.openai_key:
+            raise LLMUnavailableError(self.provider, "no API key configured")
+        if self.provider == "anthropic" and not self.anthropic_key:
+            raise LLMUnavailableError(self.provider, "no API key configured")
+        if self.provider not in ("mock", "ollama", "openai", "anthropic"):
+            raise LLMUnavailableError(self.provider, "unknown provider")
+
+    @classmethod
+    def _dev_response(cls, user_prompt: str) -> str:
+        # Echoes the question so a developer can see the wiring works, and says out
+        # loud that nothing was generated. Never claims citations were verified.
+        return (
+            f"{cls.DEV_MARKER} This deployment has no LLM provider configured, so no "
+            f"answer was generated and no source was analysed. Question received: "
+            f"'{user_prompt[:80].strip()}...'"
+        )
 
     @staticmethod
-    def _mock_response(user_prompt: str) -> str:
-        return (
-            f"Based on the provided workspace context:\n\n"
-            f"Summary of findings regarding your query: '{user_prompt[:80]}...'\n\n"
-            f"- Extracted key insight 1 directly from indexed document chunks.\n"
-            f"- Extracted key insight 2 highlighting verified facts.\n\n"
-            f"All citations are verified and mapped to source documents."
-        )
+    def _is_dev_response(text: str) -> bool:
+        return text.startswith(LLMAdapter.DEV_MARKER)
 
     async def generate_response(
         self,
@@ -74,10 +120,14 @@ class LLMAdapter:
         temperature: float = 0.2,
         max_tokens: int = 1500,
     ) -> str:
-        """Generate a response. User data is never used for training; on any provider
-        failure we transparently fall back to a deterministic development response."""
-        if not self._use_live():
-            return self._mock_response(user_prompt)
+        """Generate an answer.
+
+        Raises LLMUnavailableError instead of returning invented text. User data is
+        never used for training.
+        """
+        self._check_configured()
+        if self.provider == "mock":
+            return self._dev_response(user_prompt)
 
         try:
             if self.provider == "ollama":
@@ -94,9 +144,9 @@ class LLMAdapter:
                     timeout=self.timeout,
                     retries=self.retries,
                 )
-                return data.get("message", {}).get("content", "") or self._mock_response(user_prompt)
+                text = data.get("message", {}).get("content", "")
 
-            if self.provider == "openai":
+            elif self.provider == "openai":
                 data = await _post_json(
                     "https://api.openai.com/v1/chat/completions",
                     payload={
@@ -112,9 +162,9 @@ class LLMAdapter:
                     timeout=self.timeout,
                     retries=self.retries,
                 )
-                return data["choices"][0]["message"]["content"]
+                text = data["choices"][0]["message"]["content"]
 
-            if self.provider == "anthropic":
+            else:  # anthropic
                 data = await _post_json(
                     "https://api.anthropic.com/v1/messages",
                     payload={
@@ -133,20 +183,23 @@ class LLMAdapter:
                 )
                 blocks = data.get("content", [])
                 text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
-                return text or self._mock_response(user_prompt)
 
         except Exception as e:
-            logger.error("LLM provider '%s' failed, degrading to mock response: %s", self.provider, e)
-            return self._mock_response(user_prompt)
+            logger.error("LLM provider '%s' failed: %s", self.provider, e, exc_info=True)
+            raise LLMUnavailableError(self.provider, str(e)) from e
 
-        return "AI response generated under privacy-preserving mode."
+        if not (text or "").strip():
+            # A 200 with an empty completion is not an answer.
+            raise LLMUnavailableError(self.provider, "provider returned an empty completion")
+        return text
 
 
 class EmbeddingAdapter:
-    """Generates dense vector embeddings with Mock, Ollama, and OpenAI backends.
+    """Generates dense vector embeddings with Mock (explicit dev mode), Ollama and OpenAI.
 
-    On any provider failure we fall back to a deterministic mock vector so document
-    indexing never fails solely because the embedding service is unavailable.
+    A failure raises EmbeddingUnavailableError. Storing a pseudo-random vector in place
+    of a real embedding would make retrieval silently wrong while the document reported
+    INDEXED, which is worse than a failed index job.
     """
 
     def __init__(self):
@@ -157,15 +210,16 @@ class EmbeddingAdapter:
         self.timeout = settings.EMBEDDING_TIMEOUT_SECONDS
         self.retries = settings.PROVIDER_MAX_RETRIES
 
-    def _use_live(self) -> bool:
-        if self.provider == "ollama":
-            return True
-        if self.provider == "openai":
-            return bool(self.openai_key)
-        return False
+    def _check_configured(self) -> None:
+        if self.provider == "openai" and not self.openai_key:
+            raise EmbeddingUnavailableError(self.provider, "no API key configured")
+        if self.provider not in ("mock", "ollama", "openai"):
+            raise EmbeddingUnavailableError(self.provider, "unknown provider")
 
     def _mock_embedding(self, text: str) -> List[float]:
-        # Deterministic pseudo-random normalized vector for local dev / fallback.
+        # Deterministic pseudo-random normalized vector. DEV ONLY: it carries no
+        # semantics, which is why retrieval also blends a keyword score and why the
+        # provider must be chosen explicitly in config.
         hasher = hashlib.sha256(text.encode("utf-8")).digest()
         raw = [((byte / 255.0) * 2.0 - 1.0) for byte in hasher]
         while len(raw) < self.dimension:
@@ -175,8 +229,13 @@ class EmbeddingAdapter:
         return [round(x / norm, 6) for x in vector]
 
     async def get_embedding(self, text: str) -> List[float]:
-        """Generate a vector embedding for a chunk or query."""
-        if not self._use_live():
+        """Generate a vector embedding for a chunk or query.
+
+        Raises EmbeddingUnavailableError rather than returning a synthetic vector,
+        unless the mock provider was explicitly configured.
+        """
+        self._check_configured()
+        if self.provider == "mock":
             return self._mock_embedding(text)
 
         try:
@@ -188,9 +247,8 @@ class EmbeddingAdapter:
                     retries=self.retries,
                 )
                 emb = data.get("embedding") or []
-                return emb or self._mock_embedding(text)
 
-            if self.provider == "openai":
+            else:  # openai
                 data = await _post_json(
                     "https://api.openai.com/v1/embeddings",
                     payload={"model": settings.EMBEDDING_MODEL, "input": text},
@@ -199,17 +257,17 @@ class EmbeddingAdapter:
                     retries=self.retries,
                 )
                 emb = data["data"][0]["embedding"]
-                return emb or self._mock_embedding(text)
 
         except Exception as e:
-            logger.error(
-                "Embedding provider '%s' failed, degrading to deterministic mock vector: %s",
-                self.provider,
-                e,
-            )
-            return self._mock_embedding(text)
+            logger.error("Embedding provider '%s' failed: %s", self.provider, e, exc_info=True)
+            raise EmbeddingUnavailableError(self.provider, str(e)) from e
 
-        return [0.0] * self.dimension
+        if not emb or len(emb) != self.dimension:
+            raise EmbeddingUnavailableError(
+                self.provider,
+                f"expected a {self.dimension}-dimensional vector, got {len(emb or [])}",
+            )
+        return emb
 
 
 llm_adapter = LLMAdapter()

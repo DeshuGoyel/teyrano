@@ -22,6 +22,8 @@ import {
   Check,
   BadgePercent,
   Lock,
+  Brain,
+  Workflow,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -115,6 +117,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard },
         { id: 'reports', label: 'Valuation & Legal Reports', icon: FileText },
         { id: 'library', label: 'Verification Vault', icon: FolderGit2 },
+        { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' },
+        { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' },
         { id: 'settings', label: 'Compliance & Settings', icon: Settings },
       ],
     },

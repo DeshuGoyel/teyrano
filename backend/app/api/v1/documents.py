@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, BackgroundTasks
@@ -29,6 +30,7 @@ from app.schemas.schemas import (
     ReindexResponse,
 )
 from app.services.ingestion import validate_file, calculate_checksum, index_document_content
+from app.services.llm_adapter import ProviderError
 from app.services.storage import (
     store_document,
     read_document,
@@ -36,6 +38,8 @@ from app.services.storage import (
 )
 
 router = APIRouter(tags=["Documents"])
+
+logger = logging.getLogger(__name__)
 
 
 async def _document_or_404(db: AsyncSession, document_id: str) -> Document:
@@ -48,7 +52,13 @@ async def _document_or_404(db: AsyncSession, document_id: str) -> Document:
 
 
 async def run_indexing_background(document_id: str, content: bytes, job_id: str):
-    """Background worker task for document indexing."""
+    """Background worker task for document indexing.
+
+    index_document_content already writes Document=FAILED / Job=FAILED with the reason
+    before it re-raises. Swallowing the exception here is not hiding a failure: it is
+    recorded on the rows the user and the UI read. Letting it escape a background task
+    would only blow up the response cycle after the 201 has been sent.
+    """
     async with db_core.AsyncSessionLocal() as session:
         doc_stmt = select(Document).where(Document.id == document_id)
         doc_res = await session.execute(doc_stmt)
@@ -59,7 +69,14 @@ async def run_indexing_background(document_id: str, content: bytes, job_id: str)
         job = job_res.scalar_one_or_none()
 
         if document and job:
-            await index_document_content(session, document, content, job)
+            try:
+                await index_document_content(session, document, content, job)
+            except ProviderError as e:
+                logger.warning(
+                    "Indexing of document %s failed and is recorded on the document: %s",
+                    document_id,
+                    e,
+                )
 
 
 @router.post("/workspaces/{id}/documents/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)

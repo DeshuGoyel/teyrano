@@ -21,7 +21,7 @@ from app.models.models import (
     Membership,
 )
 from app.schemas.schemas import ReportCreate, ReportResponse
-from app.services.llm_adapter import llm_adapter
+from app.services.llm_adapter import LLMUnavailableError, llm_adapter
 
 router = APIRouter(tags=["Reports"])
 
@@ -78,8 +78,16 @@ async def generate_report(
         f"Focus: {payload.prompt_focus or 'General overview and strategic insights'}"
     )
 
-    system_prompt = "You are NEXUS AI's Report Synthesizer. Produce a clean, structured executive Markdown report with summary, key takeaways, and operational recommendations."
-    content = await llm_adapter.generate_response(system_prompt, summary_context)
+    system_prompt = "You are Teyrano AI's Report Synthesizer. Produce a clean, structured executive Markdown report with summary, key takeaways, and operational recommendations."
+    try:
+        content = await llm_adapter.generate_response(system_prompt, summary_context)
+    except LLMUnavailableError as e:
+        # No report is stored. Persisting a template as an "executive summary" would
+        # put fabricated analysis into a document people act on.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Report could not be generated: AI provider '{e.provider}' is unavailable ({e.reason}).",
+        )
 
     report = Report(
         workspace_id=id,

@@ -7,7 +7,7 @@ _DEV_SECRET_MARKER = "change-in-production"
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "AURELIA — Autonomous AI Real Estate OS & Global CRM"
+    PROJECT_NAME: str = "Teyrano — Autonomous AI Real Estate OS & Global CRM"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     # Resilience for live provider calls
     LLM_TIMEOUT_SECONDS: float = 30.0
     EMBEDDING_TIMEOUT_SECONDS: float = 30.0
-    PROVIDER_MAX_RETRIES: int = 2  # extra attempts after the first; on final failure we fall back to mock
+    PROVIDER_MAX_RETRIES: int = 2  # extra attempts after the first; final failure raises, never fakes
 
     # Security & CORS
     CORS_ORIGINS: List[str] = [
@@ -139,6 +139,21 @@ class Settings(BaseSettings):
                     "SECRET_KEY must be a unique, random value of at least 32 "
                     "characters in production (never the development default)."
                 )
+        return v
+
+    @field_validator("LLM_PROVIDER", "EMBEDDING_PROVIDER")
+    @classmethod
+    def guard_production_providers(cls, v: str, info) -> str:
+        # "mock" is a development provider. For the LLM it returns no answer at all;
+        # for embeddings it returns a pseudo-random vector with no semantics, which
+        # silently corrupts retrieval while documents still report INDEXED. Refuse to
+        # boot a production instance on it rather than ship fake output to customers.
+        env = (info.data.get("ENVIRONMENT") or "development").lower()
+        if env == "production" and v == "mock":
+            raise ValueError(
+                f"{info.field_name}=mock is not allowed in production. Configure a real "
+                "provider (openai, anthropic or ollama) with its key."
+            )
         return v
 
     model_config = SettingsConfigDict(

@@ -1,0 +1,75 @@
+name: CI
+
+# Everything that gates a merge is a command you can also run locally; the
+# workflow adds no magic. Backend tests, typecheck, build and the design audit
+# each fail the run with a non-zero exit code.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      # The suite runs on SQLite (tests/conftest.py), so Postgres and Redis are
+      # not needed here. Provider credentials are deliberately absent: LLM calls
+      # are monkeypatched, and a test that needs a real provider is not a unit test.
+      - name: Run tests
+        env:
+          ENVIRONMENT: development
+        run: python -m pytest -q
+
+      - name: Verify a single Alembic head
+        run: python -m alembic heads
+
+      - name: Verify migrations apply from scratch
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./ci_migration_check.db
+        run: python -m alembic upgrade head
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      # tsc runs before vite build, so a type error never ships behind a green bundle.
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Design audit (contrast, focus rings, accessible names, provenance)
+        run: python scripts/design_audit.py
+
+      - name: Fail on any console mock/fabrication marker in built output
+        run: |
+          if grep -rIl "lorem\|Lorem\|TODO: mock\|fake data" dist; then
+            echo "Built output contains placeholder/fabricated content markers."
+            exit 1
+          fi

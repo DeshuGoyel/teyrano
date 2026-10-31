@@ -20,7 +20,7 @@ from app.models.models import (
     TaskStatus,
 )
 from app.schemas.schemas import TaskCreate, TaskUpdate, TaskResponse
-from app.services.llm_adapter import llm_adapter
+from app.services.llm_adapter import LLMUnavailableError, llm_adapter
 
 router = APIRouter(tags=["Tasks"])
 
@@ -137,7 +137,12 @@ async def generate_task_from_message(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Extract action item from chat message content using AI and create a task."""
+    """Extract action item from chat message content using AI and create a task.
+
+    Returns 503 when no AI provider is reachable. The fallback title below is built
+    from the message itself, but it is not an extraction, so we do not pretend a task
+    was summarised when nothing summarised it.
+    """
     stmt = (
         select(Message, ChatSession)
         .join(ChatSession, Message.session_id == ChatSession.id)
@@ -156,7 +161,13 @@ async def generate_task_from_message(
     # AI Extraction prompt
     system_prompt = "Extract an actionable task title and brief description from the following message. Respond in format: Title | Description"
     user_prompt = f"Message: {message.content}"
-    extraction = await llm_adapter.generate_response(system_prompt, user_prompt)
+    try:
+        extraction = await llm_adapter.generate_response(system_prompt, user_prompt)
+    except LLMUnavailableError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Task could not be extracted: AI provider '{e.provider}' is unavailable ({e.reason}).",
+        )
 
     if "|" in extraction:
         parts = extraction.split("|", 1)

@@ -208,6 +208,11 @@ class Message(Base):
     role = Column(String(20), nullable=False)  # user, assistant, system
     content = Column(Text, nullable=False)
     feedback = Column(String(20), nullable=True)  # thumbs_up, thumbs_down
+    # Provenance. Without it a degraded or synthetic answer is indistinguishable
+    # from a real one after a page reload, so the badge would be a lie by refresh.
+    # NULL means 'recorded before provenance tracking' and is never claimed as real.
+    ai_generated = Column(Boolean, nullable=True)
+    model_provider = Column(String(50), nullable=True)  # openai | anthropic | ollama | mock
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     session = relationship("ChatSession", back_populates="messages")

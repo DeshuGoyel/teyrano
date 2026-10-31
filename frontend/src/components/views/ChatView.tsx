@@ -263,9 +263,30 @@ export const ChatView: React.FC = () => {
                 className={`max-w-[90%] sm:max-w-[75%] rounded-2xl p-4 text-xs leading-relaxed space-y-2.5 shadow-md ${
                   msg.role === 'user'
                     ? 'bg-[#0F5C48] text-white rounded-br-none'
+                    : msg.ai_generated === false
+                    ? 'bg-[#FCF2E2] border border-[#EBD3A8] text-[#2A2E34] rounded-bl-none'
                     : 'bg-[#F1EFEA] border border-[#E6E3DC] text-[#2A2E34] rounded-bl-none'
                 }`}
               >
+                {/* Provenance. When no model produced this text the bubble must say so
+                    on its face, because the wording and layout otherwise read exactly
+                    like a grounded answer. */}
+                {msg.role === 'assistant' && msg.ai_generated === false && (
+                  <div className="flex items-center space-x-1.5 pb-2 mb-1 border-b border-[#E6E3DC]">
+                    <AlertCircle className="w-3.5 h-3.5 text-[#9A5B00] shrink-0" />
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A5200]">
+                      Not AI-generated{msg.model_provider ? ` · ${msg.model_provider} unavailable` : ''}
+                    </span>
+                  </div>
+                )}
+                {msg.role === 'assistant' && msg.ai_generated == null && (
+                  <div className="pb-2 mb-1 border-b border-[#E6E3DC]">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F646D]">
+                      Provenance not recorded
+                    </span>
+                  </div>
+                )}
+
                 {/* Message Content */}
                 <div className="whitespace-pre-wrap">{msg.content}</div>
 

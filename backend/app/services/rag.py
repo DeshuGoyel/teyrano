@@ -1,9 +1,31 @@
 import math
-from typing import List, Dict, Any, Tuple
+from dataclasses import dataclass, field
+from typing import List, Dict, Any, Optional, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from app.models.models import Document, Chunk, Citation, Message, Memory
-from app.services.llm_adapter import llm_adapter, embedding_adapter
+from app.services.llm_adapter import (
+    LLMUnavailableError,
+    EmbeddingUnavailableError,
+    llm_adapter,
+    embedding_adapter,
+)
+
+
+@dataclass
+class RagAnswer:
+    """An answer plus the provenance needed to describe it honestly.
+
+    `citations` are only ever populated when a model actually produced `text` from
+    those chunks. An unavailable provider therefore returns zero citations rather
+    than dressing a non-answer in real-looking sources.
+    """
+
+    text: str
+    citations: List[Dict[str, Any]] = field(default_factory=list)
+    ai_generated: bool = False
+    model_provider: str = ""
+    unavailable_reason: Optional[str] = None
 
 
 def cosine_similarity(v1: List[float], v2: List[float]) -> float:
@@ -56,6 +78,21 @@ async def retrieve_relevant_chunks(
     return scored_chunks[:top_k]
 
 
+async def _safe_retrieve(
+    db: AsyncSession, workspace_id: str, query: str
+) -> Tuple[List[Tuple[Chunk, Document, float]], Optional[str]]:
+    """Retrieve chunks, returning (matches, search_error_reason).
+
+    An empty match list is a normal answer to 'the knowledge base does not cover
+    this'. A failed query embedding is different — semantic search could not run at
+    all — so the two cases must not be collapsed into one falsy value.
+    """
+    try:
+        return await retrieve_relevant_chunks(db, workspace_id, query, top_k=4), None
+    except EmbeddingUnavailableError as e:
+        return [], e.reason
+
+
 async def _consented_memories(
     db: AsyncSession, workspace_id: str, user_id: str
 ) -> List[str]:
@@ -85,15 +122,18 @@ async def generate_rag_answer(
     query: str,
     chat_history: List[Dict[str, str]] = None,
     user_id: str = None,
-) -> Tuple[str, List[Dict[str, Any]]]:
+) -> RagAnswer:
     """
     RAG Pipeline:
     1. Retrieve top chunks.
     2. Build context prompt with numbered sources.
     3. Generate answer via LLM adapter.
     4. Construct structured citation objects with document title, page, and timestamp.
+
+    If no answer can be generated, step 4 is skipped: retrieval found the material,
+    but nothing read it, so there is nothing to attribute.
     """
-    scored = await retrieve_relevant_chunks(db, workspace_id, query, top_k=4)
+    scored, search_error = await _safe_retrieve(db, workspace_id, query)
 
     context_snippets = []
     citations_data = []
@@ -116,12 +156,15 @@ async def generate_rag_answer(
             "document_title": doc.title,
         })
 
-    context_str = "\n\n".join(context_snippets) if context_snippets else "No indexed workspace documents found."
+    context_str = "\n\n".join(context_snippets) if context_snippets else (
+        f"Semantic search was unavailable ({search_error})." if search_error
+        else "No indexed workspace documents found."
+    )
 
     memories = await _consented_memories(db, workspace_id, user_id) if user_id else []
 
     system_prompt = (
-        "You are NEXUS AI, a private knowledge assistant. "
+        "You are Teyrano AI, a private knowledge assistant. "
         "Strict rules:\n"
         "1. Never guess or hallucinate. Use only the provided workspace context and user memory.\n"
         "2. User data is strictly private and never used for model training.\n"
@@ -141,6 +184,42 @@ async def generate_rag_answer(
 
     user_prompt = f"{memory_block}Workspace Context:\n{context_str}\n\nUser Question:\n{query}"
 
-    answer_text = await llm_adapter.generate_response(system_prompt, user_prompt)
+    provider = llm_adapter.provider
+    try:
+        answer_text = await llm_adapter.generate_response(system_prompt, user_prompt)
+    except LLMUnavailableError as e:
+        # The retrieval below really did happen, so naming the matched documents is a
+        # true statement. Claiming an answer, or attaching citations, would not be.
+        titles = sorted({c["document_title"] for c in citations_data if c.get("document_title")})
+        matched = (
+            " Retrieval did find relevant material in: " + ", ".join(titles[:5]) + "."
+            if titles
+            else " No indexed material matched this question either."
+        )
+        return RagAnswer(
+            text=(
+                f"No answer was generated — the AI provider '{e.provider}' is unavailable "
+                f"({e.reason}). Everything below is your own indexed content, not an "
+                f"AI conclusion." + matched
+            ),
+            citations=[],
+            ai_generated=False,
+            model_provider=e.provider,
+            unavailable_reason=e.reason,
+        )
 
-    return answer_text, citations_data
+    # An explicitly configured mock provider echoes the question; it has read nothing.
+    if provider == "mock":
+        return RagAnswer(
+            text=answer_text,
+            citations=[],
+            ai_generated=False,
+            model_provider=provider,
+        )
+
+    return RagAnswer(
+        text=answer_text,
+        citations=citations_data,
+        ai_generated=True,
+        model_provider=provider,
+    )
