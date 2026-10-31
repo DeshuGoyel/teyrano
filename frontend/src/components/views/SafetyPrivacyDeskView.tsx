@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { api } from '../../services/apiClient';
+import { api, IS_MOCK } from '../../services/apiClient';
 import {
   AuditLogResponse,
+  DeletionStatus,
+  ExportJob,
   MemoryItem,
   ReportItem,
   TaskItem,
@@ -42,7 +44,7 @@ const BADGE_KEYS = ['check_1', 'check_2', 'check_3', 'check_4', 'check_5', 'chec
 const badgeLabel = (key: string) => `Registry check ${key.split('_')[1]}`;
 
 export const SafetyPrivacyDeskView: React.FC = () => {
-  const { currentWorkspace, user, showToast } = useApp();
+  const { currentWorkspace, user, showToast, logout } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('verification');
 
   // Verification ledger (real, workspace-scoped)
@@ -71,7 +73,23 @@ export const SafetyPrivacyDeskView: React.FC = () => {
   const [exportBusy, setExportBusy] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
+  // S21 self-service. The export is produced by the API and stored as a file;
+  // this screen only ever holds its receipt.
+  const [myExports, setMyExports] = useState<ExportJob[]>([]);
+  const [exportsError, setExportsError] = useState<string | null>(null);
+  const [downloadBusyId, setDownloadBusyId] = useState<string | null>(null);
+
+  // Account deletion: the grace-period request the server is holding, plus the
+  // form the member uses to raise one.
+  const [deletion, setDeletion] = useState<DeletionStatus | null>(null);
+  const [deletionError, setDeletionError] = useState<string | null>(null);
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteAck, setDeleteAck] = useState(false);
+
   const isPlatformAdmin = Boolean(user?.is_admin);
+  const userId = user?.id ?? null;
 
   const loadVerification = useCallback(async () => {
     if (!currentWorkspace) return;
@@ -157,11 +175,32 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     }
   }, [currentWorkspace]);
 
+  const loadSelfService = useCallback(async () => {
+    if (!userId) return;
+    // Account-scoped, and never mocked: a fixture export would be invented rows
+    // and a mock erasure would claim to have deleted nothing.
+    try {
+      setMyExports(await api.getExports());
+      setExportsError(null);
+    } catch (err: any) {
+      setMyExports([]);
+      setExportsError(err?.message || 'Could not list your exports');
+    }
+    try {
+      setDeletion(await api.getDeletionStatus());
+      setDeletionError(null);
+    } catch (err: any) {
+      setDeletion(null);
+      setDeletionError(err?.message || 'Could not read your deletion status');
+    }
+  }, [userId]);
+
   useEffect(() => {
     loadVerification();
     loadPrivacy();
     loadActivity();
-  }, [loadVerification, loadPrivacy, loadActivity]);
+    loadSelfService();
+  }, [loadVerification, loadPrivacy, loadActivity, loadSelfService]);
 
   useEffect(() => {
     if (!isPlatformAdmin) {
@@ -219,46 +258,99 @@ export const SafetyPrivacyDeskView: React.FC = () => {
   };
 
   const handleExport = async () => {
-    if (!currentWorkspace) return;
     setExportBusy(true);
     setExportError(null);
     try {
-      const [documents, memoryItems, tasks, reports] = await Promise.all([
-        api.getDocuments(currentWorkspace.id),
-        api.getMemory(currentWorkspace.id),
-        api.getTasks(currentWorkspace.id),
-        api.getReports(currentWorkspace.id),
-      ]);
-      const payload = {
-        generated_at: new Date().toISOString(),
-        workspace: { id: currentWorkspace.id, name: currentWorkspace.name, plan: currentWorkspace.plan },
-        exported_by: user?.email ?? null,
-        documents: documents.map((d) => ({
-          id: d.id,
-          title: d.title,
-          type: d.type,
-          status: d.status,
-          created_at: d.created_at,
-        })),
-        memory: memoryItems,
-        tasks,
-        reports,
-        scope_note:
-          'This file contains the records the API returns to your account in this workspace. Chat messages, audit records and other members\' private data are not included.',
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `workspace-${currentWorkspace.id.slice(0, 8)}-export.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-      showToast('Workspace export downloaded', 'success');
+      // The API assembles the snapshot from every table that carries this
+      // account's rows — including chats, audit history and documents, none of
+      // which an in-page fetch could reach — writes it to storage and returns
+      // the receipt.
+      const job = await api.createExport();
+      setMyExports((prev) => [job, ...prev]);
+      const rows = Object.values(job.sections || {}).reduce((total, n) => total + n, 0);
+      showToast(`Export ready — ${rows} rows. Download it before ${new Date(job.expires_at).toLocaleDateString()}`, 'success');
     } catch (err: any) {
-      setExportError(err?.message || 'Export failed');
-      showToast(err?.message || 'Export failed', 'error');
+      setExportError(err?.message || 'The export could not be created');
     } finally {
       setExportBusy(false);
+    }
+  };
+
+  const handleDownload = async (job: ExportJob) => {
+    setDownloadBusyId(job.id);
+    setExportError(null);
+    try {
+      await api.downloadExport(job.id, job.filename);
+    } catch (err: any) {
+      // A 410 here is the retention window doing its job: the file is gone.
+      setExportError(err?.message || 'This export is no longer downloadable');
+      await loadSelfService();
+    } finally {
+      setDownloadBusyId(null);
+    }
+  };
+
+  const handleRemoveExport = async (job: ExportJob) => {
+    setDownloadBusyId(job.id);
+    setExportError(null);
+    try {
+      await api.deleteExport(job.id);
+      setMyExports((prev) => prev.filter((row) => row.id !== job.id));
+      showToast('Export removed', 'success');
+    } catch (err: any) {
+      setExportError(err?.message || 'Could not remove this export');
+    } finally {
+      setDownloadBusyId(null);
+    }
+  };
+
+  const handleRequestDeletion = async () => {
+    setDeletionBusy(true);
+    setDeletionError(null);
+    try {
+      await api.requestDeletion(deletePassword, deleteAck, deleteReason.trim() || undefined);
+      setDeletePassword('');
+      setDeleteReason('');
+      setDeleteAck(false);
+      await loadSelfService();
+      showToast('Deletion scheduled. You can cancel it until the grace period ends.', 'info');
+    } catch (err: any) {
+      setDeletionError(err?.message || 'The deletion request was not accepted');
+    } finally {
+      setDeletionBusy(false);
+    }
+  };
+
+  const handleCancelDeletion = async () => {
+    if (!deletion?.pending) return;
+    setDeletionBusy(true);
+    setDeletionError(null);
+    try {
+      await api.cancelDeletion(deletion.pending.id);
+      await loadSelfService();
+      showToast('Deletion cancelled — your account stays as it is', 'success');
+    } catch (err: any) {
+      setDeletionError(err?.message || 'Could not cancel the deletion request');
+    } finally {
+      setDeletionBusy(false);
+    }
+  };
+
+  const handleExecuteDeletion = async () => {
+    if (!deletion?.pending) return;
+    setDeletionBusy(true);
+    setDeletionError(null);
+    try {
+      const result = await api.executeDeletion(deletion.pending.id);
+      // Every remaining call would be refused by the server, so the session is
+      // dropped here rather than left to fail one request at a time.
+      showToast(result.message, 'info');
+      logout();
+    } catch (err: any) {
+      setDeletionError(err?.message || 'Erasure was not performed');
+      await loadSelfService();
+    } finally {
+      setDeletionBusy(false);
     }
   };
 
@@ -268,6 +360,14 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     [queueItems],
   );
   const consentedCount = memories.filter((m) => m.consent).length;
+  const exportRows = (job: ExportJob) =>
+    Object.values(job.sections || {}).reduce((total, n) => total + (Number(n) || 0), 0);
+  const pendingDeletion = deletion?.pending ?? null;
+  // The server refuses erasure before the grace period ends; the button only
+  // offers what the route would actually accept.
+  const eraseAvailable = Boolean(
+    pendingDeletion && new Date(pendingDeletion.eligible_at).getTime() <= Date.now(),
+  );
 
   return (
     <div className="space-y-6">
@@ -464,20 +564,9 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       {activeTab === 'privacy' && (
         <div className="space-y-4">
           <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-4 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E3DC]">
-              <div className="flex items-center space-x-2">
-                <Lock className="w-5 h-5 text-[#0F5C48]" />
-                <h3 className="font-bold text-base text-[#15171A] font-display">Your stored preferences</h3>
-              </div>
-              <button
-                type="button"
-                onClick={handleExport}
-                disabled={exportBusy || !currentWorkspace}
-                className="text-xs py-1.5 px-3 rounded-lg bg-[#0F5C48] hover:bg-[#0B4738] disabled:opacity-50 text-white font-semibold flex items-center space-x-1 shadow-md"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{exportBusy ? 'Preparing…' : 'Export my data (JSON)'}</span>
-              </button>
+            <div className="flex items-center space-x-2 pb-3 border-b border-[#E6E3DC]">
+              <Lock className="w-5 h-5 text-[#0F5C48]" />
+              <h3 className="font-bold text-base text-[#15171A] font-display">Your stored preferences</h3>
             </div>
 
             <p className="text-xs text-[#5F646D]">
@@ -486,7 +575,6 @@ export const SafetyPrivacyDeskView: React.FC = () => {
               listed here.
             </p>
 
-            {exportError && <Banner tone="error">{exportError}</Banner>}
             {memoryError && <Banner tone="error">{memoryError}</Banner>}
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -554,17 +642,211 @@ export const SafetyPrivacyDeskView: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-2 shadow-xl">
-            <div className="flex items-center space-x-2">
-              <Trash2 className="w-4 h-4 text-[#B4362B]" />
-              <h3 className="font-bold text-sm text-[#15171A]">Deletion and erasure</h3>
+          <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-4 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E3DC]">
+              <div className="flex items-center space-x-2">
+                <Download className="w-5 h-5 text-[#0F5C48]" />
+                <h3 className="font-bold text-base text-[#15171A] font-display">Export my data</h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={exportBusy}
+                className="text-xs py-1.5 px-3 rounded-lg bg-[#0F5C48] hover:bg-[#0B4738] disabled:opacity-50 text-white font-semibold flex items-center space-x-1 shadow-md"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>{exportBusy ? 'Building…' : 'Create export (JSON)'}</span>
+              </button>
             </div>
+
             <p className="text-xs text-[#5F646D]">
-              Individual documents can be deleted from the Knowledge Library by an Owner or Editor; deleting a
-              document removes its indexed chunks with it. There is no self-service account purge endpoint in this
-              deployment — a full erasure request is handled by an operator, and this screen will not pretend
-              otherwise.
+              The file is assembled by the API from the records it holds for your account: profile, sessions,
+              workspaces, documents, chat history with its answer provenance, tasks, reports, memory, listings,
+              CRM rows, deals, escrow references and your own audit history. Password hashes, refresh-token hashes
+              and integration credentials are in no field of it, so a leaked copy cannot open a session. Each file
+              is downloadable for {deletion?.export_retention_days ?? 'the configured number of'} days, then removed.
             </p>
+
+            {IS_MOCK && (
+              <Banner tone="error">
+                Demo data is on for the rest of this console. Privacy requests are never simulated: they go to the
+                API, and with no API reachable they fail here rather than show you a file that means nothing.
+              </Banner>
+            )}
+            {exportError && <Banner tone="error">{exportError}</Banner>}
+            {exportsError && <Banner tone="error">{exportsError}</Banner>}
+
+            <div className="space-y-2">
+              {myExports.length === 0 && !exportBusy && !exportsError && (
+                <div className="p-4 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-xs text-[#5F646D]">
+                  No export has been requested from this account yet.
+                </div>
+              )}
+              {myExports.map((job) => (
+                <div
+                  key={job.id}
+                  className="p-3.5 bg-[#F1EFEA] rounded-2xl border border-[#E6E3DC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-[#2A2E34] truncate font-mono">{job.filename}</h4>
+                    <span className="text-[11px] text-[#5F646D] block">
+                      {job.status} · {exportRows(job)} rows ·{' '}
+                      {Math.round((job.size_bytes ?? 0) / 1024)} KB · created{' '}
+                      {new Date(job.created_at).toLocaleString()}
+                    </span>
+                    <span className="text-[11px] text-[#5F646D] block">
+                      downloadable until {new Date(job.expires_at).toLocaleString()}
+                    </span>
+                    {job.error && (
+                      <span className="text-[11px] text-[#B4362B] block">
+                        {job.error} — create a new export to download the data again.
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(job)}
+                      disabled={downloadBusyId === job.id || Boolean(job.error)}
+                      className="py-1 px-2.5 rounded-lg border text-[11px] font-semibold disabled:opacity-50 bg-[#E3F0EB] hover:bg-[#E3F0EB] text-[#0B4738] border-[#BCDCCF]"
+                    >
+                      {downloadBusyId === job.id ? 'Working…' : 'Download'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveExport(job)}
+                      disabled={downloadBusyId === job.id}
+                      className="py-1 px-2.5 rounded-lg border text-[11px] font-semibold disabled:opacity-50 bg-[#FBEAE7] hover:bg-[#FBEAE7] text-[#B4362B] border-[#E7BDB7]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* --------------------------- S21: erasure ----------------------------- */}
+          <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-3 shadow-xl">
+            <div className="flex items-center space-x-2 pb-3 border-b border-[#E6E3DC]">
+              <Trash2 className="w-5 h-5 text-[#B4362B]" />
+              <h3 className="font-bold text-base text-[#15171A] font-display">Delete my account</h3>
+            </div>
+
+            <p className="text-xs text-[#5F646D]">
+              A request is scheduled and can be cancelled until the grace period ends
+              {deletion ? ` (${deletion.grace_days} days)` : ''}. After that, erasure overwrites your identity,
+              revokes every session, deletes the records that were only yours, withdraws your listings and
+              mandates, and anonymises the contact entries in your CRM. Individual documents can also be deleted
+              from the Knowledge Library by an Owner or Editor.
+            </p>
+
+            {deletionError && <Banner tone="error">{deletionError}</Banner>}
+
+            {deletion?.retained_after_deletion?.length ? (
+              <div className="p-4 rounded-2xl bg-[#FBEAE7] border border-[#E7BDB7] space-y-1.5">
+                <h4 className="font-bold text-xs text-[#B4362B] flex items-center space-x-2">
+                  <AlertTriangle className="w-4 h-4" />
+                  <span>What erasure does not delete</span>
+                </h4>
+                <ul className="text-[11px] text-[#5F646D] space-y-1 list-disc list-inside">
+                  {deletion.retained_after_deletion.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <p className="text-[11px] text-[#5F646D]">
+                  These rows keep existing because a counterparty, a licensed partner or a retention rule depends
+                  on them. They stop identifying you: the account they point at has every identifying value
+                  stripped in the same transaction.
+                </p>
+              </div>
+            ) : null}
+
+            {pendingDeletion ? (
+              <div className="p-4 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] space-y-3 text-xs">
+                <div className="flex items-center space-x-2">
+                  <ShieldAlert className="w-4 h-4 text-[#B4362B]" />
+                  <span className="font-bold text-[#2A2E34]">
+                    {eraseAvailable
+                      ? 'The grace period has ended. Erasure can be run now.'
+                      : `Scheduled for ${new Date(pendingDeletion.eligible_at).toLocaleString()}`}
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#5F646D] block">
+                  Requested {new Date(pendingDeletion.requested_at).toLocaleString()} · status{' '}
+                  {pendingDeletion.status}
+                </span>
+                <div className="flex items-center space-x-2">
+                  {eraseAvailable && (
+                    <button
+                      type="button"
+                      onClick={handleExecuteDeletion}
+                      disabled={deletionBusy}
+                      className="py-1.5 px-3 rounded-lg text-[11px] font-semibold disabled:opacity-50 bg-[#B4362B] hover:bg-[#8F2B22] text-white"
+                    >
+                      {deletionBusy ? 'Erasing…' : 'Erase my account now'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCancelDeletion}
+                    disabled={deletionBusy}
+                    className="py-1.5 px-3 rounded-lg border text-[11px] font-semibold disabled:opacity-50 bg-[#E3F0EB] hover:bg-[#E3F0EB] text-[#0B4738] border-[#BCDCCF]"
+                  >
+                    Cancel the request
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <label htmlFor="s21-password" className="block text-[11px] font-semibold text-[#2A2E34] mb-1">
+                    Confirm your password
+                  </label>
+                  <input
+                    id="s21-password"
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    autoComplete="current-password"
+                    className="w-full p-2.5 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-xs text-[#15171A] focus:ring-2 focus:ring-[#C9A227]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="s21-reason" className="block text-[11px] font-semibold text-[#2A2E34] mb-1">
+                    Reason (optional — never shown back to you)
+                  </label>
+                  <textarea
+                    id="s21-reason"
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    maxLength={500}
+                    rows={2}
+                    className="w-full p-2.5 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-xs text-[#15171A] focus:ring-2 focus:ring-[#C9A227]"
+                  />
+                </div>
+                <label className="flex items-start space-x-2 text-[11px] text-[#5F646D]">
+                  <input
+                    type="checkbox"
+                    checked={deleteAck}
+                    onChange={(e) => setDeleteAck(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I understand the account and its personal records will be erased after the grace period, and
+                    that deal, escrow and audit references kept for other parties will remain.
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleRequestDeletion}
+                  disabled={deletionBusy || !deleteAck || deletePassword.length === 0}
+                  className="py-2 px-4 rounded-lg text-xs font-semibold disabled:opacity-50 bg-[#B4362B] hover:bg-[#8F2B22] text-white"
+                >
+                  {deletionBusy ? 'Working…' : 'Request deletion of my account'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
