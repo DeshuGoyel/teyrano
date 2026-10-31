@@ -43,10 +43,25 @@ mapping is not yet a single enum — see `docs/BACKLOG.md` S01/S02/S12 gaps.
 ## Audit
 
 `log_audit_event(db, user_id, action, entity, metadata_info, ip)` writes an
-`AuditLog` row. Call it on every state change. `audit_logs` has no UPDATE/DELETE
-path in the app; `GET /admin/audit` is admin-only.
-**Known gap (S00 AC3):** `audit_logs` has no hash-chain (`prev_hash`/`hash`) or
-`verifyAuditChain()` yet — tamper-evidence is a pending guardrail, not a claim.
+`AuditLog` row. Call it on every state change.
+
+The trail is **append-only and hash-chained** (`app/core/audit.py`, migration
+`013_audit_chain`):
+
+- Each row stores `prev_hash` (GENESIS for the first) and
+  `hash = sha256(prev_hash + "\n" + canonical_payload(row))`.
+- A SQLAlchemy `before_flush` listener raises `AuditChainViolation` if any
+  `AuditLog` row is deleted or modified through the ORM — there is no UPDATE or
+  DELETE path in the app for this table.
+- `GET /admin/audit/verify` (platform admin) walks the chain and returns
+  `{ok, checked, unchained, broken_id, reason}`, naming the first row whose hash
+  no longer matches. Rows written before 013 report as `unchained`, not `broken`.
+- On Postgres the migration also `REVOKE UPDATE, DELETE ON audit_logs FROM
+  PUBLIC`, so a compromised app account cannot rewrite history by raw SQL. SQLite
+  (dev/tests) has no grants; the ORM listener is the guard there.
+
+A raw-SQL edit is still detectable by `verify_audit_chain`, which is why the
+verifier, not the write path, is the source of truth for tamper evidence.
 
 ## Test every endpoint with
 

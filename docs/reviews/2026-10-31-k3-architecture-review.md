@@ -50,3 +50,33 @@ Verdict: **CHANGES REQUIRED** (two High findings touch the product's core promis
 3. Prefer static SSG for city pages, or keep SPA and accept S23 stays blocked (A6)?
 4. Add eslint+Playwright now (slower CI) or after the first real slice (A7)?
 5. Wire Redis now, or mark the limiter dev-only and defer (A4/A5)?
+
+## Status after the guardrails slice (2026-10-31)
+
+The three High findings were fixed together, with tests, on the same day:
+
+- **A1 fixed** — listings are created as `draft`. `POST /listings/{id}/go-live`,
+  `PUT /listings/{id}` and `PUT /listings/{id}/status` all return **409** for a
+  home with no verification evidence (`property.is_verified` or
+  `verification_level >= document_uploaded`); admins may override, and the
+  override is audited. → answers Q1: draft is the default, not `in_review`.
+- **A2 fixed, more strictly than filed** — public payloads are whitelisted DTOs:
+  search drops `seller_id`; detail serialises `PublicSellerBrief` (id + name) and
+  `ListingPropertyBrief` (no `owner_id`, exact address, postal code, `geo_lat/lng`,
+  `society_name`). The pre-fix detail endpoint was returning seller **email,
+  phone and `is_admin`** plus the full property record. `rera_id` stays public as
+  a public permit number. → answers Q2: `society_name` removed, `rera_id` kept.
+- **A3 fixed** — `audit_logs` carries `prev_hash`/`hash` (migration
+  `013_audit_chain`), rows are append-only through the ORM and
+  `REVOKE UPDATE, DELETE` on Postgres, and `GET /admin/audit/verify` reports the
+  first broken row. Pre-existing rows stay `unchained` rather than being
+  retroactively hashed.
+- **AC2 met** — `backend/.env.example` now documents every `core/config.py`
+  setting, including the nine keys that were missing.
+- **AC4 met** — unknown routes answer `{"error": {"code": "not_found", …}}` and
+  unhandled exceptions are logged and returned as `internal_error` (no traceback
+  in the body).
+- Tests: `backend/tests/test_guardrails_public_audit_publish.py`.
+
+Still open: **A4/A5** (limiter is in-process; health does not probe Redis),
+**A6** (SPA is not crawlable), **A7** (no lint, no e2e). Q3–Q5 are unanswered.

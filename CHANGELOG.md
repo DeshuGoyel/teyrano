@@ -6,6 +6,18 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
+- **Guardrails slice** (closes K3 review findings A1–A3):
+  - Tamper-evident audit trail — `audit_logs` gains `prev_hash`/`hash`, rows are
+    chained SHA-256 and append-only (ORM listener + Postgres `REVOKE UPDATE,
+    DELETE`), and `GET /admin/audit/verify` names the first broken row
+    (migration `013_audit_chain`).
+  - `POST /listings/{id}/go-live` — the only intended way to publish, gated on
+    verification evidence.
+  - Structured error envelopes: unknown paths return
+    `{"error": {"code": "not_found", …}}`; unhandled exceptions return
+    `internal_error` instead of a bare traceback.
+  - `backend/tests/test_guardrails_public_audit_publish.py` (5 tests) pins public
+    payload privacy, the publish gate and audit tamper detection.
 - Project rule and architecture docs: `AGENTS.md`, `docs/ARCHITECTURE.md`,
   `docs/DESIGN.md`, `docs/AUTHZ.md`, `docs/DECISIONS.md`, `docs/BACKLOG.md`,
   `CHANGELOG.md` (kickoff K2). Backlog maps the Qoder×Qwen prompt-pack slices
@@ -13,6 +25,19 @@ this project uses Conventional Commits.
   Missing/Blocked status.
 
 ### Changed
+- **A listing is now created as `draft`, not `active`.** Publishing requires
+  verification evidence: `update_listing`, `update_listing_status` and
+  `POST /go-live` all answer **409** for a home with no evidence (admins excepted).
+  Clients that created and expected an immediately-public listing must call
+  `POST /listings/{id}/go-live` after verification.
+- Public listing payloads are now whitelisted DTOs: search results no longer
+  expose `seller_id`, and detail no longer serializes the seller `User`
+  (email/phone/is_admin) or the full property record (exact address, postal
+  code, lat/lng, `owner_id`, `society_name`). `rera_id` remains public.
+- `backend/.env.example` documents every setting in `core/config.py`
+  (`POSTGRES_*`, `REDIS_HOST/PORT`, `LOCAL_STORAGE_DIR`, `S3_REGION`,
+  `OLLAMA_BASE_URL`, `BOOTSTRAP_ADMIN_EMAILS`, `MAX_UPLOAD_SIZE_BYTES`,
+  `PASSWORD_RESET_EXPIRE_MINUTES`, `RAZORPAY_WEBHOOK_SECRET`).
 - Repo: removed the raw imported product bundle (`bundle_extracted/`, 12 files,
   incl. the go-to-market plan) from shipped sources and added it to `.gitignore`.
 

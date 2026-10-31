@@ -359,7 +359,10 @@ class ListingPropertyBrief(ORMModel):
     built_up_area_sqft: Optional[float] = None
     facing: Optional[str] = None
     furnishing: Optional[str] = None
-    society_name: Optional[str] = None
+    # Deliberately no society_name / owner_id / address / geo here: this brief is
+    # serialized on public, unauthenticated endpoints, and a building name plus a
+    # city is usually enough to locate the exact home. rera_id is a public permit
+    # number, so it stays.
     rera_id: Optional[str] = None
     oc_cc_status: Optional[str] = None
     is_verified: bool
@@ -457,13 +460,53 @@ class AgentProfileBriefResponse(ORMModel):
     verified_at: Optional[datetime] = None
 
 
-class ListingDetailResponse(ListingResponse):
-    property: Optional[PropertyResponse] = None
-    seller: Optional[UserResponse] = None
+class PublicSellerBrief(ORMModel):
+    """Public-safe seller identity.
+
+    Deliberately excludes email, phone and is_admin: the listing detail endpoint
+    is anonymous, so serializing ``UserResponse`` there published the seller's
+    contact details and privileged flag to anyone."""
+    id: str
+    name: str
+
+
+class ListingPublicItem(ORMModel):
+    """A listing as it may appear on a public, unauthenticated endpoint.
+
+    Same fields as ``ListingResponse`` minus ``seller_id``: a stable user id lets
+    an anonymous caller correlate a seller's whole portfolio."""
+    id: str
+    property_id: str
+    agent_id: Optional[str] = None
+    listing_type: ListingType
+    asking_price: float
+    currency: str
+    price_per_sqft: Optional[float] = None
+    is_negotiable: bool
+    deposit_amount: Optional[float] = None
+    maintenance_monthly: Optional[float] = None
+    status: ListingStatus
+    listing_health_score: float
+    ai_description: Optional[str] = None
+    ai_description_local: Optional[str] = None
+    video_tour_url: Optional[str] = None
+    virtual_tour_url: Optional[str] = None
+    view_count: int
+    inquiry_count: int
+    featured: bool
+    is_promoted: bool = False
+    freshness_expiry: Optional[datetime] = None
+    duplicate_flagged: bool
+    created_at: datetime
+
+
+class ListingDetailResponse(ListingPublicItem):
+    property: Optional[ListingPropertyBrief] = None
+    seller: Optional[PublicSellerBrief] = None
     agent: Optional[AgentProfileBriefResponse] = None
 
 
-class ListingSearchItem(ListingResponse):
+class ListingSearchItem(ListingPublicItem):
     """Listing plus its embedded property brief, for the public catalogue."""
     property: Optional[ListingPropertyBrief] = None
 

@@ -13,10 +13,10 @@ messaging BSP) before it can be honest.
 
 | Slice | Title | Status | Where it lives / what's missing |
 |---|---|---|---|
-| S00 | Foundations & guardrails | **Partial** | Env/middleware/health/audit-log/CI/typecheck exist. Gaps: no eslint (lint), no e2e (Playwright/Vitest); `audit_logs` has no hash-chain + `verifyAuditChain()` (AC3); no `feature_flags`, no `events` table. |
+| S00 | Foundations & guardrails | **Partial** | Env/middleware/health/CI/typecheck exist; `.env.example` now documents every `config.py` setting. Done 2026-10-31: `audit_logs` hash-chain + append-only + `GET /admin/audit/verify` (AC3), public DTO whitelist, go-live gate, structured 404/500. Gaps: no eslint (lint), no e2e (Playwright/Vitest); no `feature_flags`, no `events` table. |
 | S01 | Sign-in, profile & onboarding | **Partial** | `auth` router: email+password JWT, refresh, lockout, forgot/reset, `/auth/me`. Gaps: no email-OTP/Google sign-in; no `profiles` onboarding fields (citizenship, cities, budget, locale, opt-ins); role is buyer/owner/agent concept not enforced as one enum. |
 | S02 | Agency & agent licence verification | **Partial** | `agent_profiles` + `AgentTier` + `verification_records`; agent publish exists. Gaps: no `agencies` (licence RERA/DLD, pending/approved/rejected, expiry) with admin decision + "unverified can't publish" gate. |
-| S03 | Search & browse listings | **Exists** | `listings` + `search_engine` (filters, autocomplete, trending, wanted, voice). Verify public field whitelist + cursor pagination + "only what I can buy". |
+| S03 | Search & browse listings | **Exists** | `listings` + `search_engine` (filters, autocomplete, trending, wanted, voice). Public payload now proven to carry no seller id/contact, exact address, geo or building name (test `test_guardrails_public_audit_publish.py`); active-only + cursor pagination in place. |
 | S04 | Map view | **Partial** | Map UI in `index.html`; backend bbox filter not confirmed. |
 | S05 | Listing detail & 7-check panel | **Exists/Partial** | `properties/{id}/verify`, `verification_records/events`, `verifications/*`; 7-check panel renders in `index.html`. Gap: expiry/"re-check due" + canonical-slug 301 not fully wired to API. |
 | S06 | Rules registry, true cost & "Can I buy?" | **Partial** | `ai/all-in-cost`, `country_packs` service, `fx_rates` router exist. Gaps: no versioned `tax_rules` table w/ draft/approved/retired + admin editor; "we don't have rules yet" fallback not enforced. |
@@ -25,7 +25,7 @@ messaging BSP) before it can be honest.
 | S09 | Offers & counter-offers | **Exists** | `offers` + `OfferStatus`, `deals/offers/*` counter/respond, deal rooms. Confirm one-active-offer-per-listing + expiry job. |
 | S10 | Listing creation wizard & photos | **Partial** | listing create + `property_media`. Gaps: EXIF strip, duplicate-photo/address flags, permit-required-on-submit rule. |
 | S11 | Secure document vault | **Exists/Partial** | `documents`, `property_documents`, storage backend, provenance. Confirm 5-min signed view URL, watermark, access log, auto-delete of ID docs. |
-| S12 | Ops review queue & verification | **Partial** | `verifications/queue` + admin. Gaps: `review_tasks` two-person rule for title exceptions, go-live gate on all checks. |
+| S12 | Ops review queue & verification | **Partial** | `verifications/queue` + admin. Go-live gate on all checks is now enforced (draft by default; `POST /listings/{id}/go-live` and both status write paths return 409 without verification evidence). Gap: `review_tasks` two-person rule for title exceptions. |
 | S13 | Safety reports & trust desk | **Missing** | `reports` table = AI reports, not `safety_reports`; no freeze/warn/dismiss + strikes. |
 | S14 | Notifications & email | **Blocked/Partial** | messaging provider keys present but empty; no `notifications`/`outbox`. Email needs a provider (Resend/SMTP) contract. |
 | S15 | Payments: Pro plans & Founding seats | **Exists/Partial** | `payments/subscribe`, `payments/webhooks/{gateway}`, `wallet`, `agent_subscriptions`. Confirm webhook-signature/idempotency, GST invoices, founding flag. |

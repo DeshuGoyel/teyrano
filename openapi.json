@@ -2795,6 +2795,31 @@
         }
       }
     },
+    "/api/v1/admin/audit/verify": {
+      "get": {
+        "tags": [
+          "Admin & Health"
+        ],
+        "summary": "Verify Audit Trail",
+        "description": "Check the audit hash chain and name the first broken row, if any.",
+        "operationId": "verify_audit_trail_api_v1_admin_audit_verify_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/usage": {
       "get": {
         "tags": [
@@ -3920,6 +3945,54 @@
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/ListingStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{listing_id}/go-live": {
+      "post": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "Go Live Listing",
+        "description": "Publish a draft once the home has verification evidence.\n\n409 when there is none: the listing stays a draft rather than appearing in\npublic search as a checked home it is not.",
+        "operationId": "go_live_listing_api_v1_listings__listing_id__go_live_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
             }
           }
         ],
@@ -14253,10 +14326,6 @@
             "type": "string",
             "title": "Property Id"
           },
-          "seller_id": {
-            "type": "string",
-            "title": "Seller Id"
-          },
           "agent_id": {
             "anyOf": [
               {
@@ -14405,15 +14474,10 @@
             "format": "date-time",
             "title": "Created At"
           },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
           "property": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PropertyResponse"
+                "$ref": "#/components/schemas/ListingPropertyBrief"
               },
               {
                 "type": "null"
@@ -14423,7 +14487,7 @@
           "seller": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/UserResponse"
+                "$ref": "#/components/schemas/PublicSellerBrief"
               },
               {
                 "type": "null"
@@ -14445,7 +14509,6 @@
         "required": [
           "id",
           "property_id",
-          "seller_id",
           "listing_type",
           "asking_price",
           "currency",
@@ -14456,8 +14519,7 @@
           "inquiry_count",
           "featured",
           "duplicate_flagged",
-          "created_at",
-          "updated_at"
+          "created_at"
         ],
         "title": "ListingDetailResponse"
       },
@@ -14596,17 +14658,6 @@
               }
             ],
             "title": "Furnishing"
-          },
-          "society_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Society Name"
           },
           "rera_id": {
             "anyOf": [
@@ -14852,10 +14903,6 @@
             "type": "string",
             "title": "Property Id"
           },
-          "seller_id": {
-            "type": "string",
-            "title": "Seller Id"
-          },
           "agent_id": {
             "anyOf": [
               {
@@ -15004,11 +15051,6 @@
             "format": "date-time",
             "title": "Created At"
           },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
           "property": {
             "anyOf": [
               {
@@ -15024,7 +15066,6 @@
         "required": [
           "id",
           "property_id",
-          "seller_id",
           "listing_type",
           "asking_price",
           "currency",
@@ -15035,8 +15076,7 @@
           "inquiry_count",
           "featured",
           "duplicate_flagged",
-          "created_at",
-          "updated_at"
+          "created_at"
         ],
         "title": "ListingSearchItem",
         "description": "Listing plus its embedded property brief, for the public catalogue."
@@ -18303,6 +18343,25 @@
         },
         "type": "object",
         "title": "PropertyUpdate"
+      },
+      "PublicSellerBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PublicSellerBrief",
+        "description": "Public-safe seller identity.\n\nDeliberately excludes email, phone and is_admin: the listing detail endpoint\nis anonymous, so serializing ``UserResponse`` there published the seller's\ncontact details and privileged flag to anyone."
       },
       "RefreshRequest": {
         "properties": {

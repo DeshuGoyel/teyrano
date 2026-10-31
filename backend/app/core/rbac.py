@@ -216,13 +216,19 @@ async def log_audit_event(
     metadata_info: Optional[dict] = None,
     ip: Optional[str] = None,
 ):
-    """Record an audit trail entry for sensitive actions."""
-    audit_entry = AuditLog(
+    """Record a tamper-evident audit entry for sensitive actions.
+
+    Rows are chained (see app/core/audit.py), so editing one is detectable.
+    """
+    from app.core.audit import append_audit
+
+    row = await append_audit(
+        db,
         user_id=user_id,
         action=action,
         entity=entity,
-        metadata_info=metadata_info or {},
+        metadata_info=metadata_info,
         ip=ip,
     )
-    db.add(audit_entry)
     await db.commit()
+    return row
