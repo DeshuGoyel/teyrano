@@ -6,6 +6,29 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
+- **Assistant provenance, stored and shown** (S22): `/ai/chat` answers from a
+  keyword-matched template, and until now nothing recorded that. The reply opened with
+  *"Maine aapki query '…' ke hisaab se N active listings match ki hain"* while the
+  matcher filtered on nothing at all - it takes the healthiest `ACTIVE` rows of the
+  catalogue - and the console header sold the surface as an "AI Real Estate Advisor"
+  answering "from active listings and your stored preferences" it never reads. Now:
+  `ai_conversation_messages.ai_generated` (migration `015_ai_chat_provenance`, nullable
+  because a row from before tracking is *unknown*, not false), `AIAgentResponse` reports
+  `ai_generated` / `generated_by: "template"` / `model_used` / `listings_filtered_by_query`
+  and the `mode` it already passed but silently dropped, and `GET
+  /ai/conversations/{id}/messages` returns the caller's own transcript *with* those flags,
+  so the label survives a reload instead of living in one POST response. The four canned
+  paragraphs say what actually ran ("no language model was called", "not filtered by your
+  words"), an empty catalogue is reported as empty rather than as zero matches, and the
+  legal paragraph now describes the gate `_require_publishable` really enforces (evidence
+  above self-declared, admin override audited) instead of claiming a title-chain/30-year
+  EC/RERA/dues pass nobody runs. The view labels every reply, restores its last
+  conversation, and is entered as "Agent Console / Ask the assistant"; `design_audit.py`
+  fails if the old wording returns or the label disappears.
+  `backend/tests/test_ai_chat_provenance.py` (7 tests) and 5 Playwright journeys; backend
+  suite 225 → **232**, e2e 16 → **21**. Turn order in a restored transcript is now
+  deterministic - two rows flushed in one transaction shared a timestamp, which made the
+  answer sort before its question.
 - **Privacy self-service** (S21, was *Missing*): `GET/POST /privacy/exports`,
   `GET /privacy/exports/{id}`, `GET …/download`, `DELETE …/{id}`,
   `GET /privacy/deletion`, `POST /privacy/deletion`, `…/cancel`, `…/execute` and the
@@ -39,7 +62,7 @@ this project uses Conventional Commits.
   that 404s, two unverified social profiles and a `SearchAction` for `/search` — a
   path this site does not serve. New gate: `frontend/scripts/seo_audit.py` (in CI)
   plus 4 Playwright crawl assertions.
-- **E2E journeys** (K3 A7, completed; extended for S21): Playwright runs 15 browser
+- **E2E journeys** (K3 A7, completed; extended for S21 and S22): Playwright runs 21 browser
   tests against the **built bundle** (`npm run e2e`). They prove the sign-in gate
   renders real labelled inputs with no demo banner; that a sign-in whose API call is
   aborted shows the error, stays on the gate and stores no token; that the public page
@@ -57,6 +80,12 @@ this project uses Conventional Commits.
   deliberately do not cover: the browser save dialog behind a *successful* download
   (vitest pins that contract), and the real server behaviour behind the routes
   (`backend/tests/test_privacy_export_delete.py`).
+  5 more (`e2e/ai-agent.spec.ts`) drive the assistant console on a stubbed `/api/v1`:
+  the header states that no model is called, a reply is labelled with the provenance
+  the server sent, suggested listings admit they were not filtered by the question, a
+  restored transcript keeps its stored labels (a row written before tracking reads as
+  *unknown*, never as an AI answer), and a refused chat shows the API's `detail` with
+  no answer attached. Deleting the label from the view fails two of them.
 - **Frontend lint + unit tests** (K3 A7): ESLint 9 flat config
   (`npm run lint`, 0 errors; 112 warnings kept visible) and Vitest 3 + jsdom
   (`npm run test`, 4 tests on API-base resolution and the mock flag). CI runs both
