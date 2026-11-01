@@ -15,6 +15,7 @@ const MEMBER = {
   id: 'user-profile-1',
   email: 'member@example.test',
   name: 'E2E Member',
+  phone: '+91 90000 00000',
   is_admin: false,
   created_at: '2026-01-04T09:00:00Z',
 };
@@ -68,6 +69,9 @@ const HEALTH = {
 async function openConsole(page: Page) {
   const table: Record<string, unknown> = {
     'GET /auth/me': MEMBER,
+    // PATCH /auth/me echoes the submitted fields onto the stored identity, exactly
+    // as the backend returns the updated User row.
+    'PATCH /auth/me': (payload: Record<string, unknown>) => ({ ...MEMBER, ...payload }),
     'GET /workspaces': [WS_A, WS_B],
     'GET /listings/': { results: [] },
     [`GET /workspaces/${WS_A.id}/members`]: [],
@@ -79,7 +83,8 @@ async function openConsole(page: Page) {
   await page.route('**/api/v1/**', (route: Route) => {
     const url = new URL(route.request().url());
     const key = `${route.request().method()} ${url.pathname.replace(/^\/api\/v1/, '')}`;
-    const body = table[key] ?? [];
+    const entry = table[key] ?? [];
+    const body = typeof entry === 'function' ? entry(route.request().postDataJSON()) : entry;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
 
@@ -109,6 +114,20 @@ test.describe('profile & account hub', () => {
     await page.getByRole('button', { name: /Workspace Beta/ }).click();
     await expect(page.getByText('your role: editor')).toBeVisible();
     await expect(page.getByText(/managing as "Workspace Beta"/)).toBeVisible();
+  });
+
+  test('editing name and phone saves through the real endpoint and updates the card', async ({ page }) => {
+    await openProfile(page);
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByLabel(/Name/).fill('E2E Renamed');
+    await page.getByLabel(/Phone/).fill('+91 98765 43210');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    // The card reflects the server's returned row, and the form closes.
+    await expect(page.getByRole('heading', { level: 3, name: 'E2E Renamed' })).toBeVisible();
+    await expect(page.getByText('+91 98765 43210')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
   });
 
   test('the "View as" label updates the breadcrumb and is named as label-only', async ({ page }) => {

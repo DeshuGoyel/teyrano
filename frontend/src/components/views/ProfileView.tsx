@@ -79,9 +79,16 @@ export const ProfileView: React.FC = () => {
     setActiveTab,
     logout,
     initialized,
+    updateProfile,
+    showToast,
   } = useApp();
 
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [phoneDraft, setPhoneDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   // The hub reads its identity from the session, not its own fetch. Before the
   // initial session-restore finishes there is genuinely nothing to show, so we
@@ -119,6 +126,40 @@ export const ProfileView: React.FC = () => {
 
   const memberSince = user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—';
 
+  // Editing targets the real PATCH /auth/me, which accepts name and phone only.
+  // Email is sign-in identity and the backend will not change it here, so the
+  // form never offers an email field that would silently do nothing.
+  const startEdit = () => {
+    setNameDraft(user.name ?? '');
+    setPhoneDraft(user.phone ?? '');
+    setProfileError(null);
+    setEditing(true);
+  };
+
+  const saveProfile = async () => {
+    const nextName = nameDraft.trim();
+    const nextPhone = phoneDraft.trim();
+    if (nextName.length < 2) {
+      setProfileError('Name must be at least 2 characters.');
+      return;
+    }
+    if (nextPhone && nextPhone.length < 5) {
+      setProfileError('Phone must be at least 5 characters, or leave it blank.');
+      return;
+    }
+    setSaving(true);
+    setProfileError(null);
+    try {
+      await updateProfile({ name: nextName, phone: nextPhone || undefined });
+      setEditing(false);
+      showToast('Profile updated', 'success');
+    } catch (e: any) {
+      setProfileError(e?.message || 'Could not save your profile. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div>
@@ -147,30 +188,91 @@ export const ProfileView: React.FC = () => {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-bold text-[#15171A] truncate">{user?.name || 'Signed in'}</h3>
-              {user?.is_admin ? (
+              <h3 className="text-base font-bold text-[#15171A] truncate">{user.name || 'Signed in'}</h3>
+              {user.is_admin ? (
                 <span className="rounded-full border border-[#BCDCCF] bg-[#E3F0EB] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B4738]">
                   Platform admin
                 </span>
               ) : null}
             </div>
-            <p className="text-xs text-[#5F646D] mt-0.5 truncate">{user?.email || '—'}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+            <p className="text-xs text-[#5F646D] mt-0.5 truncate">{user.email || '—'}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] sm:grid-cols-3">
               <div>
                 <dt className="text-[#5F646D] uppercase tracking-wider font-semibold">Account ID</dt>
-                <dd className="font-mono text-[#2A2E34] mt-0.5 truncate">{user?.id || '—'}</dd>
+                <dd className="font-mono text-[#2A2E34] mt-0.5 truncate">{user.id || '—'}</dd>
               </div>
               <div>
                 <dt className="text-[#5F646D] uppercase tracking-wider font-semibold">Member since</dt>
                 <dd className="font-mono text-[#2A2E34] mt-0.5">{memberSince}</dd>
               </div>
+              <div>
+                <dt className="text-[#5F646D] uppercase tracking-wider font-semibold">Phone</dt>
+                <dd className="font-mono text-[#2A2E34] mt-0.5 truncate">{user.phone || '—'}</dd>
+              </div>
             </dl>
           </div>
+          {!editing && (
+            <button
+              type="button"
+              onClick={startEdit}
+              className="shrink-0 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#3D4148] hover:bg-[#F1EFEA]"
+            >
+              Edit
+            </button>
+          )}
         </div>
+
+        {editing && (
+          <div className="mt-4 space-y-3 border-t border-[#E6E3DC] pt-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-[11px] text-[#5F646D]">
+                <span className="uppercase tracking-wider font-semibold">Name</span>
+                <input
+                  type="text"
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  maxLength={100}
+                  className="mt-1 w-full rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-sm text-[#15171A] focus:ring-2 focus:ring-[#0F5C48]/40"
+                />
+              </label>
+              <label className="block text-[11px] text-[#5F646D]">
+                <span className="uppercase tracking-wider font-semibold">Phone (optional)</span>
+                <input
+                  type="tel"
+                  value={phoneDraft}
+                  onChange={(e) => setPhoneDraft(e.target.value)}
+                  maxLength={32}
+                  className="mt-1 w-full rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-sm text-[#15171A] focus:ring-2 focus:ring-[#0F5C48]/40"
+                />
+              </label>
+            </div>
+            {profileError && (
+              <p className="text-[11px] text-[#B4362B]" role="alert">{profileError}</p>
+            )}
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={saveProfile}
+                disabled={saving}
+                className="rounded-xl bg-[#0F5C48] px-4 py-2 text-xs font-bold text-[#E6FBF3] hover:bg-[#0B4738] disabled:opacity-60"
+              >
+                {saving ? 'Saving…' : 'Save changes'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setEditing(false); setProfileError(null); }}
+                disabled={saving}
+                className="rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#3D4148] hover:bg-[#F1EFEA] disabled:opacity-60"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         <p className="mt-4 text-[11px] text-[#5F646D] border-t border-[#E6E3DC] pt-3">
-          Your name and email are managed on your account itself, not from this console — there is no profile-edit
-          endpoint behind this screen, so nothing here pretends to save them. Use the data controls below to export or
-          delete your information.
+          Your name and phone save to your account through the secure profile endpoint. Email is your sign-in
+          identity and can’t be changed here. Use the data controls below to export or delete your information.
         </p>
       </section>
 

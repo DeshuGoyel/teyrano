@@ -43,6 +43,7 @@ interface AppContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, name: string, password: string) => Promise<void>;
   loginAs: (role: Role) => Promise<void>;
+  updateProfile: (patch: { name?: string; phone?: string }) => Promise<void>;
   logout: () => void;
   toast: { message: string; type: 'success' | 'error' | 'info' } | null;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
@@ -158,6 +159,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Signed out', 'info');
   };
 
+  const updateProfile = async (patch: { name?: string; phone?: string }) => {
+    // Persist to the real PATCH /auth/me, then adopt the server's canonical row
+    // rather than trusting the local optimistic value.
+    const updated = await api.updateMe(patch);
+    setUser(updated);
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -179,6 +187,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         login,
         register,
         loginAs,
+        updateProfile,
         logout,
         toast,
         showToast,

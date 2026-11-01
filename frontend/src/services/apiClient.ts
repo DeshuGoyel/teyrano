@@ -166,6 +166,23 @@ class ApiClient {
     }
   }
 
+  /**
+   * Update the signed-in account's own name and/or phone. Hits the real
+   * PATCH /auth/me; in explicit demo mode it falls back to the local fixture
+   * (still labelled as demo by the banner). Email is identity and is not
+   * editable here, matching the backend schema.
+   */
+  async updateMe(payload: { name?: string; phone?: string }): Promise<User> {
+    try {
+      return await this.request<User>('/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      return this.mockOnly(err, () => mockApi.updateMe(payload));
+    }
+  }
+
   // Workspaces
   async getWorkspaces(): Promise<Workspace[]> {
     try {

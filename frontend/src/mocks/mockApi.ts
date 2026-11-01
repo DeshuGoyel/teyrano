@@ -47,6 +47,12 @@ export const mockApi = {
     return mockCurrentUser;
   },
 
+  async updateMe(payload: { name?: string; phone?: string }): Promise<User> {
+    await delay();
+    // Demo fixture only (VITE_USE_MOCK=true); the on-screen demo banner labels it.
+    return { ...mockCurrentUser, ...payload };
+  },
+
   // Workspaces
   async getWorkspaces(): Promise<Workspace[]> {
     await delay();

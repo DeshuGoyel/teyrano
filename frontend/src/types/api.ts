@@ -11,6 +11,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  phone?: string | null;
   is_admin?: boolean;
   created_at: string;
 }
