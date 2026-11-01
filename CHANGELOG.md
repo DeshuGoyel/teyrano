@@ -5,6 +5,46 @@ this project uses Conventional Commits.
 
 ## Unreleased
 
+### Verified (the intake path ran end-to-end on a running server)
+- **An owner file went through `POST /imports/` on a live process**, not inside a test
+  harness. `backend/scripts/intake_dry_run.py` starts nothing itself: you boot it a
+  server (this run `uvicorn app.main:app` on `127.0.0.1:8123`) whose database was created
+  by `alembic upgrade head` from empty — which is also how revision `017` got exercised
+  on a fresh SQLite file, something `create_all()` never tests — and it registers
+  throwaway owner, stranger and reviewer accounts over HTTP. Against
+  `tests/data/firecrawl_sample.json`, the import CLI's own `to_foyer()` output so every
+  key name is the tool's, the route answered **201** with *4 received → 2 imported, 2
+  needs_fields, 0 refused*. Each stored home read back `self_declared` with
+  `is_verified: false` and its listing as `draft` with `view_count: 0`, and **both were
+  404 to an anonymous caller** while their owner got 200. A second account got 403 on
+  `GET /imports/pending-review` and 404 on the batch id. The bootstrapped reviewer got
+  the pile with `source_domain=harbourrealty.ae`, `consent_basis=site_owner` and an
+  `assertion_note` that names its own missing check, and the body carried no
+  `address_line1`, `owner_id` or `report` key — nor any of the four street addresses the
+  file states, which is checked by value, not by vocabulary, because a legitimate warning
+  sentence there contains the word "address". Re-pushing the same file returned **200
+  with `duplicate: true`** and the original batch id; a portal-sourced variant was refused
+  **422 `portal_source_blocked`**; a consent-less variant **422 `consent_basis_missing`**;
+  the account's list still held 1 batch, so neither refusal wrote anything. Re-running
+  `dump_inventory.py` against that same database printed *0 ACTIVE listings, 0 city
+  page(s)* — intake published nothing. The run recorded here is the definitive one: a
+  database created minutes earlier by `alembic upgrade head`, **59 checks, 0 failures**,
+  exit 0, `queue_length=2` on a pile that was not truncated (the script now refuses to
+  claim coverage off a truncated page, because on a staging database the pile is
+  everybody's drafts). Two things the script found by failing first are now written into
+  its own docstring:
+  `BOOTSTRAP_ADMIN_EMAILS` is decoded as JSON by pydantic-settings *before*
+  `config.py`'s comma-tolerant validator runs, so a bare email aborts the boot; and
+  `.test`/`.invalid` addresses are rejected by the register endpoint's own email
+  validation, so a dry run cannot invent a reserved domain.
+  **What this does not change: no real pilot owner file has been ingested.** The content
+  is synthetic — four authored payloads, a domain that is not a business data source, and
+  a consent assertion the script announces on its first line. The remaining gap is
+  business, not technical: an actual agent site's export pushed by an account that owns it.
+  Backend suite unchanged and green on this tree: **284 passed** (no app code moved —
+  this is a script plus docs). `openapi.json`, the frontend and the inventory feed are
+  untouched by it.
+
 ### Added (S12, the reviewer's read of an import)
 - **A reviewer can ask where an imported home came from** (S12, the read half of S25):
   S25 stored the assertion and never connected it to the homes it authorised, so the only
@@ -96,8 +136,10 @@ this project uses Conventional Commits.
   on the read path — `GET /properties/{id}` serializing `address_line1` + `owner_id`
   to anonymous callers, and `GET /listings/{id}` not filtering on `status` — were
   pinned there by tests written to fail once fixed, and **are now fixed** in the entry
-  "The public read surface was publishing what only owners and reviewers should see". Not done: **no real owner file has been ingested
-  yet** (the route has only ever been exercised by tests), the console has no upload
+  "The public read surface was publishing what only owners and reviewers should see". Not done: **no real pilot owner file has been
+  ingested** — the route has since been driven end-to-end against a running server with
+  the CLI's own sample file (see "An owner file went through `POST /imports/` on a live
+  process" above), but that content is synthetic and self-attested; the console has no upload
   view, domain-ownership proof is unbuilt. The reviewer queue (S12) now *does* surface
   `source_url` and the assertion — see "A reviewer can ask where an imported home came
   from" above.

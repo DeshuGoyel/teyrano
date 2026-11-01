@@ -246,6 +246,9 @@ The suite (49 test modules under `backend/tests/`, plus `conftest.py`) covers:
   the `agent_id` in the file, an unstated field stays empty instead of being defaulted,
   and every stored home carries a pointer back to the assertion so an admin reviewer can
   ask where it came from - a read that says in its own payload that no ownership check ran.
+  Both halves have also been driven end-to-end against a running server by
+  `backend/scripts/intake_dry_run.py`, with a synthetic file (see "Verify a running
+  deployment tells the truth").
 - Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
 - **Unbacked gates** (`test_unbacked_gates.py`): messaging with no provider configured
   returns `success: false` rather than a sandbox delivery, and voice search reports the
@@ -277,6 +280,29 @@ so in its own text and cites nothing, that a report is either real AI or visibly
 labelled, that every `failed` document explains itself, and that a public listing draft
 asserts no legal-title, OC/CC, ROI or dues claim. Non-zero exit means the deployment is
 claiming something it cannot know.
+
+`backend/scripts/intake_dry_run.py` is the same class of proof for the consent-only intake
+path (S25) and the reviewer's read of it (S12). Point it at a server you are willing to
+fill with throwaway rows - it registers its own owner, stranger and reviewer accounts and
+pushes a file over HTTP, it does not boot anything itself:
+
+```powershell
+cd backend
+$env:DATABASE_URL = "sqlite+aiosqlite:///./dry_run.db"                 # a database you will delete
+$env:BOOTSTRAP_ADMIN_EMAILS = '["intake-dryrun-admin@nexus.ai"]'       # JSON form: a bare email aborts the boot
+python -m alembic upgrade head
+python -m uvicorn app.main:app --port 8123                            # in a second terminal
+python scripts/intake_dry_run.py --base-url http://127.0.0.1:8123
+```
+
+It asserts an owner file lands as `draft` homes that read 404 to an anonymous caller and
+200 to their owner with zero badges, that a stranger gets 403 on the reviewer pile and 404
+on somebody else's batch, that the pile's `assertion_note` states that no ownership check
+ran, that none of the file's street addresses travel into it, and that a portal-sourced or
+consent-less file is refused before any row exists. **The file it pushes is
+`tests/data/firecrawl_sample.json`: synthetic, authored payloads with self-attested
+consent.** A pass means the route works on a live process - not that a real owner's
+listings have been imported.
 
 ---
 

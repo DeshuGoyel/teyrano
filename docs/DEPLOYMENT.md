@@ -152,6 +152,15 @@ queries it yet: embeddings are JSON arrays compared in Python.
       <account> --password <pwd>` against the deployed API. It exits non-zero if answers
       arrive without provenance, if a degraded reply carries citations, or if the public
       listing template asserts title/OC-CC/ROI it never verified.
+- [ ] **Consent-only intake, if an owner is going to push a file:** run
+      `python scripts/intake_dry_run.py --base-url <staging-api> --admin-email <a
+      bootstrapped reviewer> --file <owner file>` on **staging** — it registers throwaway
+      owner/stranger/reviewer accounts and leaves their rows behind. It exits non-zero if an
+      imported draft is readable anonymously, if the reviewer pile answers an ordinary
+      account, if a portal-sourced or consent-less file writes a batch, or if any street
+      address from the file reaches the pile. Pushing the bundled sample makes it print
+      that the content is synthetic: a pass proves the route works on the running process,
+      never that pilot inventory has arrived.
 - [ ] **Backups/PITR** enabled on Postgres; lifecycle rule on the object bucket.
 - [ ] Re-run the suite: `pytest -q` (should stay green). CI (`.github/workflows/ci.yml`)
       runs it plus `alembic upgrade head`, the frontend typecheck/build, the design audit
