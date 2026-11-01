@@ -85,12 +85,34 @@ backend/tests/              pytest suite (runs on SQLite)
    window on credential paths; security headers; HSTS in prod).
 2. Route dependency resolves identity: `get_current_user` (bearer → User) then an
    **authorization tier** from `core/rbac.py` (see `docs/AUTHZ.md`). Nothing trusts
-   a user id or workspace id from the body.
+   a user id or workspace id from the body. Routes on the public read surface use
+   `get_optional_user` instead, which returns `None` for a visitor *and* for any
+   credential that fails to resolve; it exists only to relax a visibility rule for
+   the row's own owner and can never grant access.
 3. Service layer does the work; every state change calls `log_audit_event()`.
 4. Response is a typed Pydantic model. Error shape from FastAPI `HTTPException`.
+   Where a resource has both a public and an owner-facing view, they are **two
+   shapes**, not one model with fields removed at request time: `PropertyPublicItem`
+   is the whitelist `dump_inventory.py` applies, and `PropertyResponse` extends it
+   with exactly the private fields. A test asserts that difference, so adding a
+   column to the model cannot silently widen the public contract.
 5. Boot guards (`main.py` lifespan, `config.py` validators): name the DB opened,
    detect schema drift vs models, refuse production on the dev `SECRET_KEY`, a
    short/placeholder key, an un-edited template, or `mock` providers.
+
+## What a public reader is allowed to know
+
+Visibility is decided by the owner's action, not by a flag on the row: **a home is
+public when its owner publishes it**. `GET /properties/*` and `GET /listings/{id}`
+serve a row only if an ACTIVE listing points at it, or the caller owns it, or the
+caller is a platform admin running the review queue. Anyone else gets **404, never
+403** — answering "this home exists, but it is not yours" would itself publish the
+existence of an unpublished listing. The same rule means a read is not counted as a
+view: `view_count` increments only on an ACTIVE listing, so a draft cannot accumulate
+attention it was never given.
+
+The whitelist and the routes it applies to are enumerated in `docs/AUTHZ.md` ("The
+public read surface").
 
 ## RLS / row isolation
 

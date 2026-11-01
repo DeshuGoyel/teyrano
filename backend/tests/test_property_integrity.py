@@ -61,8 +61,11 @@ async def test_non_owner_cannot_touch_trust_surface(async_client: AsyncClient):
     })
     assert verify.status_code == 403, verify.text
 
-    # The property's trust must be untouched by the refused attempts.
-    detail = await async_client.get(f"{PROPERTIES}/{pid}")
+    # The property's trust must be untouched by the refused attempts. The trust
+    # surface is read as its owner: a home with no published listing is 404 to a
+    # stranger, so nobody can even ask how unchecked somebody else's house is.
+    assert (await async_client.get(f"{PROPERTIES}/{pid}")).status_code == 404
+    detail = await async_client.get(f"{PROPERTIES}/{pid}", headers=owner)
     assert detail.status_code == 200
     assert detail.json()["is_verified"] is False
     assert detail.json()["trust_score"] == 0.0
@@ -82,7 +85,8 @@ async def test_owner_can_attach_and_verify(async_client: AsyncClient):
     })
     assert verify.status_code == 201, verify.text
 
-    detail = await async_client.get(f"{PROPERTIES}/{pid}")
+    # Read back as the owner - the checks below are about the owner's own trust row.
+    detail = await async_client.get(f"{PROPERTIES}/{pid}", headers=owner)
     assert detail.json()["is_verified"] is True
     assert detail.json()["trust_score"] == 25.0
 

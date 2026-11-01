@@ -25,7 +25,7 @@ mapping is not yet a single enum — see `docs/BACKLOG.md` S01/S02/S12 gaps.
 |---|---|---|---|
 | 1. Workspace-scoped | `get_active_workspace` → `require_ws_member/editor/owner` | listings, crm, workspaces routers | Resolve ws from `X-Workspace-Id` header → `workspace_id` query → earliest membership; **403** if not a member, **400** if none. Then role gate. |
 | 2. Object-derived | `ensure_workspace_member(db,user,ws_id,roles)` | documents, tasks, chat (bare-id routes) | Discover the owning workspace from the object being touched, then verify membership. |
-| 3. Party-scoped | inline checks on `{buyer_id, seller_id, agent_id}` / `DealParticipant` | deals, offers | Buyer and seller live in **different** workspaces — authorize on the *parties of the deal*, never on `workspace_id`. Listing read is public marketplace; writes need the owner/agent. |
+| 3. Party-scoped | inline checks on `{buyer_id, seller_id, agent_id}` / `DealParticipant` | deals, offers | Buyer and seller live in **different** workspaces — authorize on the *parties of the deal*, never on `workspace_id`. A listing read is public marketplace **only once it is ACTIVE** (see "The public read surface"); writes need the owner/agent. |
 | 4. Platform admin | `require_platform_admin` (`User.is_admin`) | `/admin/*` jobs, audit, usage, review queues | Cross-tenant only; ordinary authenticated users get 403. |
 
 ## Rules of engagement
@@ -44,6 +44,10 @@ mapping is not yet a single enum — see `docs/BACKLOG.md` S01/S02/S12 gaps.
   POST response the client no longer has.
 - Enum single-source: schemas import the exact enum classes the DB columns use
   (`models.crm/deal/agent_profile`); never redefine them (drift caused real 500s).
+- `get_optional_user` answers `None` for a missing, stale or forged token on a route
+  that is open to the public. It **relaxes a visibility rule for the row's own owner**
+  and nothing else: never use it to decide whether somebody may read or write, because
+  a 401 that never fires is the most dangerous kind of passed check.
 
 ## Account-scoped self-service (`/privacy/*`, S21)
 
@@ -87,21 +91,52 @@ rule is one sentence: **the file may say anything; only the token attributes.**
   another account's batch, never 403.
 - The batch `report` is owner-only and holds the things that must not be published: the
   source page URLs and the third-party photo URLs for which no rights were confirmed
-  (no `PropertyMedia` row is created, because `GET /properties/{id}/media` is public).
+  (no `PropertyMedia` row is created, because there is no rights column on it and the
+  gallery route serves whoever the visibility rule admits).
 - Audit metadata for `import.batch_created` / `import.batch_refused` holds ids, the
   source domain, the consent basis and counts. Never a title, an address or a photo URL.
 
-### Known read-path gaps this slice measured and did not change
+## The public read surface (`/properties/*`, `/listings/{id}`)
 
-`GET /properties/{id}` is anonymous and serializes `PropertyResponse`, which includes
-`address_line1` and `owner_id`, so the free-text address an import stores is publicly
-readable there. `GET /listings/{id}` is anonymous and does **not** filter on `status`,
-so a DRAFT (including an imported one) is readable by anyone holding its id - its
-`ListingPropertyBrief` still withholds the address, but the row's existence, price and
-seller brief are visible. Both predate S25 and both belong to the read path: the fix is
-to scope those two routes by the caller (ACTIVE for anonymous, owner-visible otherwise),
-not to stop storing the address an owner supplied. Each is pinned by a test in
-`test_imports_consent.py` that is written to fail once the route is fixed.
+Two rules, enforced in the routers and the DTOs at the same time:
+
+1. **A home is public when its owner publishes it.** `GET /properties/`,
+   `/properties/{id}`, `/properties/{id}/media` and `/properties/{id}/reviews`, and
+   `GET /listings/{id}`, admit a caller for a row that has an ACTIVE listing, or is
+   theirs, or they are a platform admin. Anything else is **404, never 403** — "that
+   home exists but is not yours" is itself the unpublished fact. A draft, a paused
+   home, a sold one and a home an import just stored are invisible by id until the
+   owner publishes them.
+2. **What leaves the API is a public shape.** `PropertyPublicItem` is the same
+   whitelist `dump_inventory.py` applies to the pages it publishes: no
+   `owner_id`, `address_line1/2`, `postal_code`, `geo_lat`/`geo_lng`, `society_name`
+   or the internal `country_id`/`region_id`. A street address and a stable user id
+   are personal data about a person, not facts about a home on the market, and the
+   permit number `rera_id` stays because a buyer can look it up at the regulator.
+   `PropertyResponse` (owner-facing: the create/update responses) adds the private
+   fields back, and the drift guard
+   `test_the_owner_shape_is_the_public_shape_plus_the_private_fields` names any new
+   field so the choice is made twice rather than once by accident.
+
+The composed passport follows the same split: `documents` is a
+`PropertyDocumentPublicBrief` (type, level, source, dates — no `file_url`, no
+`file_name`, no `uploaded_by`/`verified_by`, no owner `notes`), `verifications` is a
+`VerificationEventPublicItem` (no `raw_data`, no `reviewer_id`), and `reviews` is a
+`ResidentReviewPublicItem` — which is what a review ticked **anonymous** needed, because
+until it carried no id, `is_anonymous` was a checkbox and not a promise.
+
+`GET /properties/{id}/documents` — the full vault view, confidential rows included —
+is owner/admin only. It used to ask nothing but "are you signed in", which put every
+deed pointer in the product one UUID away from every account.
+
+`view_count` moves only on an ACTIVE listing, and only when someone actually reads it:
+an owner previewing their own draft, or a stranger probing ids, must not inflate the
+number sellers are shown and charged against.
+
+**What was open before this was written down.** All of the above was readable by an
+anonymous caller: the bulk list handed over `address_line1` + `owner_id` for every row
+twenty at a time, the passport added the deed pointer and the registry `raw_data`, and
+both detail routes served an unpublished home to anyone with its id.
 
 ## Audit
 

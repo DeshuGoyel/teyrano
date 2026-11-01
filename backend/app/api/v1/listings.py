@@ -6,7 +6,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy import func, case, and_
 from app.core.database import get_db
-from app.core.rbac import get_current_user, log_audit_event, require_ws_editor
+from app.core.rbac import get_current_user, get_optional_user, log_audit_event, require_ws_editor
 from app.models.models import User, Membership
 from app.models.property import Property, Listing, ListingStatus, ListingType, VerificationLevel
 from app.services.inquiry import create_listing_inquiry
@@ -21,7 +21,6 @@ from app.schemas.property_os import (
     ListingSearchItem,
     ListingSearchResults,
     ListingPromoteRequest,
-    PropertyResponse,
 )
 
 router = APIRouter(prefix="/listings", tags=["Listings"])
@@ -203,12 +202,35 @@ async def get_my_listings(
     return result.scalars().all()
 
 
+def _party_can_see(listing: Listing, viewer: Optional[User]) -> bool:
+    """Whether a not-yet-public listing may be shown to this caller.
+
+    Its seller, its named agent and a platform admin. Nobody else: a draft, a
+    paused home or a sold one is the party's own business until they publish it,
+    and the id is not a password."""
+    if viewer is None:
+        return False
+    return bool(
+        getattr(viewer, "is_admin", False)
+        or listing.seller_id == viewer.id
+        or listing.agent_id == viewer.id
+    )
+
+
 @router.get("/{listing_id}", response_model=ListingDetailResponse)
 async def get_listing_detail(
     listing_id: str,
+    viewer: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch complete listing profile and increment real-time view telemetry."""
+    """Fetch a published listing profile and count the view.
+
+    Anything that is not ACTIVE is readable by its seller, its agent and an admin
+    only; everyone else gets 404, since 403 would confirm that the id belongs to a
+    home somebody has not published yet. The counter moves only on a published
+    listing: an owner previewing their own draft, a buyer reloading a sold home or
+    a stranger probing ids must not inflate the "N people have seen this" number
+    that sellers are shown and charged against."""
     stmt = (
         select(Listing)
         .where(Listing.id == listing_id)
@@ -216,13 +238,14 @@ async def get_listing_detail(
     )
     result = await db.execute(stmt)
     listing = result.scalar_one_or_none()
-    if not listing:
+    if not listing or (listing.status != ListingStatus.ACTIVE and not _party_can_see(listing, viewer)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
 
     # Increment view counter
-    listing.view_count += 1
-    await db.commit()
-    await db.refresh(listing)
+    if listing.status == ListingStatus.ACTIVE:
+        listing.view_count += 1
+        await db.commit()
+        await db.refresh(listing)
 
     return listing
 

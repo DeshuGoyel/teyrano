@@ -20,6 +20,7 @@ env/
 
 # ── Local databases / test artifacts ───────────────────────────────────
 *.db
+*.db-journal
 *.sqlite
 *.sqlite3
 backend/nexus_dev.db

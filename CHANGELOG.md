@@ -36,8 +36,8 @@ this project uses Conventional Commits.
   named gap, never coerced to `OTHER`; `currency` is required per item and never taken
   from a batch default. Each item's verdict - `draft_created`, `needs_fields`, `refused`
   - and the things that must not be published (source pages, third-party photo URLs)
-  go into an owner-only report; no `PropertyMedia` row is created, because
-  `GET /properties/{id}/media` is public. Every home lands `DRAFT` + `SELF_DECLARED`
+  go into an owner-only report; no `PropertyMedia` row is created, because the
+  gallery is a public surface. Every home lands `DRAFT` + `SELF_DECLARED`
   with zero badges and `listing_health_score = 0`, `checks_done: 7` in a file is refused
   out loud rather than laundered, and `POST /listings/{id}/go-live` stays the only path
   to ACTIVE - `collect_inventory()` after an import still returns 0 city pages (one test
@@ -49,12 +49,11 @@ this project uses Conventional Commits.
   `alembic heads` is the single `016_listing_import_intake`, `test_migrations_match_models`
   still sees no schema drift, `openapi.json` regenerated (141 → 143 paths, three new
   operations), frontend gates
-  unchanged. Two over-exposures found while writing the tests and deliberately **not**
-  fixed here, because both predate this slice and sit on the read path: `GET
-  /properties/{id}` is anonymous and serializes `address_line1` + `owner_id`, and `GET
-  /listings/{id}` is anonymous and does not filter on `status`, so a DRAFT is readable
-  by anyone holding its id - both are named in `docs/AUTHZ.md` and pinned by tests that
-  fail once the routes are scoped. Not done: **no real owner file has been ingested
+  unchanged. Two over-exposures found while writing the tests, both pre-existing and
+  on the read path — `GET /properties/{id}` serializing `address_line1` + `owner_id`
+  to anonymous callers, and `GET /listings/{id}` not filtering on `status` — were
+  pinned there by tests written to fail once fixed, and **are now fixed** in the entry
+  "The public read surface was publishing what only owners and reviewers should see". Not done: **no real owner file has been ingested
   yet** (the route has only ever been exercised by tests), the console has no upload
   view, domain-ownership proof is unbuilt, and the reviewer queue (S12) does not yet
   surface `source_url` or the consent assertion.
@@ -257,6 +256,56 @@ this project uses Conventional Commits.
   incl. the go-to-market plan) from shipped sources and added it to `.gitignore`.
   The same bundle under its later name (`bundle_extracted_from_html/`) stayed tracked
   and is untracked now - see the cleanup entry above; this line was not true until then.
+
+### Fixed (the public read surface)
+- **Six read routes were publishing data the product had already decided was private.**
+  The hardening sweep wrote the rule down — the public DTO whitelist excludes address,
+  geo, postal code, society name and owner/seller id — and no property route enforced it
+  on the way out: `GET /properties/` handed `address_line1` + `owner_id` to
+  anonymous callers **twenty rows at a time**, `GET /properties/{id}` added the pointer
+  to the owner's title deed (`file_url`), the deed's filename, the uploader's and the
+  verifier's user ids, the owner's own `notes` and whatever a registry returned in
+  `raw_data`, and an `is_anonymous` resident review published the writer's `reviewer_id`
+  anyway — on the passport *and* on `GET /properties/{id}/reviews`. That reviews route,
+  plus `GET /properties/{id}/media`, served a home nobody had published; `GET
+  /properties/{id}/documents` asked only "is this caller signed in", so any
+  account could list any property's confidential documents. And `GET /listings/{id}`
+  served a DRAFT to the world while incrementing `view_count` for it.
+- **Now:** `PropertyPublicItem` is the shape every browse route serves (no
+  `owner_id`, `address_line1/2`, `postal_code`, `geo_lat`/`geo_lng`, `society_name`,
+  `country_id`/`region_id`; `rera_id` stays, a permit number is public at the regulator),
+  `PropertyResponse` adds the private fields back for the owner's own create/update
+  responses, and a drift guard asserts the difference between the two is exactly those
+  nine fields, so a new column cannot pick a side by accident. The passport composes
+  `PropertyDocumentPublicBrief` / `VerificationEventPublicItem` / `ResidentReviewPublicItem`.
+  Visibility is one rule everywhere a home can be read — list, passport, gallery, review
+  feed, `GET /listings/{id}` — **published (an ACTIVE listing), yours, or you are a
+  platform admin**, answered 404 and never 403, because "it exists but is not yours" is
+  itself the unpublished fact. `get_optional_user` exists for that decision only: it turns
+  a missing, stale or forged token into *anonymous*, never into a 401, and is documented
+  as unable to grant access. The document vault is owner/admin-only, and `view_count`
+  moves only on an ACTIVE listing, so an owner previewing their own draft or a stranger
+  probing ids cannot inflate the number sellers are shown and charged against.
+- **No consumer had to change.** Nothing in `frontend/` reads `address_line1`,
+  `owner_id`, `file_url` or `reviewer_id` from these routes — the passport modal renders
+  document *type*, source and level, which the public brief still carries; it only stops
+  showing a society name on a buyer-facing view, which the public catalogue already never
+  had. The owner's own write responses still return the address they were given, and
+  `/privacy/exports` remains the way to read all of one's own data back.
+- Verified on this tree: backend suite **274** (6 new in
+  `test_guardrails_public_audit_publish.py`, which is where the public-surface rules
+  live; the two pinning tests in `test_imports_consent.py` were flipped to assert the
+  fixed behaviour and one more file, `test_property_integrity.py`, now reads the trust
+  surface as its owner), `alembic heads` unchanged (no migration — this is a read-path
+  change), `openapi.json` regenerated — **143 paths, unchanged count** (nothing added or
+  removed), with five schema objects appearing in the contract that were not in it before
+  (`PropertyPublicItem`, `PropertyDocumentPublicBrief`, `VerificationEventPublicItem`,
+  `ResidentReviewPublicItem`, and `ListingPublicItem`, which existed in code but had never
+  been referenced by a response model) and `PropertyResponse` redefined as the public shape
+  plus the private fields, `dump_inventory.py`
+  still *0 ACTIVE listings, 0 city page(s)*, frontend gates unchanged on this tree
+  (lint 0 errors / 121 warnings, vitest 21, build, e2e 30 passed / 3 skipped,
+  `design_audit.py` 0 findings, `seo_audit.py` 0 failures / 5 warnings).
 
 ### Fixed (mobile navigation & a gate that matched nothing)
 - **Seven icon-only buttons had no accessible name, and the audit that is supposed to

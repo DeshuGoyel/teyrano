@@ -3291,8 +3291,13 @@
           "Properties"
         ],
         "summary": "List Properties",
-        "description": "Browse public property catalogue with high-speed indexing.",
+        "description": "Browse the published property catalogue with high-speed indexing.\n\nA visitor sees homes that have an ACTIVE listing and nothing else; a signed-in\nowner also sees their own unpublished rows; an admin sees all of them. The\nshape is ``PropertyPublicItem``, so no street address, coordinates, building\nname or owner id leaves this route - which is what it used to hand over for\nevery row in the table, twenty at a time.",
         "operationId": "list_properties_api_v1_properties__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "country_code",
@@ -3390,7 +3395,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PropertyResponse"
+                    "$ref": "#/components/schemas/PropertyPublicItem"
                   },
                   "title": "Response List Properties Api V1 Properties  Get"
                 }
@@ -3416,8 +3421,13 @@
           "Properties"
         ],
         "summary": "Get Property Detail",
-        "description": "Fetch complete property passport including media, docs, reviews & verified events.",
+        "description": "Fetch the property passport: media, non-confidential evidence, reviews & verified events.\n\nThis route is open to anyone, so everything it composes is a public shape: the\nhome's own fields without address/geo/building name/owner id, documents without\na file pointer or the uploader's id, verification events without ``raw_data`` or\nthe reviewer's id, and reviews without the reviewer's id even when they signed\nthem \"anonymous\". The owner reads those back from the owner-only routes and from\n``/privacy/exports``. A home nobody has published yet is 404 here unless the\ncaller owns it.",
         "operationId": "get_property_detail_api_v1_properties__property_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "property_id",
@@ -3610,8 +3620,13 @@
           "Properties"
         ],
         "summary": "List Property Media",
-        "description": "Fetch gallery assets for virtual walk-throughs.",
+        "description": "Fetch gallery assets for virtual walk-throughs.\n\nThe gallery is the marketing surface, so it follows the same visibility rule as\nthe passport: published, or the owner's own. Before that, a draft home's photos\nwere listable by anyone who had its id.",
         "operationId": "list_property_media_api_v1_properties__property_id__media_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "property_id",
@@ -3713,7 +3728,7 @@
           "Properties"
         ],
         "summary": "List Property Documents",
-        "description": "List verified title, tax, and structural certificates.",
+        "description": "List verified title, tax, and structural certificates - owner/admin only.\n\nThis returns ``file_url``, ``file_name``, ``uploaded_by`` and the owner's own\nnotes for every document, confidential or not, so it is the owner's view of\ntheir evidence vault. It used to accept any signed-in caller, which put a\nstranger one id away from the pointer to somebody else's title deed; the\npublic says only that a document type was verified, on ``/{property_id}``.",
         "operationId": "list_property_documents_api_v1_properties__property_id__documents_get",
         "security": [
           {
@@ -3879,8 +3894,13 @@
           "Properties"
         ],
         "summary": "List Resident Reviews",
-        "description": "Get all anonymous and verified resident experiences.",
+        "description": "Get all anonymous and verified resident experiences.\n\n``ResidentReviewPublicItem`` carries no ``reviewer_id``: a review submitted as\nanonymous used to publish the writer's user id anyway, which is the opposite of\nwhat the checkbox promises.",
         "operationId": "list_resident_reviews_api_v1_properties__property_id__reviews_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "property_id",
@@ -3900,7 +3920,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ResidentReviewResponse"
+                    "$ref": "#/components/schemas/ResidentReviewPublicItem"
                   },
                   "title": "Response List Resident Reviews Api V1 Properties  Property Id  Reviews Get"
                 }
@@ -4216,8 +4236,13 @@
           "Listings"
         ],
         "summary": "Get Listing Detail",
-        "description": "Fetch complete listing profile and increment real-time view telemetry.",
+        "description": "Fetch a published listing profile and count the view.\n\nAnything that is not ACTIVE is readable by its seller, its agent and an admin\nonly; everyone else gets 404, since 403 would confirm that the id belongs to a\nhome somebody has not published yet. The counter moves only on a published\nlisting: an owner previewing their own draft, a buyer reloading a sold home or\na stranger probing ids must not inflate the \"N people have seen this\" number\nthat sellers are shown and charged against.",
         "operationId": "get_listing_detail_api_v1_listings__listing_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "listing_id",
@@ -9602,7 +9627,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/PropertyResponse"
+                  "$ref": "#/components/schemas/PropertyPublicItem"
                 },
                 "type": "array"
               },
@@ -16194,6 +16219,184 @@
         "title": "ListingPropertyBrief",
         "description": "Minimal property attributes embedded in public listing search results so\ncatalogue cards can render title/location/specs without an N+1 fetch. Only\neager-loaded relations are serialized, so it is used by the search/featured\nendpoints (which ``selectinload(Listing.property)``), never by create/update."
       },
+      "ListingPublicItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "listing_type": {
+            "$ref": "#/components/schemas/ListingType"
+          },
+          "asking_price": {
+            "type": "number",
+            "title": "Asking Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price_per_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Sqft"
+          },
+          "is_negotiable": {
+            "type": "boolean",
+            "title": "Is Negotiable"
+          },
+          "deposit_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Amount"
+          },
+          "maintenance_monthly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Monthly"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ListingStatus"
+          },
+          "listing_health_score": {
+            "type": "number",
+            "title": "Listing Health Score"
+          },
+          "ai_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Description"
+          },
+          "ai_description_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Description Local"
+          },
+          "video_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Tour Url"
+          },
+          "virtual_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Virtual Tour Url"
+          },
+          "view_count": {
+            "type": "integer",
+            "title": "View Count"
+          },
+          "inquiry_count": {
+            "type": "integer",
+            "title": "Inquiry Count"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
+          "is_promoted": {
+            "type": "boolean",
+            "title": "Is Promoted",
+            "default": false
+          },
+          "freshness_expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness Expiry"
+          },
+          "duplicate_flagged": {
+            "type": "boolean",
+            "title": "Duplicate Flagged"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "listing_type",
+          "asking_price",
+          "currency",
+          "is_negotiable",
+          "status",
+          "listing_health_score",
+          "view_count",
+          "inquiry_count",
+          "featured",
+          "duplicate_flagged",
+          "created_at"
+        ],
+        "title": "ListingPublicItem",
+        "description": "A listing as it may appear on a public, unauthenticated endpoint.\n\nSame fields as ``ListingResponse`` minus ``seller_id``: a stable user id lets\nan anonymous caller correlate a seller's whole portfolio."
+      },
       "ListingResponse": {
         "properties": {
           "id": {
@@ -18137,57 +18340,9 @@
             "type": "string",
             "title": "Id"
           },
-          "owner_id": {
-            "type": "string",
-            "title": "Owner Id"
-          },
-          "country_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Country Id"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          },
           "title": {
             "type": "string",
             "title": "Title"
-          },
-          "address_line1": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address Line1"
-          },
-          "address_line2": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address Line2"
           },
           "city": {
             "anyOf": [
@@ -18211,17 +18366,6 @@
             ],
             "title": "State Province"
           },
-          "postal_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Postal Code"
-          },
           "country_code": {
             "anyOf": [
               {
@@ -18232,28 +18376,6 @@
               }
             ],
             "title": "Country Code"
-          },
-          "geo_lat": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Geo Lat"
-          },
-          "geo_lng": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Geo Lng"
           },
           "property_type": {
             "$ref": "#/components/schemas/PropertyType"
@@ -18415,17 +18537,6 @@
             ],
             "title": "Amenities"
           },
-          "society_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Society Name"
-          },
           "oc_cc_status": {
             "anyOf": [
               {
@@ -18489,21 +18600,21 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/PropertyDocumentResponse"
+              "$ref": "#/components/schemas/PropertyDocumentPublicBrief"
             },
             "type": "array",
             "title": "Documents"
           },
           "verifications": {
             "items": {
-              "$ref": "#/components/schemas/VerificationEventResponse"
+              "$ref": "#/components/schemas/VerificationEventPublicItem"
             },
             "type": "array",
             "title": "Verifications"
           },
           "reviews": {
             "items": {
-              "$ref": "#/components/schemas/ResidentReviewResponse"
+              "$ref": "#/components/schemas/ResidentReviewPublicItem"
             },
             "type": "array",
             "title": "Reviews"
@@ -18511,7 +18622,7 @@
           "active_listing": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ListingResponse"
+                "$ref": "#/components/schemas/ListingPublicItem"
               },
               {
                 "type": "null"
@@ -18522,7 +18633,6 @@
         "type": "object",
         "required": [
           "id",
-          "owner_id",
           "title",
           "property_type",
           "is_verified",
@@ -18531,7 +18641,8 @@
           "created_at",
           "updated_at"
         ],
-        "title": "PropertyDetailResponse"
+        "title": "PropertyDetailResponse",
+        "description": "The public passport. Every embedded list here uses the public shape, so a\ndocument pointer, a registry raw payload or a reviewer id cannot be attached\nto it later by accident."
       },
       "PropertyDocumentCreate": {
         "properties": {
@@ -18630,6 +18741,81 @@
           "file_name"
         ],
         "title": "PropertyDocumentCreate"
+      },
+      "PropertyDocumentPublicBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "verification_level": {
+            "$ref": "#/components/schemas/VerificationLevel"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "source_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Date"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "document_type",
+          "verification_level"
+        ],
+        "title": "PropertyDocumentPublicBrief",
+        "description": "An evidence document as it may appear on a route open to anyone.\n\nNo ``file_url``, ``file_name``, ``uploaded_by``, ``verified_by`` or ``notes``:\na document pointer is where the owner's title deed sits, a filename commonly\ncarries the owner's name, and the two id fields are personal identifiers. The\npublic question about a document is *has this been verified*, answered here by\nthe type, the level and the date."
       },
       "PropertyDocumentResponse": {
         "properties": {
@@ -18909,63 +19095,15 @@
         ],
         "title": "PropertyMediaResponse"
       },
-      "PropertyResponse": {
+      "PropertyPublicItem": {
         "properties": {
           "id": {
             "type": "string",
             "title": "Id"
           },
-          "owner_id": {
-            "type": "string",
-            "title": "Owner Id"
-          },
-          "country_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Country Id"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          },
           "title": {
             "type": "string",
             "title": "Title"
-          },
-          "address_line1": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address Line1"
-          },
-          "address_line2": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address Line2"
           },
           "city": {
             "anyOf": [
@@ -18989,17 +19127,6 @@
             ],
             "title": "State Province"
           },
-          "postal_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Postal Code"
-          },
           "country_code": {
             "anyOf": [
               {
@@ -19010,28 +19137,6 @@
               }
             ],
             "title": "Country Code"
-          },
-          "geo_lat": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Geo Lat"
-          },
-          "geo_lng": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Geo Lng"
           },
           "property_type": {
             "$ref": "#/components/schemas/PropertyType"
@@ -19193,17 +19298,6 @@
             ],
             "title": "Amenities"
           },
-          "society_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Society Name"
-          },
           "oc_cc_status": {
             "anyOf": [
               {
@@ -19262,7 +19356,6 @@
         "type": "object",
         "required": [
           "id",
-          "owner_id",
           "title",
           "property_type",
           "is_verified",
@@ -19271,7 +19364,373 @@
           "created_at",
           "updated_at"
         ],
-        "title": "PropertyResponse"
+        "title": "PropertyPublicItem",
+        "description": "A property as it may appear on a route open to anyone.\n\nDeliberately no ``owner_id``, ``country_id``/``region_id``, ``address_line1``,\n``address_line2``, ``postal_code``, ``geo_lat``/``geo_lng`` or ``society_name``:\nthis is the whitelist ``dump_inventory.py`` already applies to the pages it\npublishes, because a street address, exact coordinates and a stable owner id\nare personal data about a person rather than facts about a home on the market.\n``rera_id`` stays - a registration number is a public permit a buyer can look\nup at the regulator either way."
+      },
+      "PropertyResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state_province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Province"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "property_type": {
+            "$ref": "#/components/schemas/PropertyType"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms"
+          },
+          "balconies": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balconies"
+          },
+          "carpet_area_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carpet Area Sqft"
+          },
+          "built_up_area_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built Up Area Sqft"
+          },
+          "plot_area_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plot Area Sqft"
+          },
+          "floor_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor Number"
+          },
+          "total_floors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Floors"
+          },
+          "facing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facing"
+          },
+          "building_age_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Building Age Years"
+          },
+          "furnishing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Furnishing"
+          },
+          "parking_covered": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parking Covered"
+          },
+          "parking_open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parking Open"
+          },
+          "amenities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amenities"
+          },
+          "oc_cc_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Cc Status"
+          },
+          "rera_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rera Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_verified": {
+            "type": "boolean",
+            "title": "Is Verified"
+          },
+          "verification_level": {
+            "$ref": "#/components/schemas/VerificationLevel"
+          },
+          "trust_score": {
+            "type": "number",
+            "title": "Trust Score"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "owner_id": {
+            "type": "string",
+            "title": "Owner Id"
+          },
+          "country_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Id"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "geo_lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geo Lat"
+          },
+          "geo_lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geo Lng"
+          },
+          "society_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Society Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "property_type",
+          "is_verified",
+          "verification_level",
+          "trust_score",
+          "created_at",
+          "updated_at",
+          "owner_id"
+        ],
+        "title": "PropertyResponse",
+        "description": "The owner-facing row: everything public, plus what a stranger must not read.\n\nServed only where the caller is the owner of this property (the create and\nupdate responses) - never from a browse route. ``GET /privacy/exports`` is the\nroute for an owner to read all of their own data back."
       },
       "PropertySearchRequest": {
         "properties": {
@@ -20088,6 +20547,140 @@
           "property_id"
         ],
         "title": "ResidentReviewCreate"
+      },
+      "ResidentReviewPublicItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "is_verified_resident": {
+            "type": "boolean",
+            "title": "Is Verified Resident"
+          },
+          "water_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Rating"
+          },
+          "electricity_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Rating"
+          },
+          "security_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Rating"
+          },
+          "connectivity_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connectivity Rating"
+          },
+          "noise_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noise Level"
+          },
+          "parking_reality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parking Reality"
+          },
+          "maintenance_experience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Experience"
+          },
+          "overall_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Rating"
+          },
+          "review_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Text"
+          },
+          "is_anonymous": {
+            "type": "boolean",
+            "title": "Is Anonymous"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "is_verified_resident",
+          "is_anonymous",
+          "created_at"
+        ],
+        "title": "ResidentReviewPublicItem",
+        "description": "A resident's account of living here, without the reviewer's user id.\n\nA review can be marked ``is_anonymous`` and still have carried ``reviewer_id``\non the public feed, which is the opposite of anonymous; no caller on this route\nneeds to know who wrote it, and an id lets a stranger follow one resident's\nhistory across homes."
       },
       "ResidentReviewResponse": {
         "properties": {
@@ -21414,6 +22007,108 @@
           "evidence_level"
         ],
         "title": "VerificationEventCreate"
+      },
+      "VerificationEventPublicItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "field_verified": {
+            "type": "string",
+            "title": "Field Verified"
+          },
+          "evidence_level": {
+            "$ref": "#/components/schemas/VerificationLevel"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Type"
+          },
+          "source_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Date"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitations"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Verified At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "field_verified",
+          "evidence_level",
+          "verified_at"
+        ],
+        "title": "VerificationEventPublicItem",
+        "description": "A recorded registry check, minus ``reviewer_id`` and ``raw_data``.\n\n``raw_data`` is whatever the source returned - names, plot numbers, survey\nfragments - and none of it is screened on the way in, so it cannot be\npublished wholesale. ``reviewer_id`` is a user id; the check's provenance is\ncarried by ``source_name``/``source_type``, which is what a buyer reads\nanyway. ``limitations`` stays: hiding what a check did not establish is the\none thing the honesty contract forbids."
       },
       "VerificationEventResponse": {
         "properties": {

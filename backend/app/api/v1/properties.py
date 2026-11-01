@@ -2,11 +2,13 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from app.core.database import get_db
-from app.core.rbac import get_current_user, log_audit_event
+from app.core.rbac import get_current_user, get_optional_user, log_audit_event
 from app.models.models import User
 from app.models.property import (
+    Listing,
+    ListingStatus,
     Property,
     PropertyMedia,
     PropertyDocument,
@@ -19,6 +21,7 @@ from app.schemas.property_os import (
     PropertyCreate,
     PropertyUpdate,
     PropertyResponse,
+    PropertyPublicItem,
     PropertyDetailResponse,
     PropertyMediaCreate,
     PropertyMediaResponse,
@@ -28,6 +31,7 @@ from app.schemas.property_os import (
     VerificationEventResponse,
     ResidentReviewCreate,
     ResidentReviewResponse,
+    ResidentReviewPublicItem,
 )
 
 router = APIRouter(prefix="/properties", tags=["Properties"])
@@ -50,6 +54,40 @@ async def _owned_property_or_404(db: AsyncSession, property_id: str, current_use
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the property owner can modify its trust evidence",
         )
+    return prop
+
+
+# A home is public when its owner has published a listing on it. Until then the
+# row exists for its owner alone: an unpublished address, gallery, registry check
+# or review feed must not be readable because somebody knew which id to ask for.
+_PUBLISHED_PROPERTY_IDS = select(Listing.property_id).where(Listing.status == ListingStatus.ACTIVE)
+
+
+def _visibility_filter(viewer: Optional[User]):
+    """SQL condition restricting ``Property`` rows to what this caller may read."""
+    if viewer is None:
+        return Property.id.in_(_PUBLISHED_PROPERTY_IDS)
+    if getattr(viewer, "is_admin", False):
+        # A platform admin works the review queue, where unpublished homes are the job.
+        return Property.id.isnot(None)
+    return or_(
+        Property.id.in_(_PUBLISHED_PROPERTY_IDS),
+        Property.owner_id == viewer.id,
+    )
+
+
+async def _visible_property_or_404(
+    db: AsyncSession, property_id: str, viewer: Optional[User]
+) -> Property:
+    """Load a property this caller may see, or 404.
+
+    404 and not 403 for a hidden one: answering "this home exists, but it is not
+    yours" would itself publish the existence of an unpublished listing - the one
+    fact the owner has not shared yet."""
+    stmt = select(Property).where(Property.id == property_id).where(_visibility_filter(viewer))
+    prop = (await db.execute(stmt)).scalar_one_or_none()
+    if not prop:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
     return prop
 
 
@@ -79,7 +117,7 @@ async def create_property(
     return new_prop
 
 
-@router.get("/", response_model=List[PropertyResponse])
+@router.get("/", response_model=List[PropertyPublicItem])
 async def list_properties(
     country_code: Optional[str] = None,
     city: Optional[str] = None,
@@ -87,10 +125,17 @@ async def list_properties(
     bedrooms: Optional[int] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    viewer: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Browse public property catalogue with high-speed indexing."""
-    stmt = select(Property)
+    """Browse the published property catalogue with high-speed indexing.
+
+    A visitor sees homes that have an ACTIVE listing and nothing else; a signed-in
+    owner also sees their own unpublished rows; an admin sees all of them. The
+    shape is ``PropertyPublicItem``, so no street address, coordinates, building
+    name or owner id leaves this route - which is what it used to hand over for
+    every row in the table, twenty at a time."""
+    stmt = select(Property).where(_visibility_filter(viewer))
     if country_code:
         stmt = stmt.where(Property.country_code == country_code.upper())
     if city:
@@ -108,14 +153,19 @@ async def list_properties(
 @router.get("/{property_id}", response_model=PropertyDetailResponse)
 async def get_property_detail(
     property_id: str,
+    viewer: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch complete property passport including media, docs, reviews & verified events."""
-    stmt = select(Property).where(Property.id == property_id)
-    result = await db.execute(stmt)
-    prop = result.scalar_one_or_none()
-    if not prop:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+    """Fetch the property passport: media, non-confidential evidence, reviews & verified events.
+
+    This route is open to anyone, so everything it composes is a public shape: the
+    home's own fields without address/geo/building name/owner id, documents without
+    a file pointer or the uploader's id, verification events without ``raw_data`` or
+    the reviewer's id, and reviews without the reviewer's id even when they signed
+    them "anonymous". The owner reads those back from the owner-only routes and from
+    ``/privacy/exports``. A home nobody has published yet is 404 here unless the
+    caller owns it."""
+    prop = await _visible_property_or_404(db, property_id, viewer)
 
     # Fetch associated data
     media_res = await db.execute(select(PropertyMedia).where(PropertyMedia.property_id == property_id).order_by(PropertyMedia.sort_order))
@@ -123,7 +173,7 @@ async def get_property_detail(
     verif_res = await db.execute(select(VerificationEvent).where(VerificationEvent.property_id == property_id).order_by(VerificationEvent.verified_at.desc()))
     rev_res = await db.execute(select(ResidentReview).where(ResidentReview.property_id == property_id).order_by(ResidentReview.created_at.desc()))
 
-    resp_dict = PropertyResponse.model_validate(prop).model_dump()
+    resp_dict = PropertyPublicItem.model_validate(prop).model_dump()
     resp_dict["media"] = media_res.scalars().all()
     resp_dict["documents"] = docs_res.scalars().all()
     resp_dict["verifications"] = verif_res.scalars().all()
@@ -201,9 +251,15 @@ async def add_property_media(
 @router.get("/{property_id}/media", response_model=List[PropertyMediaResponse])
 async def list_property_media(
     property_id: str,
+    viewer: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch gallery assets for virtual walk-throughs."""
+    """Fetch gallery assets for virtual walk-throughs.
+
+    The gallery is the marketing surface, so it follows the same visibility rule as
+    the passport: published, or the owner's own. Before that, a draft home's photos
+    were listable by anyone who had its id."""
+    await _visible_property_or_404(db, property_id, viewer)
     stmt = select(PropertyMedia).where(PropertyMedia.property_id == property_id).order_by(PropertyMedia.sort_order)
     result = await db.execute(stmt)
     return result.scalars().all()
@@ -235,7 +291,14 @@ async def list_property_documents(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List verified title, tax, and structural certificates."""
+    """List verified title, tax, and structural certificates - owner/admin only.
+
+    This returns ``file_url``, ``file_name``, ``uploaded_by`` and the owner's own
+    notes for every document, confidential or not, so it is the owner's view of
+    their evidence vault. It used to accept any signed-in caller, which put a
+    stranger one id away from the pointer to somebody else's title deed; the
+    public says only that a document type was verified, on ``/{property_id}``."""
+    await _owned_property_or_404(db, property_id, current_user)
     stmt = select(PropertyDocument).where(PropertyDocument.property_id == property_id)
     result = await db.execute(stmt)
     return result.scalars().all()
@@ -312,12 +375,18 @@ async def submit_resident_review(
     return review
 
 
-@router.get("/{property_id}/reviews", response_model=List[ResidentReviewResponse])
+@router.get("/{property_id}/reviews", response_model=List[ResidentReviewPublicItem])
 async def list_resident_reviews(
     property_id: str,
+    viewer: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get all anonymous and verified resident experiences."""
+    """Get all anonymous and verified resident experiences.
+
+    ``ResidentReviewPublicItem`` carries no ``reviewer_id``: a review submitted as
+    anonymous used to publish the writer's user id anyway, which is the opposite of
+    what the checkbox promises."""
+    await _visible_property_or_404(db, property_id, viewer)
     stmt = select(ResidentReview).where(ResidentReview.property_id == property_id).order_by(ResidentReview.created_at.desc())
     result = await db.execute(stmt)
     return result.scalars().all()

@@ -170,6 +170,25 @@ class PropertyDocumentResponse(ORMModel):
     created_at: datetime
 
 
+class PropertyDocumentPublicBrief(ORMModel):
+    """An evidence document as it may appear on a route open to anyone.
+
+    No ``file_url``, ``file_name``, ``uploaded_by``, ``verified_by`` or ``notes``:
+    a document pointer is where the owner's title deed sits, a filename commonly
+    carries the owner's name, and the two id fields are personal identifiers. The
+    public question about a document is *has this been verified*, answered here by
+    the type, the level and the date.
+    """
+    id: str
+    property_id: str
+    document_type: str
+    verification_level: VerificationLevel
+    source_name: Optional[str] = None
+    source_date: Optional[datetime] = None
+    verified_at: Optional[datetime] = None
+    expiry_date: Optional[datetime] = None
+
+
 # ---- Verification Event ---------------------------------------------------
 
 
@@ -202,6 +221,28 @@ class VerificationEventResponse(ORMModel):
     expires_at: Optional[datetime] = None
 
 
+class VerificationEventPublicItem(ORMModel):
+    """A recorded registry check, minus ``reviewer_id`` and ``raw_data``.
+
+    ``raw_data`` is whatever the source returned - names, plot numbers, survey
+    fragments - and none of it is screened on the way in, so it cannot be
+    published wholesale. ``reviewer_id`` is a user id; the check's provenance is
+    carried by ``source_name``/``source_type``, which is what a buyer reads
+    anyway. ``limitations`` stays: hiding what a check did not establish is the
+    one thing the honesty contract forbids."""
+    id: str
+    property_id: str
+    field_verified: str
+    evidence_level: VerificationLevel
+    source_name: Optional[str] = None
+    source_type: Optional[str] = None
+    source_date: Optional[datetime] = None
+    confidence: Optional[str] = None
+    limitations: Optional[str] = None
+    verified_at: datetime
+    expires_at: Optional[datetime] = None
+
+
 # ---- Resident Review ------------------------------------------------------
 
 
@@ -223,6 +264,29 @@ class ResidentReviewResponse(ORMModel):
     id: str
     property_id: str
     reviewer_id: str
+    is_verified_resident: bool
+    water_rating: Optional[int] = None
+    electricity_rating: Optional[int] = None
+    security_rating: Optional[int] = None
+    connectivity_rating: Optional[int] = None
+    noise_level: Optional[str] = None
+    parking_reality: Optional[str] = None
+    maintenance_experience: Optional[str] = None
+    overall_rating: Optional[float] = None
+    review_text: Optional[str] = None
+    is_anonymous: bool
+    created_at: datetime
+
+
+class ResidentReviewPublicItem(ORMModel):
+    """A resident's account of living here, without the reviewer's user id.
+
+    A review can be marked ``is_anonymous`` and still have carried ``reviewer_id``
+    on the public feed, which is the opposite of anonymous; no caller on this route
+    needs to know who wrote it, and an id lets a stranger follow one resident's
+    history across homes."""
+    id: str
+    property_id: str
     is_verified_resident: bool
     water_rating: Optional[int] = None
     electricity_rating: Optional[int] = None
@@ -302,20 +366,22 @@ class PropertyUpdate(BaseModel):
     description: Optional[str] = None
 
 
-class PropertyResponse(ORMModel):
+class PropertyPublicItem(ORMModel):
+    """A property as it may appear on a route open to anyone.
+
+    Deliberately no ``owner_id``, ``country_id``/``region_id``, ``address_line1``,
+    ``address_line2``, ``postal_code``, ``geo_lat``/``geo_lng`` or ``society_name``:
+    this is the whitelist ``dump_inventory.py`` already applies to the pages it
+    publishes, because a street address, exact coordinates and a stable owner id
+    are personal data about a person rather than facts about a home on the market.
+    ``rera_id`` stays - a registration number is a public permit a buyer can look
+    up at the regulator either way.
+    """
     id: str
-    owner_id: str
-    country_id: Optional[str] = None
-    region_id: Optional[str] = None
     title: str
-    address_line1: Optional[str] = None
-    address_line2: Optional[str] = None
     city: Optional[str] = None
     state_province: Optional[str] = None
-    postal_code: Optional[str] = None
     country_code: Optional[str] = None
-    geo_lat: Optional[float] = None
-    geo_lng: Optional[float] = None
     property_type: PropertyType
     bedrooms: Optional[int] = None
     bathrooms: Optional[int] = None
@@ -331,7 +397,6 @@ class PropertyResponse(ORMModel):
     parking_covered: Optional[int] = None
     parking_open: Optional[int] = None
     amenities: Optional[List[str]] = None
-    society_name: Optional[str] = None
     oc_cc_status: Optional[str] = None
     rera_id: Optional[str] = None
     description: Optional[str] = None
@@ -340,6 +405,24 @@ class PropertyResponse(ORMModel):
     trust_score: float
     created_at: datetime
     updated_at: datetime
+
+
+class PropertyResponse(PropertyPublicItem):
+    """The owner-facing row: everything public, plus what a stranger must not read.
+
+    Served only where the caller is the owner of this property (the create and
+    update responses) - never from a browse route. ``GET /privacy/exports`` is the
+    route for an owner to read all of their own data back.
+    """
+    owner_id: str
+    country_id: Optional[str] = None
+    region_id: Optional[str] = None
+    address_line1: Optional[str] = None
+    address_line2: Optional[str] = None
+    postal_code: Optional[str] = None
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    society_name: Optional[str] = None
 
 
 class ListingPropertyBrief(ORMModel):
@@ -529,12 +612,15 @@ class ListingPromoteRequest(BaseModel):
 # ---- Property Detail (composed) ------------------------------------------
 
 
-class PropertyDetailResponse(PropertyResponse):
+class PropertyDetailResponse(PropertyPublicItem):
+    """The public passport. Every embedded list here uses the public shape, so a
+    document pointer, a registry raw payload or a reviewer id cannot be attached
+    to it later by accident."""
     media: List[PropertyMediaResponse] = Field(default_factory=list)
-    documents: List[PropertyDocumentResponse] = Field(default_factory=list)
-    verifications: List[VerificationEventResponse] = Field(default_factory=list)
-    reviews: List[ResidentReviewResponse] = Field(default_factory=list)
-    active_listing: Optional[ListingResponse] = None
+    documents: List[PropertyDocumentPublicBrief] = Field(default_factory=list)
+    verifications: List[VerificationEventPublicItem] = Field(default_factory=list)
+    reviews: List[ResidentReviewPublicItem] = Field(default_factory=list)
+    active_listing: Optional[ListingPublicItem] = None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1333,7 +1419,7 @@ class AIAgentResponse(BaseModel):
     response: str
     conversation_id: str
     mode: Optional[ConversationMode] = None
-    properties_suggested: Optional[List[PropertyResponse]] = None
+    properties_suggested: Optional[List[PropertyPublicItem]] = None
     # Same shape as catalogue search: each listing carries its property brief.
     listings_suggested: Optional[List[ListingSearchItem]] = None
     intent_detected: Optional[str] = None

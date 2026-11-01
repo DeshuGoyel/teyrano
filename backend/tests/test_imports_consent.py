@@ -417,9 +417,15 @@ async def test_photo_urls_are_held_for_the_owner_and_published_nowhere(
     assert PHOTO in entry["photo_urls"]
     assert (await _counts())["media"] == 0, "no PropertyMedia row for an image we have no licence to show"
 
-    # Anonymous public surfaces: the media list, and both public listing DTOs.
+    # Anonymous public surfaces: the gallery of a home nobody published, and both
+    # public listing DTOs.
     media = await async_client.get(f"/api/v1/properties/{entry['property_id']}/media")
-    assert media.status_code == 200 and media.json() == []
+    assert media.status_code == 404, "an unpublished home's gallery must not be listable by id"
+    own = await async_client.get(
+        f"/api/v1/properties/{entry['property_id']}/media",
+        headers={"Authorization": f"Bearer {seed_test_users['owner']['token']}"},
+    )
+    assert own.status_code == 200 and own.json() == []
     listing, prop = await _fetch_home(entry["listing_id"])
     for dto in (ListingPublicItem.model_validate(listing), ListingPropertyBrief.model_validate(prop)):
         assert PHOTO not in json.dumps(dto.model_dump(mode="json"))
@@ -428,16 +434,14 @@ async def test_photo_urls_are_held_for_the_owner_and_published_nowhere(
     assert PHOTO not in json.dumps(snapshot)
 
 
-async def test_an_imported_draft_is_not_in_the_public_catalogue_and_its_detail_carries_no_private_field(
+async def test_an_imported_draft_is_invisible_on_every_public_surface(
     async_client, seed_test_users
 ):
-    """What the anonymous marketplace surfaces may read about an imported home.
+    """Nothing an owner has published is readable by a stranger, by id or otherwise.
 
-    The browse list filters to ACTIVE, so a draft does not appear. The detail route
-    does not filter on status - a known gap recorded in ``docs/BACKLOG.md`` under S25,
-    not something this slice introduced - so what matters here is that even that
-    response holds no street address and no photo URL: the DTO whitelist that
-    ``ListingPropertyBrief`` follows is the rule.
+    The browse list filters to ACTIVE, and both detail routes now refuse a listing
+    that is not ACTIVE to anyone but its seller, its agent and an admin: the id is
+    not the secret. A seller reading their own draft still gets it back.
     """
     res = await push(async_client, seed_test_users["owner"]["token"], sample())
     entry = next(e for e in res.json()["report"]["items"] if e["status"] == "draft_created")
@@ -447,31 +451,61 @@ async def test_an_imported_draft_is_not_in_the_public_catalogue_and_its_detail_c
     assert entry["listing_id"] not in {row["id"] for row in browse.json()["results"]}
 
     detail = await async_client.get(f"/api/v1/listings/{entry['listing_id']}")
-    assert detail.status_code == 200
-    assert ADDRESS not in detail.text and PHOTO not in detail.text
-    assert "address_line1" not in detail.json()
+    # 404, not 403: answering "not yours" would confirm an unpublished home exists.
+    assert detail.status_code == 404
+
+    mine = await async_client.get(
+        f"/api/v1/listings/{entry['listing_id']}",
+        headers={"Authorization": f"Bearer {seed_test_users['owner']['token']}"},
+    )
+    assert mine.status_code == 200, mine.text
+    assert mine.json()["status"] == "draft"
+    assert ADDRESS not in mine.text and PHOTO not in mine.text
+    assert "address_line1" not in mine.json()
 
 
-async def test_the_anonymous_property_detail_route_publishes_the_address_today(
+async def test_a_draft_property_passport_is_not_readable_by_a_stranger(
     async_client, seed_test_users
 ):
-    """A finding, measured rather than assumed away.
+    """The passport follows the same rule as the listing, and never carries the address.
 
-    ``GET /api/v1/properties/{id}`` needs no auth and serializes ``PropertyResponse``,
-    which carries ``address_line1`` and ``owner_id`` - so the free-text address an owner
-    file brings in is readable there, as it has been for every hand-made listing too.
-    The assertion is written to *fail* once the route is fixed, at which point it
-    becomes the absence check it cannot be yet. Until then the intake stores the
-    address it was given, because the honest fix belongs to the route and not to the
-    data. See docs/BACKLOG.md (S25 gaps) and docs/AUTHZ.md.
+    ``GET /api/v1/properties/{id}`` used to need no auth and to serialize
+    ``PropertyResponse``, which holds ``address_line1`` and ``owner_id``: the
+    free-text address an owner file brought in sat on an anonymous route, as it did
+    for every hand-made home. It is now ``PropertyDetailResponse`` - the passport a
+    buyer needs, without the personal data - and an unpublished home is 404 unless
+    the caller owns it.
     """
     res = await push(async_client, seed_test_users["owner"]["token"], sample())
     entry = next(e for e in res.json()["report"]["items"] if e["status"] == "draft_created")
+    pid = entry["property_id"]
 
-    detail = await async_client.get(f"/api/v1/properties/{entry['property_id']}")
-    assert detail.status_code == 200
-    assert detail.json()["address_line1"] == ADDRESS
-    assert detail.json()["owner_id"] == seed_test_users["owner"]["user"].id
+    anonymous = await async_client.get(f"/api/v1/properties/{pid}")
+    assert anonymous.status_code == 404
+
+    owner_token = seed_test_users["owner"]["token"]
+    mine = await async_client.get(
+        f"/api/v1/properties/{pid}", headers={"Authorization": f"Bearer {owner_token}"}
+    )
+    assert mine.status_code == 200, mine.text
+    for private in ("address_line1", "address_line2", "postal_code", "geo_lat", "geo_lng",
+                    "society_name", "owner_id"):
+        assert private not in mine.json(), f"{private} leaves the passport route"
+    assert ADDRESS not in mine.text
+
+    # Publish it, and the passport opens to the world - still without those fields.
+    listing, _ = await _fetch_home(entry["listing_id"])
+    async with TestSessionLocal() as session:
+        row = await session.get(Listing, listing.id)
+        row.status = ListingStatus.ACTIVE
+        await session.commit()
+
+    public = await async_client.get(f"/api/v1/properties/{pid}")
+    assert public.status_code == 200, public.text
+    assert public.json()["title"]
+    for private in ("address_line1", "postal_code", "geo_lat", "geo_lng", "society_name", "owner_id"):
+        assert private not in public.json(), f"{private} reaches a published passport"
+    assert ADDRESS not in public.text
 
 
 # ---------------------------------------------------------------------------

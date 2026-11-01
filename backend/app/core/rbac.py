@@ -8,6 +8,8 @@ from app.core.security import decode_access_token
 from app.models.models import User, Workspace, Membership, RoleEnum, AuditLog
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+# Same scheme, but a missing token is not an error: it means "a visitor".
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 
 async def get_current_user(
@@ -39,6 +41,27 @@ async def get_current_user(
         # deletion take effect immediately instead of at token expiry.
         raise credentials_exception
     return user
+
+
+async def get_optional_user(
+    token: Optional[str] = Depends(optional_oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> Optional[User]:
+    """Identify the caller on a route that is open to the public, or return None.
+
+    Public catalogue reads need to know *who is asking* to decide whether an
+    unpublished row is visible, without turning an absent or stale token into a
+    401: a visitor reading a published home must not be bounced because somebody
+    else's session expired. So every credential failure here is deliberately
+    indistinguishable from "not signed in", and this must never be used to grant
+    access - only to relax a visibility rule for the row's own owner.
+    """
+    if not token:
+        return None
+    try:
+        return await get_current_user(token, db)
+    except HTTPException:
+        return None
 
 
 async def get_workspace_membership(
