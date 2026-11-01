@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +15,7 @@ from app.models.agent_profile import (
     ConversationMode,
     AgentAction,
     AgentActionStatus,
+    utc_now,
 )
 from app.services.inquiry import create_listing_inquiry
 from app.services import market_intel
@@ -23,6 +24,7 @@ from app.schemas.property_os import (
     AIAgentRequest,
     AIAgentResponse,
     AIConversationResponse,
+    AIMessageResponse,
     AgentActionCreate,
     AgentActionResponse,
     ValuationRequest,
@@ -48,13 +50,21 @@ async def chat_with_ai_agent(
 ):
     """
     Conversational property assistant.
-    - Multi-turn chat over this workspace's listings. The model is not tuned for a
-      fixed language set: it answers in the language it is given, and only the
-      interface strings (English / Hinglish / Arabic) are translated today.
-    - Intent parsing (Buy, Rent, Valuation, Legal Due Diligence, Market Trends)
-    - Recommends candidate listings and states each one's recorded verification
-      level; a low level is reported, never hidden
-    - Generates follow-up guidance and next-step actions
+
+    What actually runs: a keyword matcher picks one of four canned paragraphs and,
+    for a property-shaped question, attaches the healthiest ACTIVE listings of the
+    public catalogue (a Listing row has no workspace column). No language model is
+    called, so the reply carries ``ai_generated: false`` and
+    ``generated_by: "template"``, and the stored assistant row records the same - the
+    console labels it instead of letting a template read as an AI answer
+    (`.qoder/rules/ai-honesty.md`, invariants 3 and 7).
+    - Multi-turn: the conversation id threads the messages together; it does not
+      give the matcher any memory of earlier turns
+    - Intent buckets: property search, valuation, legal due diligence, other
+    - Listings come from recorded rows, each with its stored verification level and
+      health score; a low level is reported, never hidden. They are NOT filtered by
+      the asker's words - ``listings_filtered_by_query`` says so
+    - Follow-up guidance and next-step actions are fixed strings per bucket
     """
     user_query = payload.content.strip()
     query_lower = user_query.lower()
@@ -82,13 +92,18 @@ async def chat_with_ai_agent(
         db.add(conv)
         await db.flush()
 
-    # Save user message
+    # Save user message. The timestamp is set explicitly because the turn order is
+    # read back from it: two inserts flushed in one transaction land on the same
+    # clock tick, which made "oldest first" a coin flip (the answer could sort
+    # before the question it answers).
     user_msg = AIConversationMessage(
         conversation_id=conv.id,
         role="user",
         content=user_query,
+        created_at=utc_now(),
     )
     db.add(user_msg)
+    await db.flush()
 
     # Intelligent Real Estate Intent Detection
     intent = "general_inquiry"
@@ -115,11 +130,24 @@ async def chat_with_ai_agent(
         listings_to_suggest = [ListingSearchItem.model_validate(l) for l in listings_found]
         properties_to_suggest = [l.property for l in listings_found if l.property is not None]
 
-        ai_text = (
-            f"Maine aapki query '{user_query}' ke hisaab se {len(listings_found)} active listings "
-            "match ki hain. Har card par verification level aur trust score asli record se aata hai — "
-            "proceed karne se pehle use check karein."
-        )
+        # The matcher does not read the query against city/BHK/price, so the reply
+        # must not claim it did. These are the healthiest ACTIVE rows of the public
+        # catalogue - real records, wrong promise if described as "matches". A
+        # listing has no workspace column, so nothing here is "this workspace's".
+        if listings_found:
+            ai_text = (
+                f"[rule-based reply - koi language model call nahi hua] Aapke shabdon se "
+                f"filter nahi hua: ye {len(listings_found)} ACTIVE listings mein se sabse "
+                "healthy hain (listing_health_score se order kiye gaye), is platform ke "
+                "catalogue se. Har card ka verification level aur trust score asli record se "
+                "aata hai — proceed karne se pehle use check karein."
+            )
+        else:
+            ai_text = (
+                "[rule-based reply - koi language model call nahi hua] Abhi platform par koi "
+                "ACTIVE listing record nahi hai, isliye dikhane ke liye kuch nahi hai. "
+                "Listing go-live hone ke baad hi yahin aayegi."
+            )
         actions.append({"type": "schedule_visit", "label": "Book Verified Site Visit"})
         actions.append({"type": "calculate_all_in", "label": "Calculate All-In Cost"})
         follow_ups = [
@@ -130,11 +158,14 @@ async def chat_with_ai_agent(
 
     elif any(k in query_lower for k in ["valuation", "price", "rate", "cost", "value", "worth", "sasta", "mehenga"]):
         intent = "valuation_inquiry"
+        # Matches what /ai/valuation really does, including its fallback: with no
+        # local comparables it uses a labelled reference band, not listings.
         ai_text = (
-            "Property OS Automated Valuation Engine (AVM): exact value aapke micro-market mein maujood "
-            "comparable ACTIVE listings se compute hoti hai (median price/sqft, adjusted for age & floor). "
-            "Poora valuation report chalao — real price/sqft, comparable count aur confidence clearly-"
-            "labelled source ke saath milenge, koi estimated figure nahi."
+            "Property OS valuation: price/sqft ya to comparable ACTIVE listings ke median se "
+            "compute hota hai (age & floor adjust karke), aur jahan local comps nahi hain wahan "
+            "ek labelled reference band se — response ka data_source batata hai kaunsa laga. "
+            "Poora valuation report chalao: real price/sqft, comparable count aur confidence "
+            "sample size ke hisaab se label ke saath milenge."
         )
         actions.append({"type": "open_avm", "label": "Run Full Property Valuation Report"})
         follow_ups = [
@@ -144,9 +175,15 @@ async def chat_with_ai_agent(
 
     elif any(k in query_lower for k in ["legal", "document", "title", "registry", "rera", "encumbrance", "noc"]):
         intent = "legal_verification"
+        # What the code enforces today: /listings/{id}/go-live refuses a home with no
+        # verification evidence above "self declared" (admin override is audited). The
+        # full title-chain / 30-year EC / RERA / dues pass is designed, not a gate.
         ai_text = (
-            "Property Passport Legal Desk: Hamare system mein har property par source-labelled verification hoti hai. "
-            "Title Chain, 30-year Encumbrance Certificate (EC), RERA registration, and Society Dues clear hone par hi listing activate hoti hai."
+            "Jo enforce hota hai: listing tabhi public hoti hai jab property par verification "
+            "evidence ho (document uploaded ya usse upar ka level); admin override audited hota "
+            "hai. Title chain, 30-year EC, RERA aur society dues ka full check abhi designed hai, "
+            "har record ka apna evidence level card par dikhta hai — usse zyada ka claim copy mat "
+            "kijiye."
         )
         actions.append({"type": "lawyer_review", "label": "Request Partner Lawyer Legal Audit"})
         follow_ups = [
@@ -155,9 +192,10 @@ async def chat_with_ai_agent(
 
     else:
         ai_text = (
-            "Namaste! Main aapka Personal AI Real Estate Advisor hoon. "
-            "Aap mujhse kisi bhi city (Gurugram, Mumbai, Dubai, London, New York) mein property search, "
-            "instant AVM valuation, all-in cost breakdown, legal verification, ya negotiation guidance pooch sakte hain."
+            "[rule-based reply - koi language model call nahi hua] Main ek template assistant hoon: "
+            "aapke shabd keyword se match karke ek tayar paragraph chunta hai. Property search, "
+            "valuation, all-in cost aur legal verification ke baare me pooch sakte hain; numbers "
+            "hamesha stored records ya jurisdiction pack se aate hain, kabhi anumaan se nahi."
         )
         follow_ups = [
             "Gurugram Sector 50 mein 3BHK ready-to-move dikhao",
@@ -165,12 +203,16 @@ async def chat_with_ai_agent(
             "Property purchase par stamp duty aur hidden charges calculate karo",
         ]
 
-    # Save assistant message
+    # Save assistant message. Provenance is stored, not derived from this response:
+    # a badge that only the POST payload carries is gone after a reload, and then a
+    # canned paragraph is indistinguishable from a model answer in the history.
     asst_msg = AIConversationMessage(
         conversation_id=conv.id,
         role="assistant",
         content=ai_text,
         tool_name=intent,
+        ai_generated=False,
+        created_at=user_msg.created_at + timedelta(microseconds=1),
     )
     db.add(asst_msg)
     await db.commit()
@@ -184,6 +226,9 @@ async def chat_with_ai_agent(
         actions_taken=actions,
         follow_up_questions=follow_ups,
         intent_detected=intent,
+        ai_generated=False,
+        generated_by="template",
+        listings_filtered_by_query=False,
     )
 
 
@@ -223,6 +268,40 @@ async def list_ai_conversations(
         )
         for c in convs
     ]
+
+
+@router.get("/conversations/{conversation_id}/messages", response_model=List[AIMessageResponse])
+async def list_ai_conversation_messages(
+    conversation_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The caller's own transcript for one conversation, oldest first.
+
+    This is what makes the provenance column readable after a reload: `/chat`
+    stores ``ai_generated`` on the assistant row, and without this endpoint the
+    console could only label a reply while the POST response was still in memory -
+    the history it lists was a count with no content. Another user's conversation
+    is 404, not 403, so the id does not confirm that a thread exists.
+    """
+    conv = (
+        await db.execute(
+            select(AIConversation).where(
+                AIConversation.id == conversation_id,
+                AIConversation.user_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not conv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+
+    stmt = (
+        select(AIConversationMessage)
+        .where(AIConversationMessage.conversation_id == conv.id)
+        .order_by(AIConversationMessage.created_at.asc(), AIConversationMessage.id.asc())
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
 
 
 # ============================================================================
