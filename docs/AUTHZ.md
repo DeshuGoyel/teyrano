@@ -69,6 +69,40 @@ undone:
   password, the free-text reason, the requester IP (both are nulled at erasure) or
   export contents.
 
+## Imported listings belong to the account that pushed them (`/imports/*`, S25)
+
+Intake is a bulk write driven by a file whose contents are somebody's claims, so the
+rule is one sentence: **the file may say anything; only the token attributes.**
+
+- `Property.owner_id`, `Listing.seller_id`, `ListingImport.owner_id` and
+  `consent_asserted_by` all come from `current_user.id`. The payload's `agent_id` is
+  stored verbatim as `source_agent_ref` for traceability and is never a foreign key, so
+  a file can name another account without writing a single row onto it. Batch-level
+  `owner_id` / `seller_id` / `workspace_id` keys are not on the schema at all
+  (`extra="ignore"`): an unknown key is not evidence.
+- `consent_basis` is an **assertion**, recorded with the account and the server-side
+  instant it was made to us. The file's own `consent.confirmed_by` and timestamps are
+  kept as reference text and never overwrite the attribution.
+- `GET /imports/{id}` is filtered by `owner_id` in the query and answers **404** for
+  another account's batch, never 403.
+- The batch `report` is owner-only and holds the things that must not be published: the
+  source page URLs and the third-party photo URLs for which no rights were confirmed
+  (no `PropertyMedia` row is created, because `GET /properties/{id}/media` is public).
+- Audit metadata for `import.batch_created` / `import.batch_refused` holds ids, the
+  source domain, the consent basis and counts. Never a title, an address or a photo URL.
+
+### Known read-path gaps this slice measured and did not change
+
+`GET /properties/{id}` is anonymous and serializes `PropertyResponse`, which includes
+`address_line1` and `owner_id`, so the free-text address an import stores is publicly
+readable there. `GET /listings/{id}` is anonymous and does **not** filter on `status`,
+so a DRAFT (including an imported one) is readable by anyone holding its id - its
+`ListingPropertyBrief` still withholds the address, but the row's existence, price and
+seller brief are visible. Both predate S25 and both belong to the read path: the fix is
+to scope those two routes by the caller (ACTIVE for anonymous, owner-visible otherwise),
+not to stop storing the address an owner supplied. Each is pinned by a test in
+`test_imports_consent.py` that is written to fail once the route is fixed.
+
 ## Audit
 
 `log_audit_event(db, user_id, action, entity, metadata_info, ip)` writes an

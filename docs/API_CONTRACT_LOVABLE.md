@@ -145,3 +145,48 @@ whose embeddings failed comes back as `status: "failed"` with `error_message` se
 | `GET` | `/admin/failed-jobs` | Triage failed extraction/indexing jobs |
 | `GET` | `/admin/audit` | View immutable audit logs |
 | `GET` | `/admin/usage` | High-level workspace, document & chunk usage stats |
+
+---
+
+## 11. Consent-Only Listing Intake (S25)
+
+**Push only.** The owner supplies a file; the platform never fetches a URL, so there is
+no server-side scraping and no request for anybody to abuse. The accepted file is the
+shape `teyrano_firecrawl_import.py` already writes — `{ site, generated_at, count,
+listings: [ { source: { url, type, tool, consent: { basis, confirmed_by } }, title,
+purpose, type, price, currency, beds, baths, sqft, address, permit, tags, photos,
+checks_done, status, ... } ] }`.
+
+| Method | Endpoint | Description | Result |
+|---|---|---|---|
+| `POST` | `/imports/` | Take one owner-supplied listing file | `201` with the batch report; `200` + `duplicate: true` if this account already pushed it |
+| `GET` | `/imports/` | This account's batches, newest first | `200` `[]` for an account that has never imported |
+| `GET` | `/imports/{batch_id}` | One batch with its per-item report | `200` own batch; `404` for anybody else's (never `403`, which would confirm the file exists) |
+
+Refusals, all decided **before anything is written** — `detail` is an object
+`{ code, reason }`, so a policy refusal is distinguishable from a malformed request
+(FastAPI's own validation errors are a list under the same status):
+
+| Status | `code` | When |
+|---|---|---|
+| `422` | `portal_source_blocked` | The declared site, or any item's page, is a listing portal (32-domain server-side blocklist, matched on the registrable domain *and* its subdomains) |
+| `422` | `consent_basis_missing` | No item and no batch states a basis. There is no default basis |
+| `422` | `consent_basis_unknown` | A basis outside `site_owner`, `written_permission`, `public_record`, `licensed`, `owner_consent` |
+| `422` | `consent_basis_conflict` | One file asserts two different rights |
+| `422` | `source_url_invalid` | Not an http(s) public domain (`file:`, an IP literal, `localhost`) |
+| `413` | `batch_too_large` | More than 200 listings in one file |
+
+Per item, `report.items[]` says which of three things happened, and never guesses:
+`draft_created` (with `property_id` / `listing_id`), `needs_fields` (with the exact
+field names — an unstated price is not zero, an unmappable `purpose` or `type` is not
+`other`), or `refused`. `warnings[]` names what the file left unknown: a `beds: 0` read
+back as *not stated* rather than a studio, an area whose basis (carpet or built-up) was
+never given, a `checks_done: 7` this endpoint has no authority to file, photo URLs held
+in the report instead of published, and a city nobody set — which is why the home gets no
+market page.
+
+What an accepted item becomes: `Property` (`owner_id` = the caller, `SELF_DECLARED`,
+`is_verified = false`, `trust_score = 0`) + `Listing` (`status = DRAFT`, `seller_id` =
+the caller, `listing_health_score = 0`). No `VerificationRecord`, no `VerificationEvent`,
+no `PropertyMedia`. `POST /listings/{id}/go-live` remains the only route to `ACTIVE`, and
+it still refuses a home with no evidence.

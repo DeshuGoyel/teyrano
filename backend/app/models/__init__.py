@@ -101,6 +101,11 @@ from app.models.privacy import (
     ExportJobStatus,
 )
 
+from app.models.listing_import import (
+    ListingImport,
+    ImportSourceType,
+)
+
 __all__ = [
     # Core
     "User",
@@ -187,4 +192,7 @@ __all__ = [
     "ExportJob",
     "DeletionRequestStatus",
     "ExportJobStatus",
+    # Consent-only listing intake (S25)
+    "ListingImport",
+    "ImportSourceType",
 ]

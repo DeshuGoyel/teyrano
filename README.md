@@ -121,10 +121,11 @@ teyrano/
 │   │   ├── api/                 # API routers
 │   │   │   └── v1/              # Endpoints: auth, workspaces, documents, youtube, chat, memory, tasks, reports, webhooks, admin
 │   │   ├── core/                # Config, Database, Security, RBAC, Middleware
-│   │   ├── models/              # SQLAlchemy 2.0 async models (50 entities)
+│   │   ├── models/              # SQLAlchemy 2.0 async models (53 tables)
 │   │   ├── schemas/             # Pydantic v2 validation contracts
 │   │   ├── seeds/               # Seed data generator script
-│   │   └── services/            # Ingestion, RAG retrieval, YouTube transcripts, LLM adapters
+│   │   └── services/            # Ingestion, RAG retrieval, YouTube transcripts, LLM adapters,
+│   │                            #   consent-guarded listing intake (import_guard)
 │   ├── tests/                   # Pytest async test suite (Auth, RBAC, Ingestion, Chat, Webhooks)
 │   ├── .env.example             # Environment configuration template
 │   ├── Dockerfile               # Backend container image

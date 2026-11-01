@@ -1,0 +1,153 @@
+{
+  "generated_at": "2026-10-14T09:14:47.281006Z",
+  "site": "https://www.harbourrealty.ae",
+  "count": 4,
+  "listings": [
+    {
+      "source": {
+        "type": "agent_website",
+        "url": "https://www.harbourrealty.ae/listings/canal-view-tower-2-business-bay",
+        "imported_at": "2026-10-14T09:14:47.119330Z",
+        "consent": {
+          "basis": "site_owner_confirmed",
+          "confirmed_by": "layla",
+          "at": "2026-10-14T09:12:03.884152Z"
+        },
+        "tool": "firecrawl-v2"
+      },
+      "agent_id": "layla",
+      "mode": "buy",
+      "purpose": "sale",
+      "title": "3BR Apartment in Canal View Tower 2",
+      "type": "Apartment",
+      "price": 2400000,
+      "currency": "AED",
+      "country": "AE",
+      "beds": 3,
+      "baths": 2,
+      "sqft": 1180,
+      "address": "Canal View Tower 2, Business Bay, Dubai",
+      "permit": "DLD-7521190",
+      "tags": [
+        "Private balcony",
+        "Sea view",
+        "Covered parking",
+        "Fully fitted kitchen"
+      ],
+      "photos": [
+        "https://www.harbourrealty.ae/media/canal-view-01.jpg",
+        "https://www.harbourrealty.ae/media/canal-view-02.jpg",
+        "https://www.harbourrealty.ae/media/canal-view-living.jpg"
+      ],
+      "description": "Corner unit on the 21st floor, chain-free, one owner since handover.",
+      "checks_done": 0,
+      "status": "ready_for_agent_review"
+    },
+    {
+      "source": {
+        "type": "agent_website",
+        "url": "https://www.harbourrealty.ae/listings/al-barari-villa-alkhalej",
+        "imported_at": "2026-10-14T09:14:47.119330Z",
+        "consent": {
+          "basis": "site_owner_confirmed",
+          "confirmed_by": "layla",
+          "at": "2026-10-14T09:12:03.884152Z"
+        },
+        "tool": "firecrawl-v2"
+      },
+      "agent_id": "layla",
+      "mode": "rent",
+      "purpose": "rent",
+      "title": "4BR Villa with Garden, Al Khalej",
+      "type": "Villa",
+      "price": 185000,
+      "currency": "AED",
+      "country": "AE",
+      "beds": 4,
+      "baths": 4,
+      "sqft": 3200,
+      "address": "Street 14, Al Khalej Villas, JVC, Dubai",
+      "permit": null,
+      "tags": [
+        "Private garden",
+        "Maid's room",
+        "Two parking bays"
+      ],
+      "photos": [
+        "https://www.harbourrealty.ae/media/alkhalej-villa-front.jpg"
+      ],
+      "description": "Family villa, one cheque or two, available from 1 December.",
+      "checks_done": 0,
+      "status": "ready_for_agent_review"
+    },
+    {
+      "source": {
+        "type": "agent_website",
+        "url": "https://www.harbourrealty.ae/listings/penthouse-dubai-hills",
+        "imported_at": "2026-10-14T09:14:47.119330Z",
+        "consent": {
+          "basis": "site_owner_confirmed",
+          "confirmed_by": "layla",
+          "at": "2026-10-14T09:12:03.884152Z"
+        },
+        "tool": "firecrawl-v2"
+      },
+      "agent_id": "layla",
+      "mode": "buy",
+      "purpose": "sale",
+      "title": "2BR Penthouse with Terrace",
+      "type": "Penthouse",
+      "price": null,
+      "currency": "AED",
+      "country": "AE",
+      "beds": 0,
+      "baths": 3,
+      "sqft": 1900,
+      "address": "Dubai Hills, Dubai",
+      "permit": null,
+      "tags": [
+        "Private roof terrace"
+      ],
+      "photos": [],
+      "description": "Price on request - the agent quotes it on a call.",
+      "checks_done": 0,
+      "status": "draft_needs_review"
+    },
+    {
+      "source": {
+        "type": "agent_website",
+        "url": "https://www.harbourrealty.ae/listings/shop-unit-city-walk",
+        "imported_at": "2026-10-14T09:14:47.119330Z",
+        "consent": {
+          "basis": "site_owner_confirmed",
+          "confirmed_by": "layla",
+          "at": "2026-10-14T09:12:03.884152Z"
+        },
+        "tool": "firecrawl-v2"
+      },
+      "agent_id": "layla",
+      "mode": "buy",
+      "purpose": "commercial",
+      "title": "Retail Unit on City Walk Main Avenue",
+      "type": "Retail",
+      "price": 960000,
+      "currency": "AED",
+      "country": "AE",
+      "beds": 0,
+      "baths": 1,
+      "sqft": 640,
+      "address": "City Walk, Dubai",
+      "permit": null,
+      "tags": [
+        "Corner unit",
+        "Avenue frontage"
+      ],
+      "photos": [
+        "https://www.harbourrealty.ae/media/citywalk-unit-01.jpg"
+      ],
+      "description": "Ground-floor retail, currently tenanted.",
+      "checks_done": 0,
+      "status": "ready_for_agent_review"
+    }
+  ]
+}

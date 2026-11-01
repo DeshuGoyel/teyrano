@@ -6,6 +6,58 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
+- **A place for the import claim to be recorded** (S25, the intake half): the bundle's
+  own CLI (`teyrano_firecrawl_import.py`) has long ended with "They import into Teyrano
+  Pro as drafts with 0/7 checks", and there was no endpoint behind the sentence -
+  `services/ingestion.py` is *document* ingestion (PDF/DOCX → chunks → embeddings) and
+  has never touched a listing. `POST /imports/` now takes the file the **owner pushes**
+  - `tests/data/firecrawl_sample.json` is that CLI's own `to_foyer()` output run over
+  four raw payloads, not a hand-invented shape, and a test asserts the key names still
+  match - and stores who asserted the right to import it, against which domain, when,
+  and what the file contained (`listing_imports`, migration `016_listing_import_intake`,
+  `UNIQUE (owner_id, payload_sha256)` so an identical re-post returns the original batch
+  with `duplicate: true` and 200 instead of duplicating a portfolio). **Push only, on
+  purpose**: the server never requests `source_url`, so there is no SSRF surface to
+  guard and no Firecrawl key; a fetch mode needs DNS/TXT ownership proof and is a
+  separate slice. `services/import_guard.py` is the single authority - a client-side
+  blocklist is a courtesy - with a 32-domain portal list (superset of the CLI's 21,
+  matched on the registrable domain *and* its subdomains, so `maps.bayut.com` cannot
+  pass an equality check) that refuses the **whole batch before any row is written**;
+  five accepted consent bases and no default; `MAX_IMPORT_ITEMS = 200` as 413, the rest
+  as 422 with `detail` as `{code, reason}` so a policy refusal is distinguishable from
+  a malformed request without parsing prose. Consent is an **assertion**:
+  `consent_asserted_by` is the bearer token's account, the file's `agent_id` is kept
+  verbatim as `source_agent_ref` and can never attribute a row, and the reply states
+  "self-attested … No ownership check has been run" - the word *verified* is kept away
+  from consent by test. Nothing unstated is invented: the CLI writes `bedrooms or 0`, so
+  a 0 is stored as NULL and reported as "not stated rather than as a studio";
+  `price_per_sqft` stays NULL because no file says whether an area is carpet or
+  built-up; an unmappable `purpose` ("commercial") or `type` ("loft", "house") is a
+  named gap, never coerced to `OTHER`; `currency` is required per item and never taken
+  from a batch default. Each item's verdict - `draft_created`, `needs_fields`, `refused`
+  - and the things that must not be published (source pages, third-party photo URLs)
+  go into an owner-only report; no `PropertyMedia` row is created, because
+  `GET /properties/{id}/media` is public. Every home lands `DRAFT` + `SELF_DECLARED`
+  with zero badges and `listing_health_score = 0`, `checks_done: 7` in a file is refused
+  out loud rather than laundered, and `POST /listings/{id}/go-live` stays the only path
+  to ACTIVE - `collect_inventory()` after an import still returns 0 city pages (one test
+  even promotes an imported home to ACTIVE with a city and re-reads the feed: the home
+  may appear, its street address may not), and `dump_inventory.py` on this tree prints
+  *0 ACTIVE listings, 0 city page(s)*.
+  Verified on this tree: backend suite 240 → **268** (28 in
+  `backend/tests/test_imports_consent.py`), `alembic upgrade head` applied and
+  `alembic heads` is the single `016_listing_import_intake`, `test_migrations_match_models`
+  still sees no schema drift, `openapi.json` regenerated (141 → 143 paths, three new
+  operations), frontend gates
+  unchanged. Two over-exposures found while writing the tests and deliberately **not**
+  fixed here, because both predate this slice and sit on the read path: `GET
+  /properties/{id}` is anonymous and serializes `address_line1` + `owner_id`, and `GET
+  /listings/{id}` is anonymous and does not filter on `status`, so a DRAFT is readable
+  by anyone holding its id - both are named in `docs/AUTHZ.md` and pinned by tests that
+  fail once the routes are scoped. Not done: **no real owner file has been ingested
+  yet** (the route has only ever been exercised by tests), the console has no upload
+  view, domain-ownership proof is unbuilt, and the reviewer queue (S12) does not yet
+  surface `source_url` or the consent assertion.
 - **Market pages a crawler can actually read** (S23, the prerender half, commit
   `3ddbb2b`): `/#/buy/dubai` was one URL to a bot - the file behind it was the
   homepage, 49 static words, whichever city you asked for. Now

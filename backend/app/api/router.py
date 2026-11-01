@@ -23,6 +23,7 @@ from app.api.v1 import (
     verifications,
     wallet,
     fx_rates,
+    imports,
 )
 
 api_router = APIRouter()
@@ -53,3 +54,5 @@ api_router.include_router(payments.router)
 api_router.include_router(verifications.router)
 api_router.include_router(wallet.router)
 api_router.include_router(fx_rates.router)
+# Consent-only listing intake: the owner pushes a file, we record where it came from (S25)
+api_router.include_router(imports.router)

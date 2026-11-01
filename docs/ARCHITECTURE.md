@@ -7,9 +7,9 @@ Teyrano is a two-app system: a **FastAPI backend** (single API service) and a
 
 | Layer | Choice | Notes |
 |---|---|---|
-| API | FastAPI (async), Python 3.12 | `backend/app/main.py`, 22 routers under `/api/v1` |
+| API | FastAPI (async), Python 3.12 | `backend/app/main.py`, 23 routers under `/api/v1` |
 | Validation | Pydantic v2 | `backend/app/schemas/`; every request/response typed |
-| ORM / migrations | SQLAlchemy 2 (async) + Alembic | `backend/app/models/`, `backend/alembic/versions/001..015` |
+| ORM / migrations | SQLAlchemy 2 (async) + Alembic | `backend/app/models/`, `backend/alembic/versions/001..016` |
 | DB | Postgres + pgvector (prod), SQLite (dev/tests) | `DATABASE_URL`; drift guard at boot |
 | Auth | Custom JWT (python-jose) + bcrypt (passlib) | access + refresh tokens, lockout, reset |
 | Cache/queue | none wired | `REDIS_URL` is configured but no client connects; `/health` reports `not_configured` — honest signal |
@@ -66,14 +66,16 @@ backend/app/
   core/      config.py (Settings, boot guards) · database.py (engine, drift guard)
              security.py (JWT) · rbac.py (auth tiers) · middleware.py (rate limit, sec headers)
   models/    SQLAlchemy models — models.py (core), property.py, crm.py, deal.py,
-             agent_profile.py, escrow.py, verification.py, wallet.py  (__init__ imports ALL)
-  schemas/   Pydantic — schemas.py, property_os.py
+             agent_profile.py, escrow.py, verification.py, wallet.py,
+             listing_import.py  (__init__ imports ALL)
+  schemas/   Pydantic — schemas.py, property_os.py, imports.py
   api/v1/    one router per domain (auth, workspaces, documents, chat, listings,
              properties, crm, deals, agent_profiles, ai_agent, search_engine,
-             payments, verifications, wallet, fx_rates, admin, webhooks, …)
-  services/  llm_adapter, rag, ingestion, youtube, inquiry, market_intel, country_packs, privacy
+             payments, verifications, wallet, fx_rates, imports, admin, webhooks, …)
+  services/  llm_adapter, rag, ingestion, youtube, inquiry, market_intel, country_packs,
+             privacy, import_guard
   seeds/     seed_data.py (labelled samples only)
-backend/alembic/versions/   migrations 001→015, single head
+backend/alembic/versions/   migrations 001→016, single head
 backend/tests/              pytest suite (runs on SQLite)
 ```
 
