@@ -185,6 +185,7 @@ export const TasksView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
+                aria-label="Close new task form"
                 className="p-1 rounded-lg text-[#5F646D] hover:text-[#15171A]"
               >
                 <X className="w-5 h-5" />

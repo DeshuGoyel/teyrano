@@ -255,6 +255,7 @@ export const MemoryView: React.FC = () => {
                   <div className="flex items-center space-x-2 pt-1">
                     <input
                       type="text"
+                      aria-label="Memory text"
                       value={editValue}
                       onChange={(e) => setEditValue(e.target.value)}
                       className="flex-1 px-3 py-1.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-lg text-xs text-[#2A2E34]"
@@ -262,12 +263,14 @@ export const MemoryView: React.FC = () => {
                     <button
                       onClick={() => handleSaveEdit(m)}
                       disabled={busyId === m.id}
+                      aria-label="Save memory"
                       className="p-1.5 rounded-lg bg-[#0F5C48] text-white disabled:opacity-40"
                     >
                       <Check className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
+                      aria-label="Cancel editing"
                       className="p-1.5 rounded-lg bg-[#F1EFEA] text-[#5F646D]"
                     >
                       <X className="w-3.5 h-3.5" />
