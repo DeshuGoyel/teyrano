@@ -6,6 +6,38 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
+- **Market pages a crawler can actually read** (S23, the prerender half, commit
+  `3ddbb2b`): `/#/buy/dubai` was one URL to a bot - the file behind it was the
+  homepage, 49 static words, whichever city you asked for. Now
+  `backend/dump_inventory.py` reads ACTIVE listings joined to their property plus
+  `verification_records` from the same `DATABASE_URL` the API serves, applies the
+  public DTO whitelist (no address, geo, postal code, society name, owner or seller
+  id) and writes `frontend/prerender/inventory.json` - a gitignored *build input*,
+  because a committed snapshot publishes whichever dev database was on the laptop as
+  a market report. The `prerenderInventory` Vite plugin writes
+  `dist/buy/index.html`, `dist/buy/<slug>/index.html` and `dist/homes/<id>.html` from
+  that snapshot and adds only those URLs to the sitemap. A badge has three states,
+  not two: `BadgeAuditUpdate` takes `passed` as a required boolean next to a required
+  `registry_source`, so a check that was run and came back negative is a filed fact -
+  it prints "Recorded - did not pass" with its source, reference and date, never as
+  "Not checked yet", and it counts toward coverage while never counting toward
+  evidence. Prices stay in the currency the seller set, never converted or averaged;
+  the checks are labelled "Registry check N", because nothing in the schema pins a
+  meaning to a number. `INVENTORY_IS_DEMO=1` stamps every page `noindex` with a
+  visible "Sample inventory" notice and keeps them out of the sitemap. No migration -
+  the feed is read-only, `alembic heads` is still the single `015_ai_chat_provenance`.
+  Verified on this tree: backend suite 231 → **240** (9 in
+  `backend/tests/test_dump_inventory.py`, one of them pinning the filed-but-failed
+  case from badge JSON to page copy), vitest 10 → **21** (11 in
+  `prerender-pages.test.mjs`), e2e 28 → **33** journeys - 30 passed / 3 skipped,
+  because `e2e/prerender.spec.ts` derives every expectation from the snapshot the
+  build read, so an empty inventory skips rather than being papered over; a 2-market
+  sample snapshot generates 6 pages, every one `noindex`. eslint 0 errors (121
+  warnings unchanged), `design_audit.py` 0 findings, `seo_audit.py` 0 failures / 5
+  warnings. Not done, and not fixable by writing meta tags: `nexus_dev.db` holds **0**
+  ACTIVE listings, so a real build publishes zero market pages (correct output for an
+  empty catalogue - filling it is S25 plus the pilot); there is still no `og:image`
+  asset; and `index.html` / `labs.html` are still script-rendered at 49 static words.
 - **Assistant provenance, stored and shown** (follow-up to S16, branch
   `slice/s22-ai-chat-provenance` - the number is build order, not the `S22` row of
   `docs/BACKLOG.md`): `/ai/chat` answers from a

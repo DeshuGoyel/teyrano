@@ -9,7 +9,7 @@ Teyrano is a two-app system: a **FastAPI backend** (single API service) and a
 |---|---|---|
 | API | FastAPI (async), Python 3.12 | `backend/app/main.py`, 22 routers under `/api/v1` |
 | Validation | Pydantic v2 | `backend/app/schemas/`; every request/response typed |
-| ORM / migrations | SQLAlchemy 2 (async) + Alembic | `backend/app/models/`, `backend/alembic/versions/001..014` |
+| ORM / migrations | SQLAlchemy 2 (async) + Alembic | `backend/app/models/`, `backend/alembic/versions/001..015` |
 | DB | Postgres + pgvector (prod), SQLite (dev/tests) | `DATABASE_URL`; drift guard at boot |
 | Auth | Custom JWT (python-jose) + bcrypt (passlib) | access + refresh tokens, lockout, reset |
 | Cache/queue | none wired | `REDIS_URL` is configured but no client connects; `/health` reports `not_configured` — honest signal |
@@ -17,7 +17,7 @@ Teyrano is a two-app system: a **FastAPI backend** (single API service) and a
 | Storage | S3-compatible (Cloudflare R2) or `local` | `STORAGE_BACKEND` |
 | LLM/embeddings | adapter w/ openai·anthropic·ollama·`mock` | `mock` is dev-only; prod refuses to boot on it |
 | Frontend | React 18 + Vite 5 + TS + Tailwind 3 + TanStack Query | `frontend/` |
-| Public site | Hand-written SPA in `frontend/index.html` | hash-routed; `HOMES`/`LEADS` are labelled fixtures |
+| Public site | Hand-written SPA in `frontend/index.html` | hash-routed; `HOMES`/`LEADS` are labelled fixtures; market pages are prerendered files, not routes |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
 
 ## Two frontend entry points
@@ -33,6 +33,32 @@ Teyrano is a two-app system: a **FastAPI backend** (single API service) and a
 request fails it can serve fixtures, which is why demo mode is labelled in the UI
 and enforced by `scripts/design_audit.py`.
 
+## Build-time inventory feed (market pages)
+
+A crawler is given real files, not the hash route. The path is one-way and has no
+service on it:
+
+```
+Postgres/SQLite ── backend/dump_inventory.py ──> frontend/prerender/inventory.json
+(listings + verification_records)                  (gitignored build INPUT)
+                                                        │
+                                     vite prerenderInventory plugin
+                                                        │
+                     dist/buy/index.html · dist/buy/<slug>/index.html
+                     dist/homes/<id>.html · sitemap entries for them only
+```
+
+`dump_inventory.py` opens the same `DATABASE_URL` the API serves, reads ACTIVE
+listings joined to their property plus the property's `verification_records`, and
+applies the public DTO whitelist (no address, geo, postal code, society name or
+owner/seller id) before it writes a row. So the database is never reached at request
+time, and nothing is invented to fill a gap: **no ACTIVE listing means no page**. The
+template (`frontend/scripts/prerender-pages.mjs`) has no literal city, price or count
+— every number is a field on the snapshot, which is what its unit tests check.
+`INVENTORY_IS_DEMO=1` marks the feed as sample data and stamps every page it produces
+`noindex` with a visible notice, keeping it out of the sitemap. The build order this
+implies (inventory dump *after* the migration) is in `docs/DEPLOYMENT.md`.
+
 ## Folder map (backend)
 
 ```
@@ -47,7 +73,7 @@ backend/app/
              payments, verifications, wallet, fx_rates, admin, webhooks, …)
   services/  llm_adapter, rag, ingestion, youtube, inquiry, market_intel, country_packs, privacy
   seeds/     seed_data.py (labelled samples only)
-backend/alembic/versions/   migrations 001→014, single head
+backend/alembic/versions/   migrations 001→015, single head
 backend/tests/              pytest suite (runs on SQLite)
 ```
 
