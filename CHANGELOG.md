@@ -6,7 +6,9 @@ this project uses Conventional Commits.
 ## Unreleased
 
 ### Added
-- **Assistant provenance, stored and shown** (S22): `/ai/chat` answers from a
+- **Assistant provenance, stored and shown** (follow-up to S16, branch
+  `slice/s22-ai-chat-provenance` - the number is build order, not the `S22` row of
+  `docs/BACKLOG.md`): `/ai/chat` answers from a
   keyword-matched template, and until now nothing recorded that. The reply opened with
   *"Maine aapki query '…' ke hisaab se N active listings match ki hain"* while the
   matcher filtered on nothing at all - it takes the healthiest `ACTIVE` rows of the
@@ -62,7 +64,7 @@ this project uses Conventional Commits.
   that 404s, two unverified social profiles and a `SearchAction` for `/search` — a
   path this site does not serve. New gate: `frontend/scripts/seo_audit.py` (in CI)
   plus 4 Playwright crawl assertions.
-- **E2E journeys** (K3 A7, completed; extended for S21 and S22): Playwright runs 21 browser
+- **E2E journeys** (K3 A7, completed; extended for S21 and the assistant console): Playwright runs 21 browser
   tests against the **built bundle** (`npm run e2e`). They prove the sign-in gate
   renders real labelled inputs with no demo banner; that a sign-in whose API call is
   aborted shows the error, stays on the gate and stores no token; that the public page
