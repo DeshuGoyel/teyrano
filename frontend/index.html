@@ -763,7 +763,7 @@ let LANG='en';
 function header(active){
  return `<header class="hdr"><div class="wrap">
   <a class="logo" href="#/">${LOGO}Teyrano</a>
-  <nav class="mainnav"><a href="#/search?mode=buy" class="${active==='buy'?'on':''}">Buy</a><a href="#/search?mode=rent" class="${active==='rent'?'on':''}">Rent</a><a href="#/sell" class="${active==='sell'?'on':''}">Sell</a><a href="#/map" class="${active==='map'?'on':''}">World map</a><a href="#/markets" class="${active==='markets'?'on':''}">Markets</a><a href="#/founding50" class="${active==='founding50'?'on':''}">Founding 50</a></nav>
+  <nav class="mainnav"><a href="#/search?mode=buy" class="${active==='buy'?'on':''}">Buy</a><a href="#/search?mode=rent" class="${active==='rent'?'on':''}">Rent</a><a href="#/sell" class="${active==='sell'?'on':''}">Sell</a><a href="#/map" class="${active==='map'?'on':''}">World map</a><a href="/map.html" title="Live market map, read straight from the ledger">Live market map</a><a href="#/markets" class="${active==='markets'?'on':''}">Markets</a><a href="#/founding50" class="${active==='founding50'?'on':''}">Founding 50</a></nav>
   <div class="sp"></div>
   <div class="hdr-r">
    <div style="position:relative"><button class="chipbtn" onclick="togglePop(event)">🌐 <span class="lbl">${LANG.toUpperCase()} · ${S.cur==='LOCAL'?'Local':S.cur}</span></button><div id="pop" class="pop hide"></div></div>

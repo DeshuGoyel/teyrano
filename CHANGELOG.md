@@ -34,6 +34,32 @@ this project uses Conventional Commits.
   next slice; and the honest empty case still stands — no database holds an ACTIVE listing,
   so today the map would draw nothing at all.
 
+### Added (S04, the public market map — the page)
+- **`frontend/public/map.html`** renders that feed as a real-time world map: it polls
+  `GET /markets/map` every 45s and stamps every screen with "data as of …" from the
+  snapshot, so it never looks fresher than it is. Markers are Leaflet `circleMarker`s placed
+  at the curated city centres the API returns; the basemap and attribution come from the
+  response (`tiles_url`/`attribution`), so the page ships no key and an operator can repoint
+  the tiles without a rebuild. It sits in `public/`, so the build copies it verbatim to
+  `dist/`, the `seoAssets` plugin lists it in `sitemap.xml` automatically, and its head
+  (single title, unique description, canonical `…/map.html`, OG + twitter tags, an honest
+  250-word static body a crawler reads with no JavaScript) passes `seo_audit.py`.
+  **Honest in every state:** empty ledger ⇒ "No market has live inventory" and zero markers;
+  a market with no curated centre ⇒ listed under "not mapped", never a guessed pin; sample
+  inventory ⇒ a "Sample inventory — this is not live data" label; an unreachable feed ⇒
+  "the live feed is not reachable", not a fabricated map. Leaflet is pinned with SRI +
+  `crossorigin`, and every assertion on the map reads the DOM filled before the map is
+  touched, so the page works and its tests pass even if the CDN is blocked.
+- This is **distinct from the `#/map` preview in `index.html`**, which stays the clearly
+  labelled example world map (its own copy already says the inventory "is not" real). A
+  "Live market map" nav link points at the new page. The nav change is one double-quoted
+  anchor inside an existing template literal, and `design_audit.py` still runs `node --check`
+  over `index.html` and passes.
+- 5 Playwright journeys (`frontend/e2e/market-map.spec.ts`) stub the one route and lock those
+  four states. Gates green on this tree: `npm run lint` (0 errors), `npm run test` (21
+  passed), `npm run build` (map.html in `dist/` and `sitemap.xml`), `npm run e2e` (35 passed,
+  3 inventory-dependent skips), `design_audit.py` and `seo_audit.py` both 0 failures.
+
 ### Verified (the intake path ran end-to-end on a running server)
 - **An owner file went through `POST /imports/` on a live process**, not inside a test
   harness. `backend/scripts/intake_dry_run.py` starts nothing itself: you boot it a

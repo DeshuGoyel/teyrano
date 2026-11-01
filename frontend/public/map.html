@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teyrano Live Market Map — Where Housing Is Actually Listed</title>
+<meta name="description" content="A world map of the markets where Teyrano holds live, verified listing inventory. Every marker is read from the ledger and refreshed as it changes — no fabricated homes, no invented prices.">
+<link rel="canonical" href="https://teyrano.com/map.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Teyrano Live Market Map">
+<meta property="og:description" content="A world map of the markets where Teyrano holds live listing inventory, read straight from the ledger and refreshed as it changes.">
+<meta property="og:url" content="https://teyrano.com/map.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5igTRWCkP0=" crossorigin="anonymous">
+<style>
+  :root{
+    --bg:#f6f5f2;--surface:#ffffff;--surface2:#f1efea;--ink:#15171a;--ink2:#3d4148;
+    --mute:#5f646d;--line:#e6e3dc;--line2:#d4d0c7;--brand:#0f5c48;--brand-deep:#0b4738;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  a{color:var(--brand-deep)}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px}
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header.top .logo{font-weight:800;color:var(--ink);text-decoration:none;letter-spacing:-.2px}
+  header.top nav{display:flex;gap:12px;flex-wrap:wrap;margin-left:auto}
+  header.top nav a{color:var(--ink2);text-decoration:none;font-weight:600;font-size:13.5px}
+  header.top nav a:hover{color:var(--brand-deep)}
+  h1{font-size:26px;margin:18px 0 4px}
+  .sub{color:var(--mute);max-width:60ch}
+  .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;
+    font-size:13px;color:var(--ink2)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
+  .dot.live{background:var(--brand)}
+  .dot.stale{background:#9a5b00}
+  .dot.err{background:#b4362b}
+  .demo{background:#fcf2e2;color:#9a5b00;border-radius:999px;padding:3px 12px;font-weight:700;font-size:12px}
+  #map{height:62vh;min-height:380px;border-radius:16px;border:1px solid var(--line);background:var(--surface2)}
+  .fallback{padding:26px;color:var(--mute);background:var(--surface);border:1px dashed var(--line2);border-radius:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:18px 0}
+  .card h2{font-size:18px;margin:0 0 8px}
+  .markets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .mk{background:var(--surface2);border:1px solid var(--line);border-radius:999px;
+    padding:5px 13px;font-size:13px;color:var(--ink)}
+  .empty{padding:26px;text-align:center;color:var(--mute)}
+  .note{font-size:12.5px;color:var(--mute);margin-top:10px}
+  footer.top{color:var(--mute);font-size:12.5px;margin:26px 0 40px}
+  .leaflet-marker-icon{font:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="/">Teyrano</a>
+    <nav>
+      <a href="/#/">Home</a>
+      <a href="/#/#/search?mode=buy">Buy</a>
+      <a href="/#/#/map">Example world map</a>
+      <a href="/app.html">Workspace</a>
+    </nav>
+  </header>
+
+  <h1>Live market map</h1>
+  <p class="sub">This map shows the markets where Teyrano currently holds live listing
+    inventory. It is read directly from our ledger and refreshed in the background as the
+    ledger changes, so what you see is what is actually listed — not a demonstration set.
+    Each marker stands for a whole market, placed at an approximate city centre; a market
+    is never pinned to an exact address, and no home's precise location is ever published.
+    If a region has homes we have not mapped yet, it is listed below as unmapped rather
+    than given a guessed coordinate.</p>
+
+  <div class="status" id="status"><span class="dot" id="dot"></span><span id="statustext">Connecting to the ledger…</span></div>
+
+  <div id="map"></div>
+
+  <div class="card">
+    <h2 id="listhead">Markets with live inventory</h2>
+    <div class="markets" id="mlist"><span class="empty">Loading…</span></div>
+    <p class="note" id="unplaced"></p>
+    <p class="note">Markers are placed at a city's approximate centre from a curated list of
+      public geography. They are not the location of any property, and a city centre is the
+      most that can honestly be said about a whole market.</p>
+  </div>
+
+  <div class="card">
+    <h2>Why this page can look empty</h2>
+    <p class="sub" style="margin:0">An empty map here is the truth, not a fault. Teyrano only
+      draws a marker where a real, published listing exists in the database behind this
+      deployment. Inventory arrives when owners push their own listings through our consent-
+      guarded intake and a reviewer publishes them — nothing is seeded, and no market page or
+      marker is ever generated from a sample. Until a market has live inventory, it simply
+      does not appear. The example world map on the home page is a separate, clearly labelled
+      preview; this page is the live one.</p>
+  </div>
+
+  <footer class="top" id="foot">Teyrano — a market map drawn only from what the ledger holds.</footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-I1nTg78tSrZev3kjvfdM5A5Ak/blglGzlaZANLPDl3I=" crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+
+  var FEED = '/api/v1/markets/map';
+  var POLL_MS = 45000;
+
+  var dot = document.getElementById('dot');
+  var statustext = document.getElementById('statustext');
+  var mlist = document.getElementById('mlist');
+  var unplacedEl = document.getElementById('unplaced');
+  var listhead = document.getElementById('listhead');
+
+  var map = null;
+  var tileLayer = null;
+  var markers = [];
+  var lastGood = null;
+
+  function setStatus(kind, text) {
+    dot.className = 'dot' + (kind ? ' ' + kind : '');
+    statustext.textContent = text;
+  }
+
+  function fmtMoney(n) {
+    if (n === null || typeof n !== 'number') return 'not stated';
+    return n.toLocaleString('en-US');
+  }
+
+  function priceSummary(bands) {
+    if (!bands || !bands.length) return 'No price published.';
+    return bands.map(function (b) {
+      var cur = b.currency || '';
+      if (b.min != null && b.max != null && b.min === b.max) {
+        return fmtMoney(b.min) + ' ' + cur;
+      }
+      return fmtMoney(b.min) + ' – ' + fmtMoney(b.max) + ' ' + cur;
+    }).join(' · ');
+  }
+
+  function clearMarkers() {
+    for (var i = 0; i < markers.length; i++) {
+      if (map) map.removeLayer(markers[i]);
+    }
+    markers = [];
+  }
+
+  function ensureMap(tilesUrl, attribution) {
+    if (typeof L === 'undefined') return false;
+    if (map) return true;
+    map = L.map('map', { worldCopyJump: true, scrollWheelZoom: false }).setView([24, 45], 3);
+    tileLayer = L.tileLayer(tilesUrl, {
+      attribution: attribution,
+      maxZoom: 19
+    }).addTo(map);
+    return true;
+  }
+
+  function draw(data) {
+    lastGood = data;
+
+    // The crawlable list is refreshed from live data whenever it arrives.
+    var markets = data.markets || [];
+    if (markets.length) {
+      listhead.textContent = 'Markets with live inventory (' + markets.length + ')';
+      mlist.textContent = '';
+      markets.forEach(function (m) {
+        var span = document.createElement('span');
+        span.className = 'mk';
+        span.textContent = m.city + (m.country_code ? ', ' + m.country_code : '') + ' — ' + m.homes + ' home' + (m.homes === 1 ? '' : 's');
+        mlist.appendChild(span);
+      });
+    } else {
+      listhead.textContent = 'Markets with live inventory';
+      mlist.innerHTML = '<div class="empty">No market has live inventory on this deployment yet.</div>';
+    }
+
+    var unplaced = data.unplaced || [];
+    if (unplaced.length) {
+      var names = unplaced.map(function (u) {
+        return u.city + ' (' + u.homes + ')';
+      }).join(', ');
+      unplacedEl.textContent = 'Listed but not mapped (no curated city centre yet): ' + names + '.';
+    } else {
+      unplacedEl.textContent = '';
+    }
+
+    if (data.demo) {
+      setStatus('stale', 'Sample inventory — this is not live data.');
+      var badge = document.createElement('span');
+      badge.className = 'demo';
+      badge.textContent = 'Sample data';
+      if (!document.getElementById('demobadge')) {
+        badge.id = 'demobadge';
+        statustext.parentNode.insertBefore(badge, statustext.nextSibling);
+      }
+    }
+
+    if (!ensureMap(data.tiles_url, data.attribution)) {
+      var el = document.getElementById('map');
+      el.className = '';
+      el.innerHTML = '<div class="fallback">The interactive map needs the Leaflet library and '
+        + 'map tiles from a CDN, and that request did not complete — offline, or blocked by the '
+        + 'network. The list above is still real and was read from the ledger.</div>';
+      return;
+    }
+
+    clearMarkers();
+    markets.forEach(function (m) {
+      var marker = L.circleMarker([m.lat, m.lng], {
+        radius: Math.max(6, Math.min(18, 6 + m.homes)),
+        color: '#0b4738',
+        weight: 1.5,
+        fillColor: '#0f5c48',
+        fillOpacity: 0.55
+      }).addTo(map);
+      var lines = '<b>' + esc(m.city) + (m.country_code ? ', ' + esc(m.country_code) : '') + '</b><br>'
+        + m.homes + ' live home' + (m.homes === 1 ? '' : 's') + '<br>'
+        + esc(priceSummary(m.price_range)) + '<br>'
+        + m.checks_passed + ' of ' + m.checks_possible + ' registry checks passed';
+      marker.bindPopup(lines);
+      markers.push(marker);
+    });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function tick() {
+    fetch(FEED, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var asOf = data.snapshot_at ? new Date(data.snapshot_at) : null;
+        var stamp = asOf && !isNaN(asOf) ? asOf.toUTCString() : 'unknown time';
+        if (!data.demo) {
+          setStatus('live', 'Live — data as of ' + stamp + ' (refreshes every ' + (POLL_MS / 1000) + 's).');
+        }
+        draw(data);
+      })
+      .catch(function () {
+        if (lastGood) {
+          setStatus('err', 'Could not refresh. Showing the last data received.');
+        } else {
+          setStatus('err', 'The live feed is not reachable right now, so nothing is shown rather than a guess.');
+          if (!map && typeof L !== 'undefined') {
+            var el = document.getElementById('map');
+            el.innerHTML = '<div class="fallback">No live inventory could be read. Nothing is drawn instead of fabricated.</div>';
+          }
+        }
+      });
+  }
+
+  tick();
+  setInterval(tick, POLL_MS);
+})();
+</script>
+</body>
+</html>

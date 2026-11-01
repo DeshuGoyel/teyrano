@@ -254,7 +254,8 @@ The suite (49 test modules under `backend/tests/`, plus `conftest.py`) covers:
   pages, at a curated approximate city center - never a home's coordinates, and an
   uncurated market is named as unplaced rather than given a guessed pin. An empty database
   therefore draws an empty map, and the basemap is a config (`MAP_TILES_URL`), not a
-  key-bearing secret in the build.
+  key-bearing secret in the build. `frontend/public/map.html` renders that feed as a
+  real-time page (polls every 45s, stamped "data as of", honest empty/error states).
 - Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
 - **Unbacked gates** (`test_unbacked_gates.py`): messaging with no provider configured
   returns `success: false` rather than a sandbox delivery, and voice search reports the
