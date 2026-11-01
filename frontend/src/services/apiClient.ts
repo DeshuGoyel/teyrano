@@ -498,6 +498,13 @@ class ApiClient {
     return await this.request<any[]>('/ai/conversations');
   }
 
+  // One conversation's stored transcript, provenance included. The label on an
+  // assistant reply has to come from here, not from a POST response that is gone
+  // after a reload.
+  async getAiConversationMessages(conversationId: string): Promise<any[]> {
+    return await this.request<any[]>(`/ai/conversations/${conversationId}/messages`);
+  }
+
   async getValuation(payload: {
     city?: string;
     country_code?: string;

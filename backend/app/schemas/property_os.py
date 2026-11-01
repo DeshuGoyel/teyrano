@@ -1302,13 +1302,22 @@ class AIMessageCreate(BaseModel):
 
 
 class AIMessageResponse(ORMModel):
+    """One stored line of an AI-advisor conversation.
+
+    `ai_generated` is None for rows written before provenance was tracked
+    (revision 015); the UI must label those as unknown rather than as an AI
+    answer. The fields mirror the real columns of `ai_conversation_messages` -
+    this schema previously described `token_count`/`metadata_info`, which the
+    table does not have, and no route ever used it.
+    """
     id: str
     conversation_id: str
     role: str
     content: str
-    token_count: Optional[int] = None
+    tool_name: Optional[str] = None
+    tokens_used: Optional[int] = None
     model_used: Optional[str] = None
-    metadata_info: Optional[Dict[str, Any]] = None
+    ai_generated: Optional[bool] = None
     created_at: datetime
 
 
@@ -1323,12 +1332,26 @@ class AIAgentRequest(BaseModel):
 class AIAgentResponse(BaseModel):
     response: str
     conversation_id: str
+    mode: Optional[ConversationMode] = None
     properties_suggested: Optional[List[PropertyResponse]] = None
     # Same shape as catalogue search: each listing carries its property brief.
     listings_suggested: Optional[List[ListingSearchItem]] = None
     intent_detected: Optional[str] = None
     actions_taken: Optional[List[Dict[str, Any]]] = None
     follow_up_questions: Optional[List[str]] = None
+    # Provenance. /ai/chat composes its reply from a keyword-matched template, so
+    # ai_generated is False and generated_by names what actually ran. Same value as
+    # /ai/generate-listing reports (see generate_listing_content).
+    ai_generated: bool = False
+    generated_by: str = "template"
+    # None until a model is wired into /ai/chat; the console reads this instead of
+    # inferring a provider from the reply sounding fluent.
+    model_used: Optional[str] = None
+    # False until the matcher filters by the asker's words: the listings attached
+    # to a reply are the healthiest ACTIVE rows of the public catalogue, not results
+    # selected by city/BHK. Saying so here is what stops the reply reading as a
+    # search it never performed.
+    listings_filtered_by_query: bool = False
 
 
 class AgentActionCreate(BaseModel):

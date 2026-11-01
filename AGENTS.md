@@ -70,7 +70,7 @@ python dump_openapi.py              # refresh openapi.json if routes changed
 & npm.cmd run test                  # vitest unit tests
 & npm.cmd run build                 # tsc + vite build
 & npm.cmd run e2e                   # playwright against the built bundle
-python scripts/design_audit.py      # contrast, focus, provenance, public-claims, inline JS parses
+python scripts/design_audit.py      # contrast, focus, provenance, public+assistant claims, inline JS parses
 python scripts/seo_audit.py         # title, description, canonical, share card, soft 404
 ```
 
@@ -78,7 +78,8 @@ python scripts/seo_audit.py         # title, description, canonical, share card,
 so no backend is needed. The browser is installed once with
 `npx playwright install chromium` (CI does this). Frontend unit tests cover
 decision logic (API base URL, mock flag, the privacy client contract); the browser
-journeys cover the sign-in gate, the console Privacy tab (S21), the public app actually
+journeys cover the sign-in gate, the console Privacy tab (S21), the console assistant
+labelling a rule-based reply as what it is (the S16 follow-up), the public app actually
 booting (its inline script parses and each main route renders, with no `pageerror`) and
 the crawl contract (robots, sitemap, canonical, no soft 404). Neither covers the other
 console views — adding a journey for one is welcome; assuming the rest are tested is not.

@@ -207,6 +207,11 @@ class AIConversationMessage(Base):
     tokens_used = Column(Integer, nullable=True)
     latency_ms = Column(Integer, nullable=True)
     model_used = Column(String(100), nullable=True)
+    # Provenance, same contract as messages.ai_generated (revision 012): the
+    # assistant text in this table is produced by a keyword-matched template, so
+    # it is stored False. NULL means "stored before provenance was tracked" and the
+    # UI must label it unknown, never as an AI answer.
+    ai_generated = Column(Boolean, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     conversation = relationship("AIConversation", back_populates="messages")

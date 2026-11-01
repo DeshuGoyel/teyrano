@@ -37,6 +37,11 @@ mapping is not yet a single enum — see `docs/BACKLOG.md` S01/S02/S12 gaps.
 - AI safety firewall: `POST /ai/actions` persists a **PENDING** `AgentAction` with
   **no side effect**; approval runs a whitelisted `EXECUTORS` map; actions are
   strictly per-user (`_action_or_404` filters `user_id`).
+- The AI transcript read (`GET /ai/conversations/{id}/messages`) filters
+  `AIConversation.user_id` in the query itself and answers **404** for another user's
+  id — not 403, because confirming that the thread exists is itself a leak. It returns
+  the stored `ai_generated` flag, so a label on reload comes from the row, not from a
+  POST response the client no longer has.
 - Enum single-source: schemas import the exact enum classes the DB columns use
   (`models.crm/deal/agent_profile`); never redefine them (drift caused real 500s).
 

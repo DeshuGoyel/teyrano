@@ -2,9 +2,10 @@
 
 Measures what the eye cannot count: contrast of every text/background hex pair
 that actually co-occur on an element, focus-ring suppression, icon-only buttons
-with no accessible name, per-view state coverage, and whether the inline script of
+with no accessible name, per-view state coverage, whether the inline script of
 each shipped HTML page parses at all (`node --check`) — a SyntaxError in it leaves
-the public app a banner over an empty #root, and no other gate can see it.
+the public app a banner over an empty #root, and no other gate can see it — and the
+copy that would present a rule-based reply as a model answer.
 
     python frontend/scripts/design_audit.py            # summary
     python frontend/scripts/design_audit.py --all      # include passing views
@@ -350,6 +351,29 @@ if os.path.isfile(LOGIN_VIEW):
         if phrase in login_copy:
             PUBLIC_ISSUES.append("views/LoginView.tsx asserts a capability the code does not have: %r" % phrase)
 
+# The signed-in assistant is the same class of claim as the public page. `/ai/chat`
+# composes its reply from a keyword-matched template and calls no model, so every
+# reply has to carry the stored provenance label - and the wording that made a
+# template read as a model answer must not come back. Each phrase below was in this
+# file and is not backed by the endpoint.
+ASSISTANT_VIEW = os.path.join(VIEWS, "AIAgentChatView.tsx")
+assistant_forbidden = [
+    "AI Real Estate Advisor",
+    "Answers from active listings and your stored preferences",
+    "if there is no match, it says so",
+]
+assistant_claims = []
+if os.path.isfile(ASSISTANT_VIEW):
+    assistant_copy = open(ASSISTANT_VIEW, encoding="utf-8").read()
+    for phrase in assistant_forbidden:
+        if phrase in assistant_copy:
+            assistant_claims.append(
+                "views/AIAgentChatView.tsx claims a capability the endpoint does not have: %r" % phrase)
+    if "ai_generated" not in assistant_copy or "no model called" not in assistant_copy:
+        assistant_claims.append(
+            "views/AIAgentChatView.tsx: replies no longer carry the stored provenance label, "
+            "so a template is displayed as an AI answer")
+
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
 views = []
 if os.path.isdir(VIEWS):
@@ -446,6 +470,7 @@ print("  %s" % (", ".join(hits) if hits else "clean"))
 
 section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
 section("PUBLIC SITE CLAIMING MORE THAN THE CODE DOES (hard rule)", PUBLIC_ISSUES)
+section("CONSOLE ASSISTANT CLAIMING A MODEL THAT IS NOT CALLED (hard rule)", assistant_claims)
 section("SHIPPED HTML WITH AN INLINE SCRIPT THAT DOES NOT PARSE (hard rule)", sorted(set(broken_js)))
 
 print("\n%d finding(s)" % fails)

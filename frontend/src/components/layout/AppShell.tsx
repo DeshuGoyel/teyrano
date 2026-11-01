@@ -90,7 +90,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         // In demo mode the catalogue is fixtures, so the entry point must not claim
         // the data is live.
         { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK },
-        { id: 'ai-agent', label: 'AI Agent Console', icon: Bot, tag: 'Chat', highlight: true },
+        // This surface answers from keyword-matched templates, so the entry point does
+        // not lead with "AI"; the view states its own provenance on screen.
+        { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true },
       ],
     },
     {
@@ -376,14 +378,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <span className="sm:hidden">Wallet</span>
             </button>
 
-            {/* AI Agent Quick Trigger */}
+            {/* Assistant Quick Trigger */}
             <button
               onClick={() => setActiveTab('ai-agent')}
-              aria-label="Ask AI Agent"
+              aria-label="Ask the assistant"
               className="flex items-center space-x-1.5 rounded-lg border border-[#E6E3DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#3D4148] transition-colors duration-150 hover:bg-[#F1EFEA] hover:text-[#15171A]"
             >
               <Bot className="w-3.5 h-3.5 text-[#0F5C48]" />
-              <span className="hidden sm:inline">Ask AI Agent</span>
+              <span className="hidden sm:inline">Ask assistant</span>
             </button>
 
             {/* Profile Avatar */}
@@ -404,7 +406,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F6F5F2]/95 backdrop-blur-lg border-t border-[#E6E3DC] px-3 py-1.5 flex items-center justify-around">
         {[
           { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
-          { id: 'ai-agent' as NavTab, label: 'AI Agent', icon: Bot, highlight: true },
+          { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot, highlight: true },
           { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
           { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
           { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
