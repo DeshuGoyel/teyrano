@@ -52,4 +52,35 @@ test.describe('public site', () => {
     await expect(body).toContainText('Teyrano');
     await expect(body).not.toContainText('Lorem ipsum');
   });
+
+  /**
+   * The public page is one inline classic script. A single SyntaxError in it — an
+   * unescaped apostrophe in one string did exactly this — leaves the preview banner
+   * over an empty #root, and the text check above still passes because the banner
+   * contains "Teyrano". So prove the script ran: each main route must render what
+   * only the script can render, with no uncaught error anywhere in the journey.
+   */
+  test('the app actually boots and every main route renders without throwing', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+
+    await page.goto('/');
+    await expect(page.locator('#root .card').first()).toBeVisible();
+    // The banner alone would satisfy toContainText('Teyrano'); #root content cannot.
+    expect(await page.locator('#root').innerHTML()).toContain('card');
+
+    const go = (hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
+
+    await go('#/search?mode=buy');
+    await expect(page.locator('#grid .card').first()).toBeVisible();
+
+    await go('#/home/1');
+    await expect(page.getByRole('heading', { level: 1, name: /3BHK/ })).toBeVisible();
+
+    await go('#/map');
+    // Rows, not tiles: the price list must render whether or not the map CDN answers.
+    await expect(page.locator('#plist .prow').first()).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
 });
