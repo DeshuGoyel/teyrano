@@ -65,13 +65,14 @@ python -m pytest -q                 # full suite (pytest.ini: testpaths = tests)
 python -m alembic heads             # exactly one head
 python -m alembic upgrade head      # applies from scratch (SQLite dev)
 python dump_openapi.py              # refresh openapi.json if routes changed
+python dump_inventory.py            # market pages feed (must run before the build)
 # frontend (PowerShell: use & npm.cmd, not npm)
 & npm.cmd run lint                  # eslint src + e2e (errors fail; warnings printed)
 & npm.cmd run test                  # vitest unit tests
 & npm.cmd run build                 # tsc + vite build
 & npm.cmd run e2e                   # playwright against the built bundle
 python scripts/design_audit.py      # contrast, focus, provenance, public+assistant claims, inline JS parses
-python scripts/seo_audit.py         # title, description, canonical, share card, soft 404
+python scripts/seo_audit.py         # title, description, canonical, share card, soft 404, dist vs sitemap
 ```
 
 `npm run e2e` builds and previews the bundle itself; it intercepts `/api` per test,
@@ -82,15 +83,33 @@ journeys cover the sign-in gate, the console Privacy tab (S21), the console assi
 labelling a rule-based reply as what it is (the S16 follow-up), the console drawer
 navigation at 360px (every view reachable by name, the provenance tag surviving, Escape
 and the backdrop closing it, Tab trapped inside), the public app actually
-booting (its inline script parses and each main route renders, with no `pageerror`) and
-the crawl contract (robots, sitemap, canonical, no soft 404). Neither covers the other
-console views — adding a journey for one is welcome; assuming the rest are tested is not.
+booting (its inline script parses and each main route renders, with no `pageerror`), the
+crawl contract (robots, sitemap, canonical, no soft 404) and the prerendered market pages
+(a page is served for exactly the markets the build's inventory snapshot holds). Neither
+covers the other console views — adding a journey for one is welcome; assuming the rest
+are tested is not.
 
 `robots.txt` and `sitemap.xml` are **generated at build** by the `seoAssets` plugin
 in `frontend/vite.config.ts` from the pages that actually ship, so do not add them
 by hand. The site is `appType: 'mpa'`: pages are real files, in-page routing is
 `#/hash`, and no catch-all rewrite may be added to `public/_redirects` - a `200`
 catch-all makes every typo a second homepage and `seo_audit.py` fails on it.
+
+The market pages (`/buy/`, `/buy/<city>/`, `/homes/<id>.html`) are **prerendered from
+the ledger**, not written by hand: `backend/dump_inventory.py` reads ACTIVE listings
+plus `verification_records` into `frontend/prerender/inventory.json` (a gitignored
+*build input* - never commit it, or a build publishes somebody's dev database as a
+market report), and the `prerenderInventory` plugin emits one file per market and home
+and adds those URLs to the sitemap. Consequences that are structural, not stylistic:
+no ACTIVE listing means no page (an empty market page is a fabrication a crawler would
+index); a badge that was run and failed shows as "Recorded - did not pass" with its
+source, never as "not checked yet"; prices stay in the currency the seller set and are
+never converted or averaged; and the columns the public DTO whitelist excludes
+(address, geo, society name, owner/seller id) are absent from the snapshot by test, not
+by intention. `INVENTORY_IS_DEMO=1` labels the feed as sample data, which stamps every
+page `noindex` and keeps it out of the sitemap. `e2e/prerender.spec.ts` derives its
+expectation from the snapshot the build read, so a market can disappear from the
+database without lying to the test suite.
 
 CI (`.github/workflows/ci.yml`) runs these same commands; a stale `openapi.json`,
 a retired product name in shipped files, or a tracked binary outside `frontend/`

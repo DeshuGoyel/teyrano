@@ -31,6 +31,24 @@ this file) — same image, your own Postgres/Redis/MinIO.
 `public/_redirects`: the app is `appType: 'mpa'` with `#/hash` routing, so a
 fallback to `index.html` turns every mistyped path into a second homepage and
 `frontend/scripts/seo_audit.py` fails the build on it.
+**Build order for the market pages (S23):** the `/buy/<city>/` and `/homes/<id>.html`
+files are prerendered from `frontend/prerender/inventory.json`, which
+`backend/dump_inventory.py` writes by reading the same `DATABASE_URL` the API serves.
+So a deploy builds the frontend *after* the migration, from a machine that can reach
+the production database:
+
+```bash
+cd backend && alembic upgrade head && python dump_inventory.py && cd ../frontend && npm run build
+```
+
+`inventory.json` is a generated build input and is gitignored — commit it and the next
+checkout publishes whatever dev database happened to be on the laptop. If the file is
+missing, or lists no ACTIVE listing, the build publishes no market pages and the
+sitemap keeps only the static entries: that is the correct output for an empty
+catalogue, not a failure, and `seo_audit.py` checks the built pages against the
+sitemap that shipped with them. Set `INVENTORY_IS_DEMO=1` when generating the feed from
+sample rows: every page then carries `noindex` plus a visible "Sample inventory" notice
+and stays out of the sitemap.
 
 ---
 
@@ -43,7 +61,7 @@ fallback to `index.html` turns every mistyped path into a second homepage and
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
 | Cache / queue | not used by the app | not used by the app |
 | Rate-limit windows | **in-process memory**, per worker, swept of stale IPs | same — a shared store is **not** wired, so run one instance or add one before scaling out |
-| Schema | **Alembic** `001..014` (single head) | same (`alembic upgrade head`) |
+| Schema | **Alembic** `001..015` (single head) | same (`alembic upgrade head`) |
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
