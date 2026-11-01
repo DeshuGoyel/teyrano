@@ -20,7 +20,11 @@ names mechanically, so "it looks fine" is never the evidence.
    `!important` — a class-based `focus:outline-none` outranks an element selector and
    silently kills the ring on every field in the console.
 3. **Icon-only buttons need `aria-label`.** A visible text label counts as a name;
-   an icon alone does not.
+   an icon alone does not. The name has to exist where the control is the only route to
+   something: under `md:` the hamburger is the *only* way a phone user opens the drawer
+   that holds all fourteen console views, so it is named, it carries `aria-expanded`, and
+   its drawer is a real dialog (focus moves in, Tab cannot leave it, Escape and the
+   backdrop close it) that renders the same `Demo`/`Live` provenance tag the sidebar shows.
 4. **One accent.** `#0F5C48` is the only brand green in the console. No gradient,
    no second hue, no glow.
 5. **No motion without a job.** `animate-pulse` is allowed only on a genuinely live
@@ -39,7 +43,13 @@ names mechanically, so "it looks fine" is never the evidence.
    KPIs and the *designed to* wording on escrow are load-bearing. The audit fails on
    capability phrases the backend does not implement (KYC/registry/passkeys/27
    languages) — reword the copy, do not extend the list.
-9. **Shipped HTML must actually run.** `index.html` is one inline classic script of
+9. **A gate that matches nothing is worse than no gate.** The icon-only rule above ran
+   on a regex that scanned a tag with `[^>]`, which stops at the `>` inside `=>`, so every
+   button written as `onClick={() => …}` was invisible to it — seven unnamed controls
+   shipped while the section printed *clean*. When you add or edit a detector, mutate the
+   exact thing it claims to catch, confirm the audit exits non-zero naming that file and
+   line, then revert. A run with no findings is only evidence once you have watched it bite.
+10. **Shipped HTML must actually run.** `index.html` is one inline classic script of
    ~274k characters, and nothing in the toolchain parses it: Vite copies an inline
    `<script>` through untouched, `tsc` only reads `src/`, and a contrast/copy audit is
    textual. One unescaped apostrophe in one string made the whole public app a banner
@@ -83,6 +93,13 @@ rose = error, teal = secondary. Do not use colour as decoration.
   chips. Green *text* is `#0B4738`; green *fills* are `#0F5C48`.
 - **Shadows on paper must be weightless.** Use the `boxShadow` scale in
   `tailwind.config.js` (near-black at 4–18% alpha). Dark-skin glows read as dirt.
+- **`hidden` is not "not there" to a mouse, but it is to `getByRole`.** The console sidebar
+  is `hidden md:flex`, so at 360px a role query for a nav button only matches the drawer —
+  which is exactly the assertion you want, as long as the drawer itself is reachable by
+  name. A hamburger whose only label is a `<Menu/>` icon makes every mobile journey fail
+  at the first click, and no desktop test will notice.
+- **`[^>]` does not mean "until the tag ends".** JSX attribute values contain `=>`.
+  Track brace depth or parse properly; see non-negotiable 9 for what believing it cost.
 
 ## Review order
 
