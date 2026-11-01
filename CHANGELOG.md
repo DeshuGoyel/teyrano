@@ -27,8 +27,9 @@ this project uses Conventional Commits.
   visible "Sample inventory" notice and keeps them out of the sitemap. No migration -
   the feed is read-only, `alembic heads` is still the single `015_ai_chat_provenance`.
   Verified on this tree: backend suite 231 → **240** (9 in
-  `backend/tests/test_dump_inventory.py`, one of them pinning the filed-but-failed
-  case from badge JSON to page copy), vitest 10 → **21** (11 in
+  `backend/tests/test_dump_inventory.py`, `test_a_failed_check_keeps_its_source_visible`
+  pinning the filed-but-failed case in the snapshot and the vitest file pinning the
+  copy that snapshot must produce), vitest 10 → **21** (11 in
   `prerender-pages.test.mjs`), e2e 28 → **33** journeys - 30 passed / 3 skipped,
   because `e2e/prerender.spec.ts` derives every expectation from the snapshot the
   build read, so an empty inventory skips rather than being papered over; a 2-market
