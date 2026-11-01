@@ -420,6 +420,7 @@ export const AIAgentChatView: React.FC = () => {
             />
             <button
               type="submit"
+              aria-label="Send message"
               disabled={!input.trim() || isSending}
               className="p-2 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white disabled:opacity-40 disabled:hover:bg-[#0B4738] transition-all shadow-md shadow-[#0F5C48]/10"
             >
