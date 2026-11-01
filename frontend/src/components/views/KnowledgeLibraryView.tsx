@@ -374,6 +374,7 @@ export const KnowledgeLibraryView: React.FC = () => {
               </div>
               <button
                 onClick={() => setActiveChunkDoc(null)}
+                aria-label="Close indexed chunks"
                 className="p-1.5 rounded-lg bg-[#F1EFEA] text-[#5F646D] hover:text-[#15171A]"
               >
                 <X className="w-5 h-5" />

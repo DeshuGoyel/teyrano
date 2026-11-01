@@ -152,6 +152,36 @@ this project uses Conventional Commits.
 - Repo: removed the raw imported product bundle (`bundle_extracted/`, 12 files,
   incl. the go-to-market plan) from shipped sources and added it to `.gitignore`.
 
+### Fixed (mobile navigation & a gate that matched nothing)
+- **Seven icon-only buttons had no accessible name, and the audit that is supposed to
+  catch them was blind.** The reported defect was "9 of 14 console views unreachable at
+  360px" — that is **not reproducible**: `AppShell.tsx` renders all fourteen nav entries
+  in the mobile drawer. What was real is one level down. `design_audit.py`'s `ICON_BUTTON`
+  pattern scanned a tag with `[^>]`, which halts at the `>` of `=>`, so every button with an
+  inline `onClick={() => …}` — the dominant way this codebase writes them — never matched,
+  and the section printed *clean*. An independent tolerant scan found exactly seven:
+  the hamburger and the drawer's close `X` (the hamburger's only label was a `<Menu/>`
+  icon, so a phone user reached the drawer by tapping an unnamed control), the `X` in
+  `ChatView` and `KnowledgeLibraryView`, and `MemoryView`'s save/cancel plus `TasksView`'s
+  form close. All seven named; the rule rewritten as a brace-depth-aware tag scanner
+  (`tag_end` / `icon_only_buttons`) that skips bodies containing `{expr}` because text
+  rendered from data cannot be judged from source. The new rule was **proved to bite** — a
+  throwaway mutation of `AppShell.tsx` made it exit 1 naming that line — then reverted.
+  This also retracts the entry below ("the *pattern's blind spot is recorded in the commit
+  message rather than quietly inherited"): recording it was not a fix, and my earlier claim
+  that the send button "was the only one in `src/`" was that blind gate's output, not a fact.
+- **The mobile drawer was not a dialog.** It had no `role`, no Escape, no backdrop close and
+  no focus handling, so a keyboard user could Tab straight out of an open overlay behind
+  their back, and — the honesty part — its nav grid dropped `item.tag`, so the `Demo`/`Live`
+  provenance chip a desktop user sees next to Property Catalogue never appeared on a phone.
+  The hamburger is now `aria-label="Open navigation"` + `aria-haspopup="dialog"` +
+  `aria-expanded`; the drawer is `role="dialog" aria-modal="true" aria-label="Console
+  navigation"` that takes focus on open, traps Tab, closes on Escape (returning focus to the
+  button) or a tap on the backdrop itself, renders the tag with its caution palette, and
+  closes on any nav or role switch. `frontend/e2e/mobile-nav.spec.ts` adds **7** journeys at
+  360×740 — written first and observed failing 6/7 against the old markup, now 7/7; full
+  e2e 21 → **28**. Backend untouched: 232 passed.
+
 ### Fixed (copy & guardrails)
 - **The public app was completely dead, and every gate said green.** `frontend/index.html`
   carries one inline classic script (~274k characters). A copy edit (`26f1ae2`, *"the

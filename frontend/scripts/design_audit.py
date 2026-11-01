@@ -41,10 +41,53 @@ BG_RE = re.compile(r"(?<!hover:)bg-\[#([0-9A-Fa-f]{6})\](?:/(\d{1,2}))?")
 SIZE_RE = re.compile(r"text-\[(\d+)px\]")
 NAMED = {"text-3xl": 30, "text-2xl": 24, "text-xl": 20, "text-lg": 18,
          "text-base": 16, "text-sm": 14, "text-xs": 12}
-# An icon-only button: no text node between the tags, just an icon element.
-ICON_BUTTON = re.compile(
-    r"<button[^>]{0,600}?>\s*<[A-Z]\w*\s+className=\"[^\"]*\"\s*/>\s*</button>", re.S
-)
+# An icon-only button: its children are one icon element and nothing else, so the
+# accessible name has to come from an attribute. This cannot be one regex - a JSX
+# attribute routinely contains "=>" (onClick={() => ...}), and any [^>] scan stops at
+# the first ">" of that arrow. The pattern this replaces silently matched almost
+# nothing for exactly that reason: the section printed "clean" while seven unnamed
+# controls shipped, including the hamburger that is the only route to nine views on a
+# phone. A body holding a {expression} is left alone, because text rendered from data
+# cannot be judged from the source.
+BUTTON_OPEN = re.compile(r"<button\b")
+ACCESSIBLE_NAME = re.compile(r"\b(aria-label|aria-labelledby|title)\s*=", re.I)
+ICON_ONLY_BODY = re.compile(r"^\s*<[A-Z]\w*(?:\s+[\w:.-]+=\"[^\"]*\")*\s*/>\s*$", re.S)
+
+
+def tag_end(text, start):
+    """Index just past the '>' that closes the tag opening at `start`.
+
+    Tracks {...} depth so the '>' inside an arrow function in an attribute does not
+    end the tag early.
+    """
+    depth, i = 0, start
+    while i < len(text):
+        c = text[i]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        elif c == ">" and depth == 0:
+            return i + 1
+        i += 1
+    return -1
+
+
+def icon_only_buttons(text):
+    """Character offsets of `<button>`s that are one icon with no accessible name."""
+    for m in BUTTON_OPEN.finditer(text):
+        end = tag_end(text, m.start())
+        if end < 0:
+            continue
+        close = text.find("</button>", end)
+        if close < 0 or "<button" in text[end:close]:
+            continue
+        body = text[end:close]
+        # An {expr} child can render text; skip rather than guess.
+        if "{" in body or not ICON_ONLY_BODY.match(body):
+            continue
+        if not ACCESSIBLE_NAME.search(text[m.start():end]):
+            yield m.start()
 
 
 def lum(hexs):
@@ -115,9 +158,8 @@ for rel, text in files():
     for m in re.finditer(r"focus:outline-none|focus:outline-0", text):
         focus_kills.append((rel, text[:m.start()].count("\n") + 1))
 
-    for m in ICON_BUTTON.finditer(text):
-        if "aria-label" not in m.group(0) and "title=" not in m.group(0):
-            unnamed.append((rel, text[:m.start()].count("\n") + 1))
+    for off in icon_only_buttons(text):
+        unnamed.append((rel, text[:off].count("\n") + 1))
 
     for i, line in enumerate(text.split("\n"), 1):
         if "className" not in line:

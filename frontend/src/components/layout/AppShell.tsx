@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp, NavTab } from '../../context/AppContext';
 import { IS_MOCK } from '../../services/apiClient';
 import { TeyranoRole, GlobalHub, CurrencyCode } from '../../types/propertyOS';
@@ -62,6 +62,51 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
   const [hubSwitcherOpen, setHubSwitcherOpen] = useState(false);
+
+  // Below `md:` the drawer is the only route to nine of the fourteen nav views, so it
+  // is treated as a modal: focus moves in when it opens, Tab cannot walk past its
+  // edges into content the overlay claims to hide, and it goes back to the button
+  // that opened it. A `role="dialog"` that lets focus escape is a lie to a screen
+  // reader, which is why the trap ships with the role.
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  const openMobileMenu = () => setMobileMenuOpen(true);
+
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+    menuButtonRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    // After the commit that mounted the drawer, so focus does not have to race it.
+    drawerRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMobileMenu();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusable = Array.from(
+        drawerRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [],
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === drawerRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const hubs: { id: GlobalHub; label: string; code: string; currency: CurrencyCode; symbol: string }[] = [
     { id: 'all', label: 'All markets', code: 'ALL', currency: 'INR', symbol: '₹' },
@@ -346,7 +391,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           {/* Mobile Brand & Hamburger */}
           <div className="flex items-center space-x-3">
             <button
-              onClick={() => setMobileMenuOpen(true)}
+              ref={menuButtonRef}
+              onClick={openMobileMenu}
+              aria-label="Open navigation"
+              aria-haspopup="dialog"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
               className="md:hidden p-2 rounded-xl text-[#5F646D] hover:text-[#15171A] bg-[#FFFFFF] border border-[#D4D0C7]"
             >
               <Menu className="w-5 h-5" />
@@ -438,7 +488,20 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Mobile Slide-Up Full Drawer (<768px) */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-[#15171A]/40 backdrop-blur-sm flex flex-col justify-end">
+        <div
+          id="mobile-nav-drawer"
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Console navigation"
+          tabIndex={-1}
+          className="md:hidden fixed inset-0 z-50 bg-[#15171A]/40 backdrop-blur-sm flex flex-col justify-end outline-none"
+          // The dimmed area is part of the dialog element, so only a tap that lands on
+          // the backdrop itself (not on the sheet inside it) counts as "dismiss".
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeMobileMenu();
+          }}
+        >
           <div className="bg-[#FFFFFF] border-t border-[#D4D0C7] rounded-t-3xl max-h-[85vh] overflow-y-auto p-5 pb-8 animate-in slide-in-from-bottom duration-200">
             <div className="flex items-center justify-between pb-4 border-b border-[#E6E3DC]">
               <div className="flex items-center space-x-2">
@@ -449,7 +512,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 </span>
               </div>
               <button
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={closeMobileMenu}
+                aria-label="Close navigation"
                 className="p-1.5 rounded-lg bg-[#F1EFEA] text-[#5F646D] hover:text-[#15171A]"
               >
                 <X className="w-5 h-5" />
@@ -496,7 +560,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           key={item.id}
                           onClick={() => {
                             setActiveTab(item.id);
-                            setMobileMenuOpen(false);
+                            closeMobileMenu();
                           }}
                           className={`relative flex items-center space-x-2 rounded-lg px-2.5 py-2 text-xs text-left transition-colors duration-150 ${
                             isActive
@@ -508,7 +572,23 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                             <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#0F5C48]" />
                           )}
                           <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0F5C48]' : 'text-[#5F646D]'}`} />
-                          <span className="truncate">{item.label}</span>
+                          <span className="flex-1 min-w-0 truncate">{item.label}</span>
+                          {/* The same tag the sidebar shows. "Demo" is the one that
+                              matters: a phone user who never sees it is not told the
+                              catalogue is fixtures. */}
+                          {item.tag && (
+                            <span
+                              className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-medium ${
+                                item.tagCaution
+                                  ? 'bg-[#FCF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                                  : isActive
+                                  ? 'bg-[#E3F0EB] text-[#0B4738]'
+                                  : 'bg-[#F1EFEA] text-[#5F646D]'
+                              }`}
+                            >
+                              {item.tag}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -526,7 +606,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     key={r.id}
                     onClick={() => {
                       setTeyranoRole(r.id);
-                      setMobileMenuOpen(false);
+                      closeMobileMenu();
                     }}
                     className={`py-2 px-3 rounded-xl border text-xs text-left font-medium transition-all ${
                       teyranoRole === r.id
