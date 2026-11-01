@@ -67,7 +67,48 @@ interface ChatMessage {
   timestamp: string;
   listings?: SuggestedListing[];
   followUps?: string[];
+  // Provenance, read from the stored row (or the reply that just arrived). false
+  // means a template wrote it, true means a model did, null/undefined means nobody
+  // recorded it - and that must never be displayed as an AI answer.
+  aiGenerated?: boolean | null;
+  modelUsed?: string | null;
+  listingsFilteredByQuery?: boolean;
 }
+
+/** One row of `ai_conversation_messages` as the API returns it. */
+interface StoredMessage {
+  id: string;
+  role: string;
+  content: string;
+  created_at: string;
+  ai_generated?: boolean | null;
+  model_used?: string | null;
+}
+
+/**
+ * What produced this line of the transcript. `/ai/chat` is a keyword-matched
+ * template, so the honest label is the common case; a stored row from before
+ * provenance tracking is reported as unknown rather than guessed either way.
+ */
+const provenance = (msg: ChatMessage): { label: string; className: string } | null => {
+  if (msg.sender !== 'ai') return null;
+  if (msg.aiGenerated === true) {
+    return {
+      label: `Model answer${msg.modelUsed ? ` · ${msg.modelUsed}` : ' · provider not recorded'}`,
+      className: 'text-[#0F5C48] border-[#BCDCCF] bg-[#E3F0EB]',
+    };
+  }
+  if (msg.aiGenerated === false) {
+    return {
+      label: 'Rule-based reply · no model called',
+      className: 'text-[#3D4148] border-[#E6E3DC] bg-[#F1EFEA]',
+    };
+  }
+  return {
+    label: 'Provenance unknown · stored before tracking',
+    className: 'text-[#8A5200] border-[#E8D4AE] bg-[#FBF3E2]',
+  };
+};
 
 const money = (value?: number | null, currency = 'INR') => {
   if (typeof value !== 'number' || Number.isNaN(value)) return '—';
@@ -88,6 +129,19 @@ const confidenceStyle = (confidence: string) => {
   return 'text-[#B4362B]';
 };
 
+const ProvenanceTag: React.FC<{ msg: ChatMessage }> = ({ msg }) => {
+  const p = provenance(msg);
+  if (!p) return null;
+  return (
+    <span
+      className={`inline-block mt-2 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${p.className}`}
+      title="Provenance is stored with the message, not guessed from how it reads"
+    >
+      {p.label}
+    </span>
+  );
+};
+
 export const AIAgentChatView: React.FC = () => {
   const { showToast } = useApp();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -95,6 +149,7 @@ export const AIAgentChatView: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>();
+  const [historyNotice, setHistoryNotice] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [actions, setActions] = useState<AgentAction[]>([]);
@@ -132,6 +187,41 @@ export const AIAgentChatView: React.FC = () => {
     loadPendingActions();
   }, []);
 
+  // The transcript is stored server-side, so the provenance label has to be read
+  // back from there - a badge that only lives in the POST response is gone on reload,
+  // and then a canned paragraph is indistinguishable from a model answer in history.
+  const loadLastConversation = async () => {
+    try {
+      const conversations = (await api.getAiConversations()) as { id: string }[];
+      const last = conversations?.[0];
+      if (!last) return;
+      const rows = ((await api.getAiConversationMessages(last.id)) as StoredMessage[]) ?? [];
+      const turns = rows.filter((r) => r.role === 'user' || r.role === 'assistant');
+      if (!turns.length) return;
+      setConversationId(last.id);
+      const restored: ChatMessage[] = turns.map((r) => ({
+        id: r.id,
+        sender: (r.role === 'user' ? 'user' : 'ai') as 'user' | 'ai',
+        text: r.content,
+        timestamp: new Date(r.created_at).toLocaleTimeString(),
+        aiGenerated: r.ai_generated ?? null,
+        modelUsed: r.model_used ?? null,
+      }));
+      // Never overwrite a transcript the caller already started typing into.
+      setMessages((prev) => (prev.length ? prev : restored));
+      setHistoryNotice(
+        `Restored ${restored.length} message(s) from the last conversation on this account; this thread continues here.`,
+      );
+    } catch {
+      // No history is not an error worth a banner: the transcript starts empty.
+      setHistoryNotice(null);
+    }
+  };
+
+  useEffect(() => {
+    loadLastConversation();
+  }, []);
+
   const handleSend = async (textToSend?: string) => {
     const query = (textToSend ?? input).trim();
     if (!query || isSending) return;
@@ -157,6 +247,11 @@ export const AIAgentChatView: React.FC = () => {
         timestamp: new Date().toLocaleTimeString(),
         listings: res?.listings_suggested ?? [],
         followUps: res?.follow_up_questions ?? [],
+        // Taken from the reply the server sent, so the same value is what the
+        // stored row carries when this thread is read back later.
+        aiGenerated: res?.ai_generated ?? null,
+        modelUsed: res?.model_used ?? null,
+        listingsFilteredByQuery: res?.listings_filtered_by_query ?? false,
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err: any) {
@@ -241,9 +336,9 @@ export const AIAgentChatView: React.FC = () => {
               <Bot className="w-5 h-5 text-[#15171A]" />
             </div>
             <div>
-              <h2 className="font-bold text-sm text-[#15171A]">AI Real Estate Advisor</h2>
+              <h2 className="font-bold text-sm text-[#15171A]">Property assistant</h2>
               <p className="text-[11px] text-[#5F646D]">
-                Answers from active listings and your stored preferences
+                Rule-based replies from recorded listings - no language model is called
               </p>
             </div>
           </div>
@@ -253,6 +348,7 @@ export const AIAgentChatView: React.FC = () => {
               setMessages([]);
               setConversationId(undefined);
               setSendError(null);
+              setHistoryNotice(null);
             }}
             className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[11px] text-[#3D4148]"
             title="Start a fresh conversation"
@@ -264,6 +360,12 @@ export const AIAgentChatView: React.FC = () => {
 
         {/* Message History */}
         <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-5">
+          {historyNotice && messages.length > 0 && (
+            <div className="flex items-center space-x-2 text-[11px] text-[#5F646D] bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2">
+              <Bot className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{historyNotice}</span>
+            </div>
+          )}
           {messages.length === 0 && !isSending ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-[#E3F0EB] border border-[#BCDCCF] flex items-center justify-center text-[#0F5C48]">
@@ -271,8 +373,9 @@ export const AIAgentChatView: React.FC = () => {
               </div>
               <h3 className="font-bold text-sm text-[#15171A]">Ask about properties, value, or costs</h3>
               <p className="text-xs text-[#5F646D] max-w-sm">
-                Search suggestions come from live active listings. The assistant never invents a listing — if there is
-                no match, it says so.
+                Replies are rule-based templates: keywords choose the paragraph, and any listing
+                shown is a recorded ACTIVE listing - never an invented one. The buttons below are
+                fixed examples; they do not filter by city or BHK.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full pt-2">
                 {[
@@ -305,6 +408,17 @@ export const AIAgentChatView: React.FC = () => {
                   }`}
                 >
                   <div className="whitespace-pre-line">{msg.text}</div>
+
+                  <ProvenanceTag msg={msg} />
+
+                  {msg.sender === 'ai' &&
+                    (msg.listings?.length ?? 0) > 0 &&
+                    msg.listingsFilteredByQuery === false && (
+                      <p className="text-[10px] text-[#5F646D] mt-3">
+                        Not filtered by your words - the matcher does not read city or BHK yet. These
+                        are the healthiest recorded ACTIVE listings on the platform.
+                      </p>
+                    )}
 
                   {msg.listings && msg.listings.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#E6E3DC]">
@@ -387,7 +501,7 @@ export const AIAgentChatView: React.FC = () => {
           {isSending && (
             <div className="flex items-center space-x-2 text-[#5F646D] text-xs p-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Searching active listings and preparing an answer...</span>
+              <span>Composing a rule-based reply...</span>
             </div>
           )}
 
