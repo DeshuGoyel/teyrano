@@ -121,7 +121,38 @@ this project uses Conventional Commits.
 - Repo: removed the raw imported product bundle (`bundle_extracted/`, 12 files,
   incl. the go-to-market plan) from shipped sources and added it to `.gitignore`.
 
-### Fixed (copy & guardrails, prior work)
+### Fixed (copy & guardrails)
+- **The public app was completely dead, and every gate said green.** `frontend/index.html`
+  carries one inline classic script (~274k characters). A copy edit (`26f1ae2`, *"the
+  public preview stops asserting capabilities the code does not have"*) wrote `another's`
+  with an unescaped apostrophe inside a single-quoted string, so the script threw
+  `SyntaxError: Unexpected identifier 's'` at parse time and every visitor got the
+  preview banner over an empty `#root`: no search results, no listing page, no map, no
+  assistant. Nothing caught it because nothing parses that file — Vite copies an inline
+  `<script>` through untouched, `tsc` only reads `src/`, both audits are textual, and the
+  public Playwright test asserted `body` contains "Teyrano", which the banner alone
+  satisfies. Two gates now close that hole, each verified to fail on the broken file:
+  `design_audit.py` runs `node --check` over every inline script of every shipped page,
+  and the browser journey asserts `#root` actually rendered on `/`,
+  `#/search?mode=buy`, `#/home/1` and `#/map` with zero `pageerror` (e2e 15 → **16**).
+- **Three more public sentences that no code backs**, found by reading the shipped pages
+  (all three were duplicated in `public/labs.html`, so the audit's own list was the thing
+  that proved it): "market figures computed from the platform's own records" — the page
+  reads no records, its catalogue is a hardcoded array; "Similar homes nearby sold for
+  … (42 sales in the last 9 months)" — `42` is a literal in that array and no sale is
+  stored anywhere; and "the owner, whose identity Teyrano has verified" — identity
+  checks are not enabled, the page's own banner says so. Reworded in both files and the
+  phrases added to the audit's forbidden list.
+- **`#/map` degraded silently and leaked its map.** `initMap()` (search) tore the
+  previous Leaflet instance down and was guarded for a missing CDN; `initWorld()` (map
+  page) was neither, so a failed unpkg request threw on navigation and the price list
+  stayed empty. Now: same teardown, same `typeof L` guard, the instance is dropped when
+  the visitor leaves a map page, the price list renders either way, and the container
+  says the map did not load instead of showing a blank rectangle.
+- The AI console's send button was icon-only with no accessible name. `design_audit.py`'s
+  `ICON_BUTTON` pattern matches only a one-line `<button><Icon /></button>`, so it missed
+  the multi-line one; `aria-label="Send message"` added, and the pattern's blind spot is
+  recorded in the commit message rather than quietly inherited.
 - Shipped public pages stopped asserting capabilities the code does not have
   (escrow held, KYC, registry look-ups, "offer sent"/"deposit paid" toasts);
   unbuilt features are now worded "designed to …" with the missing piece named.
