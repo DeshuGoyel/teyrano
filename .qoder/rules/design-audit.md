@@ -39,6 +39,14 @@ names mechanically, so "it looks fine" is never the evidence.
    KPIs and the *designed to* wording on escrow are load-bearing. The audit fails on
    capability phrases the backend does not implement (KYC/registry/passkeys/27
    languages) — reword the copy, do not extend the list.
+9. **Shipped HTML must actually run.** `index.html` is one inline classic script of
+   ~274k characters, and nothing in the toolchain parses it: Vite copies an inline
+   `<script>` through untouched, `tsc` only reads `src/`, and a contrast/copy audit is
+   textual. One unescaped apostrophe in one string made the whole public app a banner
+   over an empty `#root` with every gate green. `design_audit.py` now runs
+   `node --check` on every inline script of every shipped page, and the Playwright
+   public journey asserts `#root` rendered on each main route with zero `pageerror`.
+   Never replace either with "it looks fine".
 
 ## Token map
 

@@ -2,7 +2,9 @@
 
 Measures what the eye cannot count: contrast of every text/background hex pair
 that actually co-occur on an element, focus-ring suppression, icon-only buttons
-with no accessible name, and per-view state coverage.
+with no accessible name, per-view state coverage, and whether the inline script of
+each shipped HTML page parses at all (`node --check`) — a SyntaxError in it leaves
+the public app a banner over an empty #root, and no other gate can see it.
 
     python frontend/scripts/design_audit.py            # summary
     python frontend/scripts/design_audit.py --all      # include passing views
@@ -10,7 +12,10 @@ Exit code 1 if any hard rule fails, so it can gate a commit.
 """
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 # Windows consoles default to cp437/cp1252, which cannot encode the punctuation in
 # the report headers. Reopen stdout as UTF-8 so the script is runnable anywhere.
@@ -232,6 +237,9 @@ public_forbidden = [
     "in English, Hinglish or Arabic",
     "closed a median 3.4% under asking",
     "Based on ${n} recent sales",
+    "sales in the last 9 months",            # a count of sales no record backs
+    "whose identity Teyrano has verified",    # identity checks are not enabled
+    "computed from the platform's own records",  # the page reads no records at all
     "Faster than 82% of agents",
     "not found elsewhere online",            # reverse-image search is not built
     "reviews reports within 24 hours",
@@ -271,6 +279,56 @@ if os.path.isdir(pub_dir):
 for p in shipped_html:
     if os.path.isfile(p):
         scan_public(p, os.path.relpath(p, FRONTEND_ROOT).replace(os.sep, "/"))
+
+# ---- shipped HTML must actually parse ---------------------------------
+# index.html carries one inline classic script of ~275k characters. A single
+# unescaped apostrophe inside one of its strings is a SyntaxError that kills the
+# whole public app, and no other gate sees it: Vite copies an inline <script>
+# through without parsing it, tsc only looks at src/, and this file's copy checks
+# are textual. So hand every inline script to node itself before shipping.
+JS_SCRIPT = re.compile(r"<script([^>]*)>([\s\S]*?)</script>", re.I)
+JS_ATTR = re.compile(r"(?<![-\w])type\s*=\s*[\"']([^\"']+)[\"']", re.I)
+JS_AS_SCRIPT = {"text/javascript", "application/javascript"}
+broken_js = []
+
+
+def check_inline_js(path, name):
+    """Syntax-only check, via `node --check`. Parse-only, so nothing is executed."""
+    text = open(path, encoding="utf-8").read()
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        return ["%s: node is not on PATH, so the inline scripts were NOT parsed - "
+                "this gate cannot be trusted here" % name]
+    findings = []
+    for m in JS_SCRIPT.finditer(text):
+        attrs, body = m.group(1), m.group(2)
+        if re.search(r"\bsrc\s*=", attrs, re.I) or not body.strip():
+            continue
+        tm = JS_ATTR.search(attrs)
+        tval = tm.group(1).strip().lower() if tm else ""
+        if tval and tval not in JS_AS_SCRIPT | {"module"}:
+            continue  # application/ld+json, importmap, text/template: not JS
+        # A temp dir outside the repo, so no package.json "type" reinterprets the file.
+        # --check on a .mjs allows import/export and top-level await; .js is classic.
+        suffix = ".mjs" if tval == "module" else ".js"
+        fd, tmp = tempfile.mkstemp(suffix=suffix)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(body)
+            proc = subprocess.run([node, "--check", tmp], capture_output=True, text=True)
+            if proc.returncode:
+                tail = [ln for ln in (proc.stderr or "").strip().splitlines() if ln.strip()][-4:]
+                line = text[:m.start()].count("\n") + 1
+                findings.append("%s:%d  inline <script> does not parse - the page cannot run: %s"
+                                % (name, line, " | ".join(tail)[:400]))
+        finally:
+            os.remove(tmp)
+    return findings
+
+
+for p in shipped_html:
+    if os.path.isfile(p):
+        broken_js += check_inline_js(p, os.path.relpath(p, FRONTEND_ROOT).replace(os.sep, "/"))
 
 # The founder documents exist twice: frontend/<name>.html and frontend/public/<name>.html.
 # Only the public/ copy is served; the other is a leftover. Today they match, and a silent
@@ -388,6 +446,7 @@ print("  %s" % (", ".join(hits) if hits else "clean"))
 
 section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
 section("PUBLIC SITE CLAIMING MORE THAN THE CODE DOES (hard rule)", PUBLIC_ISSUES)
+section("SHIPPED HTML WITH AN INLINE SCRIPT THAT DOES NOT PARSE (hard rule)", sorted(set(broken_js)))
 
 print("\n%d finding(s)" % fails)
 sys.exit(1 if fails else 0)
