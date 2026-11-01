@@ -20,7 +20,8 @@ export type NavTab =
   | 'reports'
   | 'memory'
   | 'automations'
-  | 'settings';
+  | 'settings'
+  | 'profile';
 
 interface AppContextType {
   user: User | null;

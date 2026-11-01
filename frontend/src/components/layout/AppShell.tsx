@@ -23,6 +23,7 @@ import {
   Brain,
   Workflow,
   AlertTriangle,
+  UserRound,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -129,6 +130,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   ];
 
   const navSections: NavSectionDef[] = [
+    {
+      title: 'ACCOUNT',
+      items: [{ id: 'profile', label: 'Profile & Account', icon: UserRound }],
+    },
     {
       title: 'DISCOVERY & MATCHING',
       items: [
@@ -438,10 +443,20 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <span className="hidden sm:inline">Ask assistant</span>
             </button>
 
-            {/* Profile Avatar */}
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E3DC] bg-[#E3F0EB] text-xs font-bold text-[#0B4738]">
+            {/* Profile Avatar - opens the Profile & Account hub (S: profile). */}
+            <button
+              onClick={() => setActiveTab('profile')}
+              aria-label="Profile & Account"
+              aria-current={activeTab === 'profile' ? 'page' : undefined}
+              title="Profile & Account"
+              className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
+                activeTab === 'profile'
+                  ? 'border-[#0F5C48] bg-[#0F5C48] text-[#E6FBF3]'
+                  : 'border-[#E6E3DC] bg-[#E3F0EB] text-[#0B4738] hover:border-[#0F5C48]/50'
+              }`}
+            >
               {user?.name?.slice(0, 2).toUpperCase() || 'TY'}
-            </div>
+            </button>
           </div>
         </header>
         </div>

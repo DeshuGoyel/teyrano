@@ -18,6 +18,7 @@ import { ReportsView } from './components/views/ReportsView';
 import { MemoryView } from './components/views/MemoryView';
 import { AutomationsView } from './components/views/AutomationsView';
 import { AdminSettingsView } from './components/views/AdminSettingsView';
+import { ProfileView } from './components/views/ProfileView';
 import { LoginView } from './components/views/LoginView';
 
 export const App: React.FC = () => {
@@ -71,6 +72,8 @@ export const App: React.FC = () => {
         return <AutomationsView />;
       case 'settings':
         return <AdminSettingsView />;
+      case 'profile':
+        return <ProfileView />;
       default:
         return <PropertyDiscoveryView />;
     }
