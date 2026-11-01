@@ -24,6 +24,7 @@ from app.api.v1 import (
     wallet,
     fx_rates,
     imports,
+    markets,
 )
 
 api_router = APIRouter()
@@ -56,3 +57,5 @@ api_router.include_router(wallet.router)
 api_router.include_router(fx_rates.router)
 # Consent-only listing intake: the owner pushes a file, we record where it came from (S25)
 api_router.include_router(imports.router)
+# Public market map: aggregate ACTIVE inventory per market at a curated city center (S04)
+api_router.include_router(markets.router)

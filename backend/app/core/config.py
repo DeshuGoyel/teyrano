@@ -117,6 +117,14 @@ class Settings(BaseSettings):
     GUPSHUP_API_KEY: str = ""
     GUPSHUP_APP_NAME: str = "TeyranoAlerts"
 
+    # Public map basemap (S04). The map draws one marker per market from curated
+    # centroids; the tiles underneath are supplied by an operator-chosen source so no
+    # API key has to live in the repo. Default is OpenStreetMap raster tiles - free, no
+    # key, attribution required. Repoint at Google/Mapbox tiles with a keyed provider by
+    # setting MAP_TILES_URL (and MAP_ATTRIBUTION) to that provider's template.
+    MAP_TILES_URL: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    MAP_ATTRIBUTION: str = "\u00a9 OpenStreetMap contributors"
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

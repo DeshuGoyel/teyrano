@@ -249,6 +249,12 @@ The suite (49 test modules under `backend/tests/`, plus `conftest.py`) covers:
   Both halves have also been driven end-to-end against a running server by
   `backend/scripts/intake_dry_run.py`, with a synthetic file (see "Verify a running
   deployment tells the truth").
+- **The public market map reads the ledger, not a fixture:** `GET /markets/map` places one
+  marker per market from the *same* `collect_inventory()` that feeds the prerendered city
+  pages, at a curated approximate city center - never a home's coordinates, and an
+  uncurated market is named as unplaced rather than given a guessed pin. An empty database
+  therefore draws an empty map, and the basemap is a config (`MAP_TILES_URL`), not a
+  key-bearing secret in the build.
 - Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
 - **Unbacked gates** (`test_unbacked_gates.py`): messaging with no provider configured
   returns `success: false` rather than a sandbox delivery, and voice search reports the

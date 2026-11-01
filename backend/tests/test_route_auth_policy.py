@@ -67,6 +67,9 @@ PUBLIC_ALLOWLIST = {
     ("webhooks.py", "/webhooks/n8n/{workspace_id}"),
     # Public, non-sensitive FX reference data (no DB mutation, no PII).
     ("fx_rates.py", "/latest"),
+    # Public market map: aggregate ACTIVE inventory per market at a curated city center,
+    # no home-level data (no DB mutation, no PII).
+    ("markets.py", "/map"),
 }
 
 

@@ -9575,6 +9575,28 @@
         }
       }
     },
+    "/api/v1/markets/map": {
+      "get": {
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Market Map",
+        "description": "Aggregate every ACTIVE listing by market and place each at its curated center.",
+        "operationId": "market_map_api_v1_markets_map_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketMapResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -17533,6 +17555,181 @@
         ],
         "title": "MandateStatus"
       },
+      "MapMarketPin": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "homes": {
+            "type": "integer",
+            "title": "Homes"
+          },
+          "with_evidence": {
+            "type": "integer",
+            "title": "With Evidence"
+          },
+          "with_result": {
+            "type": "integer",
+            "title": "With Result"
+          },
+          "fully_verified": {
+            "type": "integer",
+            "title": "Fully Verified"
+          },
+          "checks_possible": {
+            "type": "integer",
+            "title": "Checks Possible"
+          },
+          "checks_filed": {
+            "type": "integer",
+            "title": "Checks Filed"
+          },
+          "checks_passed": {
+            "type": "integer",
+            "title": "Checks Passed"
+          },
+          "price_range": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPriceBand"
+            },
+            "type": "array",
+            "title": "Price Range",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "slug",
+          "lat",
+          "lng",
+          "homes",
+          "with_evidence",
+          "with_result",
+          "fully_verified",
+          "checks_possible",
+          "checks_filed",
+          "checks_passed"
+        ],
+        "title": "MapMarketPin",
+        "description": "One market's marker: aggregate counts plus a curated, approximate center."
+      },
+      "MarketMapResponse": {
+        "properties": {
+          "snapshot_at": {
+            "type": "string",
+            "title": "Snapshot At"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo"
+          },
+          "tiles_url": {
+            "type": "string",
+            "title": "Tiles Url"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "totals": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Totals"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/MapMarketPin"
+            },
+            "type": "array",
+            "title": "Markets",
+            "default": []
+          },
+          "unplaced": {
+            "items": {
+              "$ref": "#/components/schemas/UnplacedMarket"
+            },
+            "type": "array",
+            "title": "Unplaced",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_at",
+          "demo",
+          "tiles_url",
+          "attribution",
+          "note",
+          "totals"
+        ],
+        "title": "MarketMapResponse",
+        "description": "Payload for `GET /markets/map`."
+      },
+      "MarketPriceBand": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency"
+        ],
+        "title": "MarketPriceBand",
+        "description": "A price range in one currency. Never merged across currencies."
+      },
       "MediaType": {
         "type": "string",
         "enum": [
@@ -21758,6 +21955,36 @@
           "credits"
         ],
         "title": "TopUpRequest"
+      },
+      "UnplacedMarket": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "homes": {
+            "type": "integer",
+            "title": "Homes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "homes"
+        ],
+        "title": "UnplacedMarket",
+        "description": "A market the ledger has homes in, but for which no centroid is curated.\n\nReported rather than guessed: an unplaced market is counted in the totals and named,\nbut gets no invented coordinate."
       },
       "UsageStatsResponse": {
         "properties": {

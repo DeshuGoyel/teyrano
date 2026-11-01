@@ -65,6 +65,9 @@ and stays out of the sitemap.
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
+The public market map (`GET /markets/map`) needs no configuration to work — it uses
+the OpenStreetMap default — but `MAP_TILES_URL`/`MAP_ATTRIBUTION` let an operator repoint
+the basemap at a keyed provider without a code change; no home location ever depends on it.
 
 ---
 

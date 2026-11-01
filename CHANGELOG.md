@@ -5,6 +5,35 @@ this project uses Conventional Commits.
 
 ## Unreleased
 
+### Added (S04, the public market map — backend feed)
+- **`GET /markets/map`** answers a world map of *markets*, not homes, straight from the
+  ledger. It reads the same aggregation the prerendered city pages do, because
+  `collect_inventory()` moved out of `dump_inventory.py` into
+  `app/services/inventory.py` and both `dump_inventory.py` (a thin CLI now, re-exporting
+  `collect_inventory`/`slugify` so its 9 tests still import them) and the new route import
+  that one function — a pin and a page can no longer report different counts for a market.
+  Each market is placed at a **curated approximate city center** from
+  `app/services/market_centroids.py` (public geography, hand-keyed like `country_packs`,
+  never geocoded and never guessed): a market the ledger has homes in but that has no
+  curated center is returned in an `unplaced` list rather than given an invented pin.
+  **Zero ACTIVE listings yields zero markers**, exactly like the prerender path.
+  The basemap is a config, not a secret: `MAP_TILES_URL`/`MAP_ATTRIBUTION` default to
+  OpenStreetMap raster tiles (free, no key, attribution required) and an operator can
+  repoint them at a keyed provider without a code change, so nothing that needs a billable
+  API key is baked into the repo or the CI build.
+  **Private by construction.** The response is a typed schema (`MarketMapResponse`) built
+  field-by-field, so the raw aggregation's `listings`, `address_line1`, `geo_lat/geo_lng`,
+  `society_name`, `owner_id` and `seller_id` never reach it — the same whitelist the public
+  DTOs and the inventory snapshot already hold. 6 new tests (`test_markets_map.py`) assert
+  the empty ledger, a known market placed at its centroid (not the home's geo), an
+  uncurated market as `unplaced`, no private field on the wire, the demo flag, and centroid
+  sanity; the route is registered in the auth-policy `PUBLIC_ALLOWLIST`. Backend suite
+  green on this tree: **290 passed** (284 + 6), single Alembic head `017` unchanged (no
+  schema move), `openapi.json` regenerated to **145 paths** (+1).
+  **What this does not include yet:** the public Leaflet page that renders this feed is the
+  next slice; and the honest empty case still stands — no database holds an ACTIVE listing,
+  so today the map would draw nothing at all.
+
 ### Verified (the intake path ran end-to-end on a running server)
 - **An owner file went through `POST /imports/` on a live process**, not inside a test
   harness. `backend/scripts/intake_dry_run.py` starts nothing itself: you boot it a
