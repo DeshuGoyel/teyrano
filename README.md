@@ -222,7 +222,7 @@ cd backend
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite (42 files under `backend/tests/`) covers:
+The suite (49 test modules under `backend/tests/`, plus `conftest.py`) covers:
 - Registration, login, profile, and invalid credential handling.
 - Owner vs Editor vs Viewer RBAC permission barriers, and cross-workspace isolation.
 - File upload format validation (PDF/DOCX/MD vs disallowed types).
@@ -241,6 +241,11 @@ The suite (42 files under `backend/tests/`) covers:
   `alembic upgrade head` is verified to build a schema with no drift against them.
 - **Route auth policy:** every endpoint must either require a principal or be on an
   explicit public allowlist, so a new anonymous data route fails CI.
+- **Consent-guarded intake and the reviewer's read of it:** a portal source is refused as
+  a whole batch before any row is written, consent is attributed to the token and never to
+  the `agent_id` in the file, an unstated field stays empty instead of being defaulted,
+  and every stored home carries a pointer back to the assertion so an admin reviewer can
+  ask where it came from - a read that says in its own payload that no ownership check ran.
 - Listing copy must not assert legal title, OC/CC, ROI or dues status it cannot verify.
 - **Unbacked gates** (`test_unbacked_gates.py`): messaging with no provider configured
   returns `success: false` rather than a sandbox delivery, and voice search reports the

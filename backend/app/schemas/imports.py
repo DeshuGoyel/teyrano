@@ -131,3 +131,75 @@ class ImportBatchResponse(ORMModel):
     # Plain-language summary of what happened, including that consent is an assertion
     # the platform has not checked.
     message: str
+
+
+class ImportProvenance(BaseModel):
+    """What a home's arrival file asserted, exactly as it was recorded.
+
+    This is the reviewer's side of S12: the question "who said they were allowed to put
+    this here, and when" has to be answerable from the row, not from a JSON blob.
+
+    ``assertion_note`` is part of the payload on purpose. A bare ``consent_basis`` of
+    ``agent_website`` reads like a status, and a reviewer skimming a queue would supply
+    the rest of the sentence from habit: that somebody checked. Nobody has. The domain
+    was never queried, no DNS or TXT ownership proof exists in this build, and the word
+    *verified* is kept away from consent by test.
+    """
+
+    listing_import_id: str
+    source_url: str
+    source_domain: str
+    source_type: str
+    tool: Optional[str] = None
+    consent_basis: str
+    # The authenticated account that made the claim - not the file's own ``agent_id``,
+    # which sits in ``source_agent_ref`` as a string with no authority attached.
+    consent_asserted_by: Optional[str] = None
+    consent_asserted_at: datetime
+    source_agent_ref: Optional[str] = None
+    assertion_note: str
+
+
+class ImportReviewItem(BaseModel):
+    """One imported home a reviewer has not published yet, plus what is still open on it.
+
+    The fields the file never stated are listed rather than filled in - a bedroom count
+    the source omitted is an absence, not a studio - and the photo URLs the intake
+    declined to publish are here because deciding whether they may be published *is*
+    this reviewer's job. Nothing on this item makes a home more verified than it was a
+    second ago: it is still ``SELF_DECLARED`` with zero badges until a check is filed.
+    """
+
+    property_id: str
+    listing_id: Optional[str] = None
+    title: str
+    city: Optional[str] = None
+    property_type: Optional[str] = None
+    # The file's ``purpose`` lands as the listing's ``listing_type``, and the price lands
+    # on the listing too - naming the columns the way the schema does keeps a reviewer
+    # from reading "purpose: sale" as a fact about the home rather than about this row.
+    listing_type: Optional[str] = None
+    asking_price: Optional[float] = None
+    currency: Optional[str] = None
+    bedrooms: Optional[int] = None
+    bathrooms: Optional[int] = None
+    verification_level: str
+    source_page: Optional[str] = None
+    fields_not_stated: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
+    photo_urls_held_not_published: List[str] = Field(default_factory=list)
+    provenance: ImportProvenance
+
+
+class ImportReviewQueue(BaseModel):
+    """The pile, and an honest count of it.
+
+    ``queue_length`` counts what is returned here, not what exists: the read is bounded
+    by ``limit``, so ``truncated`` says when there is more to page through. A number
+    that quietly meant "the first page" would be the kind of claim this project has
+    already had to retract once.
+    """
+
+    queue_length: int
+    truncated: bool
+    items: List[ImportReviewItem]

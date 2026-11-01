@@ -5,6 +5,49 @@ this project uses Conventional Commits.
 
 ## Unreleased
 
+### Added (S12, the reviewer's read of an import)
+- **A reviewer can ask where an imported home came from** (S12, the read half of S25):
+  S25 stored the assertion and never connected it to the homes it authorised, so the only
+  record of "this house arrived in that file" sat inside `listing_imports.report` JSON,
+  under `items[].property_id` — not something a queue can query. `properties.listing_import_id`
+  (migration `017_import_provenance_link`, nullable, indexed) puts the pointer on the row,
+  and intake stamps it in the same transaction that creates the draft pair. NULL is a
+  real answer, not a gap to fill: a home somebody typed by hand has no assertion behind
+  it, and the pile leaves it out rather than showing a reviewer a blank claim they could
+  "confirm". `GET /imports/pending-review` is tier-4 platform-admin only (401 anonymous,
+  403 for an ordinary account — a statement about the caller, not about anybody's file)
+  and lists the imported homes nobody has published with the provenance a decision cannot
+  be made without — source URL, registrable domain, source type, tool, `consent_basis`,
+  the asserting account and instant, the file's own `source_agent_ref` kept as reference
+  text — plus that home's `fields_not_stated`, `warnings` and the photo URLs intake
+  declined to publish, since publishing them is the reviewer's call. It withholds the
+  batch's `report` blob (it holds the file's other rows), `address_line1` and `owner_id`,
+  each asserted absent on the response body. `assertion_note` ships inside every item,
+  because a bare `consent_basis: "site_owner"` on a screen reads like a status and a
+  skimming reviewer finishes the sentence as "somebody checked it": no ownership check has
+  been run, the domain was never queried, and the word *verified* may not appear in that
+  note — by test, as with intake. `queue_length` counts what is on the page and
+  `truncated` says whether more exist, because a count that quietly meant "the first 50"
+  is the kind of number this project has already had to retract. `GET /verifications/queue`
+  carries the same provenance object per row (`null`, never `{}`, for a home that was not
+  imported); it is built from `VerificationRecord` rows, so an untouched import is
+  invisible there by design — which is exactly why the pile needed its own read rather
+  than an edit. Nothing here raises a check or moves a home toward ACTIVE: the badges stay
+  where they were filed and `POST /listings/{id}/go-live` stays the only route to a market
+  page. Verified on this tree: backend suite 274 → **284** (10 in
+  `backend/tests/test_import_review_surface.py`), `alembic upgrade head` applied with a
+  single head at `017_import_provenance_link` and no schema drift, `openapi.json`
+  regenerated (**143 → 144** paths: one new operation, `GET /imports/pending-review`, plus
+  three new schema objects and a typed response model on `GET /verifications/queue`, which
+  had been returning an untyped dict), `dump_inventory.py` unchanged at *0 ACTIVE listings,
+  0 city page(s)* and the build still prerendering 0 pages (nothing here publishes
+  anything), frontend gates unchanged (lint 0 errors / 121 warnings, vitest 21, build,
+  e2e 30 passed / 3 skipped, `design_audit.py` 0 findings, `seo_audit.py` 0 failures /
+  5 warnings). Not done: the pile is a
+  **read, not a workflow** — no assignee, no decision row, no SLA, no `review_tasks`
+  two-person rule for title exceptions, and the console still has no reviewer UI, so
+  intake and review remain CLI/API surfaces.
+
 ### Added
 - **A place for the import claim to be recorded** (S25, the intake half): the bundle's
   own CLI (`teyrano_firecrawl_import.py`) has long ended with "They import into Teyrano
@@ -55,8 +98,9 @@ this project uses Conventional Commits.
   pinned there by tests written to fail once fixed, and **are now fixed** in the entry
   "The public read surface was publishing what only owners and reviewers should see". Not done: **no real owner file has been ingested
   yet** (the route has only ever been exercised by tests), the console has no upload
-  view, domain-ownership proof is unbuilt, and the reviewer queue (S12) does not yet
-  surface `source_url` or the consent assertion.
+  view, domain-ownership proof is unbuilt. The reviewer queue (S12) now *does* surface
+  `source_url` and the assertion — see "A reviewer can ask where an imported home came
+  from" above.
 - **Market pages a crawler can actually read** (S23, the prerender half, commit
   `3ddbb2b`): `/#/buy/dubai` was one URL to a bot - the file behind it was the
   homepage, 49 static words, whichever city you asked for. Now

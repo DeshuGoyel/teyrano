@@ -61,7 +61,7 @@ and stays out of the sitemap.
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
 | Cache / queue | not used by the app | not used by the app |
 | Rate-limit windows | **in-process memory**, per worker, swept of stale IPs | same — a shared store is **not** wired, so run one instance or add one before scaling out |
-| Schema | **Alembic** `001..015` (single head) | same (`alembic upgrade head`) |
+| Schema | **Alembic** `001..017` (single head) | same (`alembic upgrade head`) |
 
 Config is read from `backend/.env` via `app/core/config.py`; Alembic's `env.py`
 uses `settings.DATABASE_URL`, so migrations follow the same URL the app uses.
@@ -185,11 +185,16 @@ enable the current file as-is.
 
 ## Migrations status
 
-Single head: `012_message_provenance`. Chain:
+Single head: `017_import_provenance_link`. Chain:
 `001_initial_schema → 002_add_storage_path → 003_auth_hardening → 004_platform_admin →
 005_agent_actions → 005a_property_os_schema → 006_listing_promotions →
 007_escrow_holds → 008_verification_records → 009_wallet → 010_password_reset →
-011_payments_reconciliation → 012_message_provenance`.
+011_payments_reconciliation → 012_message_provenance → 013_audit_chain →
+014_privacy_lifecycle → 015_ai_chat_provenance → 016_listing_import_intake →
+017_import_provenance_link`.
+
+(`005a_property_os_schema` sits between 005 and 006 in the chain, not in filename
+order - see the note below.)
 
 `005a_property_os_schema` was added because revisions 001-005 covered only the
 knowledge-work tables: every Property OS, CRM, deal-room and agent-profile model existed

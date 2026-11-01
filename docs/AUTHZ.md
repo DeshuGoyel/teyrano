@@ -96,6 +96,43 @@ rule is one sentence: **the file may say anything; only the token attributes.**
 - Audit metadata for `import.batch_created` / `import.batch_refused` holds ids, the
   source domain, the consent basis and counts. Never a title, an address or a photo URL.
 
+### The reviewer's read of an import (`GET /imports/pending-review`, S12)
+
+Every home intake stores now carries `properties.listing_import_id` — a pointer to the
+assertion that let it in, not a copy of it (one row holds the claim, so the homes that
+came from it cannot each keep a drifting version of it). **NULL is the answer
+"nobody asserted anything",** which is why a hand-created home is absent from the pile
+rather than present with empty provenance: showing a reviewer a blank assertion invites
+them to "confirm" a claim that was never made.
+
+The route is tier-4 (`require_platform_admin`), cross-tenant like the rest of `/admin/*`,
+and an ordinary account is **403** — this is a statement about the caller's role, not
+about any owner's file, so there is nothing to hide behind a 404 here.
+
+What it hands the desk, and what it does not:
+
+- **Given**: the provenance a decision is impossible without (source URL, registrable
+  domain, source type, tool, `consent_basis`, the asserting account and instant, the
+  file's own `source_agent_ref` as reference text) plus the specific open items on the
+  home in front of them — `fields_not_stated`, `warnings`, and the photo URLs intake
+  held back, since publishing them is exactly the reviewer's call.
+- **Withheld**: the batch's `report` blob itself (it holds the file's other rows), the
+  street `address_line1`, and `owner_id`. Each is asserted absent by test on the
+  response body.
+- `assertion_note` is part of the payload, in every item, because a bare
+  `consent_basis: "site_owner"` on a screen reads like a status and a skimming reviewer
+  will finish the sentence as "somebody checked it". Nobody has: the domain was never
+  queried, no DNS/TXT proof exists in this build, and the word *verified* may not appear
+  anywhere in that note.
+- `queue_length` counts the rows returned, and `truncated` says whether more exist.
+  A number that quietly meant "the first page" is the class of claim this project has
+  already had to retract once.
+
+`GET /verifications/queue` carries the same provenance object per row (and `null` for a
+home that was not imported). That queue is built from `VerificationRecord` rows, so it
+only ever shows a home somebody has already filed a check on — an untouched import is
+invisible there by design, which is precisely why the pile needs its own read.
+
 ## The public read surface (`/properties/*`, `/listings/{id}`)
 
 Two rules, enforced in the routers and the DTOs at the same time:

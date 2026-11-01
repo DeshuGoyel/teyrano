@@ -35,8 +35,10 @@ from app.core.rbac import (
     log_audit_event,
 )
 from app.models.models import User, Membership, RoleEnum
+from app.models.listing_import import ListingImport
 from app.models.property import Property
 from app.models.verification import VerificationRecord, BADGE_KEYS, TOTAL_BADGES
+from app.schemas.imports import ImportProvenance
 from app.services.storage import store_document
 
 logger = logging.getLogger(__name__)
@@ -57,6 +59,36 @@ class BadgeAuditUpdate(BaseModel):
     # the real auditor is the authenticated caller.
     auditor_name: Optional[str] = None
     notes: Optional[str] = None
+
+
+class VerificationQueueItem(BaseModel):
+    """One ledger in the reviewer's queue.
+
+    ``provenance`` is the S12 addition and it is **null for a home that was not
+    imported** - "nobody asserted anything about this row" has to look different from an
+    assertion with blanks in it, which is why this is one optional object rather than a
+    handful of nullable source columns.
+    """
+
+    property_id: str
+    property_title: str
+    city: str
+    passed_checks: int
+    total_checks: int
+    status: str
+    document_count: int
+    provenance: Optional[ImportProvenance] = None
+
+
+class VerificationQueueResponse(BaseModel):
+    """The queue, and an honest length.
+
+    This is scoped to one workspace, so the whole set is returned and
+    ``queue_length == len(items)`` is true here rather than a claim about the platform.
+    """
+
+    queue_length: int
+    items: List[VerificationQueueItem]
 
 
 # ---------------------------------------------------------------------------
@@ -143,7 +175,7 @@ async def _get_or_create_record(
 # ============================================================================
 # 1. Audit queue — scoped to the caller's active workspace
 # ============================================================================
-@router.get("/queue", summary="List Pending Verification Audit Queue")
+@router.get("/queue", summary="List Pending Verification Audit Queue", response_model=VerificationQueueResponse)
 async def get_verification_queue(
     membership: Membership = Depends(get_active_workspace),
     db: AsyncSession = Depends(get_db),
@@ -157,6 +189,37 @@ async def get_verification_queue(
     )
     records = result.scalars().all()
 
+    # Import provenance per home, in one query. A reviewer filing badge 1 needs to know
+    # whether the row arrived from an owner's own site (with an assertion and a date) or
+    # was typed by hand, because those are different risks - and "the batch id is inside
+    # somebody's JSON report" is not an answer a queue can act on.
+    provenance_by_property: Dict[str, ImportProvenance] = {}
+    property_ids = [r.property_id for r in records]
+    if property_ids:
+        linked = (await db.execute(
+            select(Property.id, ListingImport)
+            .join(ListingImport, ListingImport.id == Property.listing_import_id)
+            .where(Property.id.in_(property_ids))
+        )).all()
+        for pid, batch in linked:
+            provenance_by_property[pid] = ImportProvenance(
+                listing_import_id=batch.id,
+                source_url=batch.source_url,
+                source_domain=batch.source_domain,
+                source_type=batch.source_type.value,
+                tool=batch.tool,
+                consent_basis=batch.consent_basis,
+                consent_asserted_by=batch.consent_asserted_by,
+                consent_asserted_at=batch.consent_asserted_at,
+                source_agent_ref=batch.source_agent_ref,
+                # Said in the payload, not only in the docs: naming a basis is not the
+                # same as somebody checking it, and no check has been run.
+                assertion_note=(
+                    "Self-attested by the account above. No ownership check has been run "
+                    "against " + batch.source_domain + "; domain-ownership proof is unbuilt."
+                ),
+            )
+
     items = []
     for r in records:
         passed = _passed_count(r.checks)
@@ -168,6 +231,9 @@ async def get_verification_queue(
             "total_checks": TOTAL_BADGES,
             "status": r.status,
             "document_count": len(r.documents or []),
+            # null, never an empty object: "this home was not imported, so there is no
+            # assertion to read" has to be distinguishable from a record with fields.
+            "provenance": provenance_by_property.get(r.property_id),
         })
     return {"queue_length": len(items), "items": items}
 

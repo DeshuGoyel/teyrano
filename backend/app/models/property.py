@@ -169,6 +169,15 @@ class Property(Base):
         SQLEnum(VerificationLevel), default=VerificationLevel.SELF_DECLARED, nullable=False,
     )
     trust_score = Column(Float, default=0, nullable=False)
+    # Provenance (S25 -> S12): which consent-only intake batch put this home here.
+    # NULL means nobody imported it - a hand-created home has no assertion behind it,
+    # and a reviewer has to be able to see that difference rather than have one
+    # invented. The batch's own ``report`` JSON cannot answer "which file did this
+    # house come from" at queue speed, so the link lives on the row.
+    listing_import_id = Column(
+        String(36), ForeignKey("listing_imports.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 

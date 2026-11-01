@@ -9114,7 +9114,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationQueueResponse"
+                }
               }
             }
           },
@@ -9472,6 +9474,57 @@
             "OAuth2PasswordBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/imports/pending-review": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "List Pending Import Reviews",
+        "description": "Imported homes nobody has published, each with the assertion behind it.\n\nThe reviewer queue in ``verifications`` is built from ``VerificationRecord`` rows,\nwhich only exist once someone files a check - so an import that has not been touched\nyet is invisible there, which is precisely the pile that needs a decision. This read\ngoes the other way: it starts from the home and follows ``listing_import_id`` back to\nthe file that asserted the right to push it.\n\nAdmin-only. The batch's own ``report`` stays owner-readable; what is exposed here is\nthe provenance a reviewer has to have to decide anything at all, plus the specific\ngaps on the home in front of them - not the owner's whole file.",
+        "operationId": "list_pending_import_reviews_api_v1_imports_pending_review_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReviewQueue"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/imports/{batch_id}": {
@@ -14500,6 +14553,259 @@
         "type": "object",
         "title": "ImportListingItem",
         "description": "One listing as the CLI emits it."
+      },
+      "ImportProvenance": {
+        "properties": {
+          "listing_import_id": {
+            "type": "string",
+            "title": "Listing Import Id"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "source_domain": {
+            "type": "string",
+            "title": "Source Domain"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          },
+          "consent_basis": {
+            "type": "string",
+            "title": "Consent Basis"
+          },
+          "consent_asserted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Asserted By"
+          },
+          "consent_asserted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Consent Asserted At"
+          },
+          "source_agent_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Agent Ref"
+          },
+          "assertion_note": {
+            "type": "string",
+            "title": "Assertion Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_import_id",
+          "source_url",
+          "source_domain",
+          "source_type",
+          "consent_basis",
+          "consent_asserted_at",
+          "assertion_note"
+        ],
+        "title": "ImportProvenance",
+        "description": "What a home's arrival file asserted, exactly as it was recorded.\n\nThis is the reviewer's side of S12: the question \"who said they were allowed to put\nthis here, and when\" has to be answerable from the row, not from a JSON blob.\n\n``assertion_note`` is part of the payload on purpose. A bare ``consent_basis`` of\n``agent_website`` reads like a status, and a reviewer skimming a queue would supply\nthe rest of the sentence from habit: that somebody checked. Nobody has. The domain\nwas never queried, no DNS or TXT ownership proof exists in this build, and the word\n*verified* is kept away from consent by test."
+      },
+      "ImportReviewItem": {
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "property_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Type"
+          },
+          "listing_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Type"
+          },
+          "asking_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asking Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms"
+          },
+          "verification_level": {
+            "type": "string",
+            "title": "Verification Level"
+          },
+          "source_page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Page"
+          },
+          "fields_not_stated": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields Not Stated"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "photo_urls_held_not_published": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Urls Held Not Published"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ImportProvenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_id",
+          "title",
+          "verification_level",
+          "provenance"
+        ],
+        "title": "ImportReviewItem",
+        "description": "One imported home a reviewer has not published yet, plus what is still open on it.\n\nThe fields the file never stated are listed rather than filled in - a bedroom count\nthe source omitted is an absence, not a studio - and the photo URLs the intake\ndeclined to publish are here because deciding whether they may be published *is*\nthis reviewer's job. Nothing on this item makes a home more verified than it was a\nsecond ago: it is still ``SELF_DECLARED`` with zero badges until a check is filed."
+      },
+      "ImportReviewQueue": {
+        "properties": {
+          "queue_length": {
+            "type": "integer",
+            "title": "Queue Length"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportReviewItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queue_length",
+          "truncated",
+          "items"
+        ],
+        "title": "ImportReviewQueue",
+        "description": "The pile, and an honest count of it.\n\n``queue_length`` counts what is returned here, not what exists: the read is bounded\nby ``limit``, so ``truncated`` says when there is more to page through. A number\nthat quietly meant \"the first page\" would be the kind of claim this project has\nalready had to retract once."
       },
       "ImportSource": {
         "properties": {
@@ -22244,6 +22550,82 @@
           "exception"
         ],
         "title": "VerificationLevel"
+      },
+      "VerificationQueueItem": {
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "passed_checks": {
+            "type": "integer",
+            "title": "Passed Checks"
+          },
+          "total_checks": {
+            "type": "integer",
+            "title": "Total Checks"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_id",
+          "property_title",
+          "city",
+          "passed_checks",
+          "total_checks",
+          "status",
+          "document_count"
+        ],
+        "title": "VerificationQueueItem",
+        "description": "One ledger in the reviewer's queue.\n\n``provenance`` is the S12 addition and it is **null for a home that was not\nimported** - \"nobody asserted anything about this row\" has to look different from an\nassertion with blanks in it, which is why this is one optional object rather than a\nhandful of nullable source columns."
+      },
+      "VerificationQueueResponse": {
+        "properties": {
+          "queue_length": {
+            "type": "integer",
+            "title": "Queue Length"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationQueueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queue_length",
+          "items"
+        ],
+        "title": "VerificationQueueResponse",
+        "description": "The queue, and an honest length.\n\nThis is scoped to one workspace, so the whole set is returned and\n``queue_length == len(items)`` is true here rather than a claim about the platform."
       },
       "WebhookPayload": {
         "properties": {

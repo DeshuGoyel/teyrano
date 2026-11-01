@@ -25,22 +25,34 @@ What an accepted file becomes, and what it never becomes:
 * photo URLs are kept in the batch report for the owner and are not turned into media
   rows, because they are images on somebody else's server and ``GET /properties/{id}``
   is public.
+* ``GET /imports/pending-review`` is the reviewer's side (S12): the imported homes nobody
+  has published, each with the assertion that let it in - source URL, domain, basis, the
+  account that made it and when - plus the fields the file never stated and the photo
+  URLs intake held back. Platform-admin only, because the pile is cross-tenant by nature
+  and an ordinary account has no business reading another account's provenance. Naming a
+  basis is not a check: nothing here raises a badge, and the payload says so itself.
 """
 
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.core.database import get_db
-from app.core.rbac import get_current_user, log_audit_event
+from app.core.rbac import get_current_admin, get_current_user, log_audit_event
 from app.models.listing_import import ImportSourceType, ListingImport
 from app.models.models import User
 from app.models.property import Listing, ListingStatus, Property, VerificationLevel
-from app.schemas.imports import ImportBatchResponse, ListingImportBatch
+from app.schemas.imports import (
+    ImportBatchResponse,
+    ImportProvenance,
+    ImportReviewItem,
+    ImportReviewQueue,
+    ListingImportBatch,
+)
 from app.services import import_guard
 
 logger = logging.getLogger(__name__)
@@ -238,39 +250,12 @@ async def import_listings(
 
     outcomes = [import_guard.validate_item(index, item) for index, item in enumerate(items)]
 
-    # Build the report and the draft rows first, and hand the batch its finished
-    # report in one assignment. ``report`` is a plain JSON column with no mutation
-    # tracking: writing the row first and appending to ``batch.report["items"]``
-    # afterwards would serialise an empty list and never UPDATE it, so the batch
-    # would report "3 homes stored" while the detail it names is gone.
-    report_entries: List[Dict[str, Any]] = []
-    for outcome in outcomes:
-        entry = outcome.as_report_entry()
-        if outcome.imported:
-            # owner_id and seller_id are the caller. Nothing in the body can redirect
-            # a row to another account.
-            prop = Property(
-                owner_id=current_user.id,
-                verification_level=VerificationLevel.SELF_DECLARED,
-                is_verified=False,
-                trust_score=0,
-                **outcome.property_fields,
-            )
-            db.add(prop)
-            await db.flush()
-            listing = Listing(
-                property_id=prop.id,
-                seller_id=current_user.id,
-                status=ListingStatus.DRAFT,
-                listing_health_score=0,
-                **outcome.listing_fields,
-            )
-            db.add(listing)
-            await db.flush()
-            entry["property_id"] = prop.id
-            entry["listing_id"] = listing.id
-        report_entries.append(entry)
-
+    # The batch row is written and flushed *before* the draft homes exist, because every
+    # home now points back at the assertion that let it in
+    # (``properties.listing_import_id``) and a foreign key needs its target to be there.
+    # This is still one transaction: ``log_audit_event`` below is what commits, so a
+    # failure past this point leaves neither a batch nor a home behind - and the counts
+    # are known here because ``outcomes`` was computed from the file, not from the rows.
     batch = ListingImport(
         owner_id=current_user.id,
         source_url=source_url,
@@ -297,15 +282,51 @@ async def import_listings(
         items_imported=sum(1 for o in outcomes if o.imported),
         items_needs_fields=sum(1 for o in outcomes if o.state == "needs_fields"),
         items_refused=sum(1 for o in outcomes if o.state == "refused"),
-        report={"items": report_entries},
+        report={},
     )
     db.add(batch)
-    # The id is a column default, so it only exists after the INSERT is issued; the
-    # audit entry below names it.
+    # The id is a column default, so it only exists once the INSERT is issued; every
+    # home below and the audit entry after it name it.
     await db.flush()
-    # The audit entry names the batch, and ``log_audit_event`` commits the session it
-    # is given, so every row above lands in that one commit. A failure past this point
-    # leaves nothing behind: the draft pair and the provenance row are one transaction.
+
+    # Build the draft rows and their report entries, then hand the batch its finished
+    # report in one assignment. ``report`` is a plain JSON column with no mutation
+    # tracking: appending to ``batch.report["items"]`` afterwards would serialise an
+    # empty list and never UPDATE it, so the batch would report "3 homes stored" while
+    # the detail it names is gone.
+    report_entries: List[Dict[str, Any]] = []
+    for outcome in outcomes:
+        entry = outcome.as_report_entry()
+        if outcome.imported:
+            # owner_id and seller_id are the caller. Nothing in the body can redirect
+            # a row to another account.
+            prop = Property(
+                owner_id=current_user.id,
+                verification_level=VerificationLevel.SELF_DECLARED,
+                is_verified=False,
+                trust_score=0,
+                # The pointer a reviewer follows to ask "who said this was yours, and
+                # when". Nothing about it is an approval: the home is still DRAFT with
+                # zero badges, and go-live stays the only route to ACTIVE.
+                listing_import_id=batch.id,
+                **outcome.property_fields,
+            )
+            db.add(prop)
+            await db.flush()
+            listing = Listing(
+                property_id=prop.id,
+                seller_id=current_user.id,
+                status=ListingStatus.DRAFT,
+                listing_health_score=0,
+                **outcome.listing_fields,
+            )
+            db.add(listing)
+            await db.flush()
+            entry["property_id"] = prop.id
+            entry["listing_id"] = listing.id
+        report_entries.append(entry)
+
+    batch.report = {"items": report_entries}
     await log_audit_event(
         db, current_user.id, "import.batch_created", "listing_import",
         {
@@ -336,6 +357,104 @@ async def list_imports(
         .order_by(ListingImport.created_at.desc())
     )).scalars().all()
     return [_as_response(row, duplicate=False) for row in rows]
+
+
+@router.get("/pending-review", response_model=ImportReviewQueue)
+async def list_pending_import_reviews(
+    limit: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Imported homes nobody has published, each with the assertion behind it.
+
+    The reviewer queue in ``verifications`` is built from ``VerificationRecord`` rows,
+    which only exist once someone files a check - so an import that has not been touched
+    yet is invisible there, which is precisely the pile that needs a decision. This read
+    goes the other way: it starts from the home and follows ``listing_import_id`` back to
+    the file that asserted the right to push it.
+
+    Admin-only. The batch's own ``report`` stays owner-readable; what is exposed here is
+    the provenance a reviewer has to have to decide anything at all, plus the specific
+    gaps on the home in front of them - not the owner's whole file.
+    """
+    # One extra row fetched, so "there is more beyond this page" is a fact rather than a
+    # guess: a queue_length that silently meant "the first 50" would be a number of the
+    # kind this project has already had to retract.
+    rows = (await db.execute(
+        select(Property, ListingImport)
+        .join(ListingImport, ListingImport.id == Property.listing_import_id)
+        .where(Property.id.in_(
+            select(Listing.property_id).where(Listing.status == ListingStatus.DRAFT)
+        ))
+        .order_by(Property.created_at.desc())
+        .limit(limit + 1)
+    )).all()
+    truncated = len(rows) > limit
+    rows = rows[:limit]
+
+    # The draft listing per home, in one extra query rather than a join that could
+    # multiply rows if a property ever holds more than one draft. The listing is where
+    # the file's purpose, price and currency actually landed.
+    drafts: Dict[str, Listing] = {}
+    if rows:
+        draft_rows = (await db.execute(
+            select(Listing)
+            .where(Listing.property_id.in_([p.id for p, _ in rows]))
+            .where(Listing.status == ListingStatus.DRAFT)
+            .order_by(Listing.created_at.asc())
+        )).scalars().all()
+        for draft in draft_rows:
+            drafts.setdefault(draft.property_id, draft)
+
+    items: List[ImportReviewItem] = []
+    for prop, batch in rows:
+        # The report entry for this home, found by the property id intake stamped into
+        # it. Absent for a row written before that stamp existed, which is said by
+        # leaving the lists empty rather than by inventing a gap.
+        entry: Dict[str, Any] = next(
+            (e for e in (batch.report or {}).get("items", [])
+             if isinstance(e, dict) and e.get("property_id") == prop.id),
+            {},
+        )
+        draft = drafts.get(prop.id)
+        items.append(ImportReviewItem(
+            property_id=prop.id,
+            listing_id=draft.id if draft else None,
+            title=prop.title,
+            city=prop.city,
+            property_type=prop.property_type.value if prop.property_type else None,
+            listing_type=draft.listing_type.value if draft and draft.listing_type else None,
+            asking_price=draft.asking_price if draft else None,
+            currency=draft.currency if draft else None,
+            bedrooms=prop.bedrooms,
+            bathrooms=prop.bathrooms,
+            verification_level=prop.verification_level.value if prop.verification_level else None,
+            source_page=entry.get("source_page"),
+            fields_not_stated=list(entry.get("fields") or []),
+            warnings=list(entry.get("warnings") or []),
+            photo_urls_held_not_published=list(entry.get("photo_urls") or []),
+            provenance=ImportProvenance(
+                listing_import_id=batch.id,
+                source_url=batch.source_url,
+                source_domain=batch.source_domain,
+                source_type=batch.source_type.value,
+                tool=batch.tool,
+                consent_basis=batch.consent_basis,
+                consent_asserted_by=batch.consent_asserted_by,
+                consent_asserted_at=batch.consent_asserted_at,
+                source_agent_ref=batch.source_agent_ref,
+                assertion_note=(
+                    f"Consent to import {batch.source_domain} was self-attested by account "
+                    f"{batch.consent_asserted_by} on {batch.consent_asserted_at:%Y-%m-%d} "
+                    f"(basis: {batch.consent_basis}). No ownership check has been run: the "
+                    "domain was never queried and no DNS or TXT proof exists in this build. "
+                    "An import files no check - the badges on this home, if any, are on the "
+                    "verification ledger, not here."
+                ),
+            ),
+        ))
+
+    return ImportReviewQueue(queue_length=len(items), truncated=truncated, items=items)
 
 
 @router.get("/{batch_id}", response_model=ImportBatchResponse)
