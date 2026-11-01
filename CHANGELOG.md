@@ -112,6 +112,25 @@ this project uses Conventional Commits.
   Missing/Blocked status.
 
 ### Changed
+- **The scratch artifacts left at the repo root are gone.** 30 screenshots
+  (`audit_*.png`, `check_*.png`, 5 MB) and the six throwaway scripts that produced them
+  (`build_master_teyrano.py`, `check_page_journey.py`, `check_page_listing.py`,
+  `diff_listings.py`, `dump_listings.py`, `save_diff.py`) were tracked and referenced by
+  nothing; the audit they fed is now the executable gate `scripts/design_audit.py`, and
+  the scripts could not even be re-run - they open `bundle_extracted/`, which no longer
+  exists. `backend/test_property_os_endpoints.py` went with them: there is no pytest
+  config in `backend/`, so `python -m pytest -q` collected its `test_endpoints` as a suite
+  member and every suite count reported so far included a print-and-exit script. Its six
+  checks are each covered by a real test - `/` in `tests/test_rate_limiter.py`,
+  `/search/trending` and `/ai/market-insights` in `tests/test_market_intel.py`,
+  `/ai/all-in-cost` in `tests/test_country_packs.py`, `/ai/generate-listing` in
+  `tests/test_listing_copy_honesty.py`, `/agents/subscriptions/plans` in
+  `tests/test_agent_economy.py` - so the honest count is 232 -> **231**, and nothing was
+  uncovered to get there.
+  The imported product bundle (`bundle_extracted_from_html/`, 12 files - the PRD, the
+  go-to-market material, the original App/Labs HTML) is untracked and left on disk: it is
+  source material, not part of the shipped app. It is therefore still in git history;
+  dropping it there would need a rewrite, which has not been done.
 - **An erasure confirms itself on the page that caused it.** The Privacy tab used to
   toast the server's message and drop the session in the same tick — and AppShell owns
   the toast, so the confirmation died with the shell and the most irreversible action
@@ -151,6 +170,8 @@ this project uses Conventional Commits.
   `PASSWORD_RESET_EXPIRE_MINUTES`, `RAZORPAY_WEBHOOK_SECRET`).
 - Repo: removed the raw imported product bundle (`bundle_extracted/`, 12 files,
   incl. the go-to-market plan) from shipped sources and added it to `.gitignore`.
+  The same bundle under its later name (`bundle_extracted_from_html/`) stayed tracked
+  and is untracked now - see the cleanup entry above; this line was not true until then.
 
 ### Fixed (mobile navigation & a gate that matched nothing)
 - **Seven icon-only buttons had no accessible name, and the audit that is supposed to

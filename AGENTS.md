@@ -61,7 +61,7 @@ Run all of these and paste the summary; never claim a test passed without runnin
 
 ```
 # backend (from backend/, uses venv)
-python -m pytest -q                 # full suite
+python -m pytest -q                 # full suite (pytest.ini: testpaths = tests)
 python -m alembic heads             # exactly one head
 python -m alembic upgrade head      # applies from scratch (SQLite dev)
 python dump_openapi.py              # refresh openapi.json if routes changed
@@ -92,8 +92,11 @@ by hand. The site is `appType: 'mpa'`: pages are real files, in-page routing is
 `#/hash`, and no catch-all rewrite may be added to `public/_redirects` - a `200`
 catch-all makes every typo a second homepage and `seo_audit.py` fails on it.
 
-CI (`.github/workflows/ci.yml`) runs these same commands; a stale `openapi.json`
-or a retired product name in shipped files fails the build.
+CI (`.github/workflows/ci.yml`) runs these same commands; a stale `openapi.json`,
+a retired product name in shipped files, or a tracked binary outside `frontend/`
+fails the build. `backend/pytest.ini` pins collection to `tests/` on purpose - a
+one-off script left at `backend/` used to be collected as a test and every reported
+suite count included it, so "N passed" stopped meaning N tests of the product.
 
 ## Stack (do not switch stacks casually)
 

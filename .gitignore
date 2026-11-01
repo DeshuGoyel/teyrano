@@ -42,6 +42,9 @@ frontend/.playwright/
 *.local
 
 # ── Tooling / generated ────────────────────────────────────────────────
+# Browser runs drop crashpad/preview logs at the repo root; they are process noise,
+# not evidence, and the audits re-generate whatever they need.
+*.log
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -54,5 +57,7 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Raw imported product bundle (contains the go-to-market plan); not part of the shipped app
+# Raw imported product bundle (contains the go-to-market plan); not part of the shipped app.
+# Stays on disk for reference, but must never be tracked.
 bundle_extracted/
+bundle_extracted_from_html/

@@ -135,3 +135,16 @@ jobs:
           # Keep the exemption honest: it only holds while these are still real.
           git grep -qI "X-Nexus-Secret" -- backend/app/api/v1/webhooks.py
           git grep -qI "nexus_token" -- frontend/src/services/apiClient.ts
+
+      # 30 screenshots and six one-off scripts sat tracked at the root and were referenced
+      # by nothing. The audits are executable now, so re-running one does not need a saved
+      # PNG, and a committed image cannot be reviewed in a diff. Real shipped assets live
+      # under frontend/ (favicon/og:image), which this rule leaves alone.
+      - name: No scratch binaries outside frontend/
+        run: |
+          hits=$(git ls-files -- '*.png' '*.jpg' '*.jpeg' '*.gif' '*.webp' '*.mp4' '*.zip' | grep -v '^frontend/' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::Binary scratch artifacts are tracked. Delete them, or put a real asset under frontend/."
+            echo "$hits"
+            exit 1
+          fi
