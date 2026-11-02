@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { api, API_BASE_URL } from '../../services/apiClient';
 import { AutomationItem, AutomationRun } from '../../types/api';
 import { Workflow, Copy, Check, ShieldAlert, AlertCircle, Plus, KeyRound } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 const STATUS_STYLES: Record<string, string> = {
   active: 'bg-[#E3F0EB] text-[#0F5C48] border-[#BCDCCF]',
@@ -51,10 +52,10 @@ export const AutomationsView: React.FC = () => {
         }
         return list?.[0] ?? null;
       });
-    } catch (err: any) {
+    } catch (err) {
       setIntegrations([]);
       setSelected(null);
-      setLoadError(err?.message || 'Could not load automation integrations');
+      setLoadError(errorMessage(err, 'Could not load automation integrations'));
     } finally {
       setLoading(false);
     }
@@ -79,9 +80,9 @@ export const AutomationsView: React.FC = () => {
         setRunsError(null);
         const history = await api.getAutomationRuns(selected.id);
         setRuns(history ?? []);
-      } catch (err: any) {
+      } catch (err) {
         setRuns([]);
-        setRunsError(err?.message || 'Could not load run history');
+        setRunsError(errorMessage(err, 'Could not load run history'));
       } finally {
         setRunsLoading(false);
       }
@@ -97,8 +98,8 @@ export const AutomationsView: React.FC = () => {
       setIntegrations((prev) => [created, ...prev]);
       setSelected(created);
       showToast('Registered n8n integration for this workspace', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Could not register integration', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not register integration'), 'error');
     } finally {
       setRegistering(false);
     }

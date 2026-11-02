@@ -15,6 +15,7 @@ import {
   Lock,
   AlertCircle,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 export const MemoryView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();
@@ -41,9 +42,9 @@ export const MemoryView: React.FC = () => {
       setLoadError(null);
       const list = await api.getMemory(currentWorkspace.id);
       setMemories(list ?? []);
-    } catch (err: any) {
+    } catch (err) {
       setMemories([]);
-      setLoadError(err?.message || 'Could not load stored memory facts');
+      setLoadError(errorMessage(err, 'Could not load stored memory facts'));
     } finally {
       setLoading(false);
     }
@@ -71,8 +72,8 @@ export const MemoryView: React.FC = () => {
       setNewKey('');
       setNewValue('');
       showToast(`Saved fact "${item.key}" to assistant memory`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to save memory fact', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to save memory fact'), 'error');
     } finally {
       setCreating(false);
     }
@@ -90,8 +91,8 @@ export const MemoryView: React.FC = () => {
           : `Consent revoked — "${item.key}" is no longer sent to the assistant`,
         'info',
       );
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to toggle consent', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to toggle consent'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -103,8 +104,8 @@ export const MemoryView: React.FC = () => {
       await api.deleteMemory(item.id);
       setMemories((prev) => prev.filter((m) => m.id !== item.id));
       showToast(`Purged memory fact "${item.key}"`, 'info');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to delete fact', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to delete fact'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -117,8 +118,8 @@ export const MemoryView: React.FC = () => {
       setMemories((prev) => prev.map((m) => (m.id === item.id ? updated : m)));
       setEditingId(null);
       showToast('Updated memory fact', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to update fact', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to update fact'), 'error');
     } finally {
       setBusyId(null);
     }

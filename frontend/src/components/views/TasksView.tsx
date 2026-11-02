@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { TaskItem, TaskStatus } from '../../types/api';
 import { CheckSquare, Plus, User, Sparkles, X } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 export const TasksView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();
@@ -25,8 +26,8 @@ export const TasksView: React.FC = () => {
     try {
       const list = await api.getTasks(currentWorkspace.id);
       setTasks(list || []);
-    } catch (e: any) {
-      setLoadError(e?.message || 'Could not load tasks from the server.');
+    } catch (e) {
+      setLoadError(errorMessage(e, 'Could not load tasks from the server.'));
     } finally {
       setLoading(false);
     }
@@ -45,8 +46,8 @@ export const TasksView: React.FC = () => {
       await api.updateTask(taskId, { status: newStatus });
       setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)));
       showToast(`Task moved to ${newStatus.replace('_', ' ')}`, 'info');
-    } catch (e: any) {
-      showToast(e?.message || 'Failed to update task', 'error');
+    } catch (e) {
+      showToast(errorMessage(e, 'Failed to update task'), 'error');
     }
   };
 
@@ -67,8 +68,8 @@ export const TasksView: React.FC = () => {
       setNewDesc('');
       setNewAssignee('');
       showToast('New task added', 'success');
-    } catch (e: any) {
-      showToast(e?.message || 'Failed to create task', 'error');
+    } catch (e) {
+      showToast(errorMessage(e, 'Failed to create task'), 'error');
     }
   };
 

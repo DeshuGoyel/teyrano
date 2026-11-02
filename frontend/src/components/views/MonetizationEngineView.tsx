@@ -16,6 +16,7 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 /**
  * Two very different things live on this screen and they must never be
@@ -36,9 +37,9 @@ export const MonetizationEngineView: React.FC = () => {
     setWalletError(null);
     try {
       setWallet(await api.getWallet());
-    } catch (err: any) {
+    } catch (err) {
       setWallet(null);
-      setWalletError(err?.message || 'Could not read the workspace credit wallet');
+      setWalletError(errorMessage(err, 'Could not read the workspace credit wallet'));
     } finally {
       setWalletLoading(false);
     }

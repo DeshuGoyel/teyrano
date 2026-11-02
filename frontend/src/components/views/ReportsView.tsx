@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { ReportItem } from '../../types/api';
 import { FileText, Download, Sparkles } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 export const ReportsView: React.FC = () => {
   const { currentWorkspace, role, showToast } = useApp();
@@ -27,8 +28,8 @@ export const ReportsView: React.FC = () => {
       if (list && list.length > 0 && !selectedReport) {
         setSelectedReport(list[0]);
       }
-    } catch (e: any) {
-      setLoadError(e?.message || 'Could not load reports from the server.');
+    } catch (e) {
+      setLoadError(errorMessage(e, 'Could not load reports from the server.'));
     } finally {
       setLoading(false);
     }
@@ -54,8 +55,8 @@ export const ReportsView: React.FC = () => {
       setSelectedReport(rep);
       showToast('Generated executive report', 'success');
       setFocusArea('');
-    } catch (e: any) {
-      showToast(e?.message || 'Report synthesis failed', 'error');
+    } catch (e) {
+      showToast(errorMessage(e, 'Report synthesis failed'), 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -103,7 +104,7 @@ export const ReportsView: React.FC = () => {
         <div className="flex flex-col sm:flex-row gap-2.5">
           <select
             value={reportType}
-            onChange={(e: any) => setReportType(e.target.value)}
+            onChange={(e) => setReportType(e.target.value as typeof reportType)}
             disabled={isGenerating || role === 'viewer'}
             className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
           >

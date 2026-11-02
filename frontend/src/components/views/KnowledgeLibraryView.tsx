@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { Document, Chunk } from '../../types/api';
 import { UploadCloud, Search, Trash2, RefreshCw, Layers, X, AlertCircle } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 const STATUS_STYLES: Record<string, string> = {
   indexed: 'bg-[#E3F0EB] text-[#0F5C48] border-[#BCDCCF]',
@@ -40,9 +41,9 @@ export const KnowledgeLibraryView: React.FC = () => {
       setLoadError(null);
       const docs = await api.getDocuments(currentWorkspace.id);
       setDocuments(docs);
-    } catch (err: any) {
+    } catch (err) {
       setDocuments([]);
-      setLoadError(err?.message || 'Could not load documents');
+      setLoadError(errorMessage(err, 'Could not load documents'));
     } finally {
       setLoading(false);
     }
@@ -70,8 +71,8 @@ export const KnowledgeLibraryView: React.FC = () => {
         try {
           await api.uploadDocument(currentWorkspace.id, file);
           ok += 1;
-        } catch (err: any) {
-          showToast(`"${file.name}": ${err.message || 'Upload failed'}`, 'error');
+        } catch (err) {
+          showToast(`"${file.name}": ${errorMessage(err, 'Upload failed')}`, 'error');
         }
       }
       if (ok > 0) {
@@ -117,8 +118,8 @@ export const KnowledgeLibraryView: React.FC = () => {
       await api.deleteDocument(docId);
       showToast(`Deleted "${title}"`, 'info');
       setDocuments((prev) => prev.filter((d) => d.id !== docId));
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to delete document', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to delete document'), 'error');
     } finally {
       setBusyDocId(null);
     }
@@ -134,8 +135,8 @@ export const KnowledgeLibraryView: React.FC = () => {
       const res = await api.reindexDocument(doc.id);
       showToast(`Re-index queued for "${doc.title}" (job ${String(res?.job_id).slice(0, 8)})`, 'success');
       loadDocuments();
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to queue re-index', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to queue re-index'), 'error');
     } finally {
       setBusyDocId(null);
     }
@@ -149,8 +150,8 @@ export const KnowledgeLibraryView: React.FC = () => {
       setLoadingChunks(true);
       const res = await api.getChunks(doc.id);
       setChunks(res ?? []);
-    } catch (err: any) {
-      setChunkError(err?.message || 'Could not load indexed chunks');
+    } catch (err) {
+      setChunkError(errorMessage(err, 'Could not load indexed chunks'));
     } finally {
       setLoadingChunks(false);
     }

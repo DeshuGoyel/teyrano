@@ -17,6 +17,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { errorMessage } from '../../lib/errors';
 
 interface ListingPropertyBrief {
   id: string;
@@ -150,8 +151,8 @@ export const PropertyDiscoveryView: React.FC = () => {
         const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
         if (cancelled) return;
         setListings((res?.results ?? []) as ListingItem[]);
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Could not load the property catalogue from the server.');
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -200,8 +201,8 @@ export const PropertyDiscoveryView: React.FC = () => {
     try {
       const d = await api.getPropertyDetail(listing.property_id);
       setDetail(d as PropertyDetail);
-    } catch (e: any) {
-      setDetailError(e?.message || 'Could not load the property passport.');
+    } catch (e) {
+      setDetailError(errorMessage(e, 'Could not load the property passport.'));
     } finally {
       setDetailLoading(false);
     }
@@ -217,8 +218,8 @@ export const PropertyDiscoveryView: React.FC = () => {
       const country = listing.property?.country_code || 'IN';
       const c = await api.getAllInCost(listing.asking_price, country, listing.property?.city ?? undefined);
       setCost(c as AllInCost);
-    } catch (e: any) {
-      setCostError(e?.message || 'Could not compute the all-in cost.');
+    } catch (e) {
+      setCostError(errorMessage(e, 'Could not compute the all-in cost.'));
     } finally {
       setCostLoading(false);
     }

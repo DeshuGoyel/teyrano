@@ -22,6 +22,7 @@ import {
   Settings,
   Loader2,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 // The "view as" labels mirror the sidebar switcher exactly. They are a display
 // choice only - nothing here changes what the server lets the account do, and the
@@ -153,8 +154,8 @@ export const ProfileView: React.FC = () => {
       await updateProfile({ name: nextName, phone: nextPhone || undefined });
       setEditing(false);
       showToast('Profile updated', 'success');
-    } catch (e: any) {
-      setProfileError(e?.message || 'Could not save your profile. Please try again.');
+    } catch (e) {
+      setProfileError(errorMessage(e, 'Could not save your profile. Please try again.'));
     } finally {
       setSaving(false);
     }

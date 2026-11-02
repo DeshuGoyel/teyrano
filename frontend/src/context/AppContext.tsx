@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Workspace, Role } from '../types/api';
 import { TeyranoRole, GlobalHub, CurrencyCode } from '../types/propertyOS';
 import { api } from '../services/apiClient';
+import { errorMessage } from '../lib/errors';
 
 export type NavTab =
   | 'properties'
@@ -146,8 +147,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       await login(creds[selectedRole].email, creds[selectedRole].pass);
       showToast(`Signed in as ${selectedRole.toUpperCase()}`, 'info');
-    } catch (e: any) {
-      showToast(e?.message || `Could not sign in as ${selectedRole}`, 'error');
+    } catch (e) {
+      showToast(errorMessage(e, `Could not sign in as ${selectedRole}`), 'error');
     }
   };
 

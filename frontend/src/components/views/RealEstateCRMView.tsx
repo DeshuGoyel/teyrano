@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { errorMessage } from '../../lib/errors';
 
 type CRMStage = 'new' | 'contacted' | 'visit' | 'negotiation' | 'won';
 
@@ -144,8 +145,8 @@ export const RealEstateCRMView: React.FC = () => {
           siteVisits: (visits as unknown[]).length,
           conversion: d.conversion_rate,
         });
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Could not load CRM data from the server.');
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, 'Could not load CRM data from the server.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

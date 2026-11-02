@@ -27,6 +27,7 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 type Tab = 'verification' | 'privacy' | 'activity';
 
@@ -103,9 +104,9 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     setQueueError(null);
     try {
       setQueue(await api.getVerificationQueue());
-    } catch (err: any) {
+    } catch (err) {
       setQueue(null);
-      setQueueError(err?.message || 'Could not load the verification ledger');
+      setQueueError(errorMessage(err, 'Could not load the verification ledger'));
     } finally {
       setQueueLoading(false);
     }
@@ -123,8 +124,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       // keeps another workspace's cache from ever rendering here.
       setMemories(memoriesList.filter((m) => !m.user_id || m.user_id === user?.id));
       setStats(workspaceStats);
-    } catch (err: any) {
-      setMemoryError(err?.message || 'Could not load your memory records');
+    } catch (err) {
+      setMemoryError(errorMessage(err, 'Could not load your memory records'));
       setMemories([]);
       setStats(null);
     }
@@ -173,9 +174,9 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       ];
       items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
       setActivity(items.slice(0, 40));
-    } catch (err: any) {
+    } catch (err) {
       setActivity([]);
-      setActivityError(err?.message || 'Could not build the workspace activity view');
+      setActivityError(errorMessage(err, 'Could not build the workspace activity view'));
     } finally {
       setActivityLoading(false);
     }
@@ -188,16 +189,16 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     try {
       setMyExports(await api.getExports());
       setExportsError(null);
-    } catch (err: any) {
+    } catch (err) {
       setMyExports([]);
-      setExportsError(err?.message || 'Could not list your exports');
+      setExportsError(errorMessage(err, 'Could not list your exports'));
     }
     try {
       setDeletion(await api.getDeletionStatus());
       setDeletionError(null);
-    } catch (err: any) {
+    } catch (err) {
       setDeletion(null);
-      setDeletionError(err?.message || 'Could not read your deletion status');
+      setDeletionError(errorMessage(err, 'Could not read your deletion status'));
     }
   }, [userId]);
 
@@ -222,10 +223,10 @@ export const SafetyPrivacyDeskView: React.FC = () => {
           setAuditLogs(logs);
           setAuditError(null);
         }
-      } catch (err: any) {
+      } catch (err) {
         if (!cancelled) {
           setAuditLogs([]);
-          setAuditError(err?.message || 'Could not load the platform audit trail');
+          setAuditError(errorMessage(err, 'Could not load the platform audit trail'));
         }
       }
     })();
@@ -240,8 +241,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     setCertError(null);
     try {
       setCertificate(await api.getVerificationCertificate(item.property_id));
-    } catch (err: any) {
-      setCertError(err?.message || 'No verification certificate exists for this property yet');
+    } catch (err) {
+      setCertError(errorMessage(err, 'No verification certificate exists for this property yet'));
     }
   };
 
@@ -256,8 +257,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
           : `Consent revoked for "${updated.key}" — excluded from AI grounding immediately`,
         'success',
       );
-    } catch (err: any) {
-      showToast(err?.message || 'Could not update consent for this record', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not update consent for this record'), 'error');
     } finally {
       setMemoryBusyId(null);
     }
@@ -275,8 +276,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       setMyExports((prev) => [job, ...prev]);
       const rows = Object.values(job.sections || {}).reduce((total, n) => total + n, 0);
       showToast(`Export ready — ${rows} rows. Download it before ${new Date(job.expires_at).toLocaleDateString()}`, 'success');
-    } catch (err: any) {
-      setExportError(err?.message || 'The export could not be created');
+    } catch (err) {
+      setExportError(errorMessage(err, 'The export could not be created'));
     } finally {
       setExportBusy(false);
     }
@@ -287,9 +288,9 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     setExportError(null);
     try {
       await api.downloadExport(job.id, job.filename);
-    } catch (err: any) {
+    } catch (err) {
       // A 410 here is the retention window doing its job: the file is gone.
-      setExportError(err?.message || 'This export is no longer downloadable');
+      setExportError(errorMessage(err, 'This export is no longer downloadable'));
       await loadSelfService();
     } finally {
       setDownloadBusyId(null);
@@ -303,8 +304,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       await api.deleteExport(job.id);
       setMyExports((prev) => prev.filter((row) => row.id !== job.id));
       showToast('Export removed', 'success');
-    } catch (err: any) {
-      setExportError(err?.message || 'Could not remove this export');
+    } catch (err) {
+      setExportError(errorMessage(err, 'Could not remove this export'));
     } finally {
       setDownloadBusyId(null);
     }
@@ -320,8 +321,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       setDeleteAck(false);
       await loadSelfService();
       showToast('Deletion scheduled. You can cancel it until the grace period ends.', 'info');
-    } catch (err: any) {
-      setDeletionError(err?.message || 'The deletion request was not accepted');
+    } catch (err) {
+      setDeletionError(errorMessage(err, 'The deletion request was not accepted'));
     } finally {
       setDeletionBusy(false);
     }
@@ -335,8 +336,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       await api.cancelDeletion(deletion.pending.id);
       await loadSelfService();
       showToast('Deletion cancelled — your account stays as it is', 'success');
-    } catch (err: any) {
-      setDeletionError(err?.message || 'Could not cancel the deletion request');
+    } catch (err) {
+      setDeletionError(errorMessage(err, 'Could not cancel the deletion request'));
     } finally {
       setDeletionBusy(false);
     }
@@ -355,8 +356,8 @@ export const SafetyPrivacyDeskView: React.FC = () => {
       setDeleteAck(false);
       setDeletePassword('');
       window.setTimeout(() => logout(), 4000);
-    } catch (err: any) {
-      setDeletionError(err?.message || 'Erasure was not performed');
+    } catch (err) {
+      setDeletionError(errorMessage(err, 'Erasure was not performed'));
       await loadSelfService();
     } finally {
       setDeletionBusy(false);

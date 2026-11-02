@@ -15,6 +15,7 @@ import {
   MessageSquare,
   AlertCircle,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 export const ChatView: React.FC = () => {
   const { currentWorkspace, showToast } = useApp();
@@ -49,10 +50,10 @@ export const ChatView: React.FC = () => {
         const sessList = await api.getChatSessions(currentWorkspace.id);
         setSessions(sessList ?? []);
         setActiveSession(sessList?.[0] ?? null);
-      } catch (err: any) {
+      } catch (err) {
         setSessions([]);
         setActiveSession(null);
-        setSessionsError(err?.message || 'Could not load chat sessions');
+        setSessionsError(errorMessage(err, 'Could not load chat sessions'));
       } finally {
         setSessionsLoading(false);
       }
@@ -72,9 +73,9 @@ export const ChatView: React.FC = () => {
         setMessagesError(null);
         const msgs = await api.getMessages(activeSession.id);
         setMessages(msgs ?? []);
-      } catch (err: any) {
+      } catch (err) {
         setMessages([]);
-        setMessagesError(err?.message || 'Could not load messages for this session');
+        setMessagesError(errorMessage(err, 'Could not load messages for this session'));
       } finally {
         setMessagesLoading(false);
       }
@@ -95,8 +96,8 @@ export const ChatView: React.FC = () => {
       setActiveSession(newSess);
       setMessages([]);
       showToast('Started new chat session', 'info');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to create chat session', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to create chat session'), 'error');
     } finally {
       setCreatingSession(false);
     }
@@ -130,10 +131,10 @@ export const ChatView: React.FC = () => {
       } catch {
         setMessages((prev) => [...prev.filter((m) => m.id !== tempUserMsg.id), tempUserMsg, asstResponse]);
       }
-    } catch (err: any) {
+    } catch (err) {
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
       setInput(queryText);
-      showToast(err?.message || 'Chat query failed', 'error');
+      showToast(errorMessage(err, 'Chat query failed'), 'error');
     } finally {
       setIsSending(false);
     }
@@ -144,8 +145,8 @@ export const ChatView: React.FC = () => {
       await api.sendFeedback(msgId, type);
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, feedback: type } : m)));
       showToast('Feedback recorded', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Could not record feedback', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not record feedback'), 'error');
     }
   };
 
@@ -153,8 +154,8 @@ export const ChatView: React.FC = () => {
     try {
       const task = await api.generateTaskFromMessage(msgId);
       showToast(`Created task: "${task.title.slice(0, 30)}"`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Could not create a task from this message', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not create a task from this message'), 'error');
     }
   };
 

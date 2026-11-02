@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { FxRates } from '../../types/api';
+import { errorMessage } from '../../lib/errors';
 
 interface ListingPropertyBrief {
   id: string;
@@ -151,8 +152,7 @@ export const GlobalInvestmentView: React.FC = () => {
         setListings([]);
         setCatalogueTotal(0);
         setError(
-          (listingsRes.reason as any)?.message ||
-            'Could not load the public catalogue from the server.'
+          errorMessage(listingsRes.reason, 'Could not load the public catalogue from the server.')
         );
       }
 
@@ -161,7 +161,7 @@ export const GlobalInvestmentView: React.FC = () => {
       } else {
         setFx(null);
         setFxError(
-          (fxRes.reason as any)?.message || 'Could not load the reference FX rates.'
+          errorMessage(fxRes.reason, 'Could not load the reference FX rates.')
         );
       }
 

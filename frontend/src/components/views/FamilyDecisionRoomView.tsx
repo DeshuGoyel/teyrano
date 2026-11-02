@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { errorMessage } from '../../lib/errors';
 
 interface ListingPropertyBrief {
   id: string;
@@ -182,8 +183,8 @@ export const FamilyDecisionRoomView: React.FC = () => {
         const page = (await api.getListings({ page_size: 100, sort_by: 'newest' })) as ListingPage;
         if (cancelled) return;
         setListings(page?.results ?? []);
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Could not load the public catalogue from the server.');
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, 'Could not load the public catalogue from the server.'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -271,11 +272,11 @@ export const FamilyDecisionRoomView: React.FC = () => {
         note || `Household comparison enquiry for ${item.property?.title ?? 'this listing'}`
       );
       setEnquiryState((prev) => ({ ...prev, [item.id]: 'sent' }));
-    } catch (e: any) {
+    } catch (e) {
       setEnquiryState((prev) => ({ ...prev, [item.id]: 'idle' }));
       setEnquiryError((prev) => ({
         ...prev,
-        [item.id]: e?.message || 'The enquiry could not be recorded.',
+        [item.id]: errorMessage(e, 'The enquiry could not be recorded.'),
       }));
     }
   };

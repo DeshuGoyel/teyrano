@@ -3,6 +3,7 @@ import { AlertCircle, ArrowRight, Building2, ShieldCheck, Wallet } from 'lucide-
 import { useApp } from '../../context/AppContext';
 import { IS_MOCK } from '../../services/apiClient';
 import { TeyranoMark } from '../brand/TeyranoMark';
+import { errorMessage } from '../../lib/errors';
 
 /**
  * Real authentication gate, styled in Teyrano's own design language — the
@@ -60,8 +61,8 @@ export const LoginView: React.FC = () => {
       } else {
         await register(email.trim(), name.trim(), password);
       }
-    } catch (err: any) {
-      setError(err?.message || (mode === 'login' ? 'Sign-in failed.' : 'Could not create the account.'));
+    } catch (err) {
+      setError(errorMessage(err, mode === 'login' ? 'Sign-in failed.' : 'Could not create the account.'));
     } finally {
       setLoading(false);
     }

@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Clock,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 export const DashboardView: React.FC = () => {
   const { currentWorkspace, setActiveTab } = useApp();
@@ -38,8 +39,8 @@ export const DashboardView: React.FC = () => {
         ]);
         setDocuments(docs);
         setActiveTasks(tasks.filter((t) => t.status !== 'done').length);
-      } catch (err: any) {
-        setLoadError(err?.message || 'Could not load dashboard data from the server.');
+      } catch (err) {
+        setLoadError(errorMessage(err, 'Could not load dashboard data from the server.'));
       } finally {
         setLoading(false);
       }

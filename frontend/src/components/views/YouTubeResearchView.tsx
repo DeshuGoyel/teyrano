@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { YouTubeTranscript, Chunk } from '../../types/api';
 import { Youtube, Plus, ExternalLink, Play, Check, Copy, RefreshCw, AlertCircle } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 const STATUS_STYLES: Record<string, string> = {
   indexed: 'bg-[#E3F0EB] text-[#0F5C48] border-[#BCDCCF]',
@@ -55,10 +56,10 @@ export const YouTubeResearchView: React.FC = () => {
         }
         return list?.[0] ?? null;
       });
-    } catch (err: any) {
+    } catch (err) {
       setVideos([]);
       setSelectedVideo(null);
-      setLoadError(err?.message || 'Could not load indexed videos');
+      setLoadError(errorMessage(err, 'Could not load indexed videos'));
     } finally {
       setLoading(false);
     }
@@ -84,9 +85,9 @@ export const YouTubeResearchView: React.FC = () => {
         setSegmentsError(null);
         const chunks = await api.getChunks(selectedVideo.document_id);
         setSegments((chunks ?? []).slice().sort((a, b) => a.chunk_index - b.chunk_index));
-      } catch (err: any) {
+      } catch (err) {
         setSegments([]);
-        setSegmentsError(err?.message || 'Could not load transcript segments');
+        setSegmentsError(errorMessage(err, 'Could not load transcript segments'));
       } finally {
         setSegmentsLoading(false);
       }
@@ -111,8 +112,8 @@ export const YouTubeResearchView: React.FC = () => {
       setVideoTitle('');
       await loadVideos();
       setSelectedVideo(newYt);
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to process video', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to process video'), 'error');
     } finally {
       setIngesting(false);
     }
@@ -128,8 +129,8 @@ export const YouTubeResearchView: React.FC = () => {
       await api.reprocessYouTube(vid.id);
       showToast('Reprocess queued — transcript and embeddings will be refreshed', 'success');
       await loadVideos();
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to queue reprocess', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to queue reprocess'), 'error');
     } finally {
       setReprocessingId(null);
     }

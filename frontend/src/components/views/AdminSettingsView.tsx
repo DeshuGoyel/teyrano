@@ -25,6 +25,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'owner', label: 'Owner' },
@@ -86,9 +87,9 @@ export const AdminSettingsView: React.FC = () => {
       ]);
       setMembers(memberList);
       setStats(workspaceStats);
-    } catch (err: any) {
+    } catch (err) {
       // Surface the failure instead of rendering invented numbers.
-      setLoadError(err?.message || 'Could not load workspace administration data');
+      setLoadError(errorMessage(err, 'Could not load workspace administration data'));
       setMembers([]);
       setStats(null);
     } finally {
@@ -100,9 +101,9 @@ export const AdminSettingsView: React.FC = () => {
     try {
       setHealth(await api.getHealth());
       setHealthError(null);
-    } catch (err: any) {
+    } catch (err) {
       setHealth(null);
-      setHealthError(err?.message || 'Health probe failed');
+      setHealthError(errorMessage(err, 'Health probe failed'));
     }
   }, []);
 
@@ -129,11 +130,11 @@ export const AdminSettingsView: React.FC = () => {
         setUsage(metrics);
         setAuditLogs(logs);
         setAdminError(null);
-      } catch (err: any) {
+      } catch (err) {
         if (cancelled) return;
         setUsage(null);
         setAuditLogs([]);
-        setAdminError(err?.message || 'Could not load platform administration data');
+        setAdminError(errorMessage(err, 'Could not load platform administration data'));
       }
     })();
     return () => {
@@ -154,8 +155,8 @@ export const AdminSettingsView: React.FC = () => {
       setMembers((prev) => [...prev, created]);
       showToast(`${inviteEmail.trim()} added as ${inviteRole}`, 'success');
       setInviteEmail('');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to add member', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to add member'), 'error');
     } finally {
       setIsInviting(false);
     }
@@ -170,8 +171,8 @@ export const AdminSettingsView: React.FC = () => {
         prev.map((m) => (m.user_id === member.user_id ? { ...m, role: updated.role } : m)),
       );
       showToast(`${displayName(member)} is now ${ROLE_OPTIONS.find((r) => r.value === nextRole)?.label}`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Could not change this member role', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not change this member role'), 'error');
     } finally {
       setBusyUserId(null);
     }
@@ -184,8 +185,8 @@ export const AdminSettingsView: React.FC = () => {
       await api.removeMember(currentWorkspace.id, member.user_id);
       setMembers((prev) => prev.filter((m) => m.user_id !== member.user_id));
       showToast(`${displayName(member)} removed from this workspace`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Could not remove this member', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not remove this member'), 'error');
     } finally {
       setBusyUserId(null);
       setConfirmRemove(null);

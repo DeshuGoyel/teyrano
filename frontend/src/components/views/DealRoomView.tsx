@@ -12,6 +12,7 @@ import {
   Send,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { errorMessage } from '../../lib/errors';
 
 // Shapes returned by the real, party-scoped /deals endpoints.
 interface DealUser {
@@ -148,8 +149,8 @@ export const DealRoomView: React.FC = () => {
         const deals = list as DealRoom[];
         setRooms(deals);
         if (deals.length > 0) setSelectedId(deals[0].id);
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Could not load deal rooms from the server.');
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, 'Could not load deal rooms from the server.'));
       } finally {
         if (!cancelled) setListLoading(false);
       }
@@ -168,8 +169,8 @@ export const DealRoomView: React.FC = () => {
       try {
         const room = await api.getDealRoomDetail(selectedId);
         if (!cancelled) setDetail(room as DealRoomDetail);
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Could not load this deal room.');
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, 'Could not load this deal room.'));
       } finally {
         if (!cancelled) setDetailLoading(false);
       }

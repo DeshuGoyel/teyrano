@@ -15,6 +15,7 @@ import {
   Loader2,
   RotateCcw,
 } from 'lucide-react';
+import { errorMessage } from '../../lib/errors';
 
 interface PropertyBrief {
   id: string;
@@ -177,9 +178,9 @@ export const AIAgentChatView: React.FC = () => {
       setActionsError(null);
       const list = await api.getAgentActions('pending');
       setActions(list ?? []);
-    } catch (err: any) {
+    } catch (err) {
       setActions([]);
-      setActionsError(err?.message || 'Could not load proposed actions');
+      setActionsError(errorMessage(err, 'Could not load proposed actions'));
     }
   };
 
@@ -254,8 +255,8 @@ export const AIAgentChatView: React.FC = () => {
         listingsFilteredByQuery: res?.listings_filtered_by_query ?? false,
       };
       setMessages((prev) => [...prev, aiMsg]);
-    } catch (err: any) {
-      setSendError(err?.message || 'The assistant request failed');
+    } catch (err) {
+      setSendError(errorMessage(err, 'The assistant request failed'));
       setInput(query);
     } finally {
       setIsSending(false);
@@ -271,8 +272,8 @@ export const AIAgentChatView: React.FC = () => {
       );
       showToast('Inquiry proposed — approve it below before anything is sent', 'info');
       await loadPendingActions();
-    } catch (err: any) {
-      showToast(err?.message || 'Could not propose the inquiry', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not propose the inquiry'), 'error');
     }
   };
 
@@ -292,8 +293,8 @@ export const AIAgentChatView: React.FC = () => {
         approve ? 'success' : 'info',
       );
       await loadPendingActions();
-    } catch (err: any) {
-      showToast(err?.message || 'Could not record your decision', 'error');
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not record your decision'), 'error');
     } finally {
       setDecidingId(null);
     }
@@ -317,9 +318,9 @@ export const AIAgentChatView: React.FC = () => {
         building_age: valuationAge ? Number(valuationAge) : undefined,
       });
       setValuation(result);
-    } catch (err: any) {
+    } catch (err) {
       setValuation(null);
-      setValuationError(err?.message || 'Valuation failed');
+      setValuationError(errorMessage(err, 'Valuation failed'));
     } finally {
       setValuing(false);
     }
