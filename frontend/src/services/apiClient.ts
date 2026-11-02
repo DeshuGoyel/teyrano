@@ -25,6 +25,15 @@ import {
   DeletionStatus,
   ErasureResult,
 } from '../types/api';
+import {
+  ReindexResult,
+  VerificationCertificate,
+  ListingSearchResults,
+  AllInCostResponse,
+  AIAgentResponse,
+  ValuationResponse,
+  AgentActionResponse,
+} from '../types/apiResponses';
 import { mockApi } from '../mocks/mockApi';
 
 // Relative by default so a built bundle works wherever it is served: the Vite dev
@@ -112,8 +121,9 @@ class ApiClient {
       }
 
       return (await response.json()) as T;
-    } catch (err: any) {
-      console.error(`API request to ${endpoint} failed:`, err?.message ?? err);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : err;
+      console.error(`API request to ${endpoint} failed:`, reason);
       throw err;
     }
   }
@@ -261,8 +271,8 @@ class ApiClient {
     }
   }
 
-  async reindexDocument(documentId: string): Promise<any> {
-    return await this.request(`/documents/${documentId}/reindex`, { method: 'POST' });
+  async reindexDocument(documentId: string): Promise<ReindexResult> {
+    return await this.request<ReindexResult>(`/documents/${documentId}/reindex`, { method: 'POST' });
   }
 
   // YouTube
@@ -306,8 +316,8 @@ class ApiClient {
     });
   }
 
-  async sendFeedback(messageId: string, feedback: 'thumbs_up' | 'thumbs_down'): Promise<any> {
-    return await this.request(`/chat/messages/${messageId}/feedback`, {
+  async sendFeedback(messageId: string, feedback: 'thumbs_up' | 'thumbs_down'): Promise<unknown> {
+    return await this.request<unknown>(`/chat/messages/${messageId}/feedback`, {
       method: 'POST',
       body: JSON.stringify({ feedback }),
     });
@@ -419,34 +429,34 @@ class ApiClient {
     return await this.request<VerificationQueue>('/verifications/queue');
   }
 
-  async getVerificationCertificate(propertyId: string): Promise<any> {
-    return await this.request<any>(`/verifications/${propertyId}/certificate`);
+  async getVerificationCertificate(propertyId: string): Promise<VerificationCertificate> {
+    return await this.request<VerificationCertificate>(`/verifications/${propertyId}/certificate`);
   }
 
   // CRM (Property OS) — real workspace-scoped endpoints
-  async getCrmDashboard(): Promise<any> {
-    return await this.request<any>('/crm/dashboard');
+  async getCrmDashboard(): Promise<unknown> {
+    return await this.request<unknown>('/crm/dashboard');
   }
 
-  async getCrmContacts(): Promise<any[]> {
-    return await this.request<any[]>('/crm/contacts');
+  async getCrmContacts(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/crm/contacts');
   }
 
-  async getCrmLeads(): Promise<any[]> {
-    return await this.request<any[]>('/crm/leads');
+  async getCrmLeads(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/crm/leads');
   }
 
-  async getCrmSiteVisits(): Promise<any[]> {
-    return await this.request<any[]>('/crm/site-visits');
+  async getCrmSiteVisits(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/crm/site-visits');
   }
 
   // Deal rooms — party-scoped (buyer / seller / active participant)
-  async getDealRooms(): Promise<any[]> {
-    return await this.request<any[]>('/deals/rooms');
+  async getDealRooms(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/deals/rooms');
   }
 
-  async getDealRoomDetail(id: string): Promise<any> {
-    return await this.request<any>(`/deals/rooms/${id}`);
+  async getDealRoomDetail(id: string): Promise<unknown> {
+    return await this.request<unknown>(`/deals/rooms/${id}`);
   }
 
   // Public catalogue — each search result embeds a property brief
@@ -460,7 +470,7 @@ class ApiClient {
     sort_by?: string;
     page?: number;
     page_size?: number;
-  }): Promise<any> {
+  }): Promise<ListingSearchResults> {
     const q = new URLSearchParams();
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -468,19 +478,19 @@ class ApiClient {
       });
     }
     const qs = q.toString();
-    return await this.request<any>(`/listings/${qs ? `?${qs}` : ''}`);
+    return await this.request<ListingSearchResults>(`/listings/${qs ? `?${qs}` : ''}`);
   }
 
-  async getPropertyDetail(propertyId: string): Promise<any> {
-    return await this.request<any>(`/properties/${propertyId}`);
+  async getPropertyDetail(propertyId: string): Promise<unknown> {
+    return await this.request<unknown>(`/properties/${propertyId}`);
   }
 
   // Jurisdiction-accurate all-in acquisition cost (server-side country pack)
-  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string): Promise<any> {
+  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string): Promise<AllInCostResponse> {
     const q = new URLSearchParams({ price: String(price), country_code: countryCode });
     if (city) q.set('city', city);
     if (stateCode) q.set('state_code', stateCode);
-    return await this.request<any>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
+    return await this.request<AllInCostResponse>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
   }
 
   // Public FX reference feed. The response carries its own `source` flag so a
@@ -490,11 +500,11 @@ class ApiClient {
   }
 
   // Buyer inquiry — creates a real lead in the listing owner's CRM workspace.
-  async inquireListing(listingId: string, notes?: string): Promise<any> {
+  async inquireListing(listingId: string, notes?: string): Promise<unknown> {
     const q = new URLSearchParams();
     if (notes) q.set('notes', notes);
     const qs = q.toString();
-    return await this.request<any>(`/listings/${listingId}/inquire${qs ? `?${qs}` : ''}`, {
+    return await this.request<unknown>(`/listings/${listingId}/inquire${qs ? `?${qs}` : ''}`, {
       method: 'POST',
     });
   }
@@ -504,22 +514,22 @@ class ApiClient {
   }
 
   // Property OS AI agent — conversation, valuation, and approval-gated actions
-  async aiChat(content: string, conversationId?: string): Promise<any> {
-    return await this.request<any>('/ai/chat', {
+  async aiChat(content: string, conversationId?: string): Promise<AIAgentResponse> {
+    return await this.request<AIAgentResponse>('/ai/chat', {
       method: 'POST',
       body: JSON.stringify({ content, conversation_id: conversationId }),
     });
   }
 
-  async getAiConversations(): Promise<any[]> {
-    return await this.request<any[]>('/ai/conversations');
+  async getAiConversations(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/ai/conversations');
   }
 
   // One conversation's stored transcript, provenance included. The label on an
   // assistant reply has to come from here, not from a POST response that is gone
   // after a reload.
-  async getAiConversationMessages(conversationId: string): Promise<any[]> {
-    return await this.request<any[]>(`/ai/conversations/${conversationId}/messages`);
+  async getAiConversationMessages(conversationId: string): Promise<unknown[]> {
+    return await this.request<unknown[]>(`/ai/conversations/${conversationId}/messages`);
   }
 
   async getValuation(payload: {
@@ -531,8 +541,8 @@ class ApiClient {
     floor?: number;
     building_age?: number;
     construction_stage?: string;
-  }): Promise<any> {
-    return await this.request<any>('/ai/valuation', {
+  }): Promise<ValuationResponse> {
+    return await this.request<ValuationResponse>('/ai/valuation', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -542,8 +552,8 @@ class ApiClient {
     actionType: string,
     payload: Record<string, unknown>,
     conversationId?: string,
-  ): Promise<any> {
-    return await this.request<any>('/ai/actions', {
+  ): Promise<AgentActionResponse> {
+    return await this.request<AgentActionResponse>('/ai/actions', {
       method: 'POST',
       body: JSON.stringify({
         action_type: actionType,
@@ -553,16 +563,16 @@ class ApiClient {
     });
   }
 
-  async getAgentActions(status?: string): Promise<any[]> {
-    return await this.request<any[]>(`/ai/actions${status ? `?status=${status}` : ''}`);
+  async getAgentActions(status?: string): Promise<AgentActionResponse[]> {
+    return await this.request<AgentActionResponse[]>(`/ai/actions${status ? `?status=${status}` : ''}`);
   }
 
-  async approveAgentAction(actionId: string): Promise<any> {
-    return await this.request<any>(`/ai/actions/${actionId}/approve`, { method: 'POST' });
+  async approveAgentAction(actionId: string): Promise<AgentActionResponse> {
+    return await this.request<AgentActionResponse>(`/ai/actions/${actionId}/approve`, { method: 'POST' });
   }
 
-  async rejectAgentAction(actionId: string): Promise<any> {
-    return await this.request<any>(`/ai/actions/${actionId}/reject`, { method: 'POST' });
+  async rejectAgentAction(actionId: string): Promise<AgentActionResponse> {
+    return await this.request<AgentActionResponse>(`/ai/actions/${actionId}/reject`, { method: 'POST' });
   }
 
   // ---------------------------------------------------------------------------

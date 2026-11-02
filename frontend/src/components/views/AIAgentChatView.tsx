@@ -245,7 +245,7 @@ export const AIAgentChatView: React.FC = () => {
         sender: 'ai',
         text: res?.response || 'The assistant returned an empty response.',
         timestamp: new Date().toLocaleTimeString(),
-        listings: res?.listings_suggested ?? [],
+        listings: (res?.listings_suggested ?? []) as SuggestedListing[],
         followUps: res?.follow_up_questions ?? [],
         // Taken from the reply the server sent, so the same value is what the
         // stored row carries when this thread is read back later.

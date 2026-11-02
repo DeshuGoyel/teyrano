@@ -12,6 +12,7 @@ import {
   VerificationQueueItem,
   WorkspaceStats,
 } from '../../types/api';
+import { VerificationCertificate } from '../../types/apiResponses';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -51,7 +52,7 @@ export const SafetyPrivacyDeskView: React.FC = () => {
   const [queue, setQueue] = useState<VerificationQueue | null>(null);
   const [queueLoading, setQueueLoading] = useState(false);
   const [queueError, setQueueError] = useState<string | null>(null);
-  const [certificate, setCertificate] = useState<any | null>(null);
+  const [certificate, setCertificate] = useState<VerificationCertificate | null>(null);
   const [certProperty, setCertProperty] = useState<string | null>(null);
   const [certError, setCertError] = useState<string | null>(null);
 
