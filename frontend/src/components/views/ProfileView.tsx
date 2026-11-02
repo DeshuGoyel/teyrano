@@ -27,18 +27,24 @@ import { errorMessage } from '../../lib/errors';
 // The "view as" labels mirror the sidebar switcher exactly. They are a display
 // choice only - nothing here changes what the server lets the account do, and the
 // copy says so rather than implying a permission change.
+const DEFAULT_ROLE: { id: TeyranoRole; label: string; desc: string } = {
+  id: 'agent', label: 'Broker / Realtor', desc: 'Working leads in the CRM',
+};
 const ROLES: { id: TeyranoRole; label: string; desc: string }[] = [
   { id: 'buyer', label: 'Buyer / Explorer', desc: 'Searching and comparing homes' },
   { id: 'seller', label: 'Property Owner', desc: 'Listing a property for sale' },
-  { id: 'agent', label: 'Broker / Realtor', desc: 'Working leads in the CRM' },
+  DEFAULT_ROLE,
   { id: 'builder', label: 'Developer', desc: 'Reviewing catalogue inventory' },
   { id: 'lawyer', label: 'Conveyancer', desc: 'Reading documents and reports' },
   { id: 'lender', label: 'Mortgage Desk', desc: "Reviewing a buyer's file" },
   { id: 'investor', label: 'NRI / Cross-Border Buyer', desc: 'Comparing markets and currencies' },
 ];
 
+const DEFAULT_HUB: { id: GlobalHub; label: string; code: string; currency: CurrencyCode } = {
+  id: 'all', label: 'All markets', code: 'ALL', currency: 'INR',
+};
 const HUBS: { id: GlobalHub; label: string; code: string; currency: CurrencyCode }[] = [
-  { id: 'all', label: 'All markets', code: 'ALL', currency: 'INR' },
+  DEFAULT_HUB,
   { id: 'india', label: 'India', code: 'IN', currency: 'INR' },
   { id: 'uae', label: 'UAE', code: 'AE', currency: 'AED' },
   { id: 'uk', label: 'United Kingdom', code: 'GB', currency: 'GBP' },
@@ -122,8 +128,8 @@ export const ProfileView: React.FC = () => {
   }
 
   const initials = (user?.name || user?.email || 'TY').slice(0, 2).toUpperCase();
-  const currentRole = ROLES.find((r) => r.id === teyranoRole) ?? ROLES[2];
-  const currentHub = HUBS.find((h) => h.id === selectedHub) ?? HUBS[0];
+  const currentRole = ROLES.find((r) => r.id === teyranoRole) ?? DEFAULT_ROLE;
+  const currentHub = HUBS.find((h) => h.id === selectedHub) ?? DEFAULT_HUB;
 
   const memberSince = user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—';
 

@@ -74,8 +74,9 @@ test.describe('prerendered market pages', () => {
     for (const url of pages) {
       const html = await (await request.get(url)).text();
       const block = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
-      expect(block, `${url} has no structured-data block`).not.toBeNull();
-      const parsed = JSON.parse(block![1]) as { url?: string };
+      const raw = block?.[1];
+      if (typeof raw !== 'string') throw new Error(`${url} has no structured-data block`);
+      const parsed = JSON.parse(raw) as { url?: string };
       // Database text is escaped, so a title containing `</script>` stays data and never
       // becomes markup that closes the element early.
       expect(parsed.url).toBe(`https://teyrano.com${url}`);
@@ -126,7 +127,9 @@ test.describe('prerendered market pages', () => {
     test.skip(Boolean(inventory?.demo), 'a demo build intentionally lists no market pages');
 
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)]
+      .map((m) => m[1])
+      .filter((loc): loc is string => Boolean(loc));
     expect(locs.length).toBeGreaterThan(0);
 
     for (const loc of locs) {

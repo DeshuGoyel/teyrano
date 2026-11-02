@@ -25,8 +25,9 @@ export const ReportsView: React.FC = () => {
     try {
       const list = await api.getReports(currentWorkspace.id);
       setReports(list || []);
-      if (list && list.length > 0 && !selectedReport) {
-        setSelectedReport(list[0]);
+      if (!selectedReport) {
+        const first = list?.[0];
+        if (first) setSelectedReport(first);
       }
     } catch (e) {
       setLoadError(errorMessage(e, 'Could not load reports from the server.'));

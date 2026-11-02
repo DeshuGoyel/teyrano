@@ -96,6 +96,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
       const active = document.activeElement;
       if (e.shiftKey && (active === first || active === drawerRef.current)) {
         e.preventDefault();
@@ -109,8 +110,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
+  const DEFAULT_HUB: { id: GlobalHub; label: string; code: string; currency: CurrencyCode; symbol: string } = {
+    id: 'all', label: 'All markets', code: 'ALL', currency: 'INR', symbol: '₹',
+  };
   const hubs: { id: GlobalHub; label: string; code: string; currency: CurrencyCode; symbol: string }[] = [
-    { id: 'all', label: 'All markets', code: 'ALL', currency: 'INR', symbol: '₹' },
+    DEFAULT_HUB,
     { id: 'india', label: 'India', code: 'IN', currency: 'INR', symbol: '₹' },
     { id: 'uae', label: 'UAE', code: 'AE', currency: 'AED', symbol: 'د.إ' },
     { id: 'uk', label: 'United Kingdom', code: 'GB', currency: 'GBP', symbol: '£' },
@@ -119,10 +123,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   ];
 
   // Labels only — no view here changes what the server lets you do.
+  const DEFAULT_ROLE: { id: TeyranoRole; label: string; badge: string; desc: string } = {
+    id: 'agent', label: 'Broker / Realtor', badge: 'Agent CRM', desc: 'Working leads in the CRM',
+  };
   const roles: { id: TeyranoRole; label: string; badge: string; desc: string }[] = [
     { id: 'buyer', label: 'Buyer / Explorer', badge: 'Buyer', desc: 'Searching and comparing homes' },
     { id: 'seller', label: 'Property Owner', badge: 'Seller', desc: 'Listing a property for sale' },
-    { id: 'agent', label: 'Broker / Realtor', badge: 'Agent CRM', desc: 'Working leads in the CRM' },
+    DEFAULT_ROLE,
     { id: 'builder', label: 'Developer', badge: 'Builder', desc: 'Reviewing catalogue inventory' },
     { id: 'lawyer', label: 'Conveyancer', badge: 'Lawyer', desc: 'Reading documents and reports' },
     { id: 'lender', label: 'Mortgage Desk', badge: 'Banker', desc: "Reviewing a buyer's file" },
@@ -179,8 +186,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     },
   ];
 
-  const currentRole = roles.find((r) => r.id === teyranoRole) || roles[2];
-  const currentHub = hubs.find((h) => h.id === selectedHub) || hubs[0];
+  const currentRole = roles.find((r) => r.id === teyranoRole) ?? DEFAULT_ROLE;
+  const currentHub = hubs.find((h) => h.id === selectedHub) ?? DEFAULT_HUB;
 
   return (
     <div className="min-h-screen bg-[#F6F5F2] text-[#15171A] flex flex-col md:flex-row antialiased font-sans selection:bg-[#0F5C48]/30 selection:text-[#0B4738]">

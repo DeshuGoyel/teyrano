@@ -148,7 +148,8 @@ export const DealRoomView: React.FC = () => {
         if (cancelled) return;
         const deals = list as DealRoom[];
         setRooms(deals);
-        if (deals.length > 0) setSelectedId(deals[0].id);
+        const first = deals[0];
+        if (first) setSelectedId(first.id);
       } catch (e) {
         if (!cancelled) setError(errorMessage(e, 'Could not load deal rooms from the server.'));
       } finally {
