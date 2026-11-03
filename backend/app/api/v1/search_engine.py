@@ -1,4 +1,5 @@
 from typing import List, Optional, Dict, Any
+import math
 import re
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +11,7 @@ from app.core.rbac import get_current_user
 from app.models.models import User
 from app.models.property import Property, Listing, ListingStatus, PropertyType
 from app.services import market_intel
+from app.services.fx import to_usd, to_usd_sql
 from app.schemas.property_os import (
     PropertySearchRequest,
     ListingSearchResults,
@@ -42,12 +44,45 @@ def _extract_budget(text: str) -> Optional[float]:
     return None
 
 
+def _bbox_bounds(lat: float, lng: float, radius_km: float):
+    """Latitude/longitude box enclosing a ``radius_km`` circle around (lat, lng).
+
+    The trig is done here in Python so the SQL stays a plain numeric BETWEEN on the
+    geo columns — portable across SQLite and Postgres and index-friendly. It is only
+    a cheap prefilter; the exact circle is enforced with a haversine check after."""
+    d_lat = radius_km / 111.32
+    cos_lat = max(0.01, abs(math.cos(math.radians(lat))))
+    d_lng = radius_km / (111.32 * cos_lat)
+    return lat - d_lat, lat + d_lat, lng - d_lng, lng + d_lng
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Great-circle distance in km, so a radius filter returns a circle, not a
+    square: a home at a bounding-box corner is genuinely farther than radius_km and
+    must be dropped, or the filter would over-claim."""
+    R = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * R * math.asin(math.sqrt(min(1.0, a)))
+
+
 @router.post("/properties", response_model=ListingSearchResults)
 async def advanced_property_search(
     filters: PropertySearchRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Multi-dimensional search: geospatial, budget range, Vastu facing, society DNA."""
+    """Multi-dimensional listing search: geography (city / locality / lat-lng radius),
+    budget range (normalised across currencies), area, bedrooms, Vastu facing and
+    furnishing. Every filter the request schema accepts is applied; a filter that
+    cannot be read leaves the corresponding rows out rather than being ignored.
+
+    Price bounds are interpreted in ``filters.currency`` and compared on a
+    USD-equivalent basis (see fx service), so a ₹-denominated home is judged against
+    a USD ceiling correctly. Area falls back from carpet to built-up when only one
+    is recorded, and a home with neither is excluded when an area bound is set — its
+    area is unknown, so it cannot be said to satisfy the filter."""
     stmt = select(Listing).join(Property).where(Listing.status == ListingStatus.ACTIVE)
 
     if filters.country_code:
@@ -63,10 +98,15 @@ async def advanced_property_search(
         )
     if filters.property_type:
         stmt = stmt.where(Property.property_type == filters.property_type)
+
+    # Budget is read in the caller's declared currency and compared in USD, never
+    # against the raw asking_price (a stored number in the listing's own currency).
+    price_usd = to_usd_sql(Listing.asking_price, Listing.currency)
     if filters.min_price is not None:
-        stmt = stmt.where(Listing.asking_price >= filters.min_price)
+        stmt = stmt.where(price_usd >= to_usd(filters.min_price, filters.currency))
     if filters.max_price is not None:
-        stmt = stmt.where(Listing.asking_price <= filters.max_price)
+        stmt = stmt.where(price_usd <= to_usd(filters.max_price, filters.currency))
+
     if filters.min_bedrooms is not None:
         stmt = stmt.where(Property.bedrooms >= filters.min_bedrooms)
     if filters.max_bedrooms is not None:
@@ -74,24 +114,69 @@ async def advanced_property_search(
     if filters.facing:
         stmt = stmt.where(Property.facing.ilike(f"%{filters.facing}%"))
 
-    # Count
-    count_stmt = select(func.count()).select_from(stmt.subquery())
-    total_res = await db.execute(count_stmt)
-    total = total_res.scalar() or 0
+    if filters.furnishing:
+        # Case-insensitive match against the stored furnishing token (an unanchored
+        # substring would let "furnished" match every row; wrong is worse than empty).
+        stmt = stmt.where(Property.furnishing.ilike(filters.furnishing))
+
+    resolved_area = func.coalesce(Property.carpet_area_sqft, Property.built_up_area_sqft)
+    if filters.min_area is not None:
+        stmt = stmt.where(resolved_area >= filters.min_area)
+    if filters.max_area is not None:
+        stmt = stmt.where(resolved_area <= filters.max_area)
+
+    geo_active = (
+        filters.geo_lat is not None
+        and filters.geo_lng is not None
+        and filters.radius_km is not None
+    )
+    if geo_active:
+        min_lat, max_lat, min_lng, max_lng = _bbox_bounds(
+            filters.geo_lat, filters.geo_lng, filters.radius_km
+        )
+        stmt = stmt.where(
+            Property.geo_lat.isnot(None),
+            Property.geo_lng.isnot(None),
+            Property.geo_lat >= min_lat,
+            Property.geo_lat <= max_lat,
+            Property.geo_lng >= min_lng,
+            Property.geo_lng <= max_lng,
+        )
 
     page = filters.page or 1
     page_size = filters.page_size or 20
 
+    # The exact-circle refine needs the whole (bbox-narrowed) candidate set and
+    # paginates in Python, so its honest total is only known after refinement; every
+    # other path counts and paginates in SQL.
+    if not geo_active:
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total = (await db.execute(count_stmt)).scalar() or 0
+
     if filters.sort_by == "price_asc":
-        stmt = stmt.order_by(Listing.asking_price.asc())
+        stmt = stmt.order_by(price_usd.asc())
     elif filters.sort_by == "price_desc":
-        stmt = stmt.order_by(Listing.asking_price.desc())
+        stmt = stmt.order_by(price_usd.desc())
     else:
         stmt = stmt.order_by(Listing.listing_health_score.desc(), Listing.created_at.desc())
 
-    stmt = stmt.offset((page - 1) * page_size).limit(page_size).options(selectinload(Listing.property))
-    result = await db.execute(stmt)
-    items = result.scalars().all()
+    stmt = stmt.options(selectinload(Listing.property))
+
+    if geo_active:
+        candidates = (await db.execute(stmt)).scalars().all()
+        within = [
+            it for it in candidates
+            if it.property and it.property.geo_lat is not None and it.property.geo_lng is not None
+            and _haversine_km(
+                filters.geo_lat, filters.geo_lng, it.property.geo_lat, it.property.geo_lng
+            ) <= filters.radius_km
+        ]
+        total = len(within)
+        items = within[(page - 1) * page_size: page * page_size]
+    else:
+        items = (
+            await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))
+        ).scalars().all()
 
     return ListingSearchResults(
         results=[ListingResponse.model_validate(it) for it in items],

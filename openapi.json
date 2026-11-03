@@ -8396,7 +8396,7 @@
           "Search Engine"
         ],
         "summary": "Advanced Property Search",
-        "description": "Multi-dimensional search: geospatial, budget range, Vastu facing, society DNA.",
+        "description": "Multi-dimensional listing search: geography (city / locality / lat-lng radius),\nbudget range (normalised across currencies), area, bedrooms, Vastu facing and\nfurnishing. Every filter the request schema accepts is applied; a filter that\ncannot be read leaves the corresponding rows out rather than being ignored.\n\nPrice bounds are interpreted in ``filters.currency`` and compared on a\nUSD-equivalent basis (see fx service), so a \u20b9-denominated home is judged against\na USD ceiling correctly. Area falls back from carpet to built-up when only one\nis recorded, and a home with neither is excluded when an area bound is set \u2014 its\narea is unknown, so it cannot be said to satisfy the filter.",
         "operationId": "advanced_property_search_api_v1_search_properties_post",
         "requestBody": {
           "content": {
