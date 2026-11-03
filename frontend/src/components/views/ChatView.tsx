@@ -17,6 +17,68 @@ import {
 } from 'lucide-react';
 import { errorMessage } from '../../lib/errors';
 
+/**
+ * Only the fields the provenance gate reads, so it can be unit-tested without a
+ * live chat session. A `Message` is structurally compatible.
+ */
+export interface AssistantProvenanceInput {
+  role: Message['role'];
+  aiGenerated?: boolean | null;
+  modelProvider?: string | null;
+}
+
+export type AssistantProvenanceNote =
+  | { kind: 'fallback'; label: string }
+  | { kind: 'unrecorded'; label: string }
+  | null;
+
+/**
+ * The member-chat honesty gate (ai-honesty invariant 3). When no model produced
+ * an answer, or its provenance was never recorded, the bubble must say so on its
+ * face - the wording and layout otherwise read exactly like a grounded answer. A
+ * genuine model answer (`true`) returns null: there is nothing to warn about.
+ * A `null`/`undefined` flag is reported as unknown, never as a verified answer.
+ */
+export const assistantProvenance = (msg: AssistantProvenanceInput): AssistantProvenanceNote => {
+  if (msg.role !== 'assistant') return null;
+  if (msg.aiGenerated === false) {
+    return {
+      kind: 'fallback',
+      label: `Not AI-generated${msg.modelProvider ? ` · ${msg.modelProvider} unavailable` : ''}`,
+    };
+  }
+  if (msg.aiGenerated == null) {
+    return { kind: 'unrecorded', label: 'Provenance not recorded' };
+  }
+  return null;
+};
+
+const AssistantProvenanceTag: React.FC<AssistantProvenanceInput> = ({
+  role,
+  aiGenerated,
+  modelProvider,
+}) => {
+  const note = assistantProvenance({ role, aiGenerated, modelProvider });
+  if (!note) return null;
+  if (note.kind === 'fallback') {
+    return (
+      <div className="flex items-center space-x-1.5 pb-2 mb-1 border-b border-[#E6E3DC]">
+        <AlertCircle className="w-3.5 h-3.5 text-[#9A5B00] shrink-0" />
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A5200]">
+          {note.label}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="pb-2 mb-1 border-b border-[#E6E3DC]">
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F646D]">
+        {note.label}
+      </span>
+    </div>
+  );
+};
+
 export const ChatView: React.FC = () => {
   const { currentWorkspace, showToast } = useApp();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -269,24 +331,11 @@ export const ChatView: React.FC = () => {
                     : 'bg-[#F1EFEA] border border-[#E6E3DC] text-[#2A2E34] rounded-bl-none'
                 }`}
               >
-                {/* Provenance. When no model produced this text the bubble must say so
-                    on its face, because the wording and layout otherwise read exactly
-                    like a grounded answer. */}
-                {msg.role === 'assistant' && msg.ai_generated === false && (
-                  <div className="flex items-center space-x-1.5 pb-2 mb-1 border-b border-[#E6E3DC]">
-                    <AlertCircle className="w-3.5 h-3.5 text-[#9A5B00] shrink-0" />
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A5200]">
-                      Not AI-generated{msg.model_provider ? ` · ${msg.model_provider} unavailable` : ''}
-                    </span>
-                  </div>
-                )}
-                {msg.role === 'assistant' && msg.ai_generated == null && (
-                  <div className="pb-2 mb-1 border-b border-[#E6E3DC]">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F646D]">
-                      Provenance not recorded
-                    </span>
-                  </div>
-                )}
+                <AssistantProvenanceTag
+                  role={msg.role}
+                  aiGenerated={msg.ai_generated}
+                  modelProvider={msg.model_provider}
+                />
 
                 {/* Message Content */}
                 <div className="whitespace-pre-wrap">{msg.content}</div>
