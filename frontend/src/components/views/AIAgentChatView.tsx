@@ -87,11 +87,23 @@ interface StoredMessage {
 }
 
 /**
- * What produced this line of the transcript. `/ai/chat` is a keyword-matched
- * template, so the honest label is the common case; a stored row from before
- * provenance tracking is reported as unknown rather than guessed either way.
+ * Only the fields `provenance` reads, so the label mapper can be unit-tested without
+ * building a whole transcript row. A `ChatMessage` is structurally compatible.
  */
-const provenance = (msg: ChatMessage): { label: string; className: string } | null => {
+export interface ProvenanceInput {
+  sender: 'ai' | 'user';
+  aiGenerated?: boolean | null;
+  modelUsed?: string | null;
+}
+
+/**
+ * What produced this line of the transcript. `/ai/chat` is a rule-based template by
+ * default and calls a model only when one is configured, so the honest label depends
+ * on the stored flag, not on how the text reads. A stored row from before provenance
+ * tracking is reported as unknown rather than guessed either way (never as an AI
+ * answer).
+ */
+export const provenance = (msg: ProvenanceInput): { label: string; className: string } | null => {
   if (msg.sender !== 'ai') return null;
   if (msg.aiGenerated === true) {
     return {
