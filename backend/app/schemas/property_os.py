@@ -799,6 +799,12 @@ class LeadUpdate(BaseModel):
     listing_id: Optional[str] = Field(None, min_length=36, max_length=36)
     property_id: Optional[str] = Field(None, min_length=36, max_length=36)
     source: Optional[LeadSource] = None
+    # Closure facts. Without these the dashboard's revenue_month / avg_closing_days
+    # could never be non-zero (no way to record them), and marking a lead WON left
+    # no date to attribute the closure to a period.
+    actual_close_date: Optional[datetime] = None
+    deal_value: Optional[float] = Field(None, ge=0)
+    deal_currency: Optional[str] = Field(None, max_length=10)
 
 
 class LeadResponse(ORMModel):
@@ -823,6 +829,9 @@ class LeadResponse(ORMModel):
     lost_reason: Optional[str] = None
     ai_score: float
     is_hot: bool
+    actual_close_date: Optional[datetime] = None
+    deal_value: Optional[float] = None
+    deal_currency: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

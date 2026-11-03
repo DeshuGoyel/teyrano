@@ -2428,7 +2428,7 @@
           "Automation & Webhooks"
         ],
         "summary": "Handle N8N Webhook",
-        "description": "Secure inbound webhook for n8n automations.\nAuthenticates via header X-Nexus-Secret matching configured shared key or workspace token.\nAllows n8n to ingest documents, trigger queries, create tasks, or log automation actions.",
+        "description": "Secure inbound webhook for n8n automations.\nAuthenticates via header X-Nexus-Secret matching configured shared key.\nHandles the events listed in SUPPORTED_EVENTS - creating a task and opening\nan automated chat session - and refuses any other event with 400 rather than\nacknowledging work it did not do.",
         "operationId": "handle_n8n_webhook_api_v1_webhooks_n8n__workspace_id__post",
         "parameters": [
           {
@@ -7737,7 +7737,7 @@
           "AI Agent"
         ],
         "summary": "Chat With Ai Agent",
-        "description": "Conversational property assistant.\n\nWhat actually runs: a keyword matcher picks one of four canned paragraphs and,\nfor a property-shaped question, attaches the healthiest ACTIVE listings of the\npublic catalogue (a Listing row has no workspace column). No language model is\ncalled, so the reply carries ``ai_generated: false`` and\n``generated_by: \"template\"``, and the stored assistant row records the same - the\nconsole labels it instead of letting a template read as an AI answer\n(`.qoder/rules/ai-honesty.md`, invariants 3 and 7).\n- Multi-turn: the conversation id threads the messages together; it does not\n  give the matcher any memory of earlier turns\n- Intent buckets: property search, valuation, legal due diligence, other\n- Listings come from recorded rows, each with its stored verification level and\n  health score; a low level is reported, never hidden. They are NOT filtered by\n  the asker's words - ``listings_filtered_by_query`` says so\n- Follow-up guidance and next-step actions are fixed strings per bucket",
+        "description": "Conversational property assistant.\n\nTwo honest paths:\n- Default (``mock`` provider, i.e. dev/test): a keyword matcher picks one of four\n  canned paragraphs and, for a property-shaped question, attaches the healthiest\n  ACTIVE listings of the public catalogue. No language model is called, so the\n  reply carries ``ai_generated: false`` and ``generated_by: \"template\"``.\n- A live provider (openai / anthropic / novita / ollama): its answer is used and\n  stored with ``ai_generated: true`` + the ``model_used`` id. If the provider is\n  unreachable, has no key/balance, or returns an empty completion, we fall back to\n  the template above rather than failing the chat - and it stays labelled\n  ``ai_generated: false`` so a canned paragraph never reads as a model answer\n  (`.qoder/rules/ai-honesty.md`, invariants 3 and 7).\n\nEither way:\n- Multi-turn: the conversation id threads the messages together; the template\n  matcher has no memory of earlier turns\n- Intent buckets: property search, valuation, legal due diligence, other\n- Listings come from recorded rows, each with its stored verification level and\n  health score; a low level is reported, never hidden. They are NOT filtered by\n  the asker's words - ``listings_filtered_by_query`` says so\n- Follow-up guidance and next-step actions are fixed strings per bucket",
         "operationId": "chat_with_ai_agent_api_v1_ai_chat_post",
         "requestBody": {
           "content": {
@@ -15486,6 +15486,40 @@
             "type": "boolean",
             "title": "Is Hot"
           },
+          "actual_close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Close Date"
+          },
+          "deal_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Value"
+          },
+          "deal_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Currency"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -15716,6 +15750,40 @@
           "is_hot": {
             "type": "boolean",
             "title": "Is Hot"
+          },
+          "actual_close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Close Date"
+          },
+          "deal_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Value"
+          },
+          "deal_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Currency"
           },
           "created_at": {
             "type": "string",
@@ -15954,6 +16022,42 @@
                 "type": "null"
               }
             ]
+          },
+          "actual_close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Close Date"
+          },
+          "deal_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Value"
+          },
+          "deal_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Currency"
           }
         },
         "type": "object",

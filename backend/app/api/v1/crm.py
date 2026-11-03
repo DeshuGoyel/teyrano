@@ -349,6 +349,14 @@ async def update_lead(
 
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(lead, key, value)
+
+    # A lead that just became WON is dated: the transition is the closure event,
+    # and an undated closure cannot be attributed to a period (the dashboard's
+    # monthly KPIs would silently drop it). An explicitly supplied close date is
+    # respected; this only fills the gap when none was given.
+    if lead.status == LeadStatus.WON and lead.actual_close_date is None:
+        lead.actual_close_date = datetime.now(timezone.utc)
+
     await db.commit()
     await db.refresh(lead)
     return lead
@@ -555,12 +563,23 @@ async def get_crm_dashboard(
     won_leads = (await db.execute(
         select(Lead).where(Lead.workspace_id == ws, Lead.status == LeadStatus.WON)
     )).scalars().all()
-    closed_count = len(won_leads)
+    closed_count = len(won_leads)  # all-time, drives the lifetime conversion rate
 
-    # Revenue: sum of deal_value for won leads, converted to a plain float.
-    revenue = float(sum((l.deal_value or 0.0) for l in won_leads))
+    # deals_closed_month / revenue_month are genuinely monthly: only closures we
+    # can date to this UTC calendar month count. A won lead with no close date is
+    # not silently counted as "this month" (that was the defect - the fields were
+    # named for a period but summed all-time).
+    month_start = datetime.now(timezone.utc).replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0
+    )
+    won_this_month = [
+        l for l in won_leads
+        if l.actual_close_date and _aware(l.actual_close_date) >= month_start
+    ]
+    revenue_month = float(sum((l.deal_value or 0.0) for l in won_this_month))
 
-    # Average days-to-close for won leads with both timestamps present.
+    # Average days-to-close across all dated won leads (a lifetime metric; the
+    # name claims no period, so it stays all-time).
     close_durations = [
         (_aware(l.actual_close_date) - _aware(l.created_at)).days
         for l in won_leads
@@ -582,8 +601,8 @@ async def get_crm_dashboard(
         total_listings=total_listings,
         active_leads=active_leads,
         deals_in_progress=deals_in_progress,
-        deals_closed_month=closed_count,
-        revenue_month=revenue,
+        deals_closed_month=len(won_this_month),
+        revenue_month=revenue_month,
         avg_closing_days=avg_closing_days,
         conversion_rate=conversion_rate,
     )
