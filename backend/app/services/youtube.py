@@ -1,3 +1,4 @@
+import asyncio
 import re
 import logging
 from typing import Optional, List, Dict, Any
@@ -42,12 +43,25 @@ async def fetch_youtube_transcript_data(video_id: str) -> List[Dict[str, Any]]:
     real-looking timestamps and citations - so a video the system could not read
     came back as a confident, citable transcript on a subject it never mentioned.
     Raise instead and let the caller record the failure honestly.
+
+    Uses the instance API the installed 1.x library offers
+    (``YouTubeTranscriptApi().fetch``); the static ``get_transcript`` this code
+    once called no longer exists, which made every fetch fail. ``fetch`` is
+    synchronous (requests under the hood), so it runs in a worker thread instead
+    of blocking the event loop inside a BackgroundTask.
     """
     try:
         from youtube_transcript_api import YouTubeTranscriptApi
-        transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
-        # Structure: [{'text': '...', 'start': 0.0, 'duration': 2.3}]
-        return transcript_list
+
+        def _fetch():
+            return YouTubeTranscriptApi().fetch(video_id, languages=("en",))
+
+        transcript = await asyncio.to_thread(_fetch)
+        # Normalise to the dict shape the chunking pipeline reads.
+        return [
+            {"text": s.text, "start": s.start, "duration": s.duration}
+            for s in transcript
+        ]
     except Exception as e:
         logger.warning(f"Could not fetch transcript for {video_id}: {e}")
         raise TranscriptUnavailableError(video_id, str(e)) from e
