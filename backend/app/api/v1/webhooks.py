@@ -29,6 +29,13 @@ from app.schemas.schemas import (
 
 router = APIRouter(tags=["Automation & Webhooks"])
 
+# Events this endpoint actually implements. Anything else is refused with a
+# reason: the handler used to build {"status": "success"} before dispatch, so an
+# unimplemented event (e.g. the "document.indexed" the schema comment advertises)
+# fell through the if/elif and was acknowledged as done when nothing handled it -
+# the automation log would show a completed step that never happened.
+SUPPORTED_EVENTS = ("task.create", "chat.query")
+
 
 @router.post("/webhooks/n8n/{workspace_id}")
 async def handle_n8n_webhook(
@@ -39,8 +46,10 @@ async def handle_n8n_webhook(
 ):
     """
     Secure inbound webhook for n8n automations.
-    Authenticates via header X-Nexus-Secret matching configured shared key or workspace token.
-    Allows n8n to ingest documents, trigger queries, create tasks, or log automation actions.
+    Authenticates via header X-Nexus-Secret matching configured shared key.
+    Handles the events listed in SUPPORTED_EVENTS - creating a task and opening
+    an automated chat session - and refuses any other event with 400 rather than
+    acknowledging work it did not do.
     """
     # Validate webhook secret
     expected_secret = settings.N8N_WEBHOOK_SECRET
@@ -60,6 +69,15 @@ async def handle_n8n_webhook(
 
     event_type = payload.event
     event_data = payload.data
+    if event_type not in SUPPORTED_EVENTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Event '{event_type}' is not supported by this webhook. "
+                f"Supported events: {', '.join(SUPPORTED_EVENTS)}. "
+                "Nothing was recorded for this payload."
+            ),
+        )
     response_data: Dict[str, Any] = {"status": "success", "event": event_type}
 
     if event_type == "task.create":

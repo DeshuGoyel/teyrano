@@ -353,7 +353,7 @@ class AutomationResponse(ORMModel):
 
 
 class WebhookPayload(BaseModel):
-    event: str  # e.g., "document.indexed", "chat.query", "task.created"
+    event: str  # handled: "task.create", "chat.query"; anything else is refused 400
     data: Dict[str, Any]
     secret: Optional[str] = None
 
