@@ -224,10 +224,29 @@ async def index_document_content(
         return total
 
     except Exception as e:
-        logger.error(f"Failed to index document {document.id}: {e}", exc_info=True)
-        document.status = DocumentStatus.FAILED
-        document.error_message = str(e)
-        job.status = JobStatus.FAILED
-        job.error = str(e)
+        # A provider that breaks partway through the embed loop has already left
+        # chunks staged in this session, and a reindex has already deleted the
+        # previous good chunks. Recording the failure must not commit either, so
+        # roll the whole rebuild back first: a failed index then leaves no orphan
+        # chunk wearing a FAILED banner, and never empties the vault of the content
+        # it had before (ai-honesty invariant 5 - on failure, no chunk is persisted).
+        doc_id, job_id = document.id, job.id
+        await db.rollback()
+        logger.error(f"Failed to index document {doc_id}: {e}", exc_info=True)
+        # The rollback expired the in-session rows; reload them explicitly so the
+        # FAILED write is a clean UPDATE that fires no lazy load mid-commit inside
+        # the async greenlet.
+        document = (
+            await db.execute(select(Document).where(Document.id == doc_id))
+        ).scalar_one_or_none()
+        job = (
+            await db.execute(select(Job).where(Job.id == job_id))
+        ).scalar_one_or_none()
+        if document is not None:
+            document.status = DocumentStatus.FAILED
+            document.error_message = str(e)
+        if job is not None:
+            job.status = JobStatus.FAILED
+            job.error = str(e)
         await db.commit()
         raise
