@@ -339,7 +339,7 @@ export const AIAgentChatView: React.FC = () => {
             <div>
               <h2 className="font-bold text-sm text-[#15171A]">Property assistant</h2>
               <p className="text-[11px] text-[#5F646D]">
-                Rule-based replies from recorded listings - no language model is called
+                Each reply is labelled - rule-based template or model
               </p>
             </div>
           </div>
@@ -374,9 +374,9 @@ export const AIAgentChatView: React.FC = () => {
               </div>
               <h3 className="font-bold text-sm text-[#15171A]">Ask about properties, value, or costs</h3>
               <p className="text-xs text-[#5F646D] max-w-sm">
-                Replies are rule-based templates: keywords choose the paragraph, and any listing
-                shown is a recorded ACTIVE listing - never an invented one. The buttons below are
-                fixed examples; they do not filter by city or BHK.
+                Each reply is stamped with what produced it - a rule-based template or, when a live
+                provider is configured, a model. Any listing shown is a recorded ACTIVE listing - never
+                an invented one. The buttons below are fixed examples; they do not filter by city or BHK.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full pt-2">
                 {[
@@ -502,7 +502,7 @@ export const AIAgentChatView: React.FC = () => {
           {isSending && (
             <div className="flex items-center space-x-2 text-[#5F646D] text-xs p-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Composing a rule-based reply...</span>
+              <span>Composing a reply...</span>
             </div>
           )}
 

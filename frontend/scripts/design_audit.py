@@ -394,10 +394,11 @@ if os.path.isfile(LOGIN_VIEW):
             PUBLIC_ISSUES.append("views/LoginView.tsx asserts a capability the code does not have: %r" % phrase)
 
 # The signed-in assistant is the same class of claim as the public page. `/ai/chat`
-# composes its reply from a keyword-matched template and calls no model, so every
-# reply has to carry the stored provenance label - and the wording that made a
-# template read as a model answer must not come back. Each phrase below was in this
-# file and is not backed by the endpoint.
+# answers from a keyword-matched template by default and only calls a model when a live
+# provider is configured, so the source of truth is the stored per-message provenance
+# label - and copy must not blanket-claim either way. The wording that made a template
+# read as a model answer must not come back; each phrase below was in this file and is
+# not backed by the endpoint.
 ASSISTANT_VIEW = os.path.join(VIEWS, "AIAgentChatView.tsx")
 assistant_forbidden = [
     "AI Real Estate Advisor",

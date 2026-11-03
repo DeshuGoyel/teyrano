@@ -139,11 +139,11 @@ const ask = async (page: Page, question: string) => {
 };
 
 test.describe('assistant provenance', () => {
-  test('the surface says up front that no model is called', async ({ page }) => {
+  test('the surface labels each reply with what produced it', async ({ page }) => {
     await openAssistant(page);
 
     await expect(page.getByRole('heading', { name: 'Property assistant' })).toBeVisible();
-    await expect(page.getByText('Rule-based replies from recorded listings - no language model is called')).toBeVisible();
+    await expect(page.getByText('Each reply is labelled - rule-based template or model')).toBeVisible();
     await expect(page.getByText('fixed examples; they do not filter by city or BHK')).toBeVisible();
   });
 
