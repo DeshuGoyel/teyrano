@@ -1,4 +1,5 @@
 from typing import List
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -24,8 +25,11 @@ from app.models.models import (
 )
 from app.schemas.schemas import YouTubeCreate, YouTubeResponse
 from app.services.youtube import process_youtube_ingestion
+from app.services.llm_adapter import ProviderError
 
 router = APIRouter(tags=["YouTube"])
+
+logger = logging.getLogger(__name__)
 
 
 def _with_document():
@@ -62,7 +66,18 @@ async def run_youtube_background(document_id: str, transcript_id: str, job_id: s
         job = job_res.scalar_one_or_none()
 
         if document and transcript and job:
-            await process_youtube_ingestion(session, document, transcript, job)
+            # process_youtube_ingestion records Document/Transcript/Job=FAILED with the
+            # reason before re-raising. Swallowing the provider error here is not hiding
+            # a failure - it is already on the rows the user and UI read - but letting it
+            # escape a background task would only blow up the cycle after the 201 sent.
+            try:
+                await process_youtube_ingestion(session, document, transcript, job)
+            except ProviderError as e:
+                logger.warning(
+                    "YouTube ingestion of transcript %s failed and is recorded on it: %s",
+                    transcript_id,
+                    e,
+                )
 
 
 @router.post("/workspaces/{id}/youtube", response_model=YouTubeResponse, status_code=status.HTTP_201_CREATED)

@@ -3,10 +3,17 @@ import logging
 from typing import Optional, List, Dict, Any
 from urllib.parse import urlparse, parse_qs
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from app.models.models import Document, Transcript, Chunk, DocumentStatus, Job, JobStatus
-from app.services.llm_adapter import embedding_adapter
+from app.services.llm_adapter import embedding_adapter, ProviderError
 
 logger = logging.getLogger(__name__)
+
+
+class TranscriptUnavailableError(ProviderError):
+    """A YouTube transcript could not be fetched. Subclasses ProviderError so the
+    background worker treats it like any other unavailable provider: the source is
+    named in the failure, and nothing is invented in its place."""
 
 
 def extract_youtube_video_id(url: str) -> Optional[str]:
@@ -26,22 +33,24 @@ def extract_youtube_video_id(url: str) -> Optional[str]:
 
 
 async def fetch_youtube_transcript_data(video_id: str) -> List[Dict[str, Any]]:
-    """Fetch timestamped transcript snippets via youtube_transcript_api with fallback."""
+    """Fetch timestamped transcript snippets via youtube_transcript_api.
+
+    A transcript that cannot be fetched is an unavailable source, never a
+    fabricated one (ai-honesty invariant 1). This used to hand back a canned,
+    plausible-looking transcript on any failure (no captions, private/deleted video,
+    bad id, network error) and the pipeline then embedded and INDEXED it against
+    real-looking timestamps and citations - so a video the system could not read
+    came back as a confident, citable transcript on a subject it never mentioned.
+    Raise instead and let the caller record the failure honestly.
+    """
     try:
         from youtube_transcript_api import YouTubeTranscriptApi
         transcript_list = YouTubeTranscriptApi.get_transcript(video_id)
         # Structure: [{'text': '...', 'start': 0.0, 'duration': 2.3}]
         return transcript_list
     except Exception as e:
-        logger.warning(f"Could not fetch official transcript for {video_id} ({e}). Providing mock transcript for development/offline mode.")
-        # Fallback transcript for test & offline environments
-        return [
-            {"text": "Welcome to this comprehensive tutorial and research overview.", "start": 0.0, "duration": 5.0},
-            {"text": "Today we cover vector search architectures, chunking strategies, and precision citations.", "start": 5.2, "duration": 8.4},
-            {"text": "Notice how each chunk tracks start and end timestamps so citations can jump directly to the video moment.", "start": 14.0, "duration": 9.2},
-            {"text": "In production, pgvector enables fast cosine similarity search across multi-tenant workspaces.", "start": 24.0, "duration": 7.5},
-            {"text": "That concludes our high-level architecture walkthrough.", "start": 32.0, "duration": 6.0},
-        ]
+        logger.warning(f"Could not fetch transcript for {video_id}: {e}")
+        raise TranscriptUnavailableError(video_id, str(e)) from e
 
 
 async def process_youtube_ingestion(
@@ -122,11 +131,30 @@ async def process_youtube_ingestion(
         return total
 
     except Exception as e:
+        # Roll the whole rebuild back before recording the failure so a partial
+        # embed loop leaves no orphan chunk behind a FAILED banner and a failed
+        # reprocess never empties previously-indexed content (ai-honesty 5).
+        doc_id, tr_id, job_id = document.id, transcript_record.id, job.id
+        await db.rollback()
         logger.error(f"YouTube processing error: {e}", exc_info=True)
-        document.status = DocumentStatus.FAILED
-        document.error_message = str(e)
-        transcript_record.status = DocumentStatus.FAILED
-        job.status = JobStatus.FAILED
-        job.error = str(e)
+        # The rollback expired the in-session rows; reload them so the FAILED write
+        # is a clean UPDATE that fires no lazy load mid-commit in the async greenlet.
+        document = (
+            await db.execute(select(Document).where(Document.id == doc_id))
+        ).scalar_one_or_none()
+        transcript_record = (
+            await db.execute(select(Transcript).where(Transcript.id == tr_id))
+        ).scalar_one_or_none()
+        job = (
+            await db.execute(select(Job).where(Job.id == job_id))
+        ).scalar_one_or_none()
+        if document is not None:
+            document.status = DocumentStatus.FAILED
+            document.error_message = str(e)
+        if transcript_record is not None:
+            transcript_record.status = DocumentStatus.FAILED
+        if job is not None:
+            job.status = JobStatus.FAILED
+            job.error = str(e)
         await db.commit()
         raise
