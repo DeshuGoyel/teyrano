@@ -125,8 +125,11 @@ async def create_listing_inquiry(
         assigned_to=owner_id,
         source=LeadSource.PLATFORM,
         status=LeadStatus.NEW,
-        budget_max=listing.asking_price,
-        budget_currency=listing.currency,
+        # budget_min/budget_max stay NULL: the buyer stated no budget in an
+        # inquiry, and the asking price is a fact about the listing, not about
+        # them. Writing it here made the CRM show the seller's own number
+        # labelled as the buyer's ceiling. The UI renders NULL as "—", which
+        # is the honest answer; an agent records a told budget on the lead.
         requirements_text=notes or f"Inquiry for {listing.property.title if listing.property else 'Property'}",
         ai_score=0.0,
         is_hot=False,
