@@ -56,10 +56,16 @@ class Settings(BaseSettings):
     S3_REGION: str = "us-east-1"
 
     # AI & Embeddings
-    LLM_PROVIDER: str = "mock"  # "mock", "ollama", "openai", "anthropic"
+    LLM_PROVIDER: str = "mock"  # "mock", "ollama", "openai", "anthropic", "novita"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OPENAI_API_KEY: str = ""
     ANTHROPIC_API_KEY: str = ""
+    # Novita AI is an OpenAI-compatible CHAT endpoint. It is generation-only - Novita
+    # exposes no /embeddings, so this key can never back EMBEDDING_PROVIDER. It is a
+    # distinct provider (not an "openai" alias) so model_provider records "novita" and
+    # a Novita answer is never mislabelled as an OpenAI one (ai-honesty invariant 3).
+    NOVITA_API_KEY: str = ""
+    NOVITA_BASE_URL: str = "https://api.novita.ai/openai/v1"
     EMBEDDING_PROVIDER: str = "mock"  # "mock", "ollama", "openai"
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     EMBEDDING_DIMENSION: int = 1536
@@ -67,6 +73,7 @@ class Settings(BaseSettings):
     # Provider model overrides (fall back to per-provider defaults when blank)
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     ANTHROPIC_MODEL: str = "claude-3-5-sonnet-latest"
+    NOVITA_CHAT_MODEL: str = "deepseek/deepseek-v4-flash-0731"
     OLLAMA_LLM_MODEL: str = "llama3"
     OLLAMA_EMBED_MODEL: str = "nomic-embed-text"
 

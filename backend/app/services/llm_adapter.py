@@ -85,7 +85,7 @@ def _key_configured(key: Optional[str]) -> bool:
 
 
 class LLMAdapter:
-    """Multi-provider LLM adapter: Mock (explicit dev mode), Ollama, OpenAI, Anthropic."""
+    """Multi-provider LLM adapter: Mock (explicit dev mode), Ollama, OpenAI, Anthropic, Novita."""
 
     #: Prefix on every synthetic dev response. Tests and the UI key off this string,
     #: so a fabricated answer can never be presented as a real one.
@@ -96,6 +96,8 @@ class LLMAdapter:
         self.ollama_url = settings.OLLAMA_BASE_URL
         self.openai_key = settings.OPENAI_API_KEY
         self.anthropic_key = settings.ANTHROPIC_API_KEY
+        self.novita_key = settings.NOVITA_API_KEY
+        self.novita_url = settings.NOVITA_BASE_URL
         self.timeout = settings.LLM_TIMEOUT_SECONDS
         self.retries = settings.PROVIDER_MAX_RETRIES
 
@@ -105,7 +107,9 @@ class LLMAdapter:
             raise LLMUnavailableError(self.provider, "no API key configured")
         if self.provider == "anthropic" and not _key_configured(self.anthropic_key):
             raise LLMUnavailableError(self.provider, "no API key configured")
-        if self.provider not in ("mock", "ollama", "openai", "anthropic"):
+        if self.provider == "novita" and not _key_configured(self.novita_key):
+            raise LLMUnavailableError(self.provider, "no API key configured")
+        if self.provider not in ("mock", "ollama", "openai", "anthropic", "novita"):
             raise LLMUnavailableError(self.provider, "unknown provider")
 
     @classmethod
@@ -168,6 +172,27 @@ class LLMAdapter:
                         "max_tokens": max_tokens,
                     },
                     headers={"Authorization": f"Bearer {self.openai_key}"},
+                    timeout=self.timeout,
+                    retries=self.retries,
+                )
+                text = data["choices"][0]["message"]["content"]
+
+            elif self.provider == "novita":
+                # OpenAI-compatible chat body, but the request goes to Novita and the
+                # model id is Novita's own. Kept separate from the openai branch so the
+                # wire is honest about which vendor actually answered.
+                data = await _post_json(
+                    f"{self.novita_url}/chat/completions",
+                    payload={
+                        "model": settings.NOVITA_CHAT_MODEL,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        "temperature": temperature,
+                        "max_tokens": max_tokens,
+                    },
+                    headers={"Authorization": f"Bearer {self.novita_key}"},
                     timeout=self.timeout,
                     retries=self.retries,
                 )

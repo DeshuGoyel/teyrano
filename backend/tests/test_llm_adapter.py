@@ -148,6 +148,44 @@ async def test_openai_chat_routing(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_novita_chat_routing_and_headers(monkeypatch):
+    """Novita speaks the OpenAI wire, but the request must go to Novita's host and the
+    model id must be Novita's own - otherwise model_provider would claim 'openai' for
+    an answer a different vendor produced (ai-honesty invariant 3)."""
+    a = _fresh_llm("novita")
+    a.novita_key = "sk-novita-test"
+    captured = {}
+
+    async def fake_post(url, *, payload, headers=None, timeout, retries):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = payload
+        return {"choices": [{"message": {"content": "novita answer"}}]}
+
+    monkeypatch.setattr(adapters, "_post_json", fake_post)
+    assert await a.generate_response("sys", "q") == "novita answer"
+    assert "api.novita.ai" in captured["url"]
+    assert captured["url"].endswith("/chat/completions")
+    assert captured["headers"]["Authorization"] == "Bearer sk-novita-test"
+    assert captured["payload"]["model"] == adapters.settings.NOVITA_CHAT_MODEL
+
+
+@pytest.mark.asyncio
+async def test_novita_missing_key_raises_before_network(monkeypatch):
+    """A Novita deployment with no key is a misconfiguration and must fail closed,
+    exactly like openai/anthropic - never a silent fallthrough."""
+    async def no_network(*args, **kwargs):  # pragma: no cover - must never run
+        raise AssertionError("an unconfigured novita key must not reach the network")
+
+    monkeypatch.setattr(adapters, "_post_json", no_network)
+    a = _fresh_llm("novita")
+    a.novita_key = ""
+    with pytest.raises(LLMUnavailableError) as exc:
+        await a.generate_response("sys", "q")
+    assert exc.value.provider == "novita"
+
+
+@pytest.mark.asyncio
 async def test_ollama_routing(monkeypatch):
     a = _fresh_llm("ollama")
 
