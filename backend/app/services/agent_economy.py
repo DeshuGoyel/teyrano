@@ -12,9 +12,9 @@ Two invariants the marketplace depends on, kept here so they have one home:
   upgrade — a failed debit can never leave a free upgrade behind.
 """
 
-from typing import Optional, Tuple
+from typing import Optional, Set, Tuple
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.agent_profile import (
@@ -24,6 +24,8 @@ from app.models.agent_profile import (
     Mandate,
     MandateStatus,
 )
+from app.models.deal import DealParticipant, DealRoom, DealStage
+from app.models.property import Listing
 
 # Price list in promotion credits per month of service. 1 credit is the same
 # neutral unit a promotion-day costs (see app.services.wallet), so an agent's
@@ -128,3 +130,59 @@ async def find_active_mandate_conflict(
         ).limit(1)
     )).scalar_one_or_none()
     return existing
+
+
+# Roles that mark a deal-room participant as a brokerage principal on the deal
+# (as opposed to a lawyer, banker, inspector, etc., who is not credited).
+_AGENT_PARTICIPANT_ROLES = ("buyer_agent", "seller_agent")
+
+
+async def recompute_deals_closed(db: AsyncSession, agent_user_id: str) -> int:
+    """Rewrite ``AgentProfile.deals_closed`` from the deal rooms this person
+    actually worked on that reached COMPLETED.
+
+    Derived and aggregate on purpose — the same rule as ``recompute_rating``: the
+    stored number is always exactly the count of completed rooms, so a storefront's
+    "closed deals" figure cannot be inflated without a real closed deal behind it.
+    Someone is credited with a room when they managed its listing, or were an
+    active buyer/seller-side agent on the deal.
+    """
+    managed = select(Listing.id).where(Listing.agent_id == agent_user_id)
+    co_working = select(DealParticipant.deal_room_id).where(
+        DealParticipant.user_id == agent_user_id,
+        DealParticipant.is_active.is_(True),
+        DealParticipant.role.in_(_AGENT_PARTICIPANT_ROLES),
+    )
+    closed = int((await db.execute(
+        select(func.count(func.distinct(DealRoom.id))).where(
+            DealRoom.current_stage == DealStage.COMPLETED,
+            or_(DealRoom.listing_id.in_(managed), DealRoom.id.in_(co_working)),
+        )
+    )).scalar() or 0)
+
+    profile = (await db.execute(
+        select(AgentProfile).where(AgentProfile.user_id == agent_user_id)
+    )).scalar_one_or_none()
+    if profile is not None:
+        profile.deals_closed = closed
+    return closed
+
+
+async def agent_user_ids_for_room(db: AsyncSession, room: DealRoom) -> Set[str]:
+    """The brokerage principals credited with a deal room: whoever managed its
+    listing, plus any active buyer/seller-side agent participating in the room."""
+    ids: Set[str] = set()
+    listing = (await db.execute(
+        select(Listing).where(Listing.id == room.listing_id)
+    )).scalar_one_or_none()
+    if listing and listing.agent_id:
+        ids.add(listing.agent_id)
+    participants = (await db.execute(
+        select(DealParticipant).where(
+            DealParticipant.deal_room_id == room.id,
+            DealParticipant.is_active.is_(True),
+            DealParticipant.role.in_(_AGENT_PARTICIPANT_ROLES),
+        )
+    )).scalars().all()
+    ids.update(p.user_id for p in participants)
+    return ids

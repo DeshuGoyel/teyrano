@@ -32,6 +32,7 @@ from app.models.deal import (
     MilestoneStatus,
 )
 from app.models.property import Listing
+from app.services import agent_economy
 from app.services.fx import to_usd_sql
 from app.schemas.property_os import (
     CounterOfferCreate,
@@ -509,6 +510,14 @@ async def advance_deal_stage(
             "to_stage": stage.value,
         },
     )
+    # A completed deal is a real closure, so the credited agents' storefront
+    # "closed deals" figure is recomputed here from the completed rooms — derived,
+    # not incremented, exactly like the rating. Run after the stage commit so the
+    # COUNT sees this room as COMPLETED.
+    if stage == DealStage.COMPLETED:
+        for agent_user_id in await agent_economy.agent_user_ids_for_room(db, room):
+            await agent_economy.recompute_deals_closed(db, agent_user_id)
+        await db.commit()
     return room
 
 

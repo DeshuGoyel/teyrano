@@ -7010,7 +7010,7 @@
           "Agents"
         ],
         "summary": "Get Agent Public Profile",
-        "description": "Public storefront card: track record, rating, closed volume.",
+        "description": "Public storefront card: derived rating, review count, and completed-deal count.",
         "operationId": "get_agent_public_profile_api_v1_agents__agent_id__get",
         "parameters": [
           {

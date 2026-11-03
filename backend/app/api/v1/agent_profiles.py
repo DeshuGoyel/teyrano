@@ -207,7 +207,7 @@ async def get_agent_public_profile(
     agent_id: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Public storefront card: track record, rating, closed volume."""
+    """Public storefront card: derived rating, review count, and completed-deal count."""
     stmt = select(AgentProfile).where(AgentProfile.id == agent_id)
     result = await db.execute(stmt)
     profile = result.scalar_one_or_none()
