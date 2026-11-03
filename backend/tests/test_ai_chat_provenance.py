@@ -25,6 +25,8 @@ import uuid
 import pytest
 from httpx import AsyncClient
 
+import app.services.llm_adapter as adapters
+from app.core.config import settings
 from app.models.agent_profile import AIConversation, AIConversationMessage
 from app.models.property import Listing, ListingStatus, ListingType, Property, PropertyType
 from tests.conftest import TestSessionLocal
@@ -201,3 +203,70 @@ async def test_empty_catalogue_is_reported_as_empty(async_client: AsyncClient):
     assert body["intent_detected"] == "property_search"
     assert not body["listings_suggested"]
     assert "koi ACTIVE listing record nahi hai" in body["response"]
+
+
+# ---- a live provider really is wired in, and degrades honestly -------------
+
+MODEL_ANSWER = "Gurugram inventory ranges widely; check each card's verification level."
+
+
+@pytest.mark.asyncio
+async def test_live_provider_answer_is_stored_as_model_generated(
+    async_client: AsyncClient, monkeypatch
+):
+    """When a live provider answers, the reply is genuinely model-generated, so both
+    the wire response and the stored row must say so and name the model."""
+    monkeypatch.setattr(adapters.llm_adapter, "provider", "openai")
+    monkeypatch.setattr(adapters.llm_adapter, "openai_key", "sk-test")
+
+    async def fake_post(url, **kwargs):
+        return {"choices": [{"message": {"content": MODEL_ANSWER}}]}
+
+    monkeypatch.setattr(adapters, "_post_json", fake_post)
+
+    headers, _ = await _register(async_client, "prov.live@secmail.io")
+    res = await async_client.post(f"{AI}/chat", json={"content": "3BHK in Gurugram"}, headers=headers)
+    assert res.status_code == 200, res.text
+    body = res.json()
+
+    assert body["ai_generated"] is True
+    assert body["generated_by"] == "model"
+    assert body["model_used"] == settings.OPENAI_CHAT_MODEL
+    assert body["response"] == MODEL_ANSWER
+    # A model still did not filter by the asker's words, so the flag stays honest.
+    assert body["listings_filtered_by_query"] is False
+    assert NO_MODEL_MARKER not in body["response"]
+
+    rows = {r.role: r for r in await _rows(body["conversation_id"])}
+    assert rows["assistant"].ai_generated is True
+    assert rows["assistant"].model_used == settings.OPENAI_CHAT_MODEL
+
+
+@pytest.mark.asyncio
+async def test_provider_failure_falls_back_to_template_without_lying(
+    async_client: AsyncClient, monkeypatch
+):
+    """A live provider that raises (missing key, no balance, empty completion) keeps
+    the keyword template and stays labelled ai_generated=False - never a fake AI
+    answer, and never a crash."""
+    monkeypatch.setattr(adapters.llm_adapter, "provider", "openai")
+    monkeypatch.setattr(adapters.llm_adapter, "openai_key", "sk-test")
+
+    async def boom(url, **kwargs):
+        raise RuntimeError("NOT_ENOUGH_BALANCE")
+
+    monkeypatch.setattr(adapters, "_post_json", boom)
+
+    headers, _ = await _register(async_client, "prov.fallback@secmail.io")
+    res = await async_client.post(f"{AI}/chat", json={"content": "3BHK in Gurugram"}, headers=headers)
+    assert res.status_code == 200, res.text
+    body = res.json()
+
+    assert body["ai_generated"] is False
+    assert body["generated_by"] == "template"
+    assert body["model_used"] is None
+    assert NO_MODEL_MARKER in body["response"]
+
+    rows = {r.role: r for r in await _rows(body["conversation_id"])}
+    assert rows["assistant"].ai_generated is False
+    assert rows["assistant"].model_used is None

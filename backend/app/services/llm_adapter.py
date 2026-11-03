@@ -112,6 +112,22 @@ class LLMAdapter:
         if self.provider not in ("mock", "ollama", "openai", "anthropic", "novita"):
             raise LLMUnavailableError(self.provider, "unknown provider")
 
+    @property
+    def active_model(self) -> Optional[str]:
+        """The model id this provider actually sends, or None for mock.
+
+        Callers record this as provenance (``model_used``) so an answer names the
+        model that produced it instead of a reader guessing from how fluent it
+        sounds (ai-honesty invariant 3). ``mock`` runs no model, so it returns
+        None rather than inventing a model name.
+        """
+        return {
+            "openai": settings.OPENAI_CHAT_MODEL,
+            "anthropic": settings.ANTHROPIC_MODEL,
+            "novita": settings.NOVITA_CHAT_MODEL,
+            "ollama": settings.OLLAMA_LLM_MODEL,
+        }.get(self.provider)
+
     @classmethod
     def _dev_response(cls, user_prompt: str) -> str:
         # Echoes the question so a developer can see the wiring works, and says out

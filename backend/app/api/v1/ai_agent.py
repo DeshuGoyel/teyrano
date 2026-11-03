@@ -20,6 +20,7 @@ from app.models.agent_profile import (
 from app.services.inquiry import create_listing_inquiry
 from app.services import market_intel
 from app.services import country_packs
+from app.services.llm_adapter import LLMUnavailableError, llm_adapter
 from app.schemas.property_os import (
     AIAgentRequest,
     AIAgentResponse,
@@ -51,15 +52,21 @@ async def chat_with_ai_agent(
     """
     Conversational property assistant.
 
-    What actually runs: a keyword matcher picks one of four canned paragraphs and,
-    for a property-shaped question, attaches the healthiest ACTIVE listings of the
-    public catalogue (a Listing row has no workspace column). No language model is
-    called, so the reply carries ``ai_generated: false`` and
-    ``generated_by: "template"``, and the stored assistant row records the same - the
-    console labels it instead of letting a template read as an AI answer
-    (`.qoder/rules/ai-honesty.md`, invariants 3 and 7).
-    - Multi-turn: the conversation id threads the messages together; it does not
-      give the matcher any memory of earlier turns
+    Two honest paths:
+    - Default (``mock`` provider, i.e. dev/test): a keyword matcher picks one of four
+      canned paragraphs and, for a property-shaped question, attaches the healthiest
+      ACTIVE listings of the public catalogue. No language model is called, so the
+      reply carries ``ai_generated: false`` and ``generated_by: "template"``.
+    - A live provider (openai / anthropic / novita / ollama): its answer is used and
+      stored with ``ai_generated: true`` + the ``model_used`` id. If the provider is
+      unreachable, has no key/balance, or returns an empty completion, we fall back to
+      the template above rather than failing the chat - and it stays labelled
+      ``ai_generated: false`` so a canned paragraph never reads as a model answer
+      (`.qoder/rules/ai-honesty.md`, invariants 3 and 7).
+
+    Either way:
+    - Multi-turn: the conversation id threads the messages together; the template
+      matcher has no memory of earlier turns
     - Intent buckets: property search, valuation, legal due diligence, other
     - Listings come from recorded rows, each with its stored verification level and
       health score; a low level is reported, never hidden. They are NOT filtered by
@@ -111,6 +118,9 @@ async def chat_with_ai_agent(
     listings_to_suggest = []
     actions = []
     follow_ups = []
+    # Real records offered to a live model as grounding, so it quotes rows rather than
+    # inventing them. Empty when the intent is not a property search.
+    listing_context = ""
 
     if any(k in query_lower for k in ["bhk", "bedroom", "buy", "flat", "apartment", "villa", "rent", "house", "plot", "sector", "gurgaon", "dubai", "mumbai", "noida"]):
         intent = "property_search"
@@ -129,6 +139,19 @@ async def chat_with_ai_agent(
         # and turned every property-search chat into a 500.
         listings_to_suggest = [ListingSearchItem.model_validate(l) for l in listings_found]
         properties_to_suggest = [l.property for l in listings_found if l.property is not None]
+
+        # Grounding context read off the ORM rows (a ListingSearchItem has no
+        # `.property`, so pulling fields off the response models would raise).
+        context_lines = []
+        for _l in listings_found[:3]:
+            _p = _l.property
+            _verif_obj = getattr(_p, "verification_level", None) or getattr(_l, "verification_level", None)
+            _verif = getattr(_verif_obj, "value", _verif_obj)
+            context_lines.append(
+                f"- {_p.title if _p else '(unit)'} | city={_p.city if _p else 'unknown'} "
+                f"| price={_l.asking_price} {_l.currency} | verification={_verif}"
+            )
+        listing_context = "\n".join(context_lines)
 
         # The matcher does not read the query against city/BHK/price, so the reply
         # must not claim it did. These are the healthiest ACTIVE rows of the public
@@ -203,6 +226,38 @@ async def chat_with_ai_agent(
             "Property purchase par stamp duty aur hidden charges calculate karo",
         ]
 
+    # When a live model provider is configured and actually answers, the reply really
+    # is model-generated, so it is stored with ai_generated=True and the model id.
+    # Mock is dev-only (it returns a labelled dev string, not a user answer), so the
+    # keyword template stays authoritative there. If the provider raises - missing key,
+    # no balance, empty completion - we keep the template, honestly labelled
+    # ai_generated=False, rather than failing the chat or passing off a canned
+    # paragraph as an AI answer (ai-honesty invariants 3 and 7).
+    ai_generated = False
+    generated_by = "template"
+    model_used = None
+    if llm_adapter.provider != "mock":
+        system_prompt = (
+            "You are Teyrano's real-estate assistant. Answer the user's question using "
+            "ONLY the facts in the CONTEXT below. Never claim you searched, matched or "
+            "filtered listings by the user's words. If a fact is not in the CONTEXT, "
+            "write 'CONFIRM: <what is needed>' instead of guessing. Never assert legal "
+            "title, OC/CC, RERA approval, ROI or dues status. Keep it concise."
+        )
+        user_prompt = (
+            f"QUESTION: {user_query}\n\nCONTEXT (real records, not filtered by the question):\n"
+            f"{listing_context or '(no listing records supplied)'}"
+        )
+        try:
+            model_answer = await llm_adapter.generate_response(system_prompt, user_prompt)
+        except LLMUnavailableError:
+            model_answer = None
+        if model_answer:
+            ai_text = model_answer
+            ai_generated = True
+            generated_by = "model"
+            model_used = llm_adapter.active_model
+
     # Save assistant message. Provenance is stored, not derived from this response:
     # a badge that only the POST payload carries is gone after a reload, and then a
     # canned paragraph is indistinguishable from a model answer in the history.
@@ -211,7 +266,8 @@ async def chat_with_ai_agent(
         role="assistant",
         content=ai_text,
         tool_name=intent,
-        ai_generated=False,
+        ai_generated=ai_generated,
+        model_used=model_used,
         created_at=user_msg.created_at + timedelta(microseconds=1),
     )
     db.add(asst_msg)
@@ -226,8 +282,9 @@ async def chat_with_ai_agent(
         actions_taken=actions,
         follow_up_questions=follow_ups,
         intent_detected=intent,
-        ai_generated=False,
-        generated_by="template",
+        ai_generated=ai_generated,
+        generated_by=generated_by,
+        model_used=model_used,
         listings_filtered_by_query=False,
     )
 
