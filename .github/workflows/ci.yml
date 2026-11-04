@@ -34,18 +34,19 @@ jobs:
       # not needed here. Provider credentials are deliberately absent: LLM calls
       # are monkeypatched, and a test that needs a real provider is not a unit test.
       #
-      # R1 refocus: the suite runs TWICE so both shipping modes are proven. All-on
-      # must be fully green (labs routes registered, zero skips); labs-off - the
-      # production default - must be green with the labs suites SKIPPED, never
-      # silently passing and never failing. The counts are pinned here because a
-      # mode that quietly stops running tests is worse than a red run.
-      - name: Run tests (all labs modules enabled)
+      # R1b (docs/slices/R1b.md): labs modules ship ON by default, so the suite runs
+      # TWICE to prove both surfaces. The default run (no LABS_MODULES set) is the
+      # production surface and must be fully green (labs routes registered, zero
+      # skips); the explicit opt-out (LABS_MODULES="") is the buyer-only surface and
+      # must be green with the labs suites SKIPPED, never silently passing and never
+      # failing. The counts are pinned here because a mode that quietly stops running
+      # tests is worse than a red run.
+      - name: Run tests (labs modules on - production default)
         env:
           ENVIRONMENT: development
-          LABS_MODULES: "youtube,knowledge,memory,tasks,reports,automations"
         run: python -m pytest -q
 
-      - name: Run tests (labs modules off - production default)
+      - name: Run tests (labs modules off - opt-out buyer-only surface)
         env:
           ENVIRONMENT: development
           LABS_MODULES: ""
@@ -62,11 +63,9 @@ jobs:
       # openapi.json is what the Lovable build is integrated against. When it drifts,
       # the frontend is coding against endpoints that no longer exist (or missing new
       # response fields), so a stale file has to be a build failure, not a surprise.
-      # Pinned labs-off: the committed contract is the production surface, and
-      # test_labs_gate.py already proves the labs routes exist when enabled.
+      # Generated with the default (labs-on) surface, which is the contract R1b ships;
+      # the opt-out surface is proven by the LABS_MODULES="" test run, not the schema.
       - name: Verify the committed OpenAPI contract is current
-        env:
-          LABS_MODULES: ""
         run: |
           python dump_openapi.py
           cd ..

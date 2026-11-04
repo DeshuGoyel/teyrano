@@ -8,10 +8,12 @@ _DEV_SECRET_MARKER = "change-in-production"
 # length check, so a copy-paste deploy would otherwise boot on a public secret.
 _PLACEHOLDER_SECRET_PREFIXES = ("REPLACE_", "generate-a-strong", "your-", "changeme")
 
-# R1 (docs/slices/R1.md): the knowledge-workspace modules that are NOT part of the
-# buyer MVP. They ship in the codebase but register their routers only when named in
-# LABS_MODULES. Empty default = production surface. "invest" and "capital" exist as
-# frontend-only view switches and are deliberately NOT valid backend values.
+# R1 (docs/slices/R1.md) gated these; R1b (docs/slices/R1b.md) ships them ON by
+# default. They are the knowledge-workspace modules that were never part of the buyer
+# MVP. They register their routers when named in LABS_MODULES, whose default is now the
+# full set; an operator may still set LABS_MODULES empty to ship the buyer-only surface.
+# "invest" and "capital" exist as frontend-only view switches and are deliberately NOT
+# valid backend values.
 LABS_MODULE_VALUES = ("youtube", "knowledge", "memory", "tasks", "reports", "automations")
 
 
@@ -113,13 +115,14 @@ class Settings(BaseSettings):
     # read it, and renaming would break deploys that R1 promised not to break.
     N8N_WEBHOOK_SECRET: str = "teyrano_n8n_secure_webhook_shared_key"
 
-    # Labs modules (R1 refocus). Comma or JSON list, empty by default. Router
-    # registration in app/api/router.py is gated on this; models, services and tests
-    # all stay, so enabling a module here brings its routes back unchanged.
+    # Labs modules. Comma or JSON list. R1b ships the full set by default
+    # (docs/slices/R1b.md); set it empty to opt out and ship the buyer-only surface.
+    # Router registration in app/api/router.py is gated on this; models, services and
+    # tests all stay, so disabling a module here hides its routes unchanged.
     # NoDecode: pydantic-settings pre-parses List fields as strict JSON and raises
     # before field validators can run - the comma form ("tasks,reports") must reach
     # assemble_labs_modules as the raw string it documents as valid.
-    LABS_MODULES: Annotated[List[str], NoDecode] = []
+    LABS_MODULES: Annotated[List[str], NoDecode] = list(LABS_MODULE_VALUES)
 
     # Platform operators. Emails listed here are granted the cross-tenant
     # is_admin flag at registration; empty by default so no one is privileged
