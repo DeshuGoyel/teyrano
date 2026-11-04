@@ -152,7 +152,12 @@ const COMPARE_ROWS: CompareRow[] = [
     label: 'Verification',
     value: (i) => `${verificationLabel(i.property?.verification_level)}${i.property?.is_verified ? ' (verified)' : ''}`,
   },
-  { label: 'Trust score', value: (i) => plain(i.property?.trust_score) },
+  {
+    label: 'Trust score',
+    // A stored 0.0 on an unverified home is the column default, not a measurement;
+    // plain() cannot see that difference, so gate on the one fact that can (is_verified).
+    value: (i) => (i.property?.is_verified ? plain(i.property.trust_score) : '—'),
+  },
   { label: 'RERA / registry ID', value: (i) => plain(i.property?.rera_id) },
   { label: 'OC / CC status', value: (i) => humanize(i.property?.oc_cc_status) },
   { label: 'Listing health score', value: (i) => plain(i.listing_health_score) },

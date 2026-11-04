@@ -473,7 +473,9 @@ export const PropertyDiscoveryView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC]">
                     <span className="text-[10px] uppercase font-bold text-[#5F646D] block">Trust Score</span>
                     <span className="text-[#2A2E34] font-semibold">
-                      {Math.round(detail.trust_score)}
+                      {/* Same rule as the card badge: an unverified home's stored 0.0 is the
+                          column default, not a measurement - show the absence, not a zero. */}
+                      {detail.is_verified ? Math.round(detail.trust_score) : '—'}
                       {detail.is_verified ? ' • Verified' : ' • Not yet verified'}
                     </span>
                   </div>

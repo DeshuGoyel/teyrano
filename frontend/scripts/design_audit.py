@@ -435,6 +435,32 @@ if os.path.isfile(DISCOVERY_VIEW):
             discovery_claims.append(
                 "views/PropertyDiscoveryView.tsx asserts a photo the listing data does not carry: %r" % phrase)
 
+# A default value is not a measurement. `trust_score` is NOT NULL in the store, so an
+# unverified home reads back the column default (0.0) - identical on screen to a home
+# scored zero after review. The one fact that separates them is `is_verified`, so every
+# read that DISPLAYS the score must branch on it (the app's own rule: absence renders as
+# a dash, never as a zero). `?? 0` is the same collapse written explicitly. Interface
+# declarations are type-only and skipped. If a real trust measurement ever lands, delete
+# this rule only by gating every render on that data - not by removing the guard.
+trust_reads = []
+if os.path.isdir(VIEWS):
+    for name in sorted(os.listdir(VIEWS)):
+        if not name.endswith(".tsx"):
+            continue
+        body = open(os.path.join(VIEWS, name), encoding="utf-8").read()
+        depth = 0
+        for lineno, line in enumerate(body.split("\n"), 1):
+            if "trust_score" in line and (
+                    re.search(r"\?\?\s*0", line)
+                    or re.search(r"plain\([^)]*trust_score", line)
+                    or re.search(r"Math\.round\([^)]*trust_score", line)):
+                # depth < 0 at the match means the '{expr}' of a guarding ternary opened
+                # on an earlier line and has not closed - the same shape the card fix uses.
+                if "is_verified" not in line and depth >= 0:
+                    trust_reads.append("views/%s:%d renders trust_score without an is_verified gate"
+                                       % (name, lineno))
+            depth += line.count("{") - line.count("}")
+
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
 views = []
 if os.path.isdir(VIEWS):
@@ -533,6 +559,7 @@ section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
 section("PUBLIC SITE CLAIMING MORE THAN THE CODE DOES (hard rule)", PUBLIC_ISSUES)
 section("CONSOLE ASSISTANT CLAIMING A MODEL THAT IS NOT CALLED (hard rule)", assistant_claims)
 section("LISTING CARD ASSERTING A PHOTO NOT PRESENT IN ITS DATA (hard rule)", discovery_claims)
+section("TRUST SCORE DEFAULT RENDERED AS A MEASUREMENT (hard rule)", trust_reads)
 section("SHIPPED HTML WITH AN INLINE SCRIPT THAT DOES NOT PARSE (hard rule)", sorted(set(broken_js)))
 
 print("\n%d finding(s)" % fails)

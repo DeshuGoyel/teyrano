@@ -476,7 +476,9 @@ export const AIAgentChatView: React.FC = () => {
                             </div>
                             <div className="text-[10px] text-[#5F646D] mt-1">
                               Level: {listing.property?.verification_level || 'unknown'} • Trust{' '}
-                              {listing.property?.trust_score ?? 0}
+                              {/* `?? 0` here rendered the stored column default as a measured
+                                  zero; an unverified home has no trust reading (absence = dash). */}
+                              {listing.property?.is_verified ? listing.property.trust_score : '—'}
                             </div>
                           </div>
 
