@@ -1,10 +1,11 @@
 /**
- * R1 refocus: the frontend mirror of the backend LABS_MODULES flag.
+ * R1 gated these behind a flag; R1b (docs/slices/R1b.md) ships them ON by default.
  *
  * VITE_LABS_MODULES takes a comma-separated list (same vocabulary as the backend
- * plus two FRONTEND-ONLY tokens - see CAPITAL_AND_INVEST_NOTE). Empty/unset is
- * the production default: the buyer/CRM surface only, and a disabled module's
- * nav entries and routes disappear from the console entirely.
+ * plus two FRONTEND-ONLY tokens - see CAPITAL_AND_INVEST_NOTE). UNSET is the R1b
+ * default: every module on. An EXPLICIT empty string ('') is the opt-out - the
+ * buyer/CRM surface only, where a disabled module's nav entries and routes
+ * disappear from the console entirely.
  *
  * CAPITAL_AND_INVEST_NOTE: 'capital' (Wallet & Plans) and 'invest' (Cross-Border
  * Desk) gate views that are built on CORE endpoints (wallet, fx) which the backend
@@ -53,7 +54,19 @@ export function parseLabsModules(raw: string | undefined): Set<LabsModule> {
   return enabled;
 }
 
-export const ENABLED_LABS: ReadonlySet<LabsModule> = parseLabsModules(
+/** Resolve the enabled set from the raw VITE_LABS_MODULES value.
+ * UNSET (undefined) is the R1b default: every module on. An EXPLICIT empty string
+ * is the opt-out to the buyer-only surface. This mirrors the backend LABS_MODULES
+ * default exactly, so a build that sets neither and a deploy that sets neither show
+ * the same surface. An unknown token throws (see parseLabsModules). */
+export function resolveEnabledLabs(raw: string | undefined): Set<LabsModule> {
+  return raw === undefined ? new Set<LabsModule>(LAB_MODULE_VALUES) : parseLabsModules(raw);
+}
+
+// Unset => the R1b default (all modules on). An explicit '' => opt out to the
+// buyer-only surface. This mirrors the backend LABS_MODULES default exactly, so a
+// build that sets neither and a deploy that sets neither show the same surface.
+export const ENABLED_LABS: ReadonlySet<LabsModule> = resolveEnabledLabs(
   import.meta.env.VITE_LABS_MODULES as string | undefined,
 );
 

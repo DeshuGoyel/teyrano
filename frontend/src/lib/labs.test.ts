@@ -3,15 +3,16 @@ import {
   LAB_MODULE_VALUES,
   VIEW_LABS_MODULE,
   parseLabsModules,
+  resolveEnabledLabs,
   isViewEnabled,
   type LabsModule,
 } from './labs';
 import type { NavTab } from '../context/AppContext';
 
-// The R1 promise, asserted on the pure mapping: labs off hides the nine optional
-// views (plus the dashboard, bound to 'knowledge' because it renders report and
-// RAG telemetry), and nothing else. The nav filter and the route guard both read
-// exactly this function, so these counts are what a user sees.
+// R1 gated the optional views behind a flag; R1b ships them ON by default. The pure
+// mapping is still what the nav filter and the route guard read, so with the flag off
+// (the opt-out) it hides exactly the nine gated views plus the dashboard (bound to
+// 'knowledge' because it renders report and RAG telemetry) - and nothing else.
 const ALL_VIEW_TABS: NavTab[] = [
   'properties', 'ai-agent', 'crm', 'deal-room', 'monetization', 'family-room',
   'safety-desk', 'invest', 'dashboard', 'library', 'youtube', 'chat', 'tasks',
@@ -19,10 +20,13 @@ const ALL_VIEW_TABS: NavTab[] = [
 ];
 
 describe('parseLabsModules (VITE_LABS_MODULES)', () => {
-  it('treats unset and blank as "no labs"', () => {
-    expect(parseLabsModules(undefined).size).toBe(0);
+  it('treats a blank string as "no labs" (the opt-out value)', () => {
     expect(parseLabsModules('').size).toBe(0);
     expect(parseLabsModules(' , ').size).toBe(0);
+  });
+
+  it('the parser alone maps undefined to nothing (the default lives in resolveEnabledLabs)', () => {
+    expect(parseLabsModules(undefined).size).toBe(0);
   });
 
   it('parses the comma form, trimming and lowercasing', () => {
@@ -36,7 +40,35 @@ describe('parseLabsModules (VITE_LABS_MODULES)', () => {
   });
 });
 
-describe('isViewEnabled with the flag off (production default)', () => {
+describe('resolveEnabledLabs (the R1b default)', () => {
+  it('UNSET enables every module - labs are on by default now', () => {
+    const on = resolveEnabledLabs(undefined);
+    expect([...on].sort()).toEqual([...LAB_MODULE_VALUES].sort());
+    // and every gated view is therefore reachable in the default build
+    for (const tab of ALL_VIEW_TABS) {
+      expect(isViewEnabled(tab, on)).toBe(true);
+    }
+  });
+
+  it("an EXPLICIT empty string is the opt-out to the buyer-only surface", () => {
+    expect(resolveEnabledLabs('').size).toBe(0);
+    expect(isViewEnabled('reports', resolveEnabledLabs(''))).toBe(false);
+    expect(isViewEnabled('properties', resolveEnabledLabs(''))).toBe(true);
+  });
+
+  it('a partial list enables exactly those modules', () => {
+    expect([...resolveEnabledLabs('youtube, knowledge')].sort()).toEqual([
+      'knowledge',
+      'youtube',
+    ]);
+  });
+
+  it('an unknown token still breaks the build, default on or off', () => {
+    expect(() => resolveEnabledLabs('tube')).toThrow(/unknown module 'tube'/);
+  });
+});
+
+describe('isViewEnabled with the flag off (the opt-out surface)', () => {
   const off = new Set<LabsModule>();
 
   it('hides exactly the nine gated views plus the knowledge-bound dashboard', () => {
