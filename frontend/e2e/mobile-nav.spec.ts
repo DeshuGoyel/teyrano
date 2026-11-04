@@ -9,11 +9,12 @@ import { expect, Page, Route, test } from '@playwright/test';
  * accessible name, or it cannot be dismissed, a keyboard or screen-reader user on a
  * phone is stuck on the catalogue.
  *
- * R1 refocus: the e2e build ships with VITE_LABS_MODULES unset - the production
- * default - so the optional labs entries (Wallet, Cross-Border Desk, Telemetry,
- * Reports, Vault, Automations, Memory) are absent from the nav, not dimmed. The
- * expectations below are the labs-off surface; labs-off journeys get their own
- * coverage in labs-off.spec.ts.
+ * R1b (docs/slices/R1b.md): labs modules ship ON by default, so the e2e build
+ * (VITE_LABS_MODULES unset) shows the full console nav - the optional labs entries
+ * (Wallet, Cross-Border Desk, Telemetry, Reports, Vault, Automations, Memory) are
+ * present, not hidden. The expectations below are the labs-on surface; the opt-out
+ * (VITE_LABS_MODULES='') refusal path is covered by resolveEnabledLabs in
+ * src/lib/labs.test.ts, since a single e2e build can only ship one surface.
  *
  * `/api/*` is stubbed per test, so the console opens without a backend; the views are
  * not under test here, only the way you reach them.
@@ -55,19 +56,28 @@ const STATS = {
   integration_count: 0,
 };
 
-/** Every entry `navSections` exposes with the labs modules off, in drawer order. */
+/** Every entry `navSections` exposes with the labs modules ON (the R1b default),
+ *  in drawer order. */
 const NAV_LABELS = [
   'Profile & Account',
   'Property Catalogue',
   'Agent Console',
   'Broker OS & CRM',
   'Deal Room & Escrow',
+  'Wallet & Plans',
+  'Cross-Border Desk',
   'Family Decision Room',
   'Trust & Safety Desk',
+  'Intelligence Telemetry',
+  'Valuation & Legal Reports',
+  'Verification Vault',
+  'Workflow Automations',
+  'Memory & Consent',
   'Compliance & Settings',
 ];
 
-/** Entries the R1 flag must remove from the nav entirely when off. */
+/** Entries the R1 flag used to remove when off; R1b ships them, so they must now
+ *  be present in the drawer. */
 const LABS_NAV_LABELS = [
   'Wallet & Plans',
   'Cross-Border Desk',
@@ -128,16 +138,16 @@ test.describe('console navigation at 360px', () => {
     }
   });
 
-  test('disabled labs modules are absent from the drawer, not dimmed', async ({ page }) => {
-    // R1: a greyed entry would still advertise a capability this build does not
-    // ship; the honest mobile surface is silence, not a locked door.
+  test('the labs views are present in the drawer (R1b ships them on by default)', async ({ page }) => {
+    // R1 hid these behind a flag; R1b enables them by default, so the honest mobile
+    // surface now advertises the capability because the build actually ships it.
     await openConsole(page);
     await page.getByRole('button', { name: 'Open navigation' }).click();
 
     for (const label of LABS_NAV_LABELS) {
       await expect(
-        drawer(page).getByRole('button', { name: new RegExp(label, 'i') }),
-      ).toHaveCount(0);
+        drawer(page).getByRole('button', { name: new RegExp(label, 'i') }).first(),
+      ).toBeVisible();
     }
   });
 
