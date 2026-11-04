@@ -130,30 +130,26 @@ def confidence_from_sample(sample_size: int) -> str:
     return "low"
 
 
-async def comparables_count(
+async def valuation_basis(
     db: AsyncSession,
     city: Optional[str] = None,
     country_code: Optional[str] = None,
     property_type: Optional[PropertyType] = None,
-) -> Tuple[int, str]:
-    """Count real comparable ACTIVE listings. Falls back from city -> country so
-    the sample size is honest about what geographic scope was actually used."""
-    if city:
-        n = len(await _active_rows(db, city=city, property_type=property_type))
-        if n > 0:
-            return n, f"city~{city}"
-    n = len(await _active_rows(db, country_code=country_code, property_type=property_type))
-    return n, (f"country~{country_code}" if country_code else "global")
+) -> Tuple[float, str, int, str]:
+    """Resolve the comparable set an AVM is computed from and report BOTH the
+    median price/sqft and the sample size from that ONE row set, so a valuation can
+    never present a comparable count that disagrees with its data_source - the bug
+    where "2 comparables" sat beside "no local comparable listings available", a
+    reference band dressed up as an evidence-backed reading.
 
+    Scoped strictly to the caller's city AND country. A fallback that widened the
+    scope for the count but not for the rate is exactly what let the two disagree,
+    and pulling another market's listings in would also mix currencies (4,000,000
+    AED is not 4,000,000 INR). When the requested scope holds no comparable, the
+    number is a labelled reference band and the count is honestly zero.
 
-async def estimate_price_per_sqft(
-    db: AsyncSession,
-    city: Optional[str] = None,
-    country_code: Optional[str] = None,
-    property_type: Optional[PropertyType] = None,
-) -> Tuple[float, str, int]:
-    """Median effective price/sqft from real comps; reference band as a labelled
-    fallback. Returns (value, data_source, sample_size)."""
+    Returns (price_per_sqft, data_source, sample_size, scope)."""
+    scope = "city~%s / country~%s" % (city or "-", (country_code or "-").upper())
     rows = await _active_rows(db, city=city, country_code=country_code, property_type=property_type)
     values = [
         v for v in (
@@ -164,9 +160,9 @@ async def estimate_price_per_sqft(
         ) if v
     ]
     if values:
-        return round(float(median(values)), 2), "comparable_active_listings", len(values)
+        return round(float(median(values)), 2), "comparable_active_listings", len(values), scope
     ref = REFERENCE_PPSF.get((country_code or "").upper(), DEFAULT_REFERENCE_PPSF)
-    return ref, "reference_heuristic_no_local_comparables", 0
+    return ref, "reference_heuristic_no_local_comparables", 0, scope
 
 
 async def price_trend(

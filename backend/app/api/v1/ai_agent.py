@@ -381,11 +381,10 @@ async def calculate_valuation(
     country = (payload.country_code or "").upper()
     currency = {"IN": "INR", "AE": "AED", "UK": "GBP", "SG": "SGD"}.get(country, "USD")
 
-    ppsf, ppsf_source, ppsf_sample = await market_intel.estimate_price_per_sqft(
-        db, city=payload.city, country_code=country or None,
-        property_type=payload.property_type,
-    )
-    comps, comps_scope = await market_intel.comparables_count(
+    # ONE resolved basis: the price/sqft, its data_source, and the comparable
+    # count all trace to the same row set, so a valuation can never read
+    # "2 comparables" on one line and "no local comparables" on the next.
+    ppsf, data_source, comps, comps_scope = await market_intel.valuation_basis(
         db, city=payload.city, country_code=country or None,
         property_type=payload.property_type,
     )
@@ -410,9 +409,9 @@ async def calculate_valuation(
         est_value, pack, payload.construction_stage or country_packs.STAGE_READY,
     ))
 
-    if ppsf_source == "comparable_active_listings":
+    if data_source == "comparable_active_listings":
         methodology = (
-            f"Median price/sqft of {ppsf_sample} comparable ACTIVE listings "
+            f"Median price/sqft of {comps} comparable ACTIVE listings "
             f"({comps_scope}), adjusted for age & floor."
         )
     else:
@@ -433,7 +432,7 @@ async def calculate_valuation(
         methodology=methodology,
         market_trend=trend["label"],
         price_trend_change_pct=trend["change_pct"],
-        data_source=ppsf_source,
+        data_source=data_source,
         all_in_cost=all_in,
     )
 

@@ -141,6 +141,53 @@ async def test_valuation_reference_fallback_when_no_comps(async_client: AsyncCli
     assert body["currency"] == "USD"
 
 
+async def test_valuation_comparable_count_and_source_never_disagree(async_client: AsyncClient):
+    """The AVM self-contradiction, killed at the source.
+
+    comparables_count and the price/sqft were computed from *different* scopes:
+    the rate filtered city AND country, the count fell back to city alone. So a
+    Dubai home the frontend sent as country 'IN' came back saying "2 comparable
+    listings" on one line and "no local comparable listings available" on the
+    next - a reference band dressed up as an evidence-backed reading. Both numbers
+    must now trace to the SAME resolved row set, so they can never disagree."""
+    owner = await _register(async_client, "intel.scope@secmail.io")
+    # Two ACTIVE homes in a city, but stored under the UAE country code.
+    await _listing(async_client, owner, city="DubaiScope", country_code="AE", ppsf=1400.0)
+    await _listing(async_client, owner, city="DubaiScope", country_code="AE", ppsf=1600.0)
+
+    # Value the SAME city under a DIFFERENT country (exactly what the AVM form's
+    # hardcoded country_code:'IN' produced for a Dubai home).
+    res = await async_client.post(
+        f"{AI}/valuation", headers=owner,
+        json={"city": "DubaiScope", "country_code": "IN", "area_sqft": 1000.0},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+
+    # Invariant: the sample count and the data source describe the same scope.
+    if body["data_source"] == "comparable_active_listings":
+        assert body["comparables_count"] > 0
+    else:
+        assert body["comparables_count"] == 0, (
+            "comparables_count=%s contradicts data_source=%s - the count was drawn "
+            "from a wider scope than the rate" % (body["comparables_count"], body["data_source"]))
+    # And the methodology must not assert a comparable median when none was used.
+    if body["data_source"] != "comparable_active_listings":
+        assert "comparable ACTIVE listings" not in body["methodology"]
+
+    # The same city valued under its real country does find its comparables, and
+    # the count and source agree there too.
+    res2 = await async_client.post(
+        f"{AI}/valuation", headers=owner,
+        json={"city": "DubaiScope", "country_code": "AE", "area_sqft": 1000.0},
+    )
+    assert res2.status_code == 200, res2.text
+    body2 = res2.json()
+    assert body2["data_source"] == "comparable_active_listings"
+    assert body2["comparables_count"] == 2
+    assert body2["currency"] == "AED"
+
+
 async def test_wanted_is_honest_empty(async_client: AsyncClient):
     res = await async_client.get(f"{SEARCH}/wanted")
     assert res.status_code == 200, res.text

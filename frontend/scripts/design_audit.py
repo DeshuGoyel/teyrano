@@ -416,6 +416,13 @@ if os.path.isfile(ASSISTANT_VIEW):
         assistant_claims.append(
             "views/AIAgentChatView.tsx: replies no longer carry the stored provenance label, "
             "so a template is displayed as an AI answer")
+    # The AVM must not silently assume a jurisdiction. Sending a hardcoded country
+    # valued every home under one currency + one statutory pack (a Dubai home priced in
+    # ₹ with Indian stamp duty). The country has to come from user state (valuationCountry).
+    if re.search(r"country_code:\s*'IN'", assistant_copy):
+        assistant_claims.append(
+            "views/AIAgentChatView.tsx hardcodes the AVM jurisdiction to 'IN' instead of a "
+            "user-selected country (wrong currency and wrong statutory costs for any non-IN home)")
 
 # The listing cards in the signed-in catalogue render from `/search/properties`, whose
 # property brief carries NO media field, and every seeded home returns `media: []`. So a

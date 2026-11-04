@@ -170,6 +170,10 @@ export const AIAgentChatView: React.FC = () => {
   const [decidingId, setDecidingId] = useState<string | null>(null);
 
   const [valuationCity, setValuationCity] = useState('');
+  // The AVM jurisdiction was hardcoded to 'IN', so a Dubai home was valued with a
+  // ₹ reference band and Indian stamp duty. It is now an explicit user choice; the
+  // default (IN) matches the product's India-first scope but is visible and changeable.
+  const [valuationCountry, setValuationCountry] = useState('IN');
   const [valuationArea, setValuationArea] = useState('');
   const [valuationFloor, setValuationFloor] = useState('');
   const [valuationAge, setValuationAge] = useState('');
@@ -324,7 +328,7 @@ export const AIAgentChatView: React.FC = () => {
       setValuationError(null);
       const result = await api.getValuation({
         city: valuationCity || undefined,
-        country_code: 'IN',
+        country_code: valuationCountry,
         area_sqft: area,
         floor: valuationFloor ? Number(valuationFloor) : undefined,
         building_age: valuationAge ? Number(valuationAge) : undefined,
@@ -646,6 +650,25 @@ export const AIAgentChatView: React.FC = () => {
                 placeholder="e.g. Gurugram"
                 className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
               />
+            </div>
+
+            <div>
+              <label className="text-[#5F646D] block mb-1">Country / jurisdiction:</label>
+              <select
+                value={valuationCountry}
+                onChange={(e) => setValuationCountry(e.target.value)}
+                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34]"
+              >
+                <option value="IN">India (INR)</option>
+                <option value="AE">UAE (AED)</option>
+                <option value="UK">UK (GBP)</option>
+                <option value="SG">Singapore (SGD)</option>
+                <option value="US">US (USD)</option>
+              </select>
+              <p className="text-[10px] text-[#5F646D] mt-1">
+                Sets the currency, the reference band and the statutory cost pack. Pick the
+                home&apos;s real country - comparables are only counted within it.
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
