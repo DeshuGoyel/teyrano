@@ -322,14 +322,19 @@ export const PropertyDiscoveryView: React.FC = () => {
               key={l.id}
               className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-2xl overflow-hidden hover:border-[#E6E3DC] transition-all flex flex-col group shadow-xl"
             >
-              {/* Media — listings carry no image in search, so show an honest placeholder */}
+              {/* Media — the search payload carries no image for this home, so show an
+                  honest placeholder and assert nothing about a photo that isn't here. */}
               <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#F1EFEA] to-[#F6F5F2] flex flex-col items-center justify-center">
                 <Building className="w-10 h-10 text-[#5F646D]" />
-                <span className="mt-1 text-[10px] text-[#5F646D]">Photo available in passport</span>
+                <span className="mt-1 text-[10px] text-[#5F646D]">No photo in this result</span>
                 <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                   <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#FFFFFF]/85 backdrop-blur-md text-[#0B4738] border border-[#BCDCCF] flex items-center space-x-1">
                     <ShieldCheck className="w-3 h-3" />
-                    <span>Trust {Math.round(p?.trust_score ?? 0)}</span>
+                    {/* A home with no verification has no trust measurement to show — its
+                        stored score is the non-null default, not a reading. Render the
+                        absence as a dash, honoring the app's own "a dash means absence,
+                        never a zero" rule (a default value is not a measurement). */}
+                    <span>Trust {p?.is_verified ? Math.round(p.trust_score) : '—'}</span>
                   </span>
                   <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-[#E3F0EB]/80 text-[#0B4738] border-[#BCDCCF]">
                     {verificationLabel(p?.verification_level)}

@@ -417,6 +417,24 @@ if os.path.isfile(ASSISTANT_VIEW):
             "views/AIAgentChatView.tsx: replies no longer carry the stored provenance label, "
             "so a template is displayed as an AI answer")
 
+# The listing cards in the signed-in catalogue render from `/search/properties`, whose
+# property brief carries NO media field, and every seeded home returns `media: []`. So a
+# card that states a photo exists somewhere ("in the passport") asserts content the row it
+# was handed does not carry - the same unbacked-claim class the public site forbids. If the
+# catalogue ever learns to show real photos, delete this phrase ONLY with a data-backed
+# image render beside it, not by removing the guard.
+DISCOVERY_VIEW = os.path.join(VIEWS, "PropertyDiscoveryView.tsx")
+discovery_forbidden = [
+    "Photo available in passport",   # card has no media in its payload; unconditional claim is fabricated
+]
+discovery_claims = []
+if os.path.isfile(DISCOVERY_VIEW):
+    discovery_copy = open(DISCOVERY_VIEW, encoding="utf-8").read()
+    for phrase in discovery_forbidden:
+        if phrase in discovery_copy:
+            discovery_claims.append(
+                "views/PropertyDiscoveryView.tsx asserts a photo the listing data does not carry: %r" % phrase)
+
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
 views = []
 if os.path.isdir(VIEWS):
@@ -514,6 +532,7 @@ print("  %s" % (", ".join(hits) if hits else "clean"))
 section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
 section("PUBLIC SITE CLAIMING MORE THAN THE CODE DOES (hard rule)", PUBLIC_ISSUES)
 section("CONSOLE ASSISTANT CLAIMING A MODEL THAT IS NOT CALLED (hard rule)", assistant_claims)
+section("LISTING CARD ASSERTING A PHOTO NOT PRESENT IN ITS DATA (hard rule)", discovery_claims)
 section("SHIPPED HTML WITH AN INLINE SCRIPT THAT DOES NOT PARSE (hard rule)", sorted(set(broken_js)))
 
 print("\n%d finding(s)" % fails)
