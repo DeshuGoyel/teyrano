@@ -3,7 +3,9 @@
 ## Base URL
 - **Local Dev:** `http://localhost:8000/api/v1`
 - **Header for Auth:** `Authorization: Bearer <access_token>`
-- **Header for n8n Webhook:** `X-Nexus-Secret: <shared_webhook_key>`
+- **Header for n8n Webhook:** `X-Teyrano-Secret: <shared_webhook_key>` (the legacy
+  `X-Nexus-Secret` alias is accepted until 2027-02-01 and rejected after; the check is
+  enforced in `backend/app/api/v1/webhooks.py`)
 
 ---
 
@@ -130,7 +132,7 @@ whose embeddings failed comes back as `status: "failed"` with `error_message` se
 ## 9. Automations & n8n Inbound Webhook
 | Method | Endpoint | Description | Headers & Payload |
 |---|---|---|---|
-| `POST` | `/webhooks/n8n/{workspace_id}` | Inbound workflow trigger | `X-Nexus-Secret: <secret>`<br>`{ "event": "task.create"\|"chat.query", "data": {...} }` |
+| `POST` | `/webhooks/n8n/{workspace_id}` | Inbound workflow trigger | `X-Teyrano-Secret: <secret>`<br>`{ "event": "task.create"\|"chat.query", "data": {...} }` |
 | `GET` | `/workspaces/{id}/automations` | List integrations | none |
 | `POST` | `/workspaces/{id}/automations` | Add integration | `{ provider: "n8n", config: {...} }` |
 | `GET` | `/automations/{id}/runs` | Execution history | none |

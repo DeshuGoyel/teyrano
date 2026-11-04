@@ -56,7 +56,7 @@ and stays out of the sitemap.
 
 | Data | Dev (`.env`) | Production |
 |---|---|---|
-| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres |
+| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/teyrano_dev.db` | Postgres |
 | Embeddings / RAG vectors | inside the DB (JSON arrays) | same tables, `chunks.embedding` JSON + cosine in application code |
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
 | Cache / queue | not used by the app | not used by the app |
@@ -95,7 +95,13 @@ the basemap at a keyed provider without a code change; no home location ever dep
    `BOOTSTRAP_ADMIN_EMAILS=["you@company.com"]`, register that user, confirm
    `/auth/me` shows `is_admin: true`, then **remove the variable** so no later
    signup is silently privileged.
-5. **Deploy the container** (Fly/Railway/Render) pointing at the image built from
+5. **Labs modules stay off unless you name them.** `LABS_MODULES` (backend, comma or
+   JSON list) and `VITE_LABS_MODULES` (frontend build) gate the youtube / knowledge /
+   memory / tasks / reports / automations routers and views. Empty default = the
+   production surface, and the committed `openapi.json` is generated from exactly that
+   configuration — enabling a module without a rebuild of both halves shows refusal
+   states, not half-loaded views.
+6. **Deploy the container** (Fly/Railway/Render) pointing at the image built from
    `backend/Dockerfile`, with env injected from `.env.production` (as platform
    secrets, not committed). Health check: `GET /api/v1/health`.
 

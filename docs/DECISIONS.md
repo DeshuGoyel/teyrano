@@ -2,6 +2,46 @@
 
 Newest first. Each entry: date · decision · reason · rejected alternative.
 
+## 2026-11-04 · R1: labs modules hidden behind a flag, not deleted; committed openapi.json is the labs-off surface
+- **Decision:** the six knowledge-workspace extras (`youtube`, `knowledge`, `memory`,
+  `tasks`, `reports`, `automations`) stay fully implemented — models, services,
+  routers, tests — but their routers register only when `LABS_MODULES` names them,
+  and the console renders their views only when the build mirrors that with
+  `VITE_LABS_MODULES`. Both default to empty, so the shipped product surface is the
+  buyer/CRM platform. `docs/slices/R1.md` is the slice record.
+- **Reason:** the honesty contract made the extras a liability in marketing — every
+  labs route that answered in prod let a demo claim the product "does AI workflows"
+  at launch, while the launch corridor (India ↔ UAE) needs the passport, deal room
+  and CRM. Deleting code would have destroyed working, tested capability for a
+  configuration question; a flag is the reversible answer, and the double CI run
+  (all-on 341 passed / labs-off 280 passed + 61 skipped, arithmetic matching)
+  proves the hidden set cannot rot silently.
+- **Consequences that are structural, not stylistic:** the committed `openapi.json`
+  is regenerated with labs off (122 paths / 152 handlers), because a doc that ships
+  `/webhooks/n8n/{id}` while the default deployment 404s it is a broken promise a
+  partner would integrate against; the backend and frontend flags are **not**
+  handshaked — an operator enabling one half shows the other half's refusal state
+  (structured 404 / "This module is not enabled"), which is by design and documented
+  in `docs/DEPLOYMENT.md` step 5; `test_labs_gate.py` runs in *both* modes with no
+  skip, so a gate that stopped gating fails either way.
+- **Rejected:** (a) deleting the labs code — AC6 of the refocus explicitly forbids
+  it, and rewrites of S16/S21 would have failed the honest-label tests; (b) one
+  combined flag read by both halves at runtime — the frontend is a static build, it
+  cannot ask safely at navigation time without leaking which modules exist;
+  (c) defaulting the flag on — "off by default" is what makes the launch surface
+  provable.
+- **Related decisions in the same slice:** `GlobalInvestmentView`/`MonetizationView`
+  bind to frontend-only tokens `invest`/`capital` (they are built on core endpoints
+  fx/wallet, so there is no backend router to gate — the backend deliberately
+  refuses those names); the telemetry `dashboard` view binds to `knowledge`; seed
+  accounts move to `@teyrano.example` because RFC-2606 domains can never route to a
+  real mailbox and the email validator rejects `.test`/`.local`; the session token
+  key becomes `teyrano_token` with migrate-on-read adoption of the legacy
+  `nexus_token` (logout clears both); the deprecated `X-Nexus-Secret` alias is
+  sunset by code (`DEPRECATED_HEADER_SUNSET = date(2027, 2, 1)`), not by a docstring
+  claim, and the comparison is now constant-time (`hmac.compare_digest`) where the
+  old handler compared the secret with plain `!=`.
+
 ## 2026-10-31 · Privacy erasure deletes the identity, not the ledger (S21)
 - **Reason:** `DELETE FROM users WHERE id=:uid` would destroy the *counterparty's*
   half of every deal room, listing and verification record, breach financial

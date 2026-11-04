@@ -53,7 +53,7 @@
 - [x] Executive summary and analytics report generation with CSV/PDF export.
 
 ### Phase 4: Automations & Admin (Week 5)
-- [x] Inbound n8n authenticated webhook (`/webhooks/n8n/{workspace_id}`) with `X-Nexus-Secret` verification.
+- [x] Inbound n8n authenticated webhook (`/webhooks/n8n/{workspace_id}`) with `X-Teyrano-Secret` verification (the legacy `X-Nexus-Secret` alias is accepted until 2027-02-01, then refused).
 - [x] Automated workflow event handlers (`task.create`, `chat.query`).
 - [x] Integration listing and run history monitoring (`/automations/{id}/runs`).
 - [x] Health check endpoint (`/health`).

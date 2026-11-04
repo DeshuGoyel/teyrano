@@ -169,6 +169,8 @@ Features:
    - Status indicator (Active / Operational).
    - Webhook URL input with 1-click "Copy Webhook URL" button.
    - Webhook Secret Header instruction: `X-Nexus-Secret: <your-key>`.
+     *(Historical prompt-pack text; the live header since R1 is `X-Teyrano-Secret` —
+     this file is a record of what was sent to Lovable, not the current contract.)*
 2. Supported Triggers & Actions:
    - Event list: `document.indexed`, `task.create`, `chat.query`.
 3. Execution Run History Table:
