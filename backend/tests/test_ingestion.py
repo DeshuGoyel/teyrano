@@ -1,3 +1,9 @@
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('knowledge')
 from app.services.ingestion import extract_text_from_bytes, chunk_text
 
 

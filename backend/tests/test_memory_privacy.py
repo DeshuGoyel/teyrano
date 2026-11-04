@@ -7,13 +7,18 @@ Two invariants pinned here:
   immediately and one user's memory never leaks into another's answer.
 """
 
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (memory, knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 from httpx import AsyncClient
 
 from tests.conftest import TestSessionLocal
 from app.models.models import Memory
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('memory', 'knowledge'), pytest.mark.asyncio]
 
 MEM = "/api/v1/memory"
 WS = "/api/v1/workspaces"

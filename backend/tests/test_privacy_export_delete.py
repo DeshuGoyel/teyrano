@@ -167,11 +167,17 @@ async def test_export_snapshot_holds_the_accounts_own_rows_and_no_secrets(async_
     me = await _me(async_client, hdr)
     ws_id = await _own_workspace(async_client, hdr)
     prop_id, listing_id = await _make_listing(async_client, hdr)
-    memory = await async_client.post(
-        f"{WS}/{ws_id}/memory", headers=hdr,
-        json={"key": "contact_channel", "value": "WhatsApp only, never calls"},
-    )
-    assert memory.status_code == 201, memory.text
+    # R1: the export is core, but the memories it snapshots live behind the
+    # optional 'memory' labs module. With the module off the route is not
+    # registered, so seed only what this mode can actually create - and assert
+    # the export says so honestly either way.
+    memory_enabled = "memory" in frozenset(settings.LABS_MODULES)
+    if memory_enabled:
+        memory = await async_client.post(
+            f"{WS}/{ws_id}/memory", headers=hdr,
+            json={"key": "contact_channel", "value": "WhatsApp only, never calls"},
+        )
+        assert memory.status_code == 201, memory.text
 
     res = await async_client.post(f"{PRIV}/exports", headers=hdr)
     assert res.status_code == 201, res.text
@@ -200,7 +206,11 @@ async def test_export_snapshot_holds_the_accounts_own_rows_and_no_secrets(async_
     assert payload["sections"]["profile"][0]["email"] == me["email"]
     assert payload["sections"]["properties"][0]["city"] == "Pune"
     assert payload["sections"]["listings_as_seller"][0]["id"] == listing_id
-    assert payload["sections"]["memories"][0]["value"] == "WhatsApp only, never calls"
+    if memory_enabled:
+        assert payload["sections"]["memories"][0]["value"] == "WhatsApp only, never calls"
+    else:
+        assert payload["sections"]["memories"] == [], \
+            "with the labs module off the export must show an honest empty section"
     assert payload["row_counts"]["audit_log"] >= 2, "the audit trail is the account's own history"
     assert payload["total_rows"] == sum(payload["row_counts"].values())
     assert "chunks" not in payload["sections"]

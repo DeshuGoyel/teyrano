@@ -6,10 +6,16 @@ object itself and verify membership server-side. Also proves the chat guard
 rejects outsiders *before* any RAG generation, so no foreign document content
 can leak through an answer or citation.
 """
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (tasks, knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 from httpx import AsyncClient
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('tasks', 'knowledge'), pytest.mark.asyncio]
 
 AUTH = "/api/v1/auth"
 API = "/api/v1"

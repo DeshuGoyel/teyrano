@@ -30,7 +30,7 @@ async def _seed_home(
     from tests.conftest import TestSessionLocal
 
     async with TestSessionLocal() as session:
-        owner = User(email=f"map-{city.lower().replace(' ', '')}@nexus.ai", name="Map Owner",
+        owner = User(email=f"map-{city.lower().replace(' ', '')}@teyrano.example", name="Map Owner",
                      password_hash="not-a-real-hash")
         session.add(owner)
         await session.flush()

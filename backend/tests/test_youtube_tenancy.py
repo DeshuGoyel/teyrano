@@ -2,6 +2,12 @@
 workspace, reprocess is an editor-only mutation, and listing must expose the
 parent document metadata the UI renders."""
 
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (youtube). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('youtube')
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
@@ -36,7 +42,7 @@ async def _seed_transcript(workspace_id: str) -> tuple[str, str]:
 async def _seed_outsider() -> str:
     async with TestSessionLocal() as session:
         outsider = User(
-            email="outsider@nexus.ai",
+            email="outsider@teyrano.example",
             name="Outside Tenant",
             password_hash="not-used-by-token-auth",
         )

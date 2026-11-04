@@ -14,6 +14,12 @@ And the pure ranking primitive `cosine_similarity`, which silently orders every
 retrieval result, is pinned against the degenerate inputs that must score 0.
 """
 
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('knowledge')
+
 import types
 
 import pytest

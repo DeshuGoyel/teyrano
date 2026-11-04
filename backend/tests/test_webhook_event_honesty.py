@@ -13,13 +13,19 @@ status).
 Refusing with 400 is also the right operational answer: n8n surfaces the failed
 node instead of silently retrying a payload that will never be handled.
 """
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (automations). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 
 from app.core.config import settings
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('automations'), pytest.mark.asyncio]
 
-HEADERS = {"X-Nexus-Secret": settings.N8N_WEBHOOK_SECRET}
+HEADERS = {"X-Teyrano-Secret": settings.N8N_WEBHOOK_SECRET}
 
 
 async def test_unhandled_event_is_refused_not_acknowledged_as_success(async_client, seed_test_users):

@@ -12,10 +12,16 @@ against. Proven here:
    read and the export, and no synthesized content leaks.
 3. A non-existent id -> 404 (we do not assert existence for an arbitrary id).
 """
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (reports). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 from httpx import AsyncClient
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('reports'), pytest.mark.asyncio]
 
 AUTH = "/api/v1/auth"
 PW = "StrongPass123!"
