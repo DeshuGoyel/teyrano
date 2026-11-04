@@ -490,6 +490,71 @@ if os.path.isdir(VIEWS):
             depth += line.count("{") - line.count("}")
 
 NON_DATA_VIEWS = {"LoginView.tsx"}  # no fetch, so no loading/empty contract
+
+# ---- buyer preview: honesty labels are load-bearing (hard rule) ----------
+# The buyer bundle (src/browse + src/components/ui + browse.html) renders sample data
+# only - no listings, payments, escrow, registry or eligibility backend is connected.
+# Three invariants keep the preview honest, and each bites on the copy or component
+# that broke it (falsify-first: invert one and this section must go red):
+#  1. every public_forbidden absolutes list applies here too, so a phrase retired from
+#     the marketing site cannot resurface as a buyer-app claim;
+#  2. the SAMPLE chip, the PriceBox "Estimate" note and the ProofBar "\u00b7 sample" suffix
+#     may not be deleted while is-sample data is rendered;
+#  3. no buyer file may assert a full pass ("... checks passed") or a live map tile.
+BUYER_UI = os.path.join(SRC, "components", "ui")
+BUYER_BROWSE = os.path.join(SRC, "browse")
+
+
+def buyer_sources():
+    for d in (BUYER_BROWSE, BUYER_UI):
+        if os.path.isdir(d):
+            for dirpath, _dn, names in os.walk(d):
+                for n in sorted(names):
+                    if n.endswith((".ts", ".tsx")):
+                        p = os.path.join(dirpath, n)
+                        yield os.path.relpath(p, SRC).replace("\\", "/"), open(p, encoding="utf-8").read()
+    html = os.path.join(FRONTEND_ROOT, "browse.html")
+    if os.path.isfile(html):
+        yield "browse.html", open(html, encoding="utf-8").read()
+
+
+buyer_issues = []
+BUYER_FORBIDDEN = list(public_forbidden) + [
+    "checks passed",          # the ProofBar counts checks SHOWN on sample data, never passes
+    "leaflet", "unpkg.com",   # the preview map is self-contained; tile loaders mean network + false "live"
+]
+buyer_tsx = []
+for rel, text in buyer_sources():
+    if rel.endswith(".tsx"):
+        buyer_tsx.append((rel, text))
+    low = text.lower()
+    for phrase in BUYER_FORBIDDEN:
+        start = 0
+        while True:
+            at = low.find(phrase.lower(), start)
+            if at < 0:
+                break
+            line = text[:at].count("\n") + 1
+            buyer_issues.append(
+                "%s:%d asserts a capability the sample preview does not have: %r" % (rel, line, phrase))
+            start = at + len(phrase)
+
+# The labels must be present, not merely not-forbidden: a missing guard is a red gate,
+# not silence. Each check names the component that lost its honesty label. Key by
+# basename so the require list reads as the file the reviewer would open.
+by_name = {os.path.basename(rel): text for rel, text in buyer_tsx}
+
+
+def require_label(fname, needle, why):
+    body = by_name.get(fname, "")
+    if needle not in body:
+        buyer_issues.append("components/ui/%s lost its label %r - %s" % (fname, needle, why))
+
+
+require_label("listingCard.tsx", "SAMPLE", "every sample card must carry the chip")
+require_label("pricing.tsx", "Verify before paying", "the all-in figure must stay an estimate")
+require_label("primitives.tsx", "\u00b7 sample", "the ProofBar label must not read as a real pass")
+
 views = []
 if os.path.isdir(VIEWS):
     for name in sorted(os.listdir(VIEWS)):
@@ -590,6 +655,7 @@ section("LISTING CARD ASSERTING A PHOTO NOT PRESENT IN ITS DATA (hard rule)", di
 section("CONSOLE VIEW CLAIMING EVIDENCE THE BACKEND DOES NOT HOLD (hard rule)", view_claims)
 section("TRUST SCORE DEFAULT RENDERED AS A MEASUREMENT (hard rule)", trust_reads)
 section("SHIPPED HTML WITH AN INLINE SCRIPT THAT DOES NOT PARSE (hard rule)", sorted(set(broken_js)))
+section("BUYER PREVIEW LOSING A HONESTY LABEL OR CLAIMING A WIRED CAPABILITY (hard rule)", buyer_issues)
 
 print("\n%d finding(s)" % fails)
 sys.exit(1 if fails else 0)

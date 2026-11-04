@@ -231,6 +231,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#5F646D]">Property OS</p>
             </div>
           </a>
+          <a
+            href="/browse.html"
+            title="Open the Teyrano buyer app - sample data, no live listings"
+            className="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-2 text-[12px] font-bold text-[#0B4738] transition-colors hover:border-[#0F5C48]/50"
+          >
+            Open the buyer app
+          </a>
         </div>
 
         {/* Global Hub & Currency Bar */}

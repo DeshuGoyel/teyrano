@@ -25,8 +25,9 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SITE_URL = "https://teyrano.com"
 
 # Pages that exist but must never be indexed, so a description and canonical are not
-# the point of them.
-NOINDEX_ALLOWED = {"app.html", "404.html"}
+# the point of them. browse.html joins them: the buyer app is a design preview built
+# from sample data, so nothing behind it may be crawled as a real catalogue.
+NOINDEX_ALLOWED = {"app.html", "404.html", "browse.html"}
 
 TITLE_MIN, TITLE_MAX = 15, 75
 DESC_MIN, DESC_MAX = 50, 200

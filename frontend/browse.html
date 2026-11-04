@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Teyrano buyer app design preview - browse homes, see which checks are verified, and estimate your true all-in cost. Sample data; not connected to live listings."
+    />
+    <!-- This is a design preview built from sample data and is not content yet: no
+         real catalogue stands behind it, so it must not be indexed as if it were. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Teyrano - Buy a home anywhere (design preview)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!--
+      Vite entry for the public BUYER app (served at /browse.html). It is a separate
+      surface from /index.html (the hand-authored marketing/preview site) and
+      /app.html (the signed-in workspace console). Every listing here is sample data.
+    -->
+    <div id="root" class="buyer"></div>
+    <script type="module" src="/src/browse/main.tsx"></script>
+  </body>
+</html>
