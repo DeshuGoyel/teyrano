@@ -71,7 +71,10 @@ mechanism that was designed to make exactly that change safe.
 - R1's `docs/DECISIONS.md` entry is **kept** as dated history; R1b adds a new entry
   above it that names the supersession rather than rewriting the old record.
 - README, BACKLOG and CHANGELOG were swept of every "off by default" / "not
-  registered by default" claim that this slice makes false.
+  registered by default" claim that this slice makes false, as were the operator
+  templates `backend/.env.example` and `backend/.env.production.example` (which had
+  set `LABS_MODULES=""` as a real assignment - left alone, copying the template would
+  ship the labs-off surface) and `docs/DEPLOYMENT.md` step 5.
 - The two flags (backend `LABS_MODULES`, frontend `VITE_LABS_MODULES`) are still
   **not handshaked**: an operator who enables one half without the other sees the
   structured 404 / "This module is not enabled" refusal. R1b makes both default to on,

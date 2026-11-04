@@ -130,8 +130,9 @@ def root():
         "version": "1.0.0",
         "docs": "/docs",
         "openapi": "/openapi.json",
-        # R1: the operator-visible state of the optional labs modules. Empty list
-        # means the buyer surface only - the production default.
+        # R1 exposed, and R1b ships on by default, the labs modules an operator sees.
+        # The default is the full set; an empty list here means the operator opted out
+        # to the buyer/CRM-only surface (docs/slices/R1b.md).
         "labs_modules": sorted(set(settings.LABS_MODULES)),
     }
 
