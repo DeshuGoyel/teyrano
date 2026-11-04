@@ -1,6 +1,6 @@
 """Seed a few ACTIVE listings into the LOCAL dev database, so the read path has data.
 
-Why this exists: the ledger in `nexus_dev.db` has users and workspaces but zero
+Why this exists: the ledger in `teyrano_dev.db` has users and workspaces but zero
 properties, so the public market map (S04), the prerendered city pages (S23) and the
 search endpoints all correctly show nothing. This script puts real rows in the dev
 database so those paths can be exercised in a browser.
@@ -13,7 +13,7 @@ What it is NOT:
   market with 0 checks filed, not an invented pass rate.
 - Not production-safe. It refuses to run when ENVIRONMENT is production, the same way
   `app/seeds/seed_data.py` does.
-- Not committed data. `backend/nexus_dev.db` is git-ignored, so these rows never reach
+- Not committed data. `backend/teyrano_dev.db` is git-ignored, so these rows never reach
   a build, a snapshot or a sitemap.
 
 It is idempotent: reruns update the same rows instead of duplicating homes.
@@ -44,7 +44,7 @@ from app.models.models import User, Workspace
 from app.services.inventory import collect_inventory
 
 # The seeded dev owner - the same account `app/seeds/seed_data.py` creates.
-OWNER_EMAIL = "owner@nexus.ai"
+OWNER_EMAIL = "owner@teyrano.example"
 
 # Marker so a rerun can find its own rows again. Kept in a column the public map does
 # not expose (description), so it can never show up as buyer-facing copy.

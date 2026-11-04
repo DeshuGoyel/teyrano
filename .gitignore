@@ -23,7 +23,7 @@ env/
 *.db-journal
 *.sqlite
 *.sqlite3
-backend/nexus_dev.db
+backend/teyrano_dev.db
 backend/test_temp.db
 # Local database backups taken before a schema rebuild (never commit a copy of the data)
 *.bak
