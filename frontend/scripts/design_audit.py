@@ -435,6 +435,27 @@ if os.path.isfile(DISCOVERY_VIEW):
             discovery_claims.append(
                 "views/PropertyDiscoveryView.tsx asserts a photo the listing data does not carry: %r" % phrase)
 
+# Same doctrine across every signed-in view: copy must trace to an endpoint, a column or
+# a stored record (invariant 12). "auditable registry evidence" named an integration that
+# does not exist - no registry feed is connected (LoginView says so honestly), and the
+# verification ledger in this deployment starts empty. "Source-Labelled Trust" promised a
+# per-score source label the cards never render; the stored fact they DO show is
+# verification_level. "Registry check N" is exempt - it labels the auditor-recorded badge
+# itself, in the trust desk and the public map, exactly as the backend names it.
+VIEW_FORBIDDEN = {
+    "auditable registry evidence": "names a registry integration that is not connected",
+    "Source-Labelled Trust": "promises a source label the cards do not render",
+}
+view_claims = []
+if os.path.isdir(VIEWS):
+    for name in sorted(os.listdir(VIEWS)):
+        if not name.endswith(".tsx"):
+            continue
+        body = open(os.path.join(VIEWS, name), encoding="utf-8").read()
+        for phrase, why in VIEW_FORBIDDEN.items():
+            if phrase in body:
+                view_claims.append("views/%s claims %r - %s" % (name, phrase, why))
+
 # A default value is not a measurement. `trust_score` is NOT NULL in the store, so an
 # unverified home reads back the column default (0.0) - identical on screen to a home
 # scored zero after review. The one fact that separates them is `is_verified`, so every
@@ -559,6 +580,7 @@ section("DEMO FIXTURES WITHOUT AN ON-SCREEN LABEL (hard rule)", unlabelled_demo)
 section("PUBLIC SITE CLAIMING MORE THAN THE CODE DOES (hard rule)", PUBLIC_ISSUES)
 section("CONSOLE ASSISTANT CLAIMING A MODEL THAT IS NOT CALLED (hard rule)", assistant_claims)
 section("LISTING CARD ASSERTING A PHOTO NOT PRESENT IN ITS DATA (hard rule)", discovery_claims)
+section("CONSOLE VIEW CLAIMING EVIDENCE THE BACKEND DOES NOT HOLD (hard rule)", view_claims)
 section("TRUST SCORE DEFAULT RENDERED AS A MEASUREMENT (hard rule)", trust_reads)
 section("SHIPPED HTML WITH AN INLINE SCRIPT THAT DOES NOT PARSE (hard rule)", sorted(set(broken_js)))
 

@@ -192,6 +192,11 @@ export const PropertyDiscoveryView: React.FC = () => {
     });
   }, [listings, selectedCity, selectedBhk, searchTerm]);
 
+  // Label by data, not by build: the marker keys off what the rows themselves say —
+  // loaded inventory in which not one home carries an auditor-verified badge. It is not
+  // a hardcoded demo flag: the first verified record clears it on its own.
+  const noEvidenceYet = listings.length > 0 && listings.every((l) => !l.property?.is_verified);
+
   const openPassport = async (listing: ListingItem) => {
     setActiveListing(listing);
     setShowPassportModal(true);
@@ -234,11 +239,13 @@ export const PropertyDiscoveryView: React.FC = () => {
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E3F0EB] text-[#0B4738] border border-[#BCDCCF] uppercase tracking-wider">
               Global Property OS
             </span>
-            <span className="text-xs text-[#5F646D]">Live active listings • Source-Labelled Trust</span>
+            <span className="text-xs text-[#5F646D]">Live active listings • Verification level on every card</span>
           </div>
           <h2 className="text-2xl font-bold text-[#15171A] mt-1">Property Catalogue & Passport</h2>
           <p className="text-sm text-[#5F646D]">
-            Browse live active inventory with auditable registry evidence.
+            Every home shows the verification level stored on its record, and the passport
+            lists the checks an auditor has signed off. No registry feed is connected yet —
+            where evidence is missing, that is shown as missing.
           </p>
         </div>
 
@@ -264,6 +271,17 @@ export const PropertyDiscoveryView: React.FC = () => {
         <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-[#B4362B] text-xs">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error} — showing nothing rather than placeholder listings.</span>
+        </div>
+      )}
+
+      {noEvidenceYet && !loading && (
+        <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-[#8A5200] text-xs">
+          <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            Sample inventory — no listing here has been verified yet, and the verification
+            ledger for this workspace holds no records. Badges below show each home&apos;s
+            stored verification level; a dash means nothing has been measured or signed off.
+          </span>
         </div>
       )}
 
