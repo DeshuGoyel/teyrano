@@ -15,7 +15,7 @@ import {
 
 export const mockCurrentUser: User = {
   id: 'usr_owner_001',
-  email: 'alex.mercer@nexus.ai',
+  email: 'alex.mercer@teyrano.example',
   name: 'Alex Mercer',
   created_at: '2026-10-01T08:00:00Z',
 };
@@ -56,7 +56,7 @@ export const mockMembers: WorkspaceMember[] = [
     created_at: '2026-10-02T09:15:00Z',
     user: {
       id: 'usr_editor_002',
-      email: 'samantha.reed@nexus.ai',
+      email: 'samantha.reed@teyrano.example',
       name: 'Samantha Reed',
       created_at: '2026-10-02T09:00:00Z',
     },
@@ -69,7 +69,7 @@ export const mockMembers: WorkspaceMember[] = [
     created_at: '2026-10-03T14:20:00Z',
     user: {
       id: 'usr_viewer_003',
-      email: 'david.chen@nexus.ai',
+      email: 'david.chen@teyrano.example',
       name: 'David Chen',
       created_at: '2026-10-03T14:00:00Z',
     },
@@ -229,7 +229,7 @@ export const mockTasks: TaskItem[] = [
     id: 'task_002',
     workspace_id: 'ws_core_001',
     title: 'Validate n8n webhook authorization signature',
-    description: 'Ensure X-Nexus-Secret header verification is active across all endpoints.',
+    description: 'Ensure X-Teyrano-Secret header verification is active across all endpoints.',
     assignee: 'Samantha Reed',
     due_date: '2026-10-18T18:00:00Z',
     status: 'todo',

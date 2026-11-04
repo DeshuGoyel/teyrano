@@ -79,7 +79,7 @@ async function openConsole(page: Page) {
     'GET /health': HEALTH,
   };
 
-  await page.addInitScript(() => localStorage.setItem('nexus_token', 'e2e-session-token'));
+  await page.addInitScript(() => localStorage.setItem('teyrano_token', 'e2e-session-token'));
   await page.route('**/api/v1/**', (route: Route) => {
     const url = new URL(route.request().url());
     const key = `${route.request().method()} ${url.pathname.replace(/^\/api\/v1/, '')}`;
@@ -154,7 +154,7 @@ test.describe('profile & account hub', () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Confirm sign out' }).click();
 
-    expect(await page.evaluate(() => localStorage.getItem('nexus_token'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('teyrano_token'))).toBeNull();
     await expect(page.getByRole('heading', { name: 'Profile & Account' })).toHaveCount(0);
   });
 });

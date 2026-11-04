@@ -231,7 +231,7 @@ export const AutomationsView: React.FC = () => {
         <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC] text-xs space-y-2">
           <div className="flex items-center space-x-2 text-[#3D4148]">
             <KeyRound className="w-3.5 h-3.5 text-[#9A5B00]" />
-            <span className="font-medium">Required header: X-Nexus-Secret</span>
+            <span className="font-medium">Required header: X-Teyrano-Secret</span>
           </div>
           <p className="text-[11px] text-[#5F646D]">
             The shared secret is configured on the server as <span className="font-mono">N8N_WEBHOOK_SECRET</span> and is

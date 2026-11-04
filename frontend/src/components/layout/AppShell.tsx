@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp, NavTab } from '../../context/AppContext';
 import { IS_MOCK } from '../../services/apiClient';
+import { isViewEnabled } from '../../lib/labs';
 import { TeyranoRole, GlobalHub, CurrencyCode } from '../../types/propertyOS';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import {
@@ -186,6 +187,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     },
   ];
 
+  // R1: views whose labs module is off are absent from the nav, not dimmed - a
+  // greyed entry still advertises a capability this build does not ship.
+  // Sections emptied by the filter lose their heading too.
+  const visibleSections = navSections
+    .map((section) => ({ ...section, items: section.items.filter((item) => isViewEnabled(item.id)) }))
+    .filter((section) => section.items.length > 0);
+
   const currentRole = roles.find((r) => r.id === teyranoRole) ?? DEFAULT_ROLE;
   const currentHub = hubs.find((h) => h.id === selectedHub) ?? DEFAULT_HUB;
 
@@ -280,7 +288,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
         {/* Navigation Sections */}
         <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto custom-scrollbar">
-          {navSections.map((section, sIdx) => (
+          {visibleSections.map((section, sIdx) => (
             <div key={sIdx} className="space-y-1">
               <span className="px-3 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F646D]">
                 {section.title}
@@ -429,16 +437,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
           {/* Top Quick Action Bar */}
           <div className="flex items-center space-x-2.5">
-            {/* One filled action: the wallet. Everything else is secondary. */}
-            <button
-              onClick={() => setActiveTab('monetization')}
-              aria-label="Wallet & Plans"
-              className="flex items-center space-x-1.5 rounded-lg bg-[#0F5C48] px-3 py-1.5 text-xs font-semibold text-[#E6FBF3] transition-colors duration-150 hover:bg-[#0B4738]"
-            >
-              <DollarSign className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Wallet &amp; Plans</span>
-              <span className="sm:hidden">Wallet</span>
-            </button>
+            {/* One filled action: the wallet. Everything else is secondary. The
+                wallet view is gated behind the frontend-only 'capital' module, so
+                the quick action hides with it - it would otherwise deep-link to a
+                "not enabled" screen. */}
+            {isViewEnabled('monetization') && (
+              <button
+                onClick={() => setActiveTab('monetization')}
+                aria-label="Wallet & Plans"
+                className="flex items-center space-x-1.5 rounded-lg bg-[#0F5C48] px-3 py-1.5 text-xs font-semibold text-[#E6FBF3] transition-colors duration-150 hover:bg-[#0B4738]"
+              >
+                <DollarSign className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Wallet &amp; Plans</span>
+                <span className="sm:hidden">Wallet</span>
+              </button>
+            )}
 
             {/* Assistant Quick Trigger */}
             <button
@@ -482,7 +495,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
           { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
           { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
-        ].map((tab) => {
+        ]
+          // Same gate as the sidebar: a tab that opens a disabled module is not shown.
+          .filter((tab) => isViewEnabled(tab.id))
+          .map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 
@@ -568,7 +584,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {/* Navigation Grid */}
             <div className="py-3 space-y-4">
-              {navSections.map((sec, sIdx) => (
+              {visibleSections.map((sec, sIdx) => (
                 <div key={sIdx} className="space-y-1.5">
                   <span className="text-[10px] font-bold text-[#5F646D] uppercase tracking-wider block">
                     {sec.title}

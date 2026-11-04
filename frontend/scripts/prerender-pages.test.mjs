@@ -66,7 +66,7 @@ const city = (over = {}) => ({
 const snapshot = (cities, demo = false) => ({
   schema_version: 1,
   generated_at: '2026-11-01T08:00:00+00:00',
-  database: 'sqlite+aiosqlite:///./nexus_dev.db',
+  database: 'sqlite+aiosqlite:///./teyrano_dev.db',
   demo,
   totals: { active_listings: cities.reduce((n, c) => n + c.homes, 0), cities: cities.length, uncitied_listings: 0 },
   cities,

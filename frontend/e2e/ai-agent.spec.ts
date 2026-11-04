@@ -110,7 +110,7 @@ async function openAssistant(page: Page, overrides: Record<string, Stub> = {}) {
     ...overrides,
   };
 
-  await page.addInitScript(() => localStorage.setItem('nexus_token', 'e2e-session-token'));
+  await page.addInitScript(() => localStorage.setItem('teyrano_token', 'e2e-session-token'));
   await page.route('**/api/v1/**', (route: Route) => {
     const url = new URL(route.request().url());
     const key = `${route.request().method()} ${url.pathname.replace(/^\/api\/v1/, '')}`;

@@ -1,6 +1,8 @@
 import React from 'react';
 import { useApp } from './context/AppContext';
 import { AppShell } from './components/layout/AppShell';
+import { isViewEnabled } from './lib/labs';
+import { NotEnabledView } from './components/views/NotEnabledView';
 import { PropertyDiscoveryView } from './components/views/PropertyDiscoveryView';
 import { AIAgentChatView } from './components/views/AIAgentChatView';
 import { RealEstateCRMView } from './components/views/RealEstateCRMView';
@@ -37,6 +39,11 @@ export const App: React.FC = () => {
   }
 
   const renderActiveView = () => {
+    // R1: the nav hides disabled views, but a hash link or bookmark can still
+    // land on one. It renders an honest "not enabled" panel, never the module.
+    if (!isViewEnabled(activeTab)) {
+      return <NotEnabledView tab={activeTab} />;
+    }
     switch (activeTab) {
       case 'properties':
         return <PropertyDiscoveryView />;

@@ -24,6 +24,23 @@ export type NavTab =
   | 'settings'
   | 'profile';
 
+const KNOWN_TABS: readonly NavTab[] = [
+  'properties', 'ai-agent', 'crm', 'deal-room', 'monetization', 'family-room',
+  'safety-desk', 'invest', 'dashboard', 'library', 'youtube', 'chat', 'tasks',
+  'reports', 'memory', 'automations', 'settings', 'profile',
+];
+
+/**
+ * R1: minimal `#/<tab>` initial read - deep links and bookmarks land on the view
+ * they name (or the honest "not enabled" panel when its labs module is off).
+ * This is an initial value, not a router: in-app navigation stays state-driven.
+ */
+export function initialTabFromHash(hash: string): NavTab {
+  const match = /^#\/?([a-z-]+)$/.exec(hash || '');
+  const tab = match?.[1] as NavTab | undefined;
+  return tab && KNOWN_TABS.includes(tab) ? tab : 'properties';
+}
+
 interface AppContextType {
   user: User | null;
   role: Role;
@@ -62,7 +79,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWorkspace, setCurrentWorkspaceState] = useState<Workspace | null>(null);
-  const [activeTab, setActiveTab] = useState<NavTab>('properties');
+  const [activeTab, setActiveTab] = useState<NavTab>(() => initialTabFromHash(window.location.hash));
   const [initialized, setInitialized] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
 
@@ -139,10 +156,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginAs = async (selectedRole: Role) => {
     // Demo helper: real sign-in against the seeded accounts. Failures surface
     // honestly instead of silently promoting the role.
+    // Seeded dev accounts live at @teyrano.example (RFC-2606 reserved domain: the
+    // address can never route to a real mailbox, and the backend email validator
+    // accepts it - *.test/*.local were rejected by EmailStr in practice).
     const creds: Record<Role, { email: string; pass: string }> = {
-      owner: { email: 'owner@nexus.ai', pass: 'Password123!' },
-      editor: { email: 'editor@nexus.ai', pass: 'Password123!' },
-      viewer: { email: 'viewer@nexus.ai', pass: 'Password123!' },
+      owner: { email: 'owner@teyrano.example', pass: 'Password123!' },
+      editor: { email: 'editor@teyrano.example', pass: 'Password123!' },
+      viewer: { email: 'viewer@teyrano.example', pass: 'Password123!' },
     };
     try {
       await login(creds[selectedRole].email, creds[selectedRole].pass);

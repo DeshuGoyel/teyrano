@@ -39,7 +39,7 @@ test.describe('console sign-in gate', () => {
     // Still on the gate: no workspace navigation, no token.
     await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible();
     await expect(page.getByRole('navigation')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('nexus_token'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('teyrano_token'))).toBeNull();
   });
 });
 

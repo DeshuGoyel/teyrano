@@ -1,6 +1,6 @@
 /**
- * TEYRANO — Autonomous AI Real Estate OS & Global CRM
- * Complete TypeScript Type Contracts covering all 15 Blueprint Modules + Deep Research Frameworks
+ * TEYRANO — cross-border home buying platform console
+ * TypeScript type contracts for the console's view layer
  */
 
 export type TeyranoRole =

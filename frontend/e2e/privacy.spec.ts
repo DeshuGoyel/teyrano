@@ -90,7 +90,7 @@ type Stub = { status: number; body: unknown };
 type StubTable = Record<string, Stub | ((hit: number) => Stub)>;
 
 async function signInOnStubbedApi(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('nexus_token', 'e2e-session-token'));
+  await page.addInitScript(() => localStorage.setItem('teyrano_token', 'e2e-session-token'));
 }
 
 /**
@@ -237,7 +237,7 @@ test.describe('privacy self-service', () => {
     // session - a few seconds later, so the confirmation is readable first. The
     // timeout is deliberately longer than that delay.
     await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible({ timeout: 15_000 });
-    expect(await page.evaluate(() => localStorage.getItem('nexus_token'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('teyrano_token'))).toBeNull();
     expect(calls).toContain('POST /privacy/deletion/del-e2e-1/execute');
   });
 
