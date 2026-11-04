@@ -16,7 +16,6 @@ from app.models.models import (
     RoleEnum,
     Document,
     Chunk,
-    Transcript,
     DocumentStatus,
     ChatSession,
     Message,
@@ -137,38 +136,13 @@ async def run_seed():
         session.add_all([chunk1, chunk2, chunk3])
         await session.flush()
 
-        logger.info("Creating YouTube video transcript...")
-        yt_doc = Document(
-            workspace_id=workspace.id,
-            title="Vector RAG Deep Dive & Benchmarks",
-            type="youtube",
-            source_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            status=DocumentStatus.INDEXED,
-        )
-        session.add(yt_doc)
-        await session.flush()
-
-        transcript = Transcript(
-            document_id=yt_doc.id,
-            video_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            language="en",
-            status=DocumentStatus.INDEXED,
-            raw_text="[0.0s] Exploring pgvector vs dedicated vector databases in enterprise production environments.",
-        )
-        session.add(transcript)
-
-        yt_chunk_text = "When indexing video transcripts, each knowledge chunk binds exact timestamp intervals enabling citations to jump directly to relevant video seconds."
-        yt_emb = await embedding_adapter.get_embedding(yt_chunk_text)
-        yt_chunk = Chunk(
-            document_id=yt_doc.id,
-            content=yt_chunk_text,
-            timestamp_start=45.0,
-            timestamp_end=72.0,
-            chunk_index=0,
-            embedding=yt_emb,
-        )
-        session.add(yt_chunk)
-        await session.flush()
+        # No fabricated video/transcript fixture. seed_data.py once planted a YouTube
+        # row against a real video URL, marked INDEXED, with an invented transcript and
+        # a timestamped chunk - exactly what app/services/youtube.py refuses to do at
+        # runtime (it raises TranscriptUnavailableError rather than invent a caption it
+        # could not fetch). A demo may show fixtures, but may not forge a source; the
+        # YouTube / Knowledge views render an honest empty state until a real ingestion
+        # writes a Transcript and its chunks.
 
         logger.info("Creating chat session with citations...")
         chat = ChatSession(
@@ -250,7 +224,7 @@ async def run_seed():
         report1 = Report(
             workspace_id=workspace.id,
             type="executive",
-            content="# Teyrano Demo Executive Brief\n\n- **Resources in this workspace:** 3 documents, 4 indexed chunks, 1 video transcript\n- **Chat sessions:** 1\n- **Note:** every record in this workspace was created by `app/seeds/seed_data.py` and is demo data, not customer data.",
+            content="# Teyrano Demo Executive Brief\n\n- **Resources in this workspace:** 2 documents, 3 indexed chunks (no video transcript is fabricated in this demo)\n- **Chat sessions:** 1\n- **Note:** every record in this workspace was created by `app/seeds/seed_data.py` and is demo data, not customer data.",
             format="markdown",
         )
         session.add(report1)
