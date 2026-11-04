@@ -33,10 +33,10 @@
                                                     │
                                   ┌─────────────────┴─────────────────┐
                                   │      FASTAPI REST/ASYNC BACKEND   │
-                                  │ 53 tables • 122 path entries with │
-                                  │ 152 handlers (labs modules off -  │
-                                  │ the production default; 145 paths │
-                                  │ with all six labs modules enabled)│
+                                  │ 53 tables • 145 path entries with │
+                                  │ 185 handlers. Labs modules ship ON │
+                                  │ by default (R1b); an operator can  │
+                                  │ opt out to the buyer-only surface  │
                                   └─────────────────┬─────────────────┘
                                                     │
                                   ┌─────────────────┴─────────────────┐
@@ -80,12 +80,13 @@ disappear while the fixtures stay.
 
 ---
 
-## 🧪 Labs modules — shipped in the code, off by default
+## 🧪 Labs modules — shipped in the code, on by default
 
-R1 refocus separated the buyer/CRM product from the knowledge-workspace extras.
-The six labs modules below stay fully implemented — models, services, routers and
-tests — but their routers only register when an operator names them, and the console
-only shows their views when the build mirrors that choice:
+R1 (docs/slices/R1.md) gated the knowledge-workspace extras behind a flag; R1b
+(docs/slices/R1b.md) turned that flag on by default, so the shipped surface is the
+buyer/CRM platform *plus* these six modules. They are fully implemented — models,
+services, routers and tests — and their routers register by default; an operator can
+still opt any of them out:
 
 | Module | What it gates |
 |---|---|
@@ -96,19 +97,23 @@ only shows their views when the build mirrors that choice:
 | `reports` | Valuation & legal report generation |
 | `automations` | Inbound n8n webhooks |
 
-- Backend: `LABS_MODULES` in `backend/.env` or the environment — comma or JSON list,
-  empty default; an unknown name aborts the boot rather than silently ignoring a typo.
-  `GET /` answers the enabled set, and a route whose module is off returns the
-  structured 404, never the module itself (`test_labs_gate.py` proves both modes).
-- Frontend: `VITE_LABS_MODULES` (comma list, empty default) hides the gated views from
-  the console navigation; a direct link to a hidden view answers "This module is not
-  enabled". The two extra frontend-only tokens `invest` and `capital` switch views
-  built on core endpoints (fx, wallet) — they are presentation flags and the backend
-  deliberately refuses them as module names.
-- The committed `openapi.json` is generated with all labs modules off — the
-  production surface. CI runs the backend suite twice, all-on and all-off.
+- Backend: `LABS_MODULES` defaults to all six. Set it (comma or JSON list) to a
+  subset, or to an empty string, to opt out; an unknown name aborts the boot rather
+  than silently ignoring a typo. `GET /` answers the enabled set, and a route whose
+  module is opted out returns the structured 404, never the module itself
+  (`test_labs_gate.py` proves both modes).
+- Frontend: `VITE_LABS_MODULES` unset means every view ships. An explicit empty
+  string opts out and hides the gated views from the console navigation; a direct
+  link to a hidden view then answers "This module is not enabled". The two extra
+  frontend-only tokens `invest` and `capital` switch views built on core endpoints
+  (fx, wallet) — they are presentation flags and the backend deliberately refuses
+  them as module names.
+- The committed `openapi.json` is generated with all labs modules on — the production
+  surface (145 paths, 185 handlers; the fully opted-out surface is 122 paths). CI runs
+  the backend suite twice, default-on and opted-out.
 
-Nothing was deleted: enable a module and its routes come back unchanged.
+Nothing was deleted: R1's gating mechanism still works — opt a module out and its
+routes and views hide exactly as they did before.
 
 ---
 
@@ -143,7 +148,8 @@ attached database and the marketing page's 9 markets are fixtures. Run
    until 2027-02-01 and logged per request) and an audit trail appended on staff and admin actions.
    The trail is append-only by convention, not tamper-evident: hashing or an external
    append-only store would be needed to claim it cannot be edited. The webhook router
-   itself is a labs module (`automations`) and is not registered by default.
+   itself is a labs module (`automations`), registered by default since R1b; an
+   operator can still opt it out with an empty `LABS_MODULES`.
 
 ---
 
@@ -357,7 +363,7 @@ After running the seed script, you can test endpoints with these pre-configured 
 | Role | Email | Password | Access Capabilities |
 |---|---|---|---|
 | **Owner** | `owner@teyrano.example` | `Password123!` | Full control, invite/manage members, workspace billing, all edits |
-| **Editor** | `editor@teyrano.example` | `Password123!` | Upload documents, add YouTube videos, chat, create tasks & reports (labs modules, off by default) |
+| **Editor** | `editor@teyrano.example` | `Password123!` | Upload documents, add YouTube videos, chat, create tasks & reports (labs modules, on by default) |
 | **Viewer** | `viewer@teyrano.example` | `Password123!` | Search, query chat, view citations & documents (read-only) |
 
 The `.example` domain is RFC-2606 reserved, so these addresses can never route to a
@@ -400,7 +406,8 @@ left at the template `REPLACE` value counts as unconfigured, so no request is se
 ## ⚡ Secure n8n Webhook Integration
 
 Inbound automations authenticate using the shared secret header (the endpoint is the
-`automations` labs module — enable it in `LABS_MODULES` first):
+`automations` labs module, which ships enabled by default — opt it out with an empty
+`LABS_MODULES`):
 
 ```bash
 curl -X POST "http://localhost:8000/api/v1/webhooks/n8n/<workspace_id>" \

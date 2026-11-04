@@ -2,6 +2,32 @@
 
 Newest first. Each entry: date · decision · reason · rejected alternative.
 
+## 2026-11-04 · R1b: labs modules ship ON by default (supersedes R1's empty default)
+- **Decision:** the `LABS_MODULES` flag R1 introduced stays, but its default flips
+  from empty to the full set (`youtube, knowledge, memory, tasks, reports,
+  automations`), and `VITE_LABS_MODULES` unset now means "every view ships". The
+  buyer/CRM core *plus* the six extras is the shipped surface; an operator opts out
+  by setting the flag to a subset or an empty string. `docs/slices/R1b.md` is the
+  record; the R1 entry below is kept as the dated history of why the flag exists.
+- **Reason:** the product owner asked for the full old feature set back as the
+  default, not only in a dev environment. R1's mechanism (gate, never delete) was
+  built precisely so this is a one-value change with nothing rewritten: routers,
+  views, tests and the structured-404 / "This module is not enabled" states all
+  remain, so the opt-out is still proven (`test_labs_gate.py` and the
+  `resolveEnabledLabs('')` unit test).
+- **Consequences that are structural, not stylistic:** the committed `openapi.json`
+  is regenerated labs-on (145 paths / 185 handlers), so the Lovable contract now
+  advertises the webhook and labs routes the default deployment actually serves; CI's
+  primary run is the default (labs-on, 341 passed) and the `LABS_MODULES=""` run is
+  the opt-out surface (280 passed + 61 skipped); the e2e build ships labs-on, so
+  `labs-off.spec.ts` became `labs-on.spec.ts` and the mobile-nav expectation moved
+  from "absent" to "present" - the refusal path is no longer a default-build e2e
+  journey and is covered at the unit level instead.
+- **Rejected:** (a) leaving the default off and enabling per-deploy - the request was
+  for the shipped product, not a local override; (b) deleting the flag entirely -
+  that would remove the opt-out and re-couple the marketing surface to the code the
+  way R1 was created to avoid.
+
 ## 2026-11-04 · R1: labs modules hidden behind a flag, not deleted; committed openapi.json is the labs-off surface
 - **Decision:** the six knowledge-workspace extras (`youtube`, `knowledge`, `memory`,
   `tasks`, `reports`, `automations`) stay fully implemented — models, services,

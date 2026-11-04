@@ -5,6 +5,25 @@ this project uses Conventional Commits.
 
 ## Unreleased
 
+### Changed (R1b, labs modules ship ON by default — supersedes R1's empty default)
+- The `LABS_MODULES` default flipped from empty to the full six (`youtube`,
+  `knowledge`, `memory`, `tasks`, `reports`, `automations`), and `VITE_LABS_MODULES`
+  unset now enables every console view. The shipped surface is the buyer/CRM core
+  *plus* the labs modules; an operator opts out by setting the flag to a subset or an
+  empty string (an unknown name still aborts the boot). Nothing was deleted — R1's
+  gate is the mechanism; R1b only changes its default value.
+- **Committed `openapi.json` is now the labs-on surface** (145 paths / 185 handlers;
+  the fully opted-out surface is 122 paths), regenerated with `dump_openapi.py`.
+- **CI** runs the backend suite with the default (labs-on, 341 passed) as the primary
+  check and an explicit `LABS_MODULES=""` run (280 passed + 61 skipped) as the opt-out
+  surface; the OpenAPI drift check regenerates labs-on to match the committed file.
+- **Frontend** `src/lib/labs.ts` gained `resolveEnabledLabs(raw)` so the unset-means-on
+  default is a pure, tested function; `labs.test.ts` covers it (unset → all on, `''` →
+  opt out, unknown → throws). `e2e/labs-off.spec.ts` became `e2e/labs-on.spec.ts` (the
+  gated views render their module, never the refusal) and `mobile-nav.spec.ts` now
+  asserts the gated views are present. The opt-out refusal path moved to unit coverage,
+  since a single e2e build ships one surface.
+
 ### Changed (R1, refocus — labs modules behind a flag, brand cleanup; nothing deleted)
 - **`LABS_MODULES` (backend) / `VITE_LABS_MODULES` (frontend build)** now decide
   whether the six knowledge-workspace extras ship: `youtube`, `knowledge`
