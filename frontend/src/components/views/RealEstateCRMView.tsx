@@ -177,7 +177,7 @@ export const RealEstateCRMView: React.FC = () => {
             </span>
             <span className="text-xs text-[#5C615D]">Live pipeline • real workspace data</span>
           </div>
-          <h2 className="text-2xl font-bold text-[#1D1F1E] mt-1">Lead Pipeline & Kanban</h2>
+          <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Lead Pipeline & Kanban</h2>
           <p className="text-sm text-[#5C615D]">
             Track inquiries from voice agents, social ads, and co-broking lead passes.
           </p>

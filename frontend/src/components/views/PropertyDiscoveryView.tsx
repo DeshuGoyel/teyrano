@@ -241,7 +241,7 @@ export const PropertyDiscoveryView: React.FC = () => {
             </span>
             <span className="text-xs text-[#5C615D]">Live active listings • Verification level on every card</span>
           </div>
-          <h2 className="text-2xl font-bold text-[#1D1F1E] mt-1">Property Catalogue & Passport</h2>
+          <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Property Catalogue & Passport</h2>
           <p className="text-sm text-[#5C615D]">
             Every home shows the verification level stored on its record, and the passport
             lists the checks an auditor has signed off. No registry feed is connected yet —

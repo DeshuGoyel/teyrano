@@ -200,7 +200,7 @@ export const DealRoomView: React.FC = () => {
           </span>
           <span className="text-xs text-[#5C615D]">Milestones • documents • participants</span>
         </div>
-        <h2 className="text-2xl font-bold text-[#1D1F1E] mt-1">Deal Room &amp; Escrow</h2>
+        <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Deal Room &amp; Escrow</h2>
         <p className="text-sm text-[#5C615D]">
           Every step of a transaction in one room, visible only to its buyer, seller and invited participants.
         </p>
@@ -264,7 +264,7 @@ export const DealRoomView: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <h2 className="text-2xl font-bold text-[#1D1F1E] mt-1">
+                <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">
                   Transaction Room · Listing {detail.listing_id.slice(0, 8)}
                 </h2>
                 <p className="text-xs text-[#5C615D]">
