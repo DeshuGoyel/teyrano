@@ -769,6 +769,7 @@ function header(active){
    <div style="position:relative"><button class="chipbtn" onclick="togglePop(event)">🌐 <span class="lbl">${LANG.toUpperCase()} · ${S.cur==='LOCAL'?'Local':S.cur}</span></button><div id="pop" class="pop hide"></div></div>
    ${bellHTML()}
    <a class="chipbtn" href="#/journey" style="${active==='journey'?'background:var(--surface);box-shadow:var(--sh);color:var(--ink)':''}">${heart(false)}<span class="lbl">My journey</span><span class="badge-n" id="jbadge">${S.saved.size+S.visits.length}</span></a>
+   <a class="btn btn-p btn-sm" href="/browse.html" title="Open the new Teyrano buyer app - sample data, no live listings">Buyer app</a>
    <a class="btn btn-o btn-sm" href="/app.html" title="Open the signed-in Teyrano workspace console">Workspace</a>
    <a class="btn btn-o btn-sm" href="#/pro">For agents</a>
    ${accountBtn()}
