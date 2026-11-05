@@ -286,6 +286,14 @@ public_forbidden = [
     "Faster than 82% of agents",
     "not found elsewhere online",            # reverse-image search is not built
     "reviews reports within 24 hours",
+    # privacy absolutes no code enforces. RAG retrieves chunks from the workspace's own
+    # indexed Documents and sends them to the configured provider, so the assistant CAN
+    # see anything the user indexes (an ID doc included); and whether that provider
+    # trains on the data is set by the provider's agreement, not by this app. The rest
+    # of this page already says "Aspiration, not configuration" - these two absolutes
+    # contradicted the panel they sat under.
+    "never sees your ID documents",
+    "never used to train AI models",
 ]
 
 
@@ -452,6 +460,13 @@ if os.path.isfile(DISCOVERY_VIEW):
 VIEW_FORBIDDEN = {
     "auditable registry evidence": "names a registry integration that is not connected",
     "Source-Labelled Trust": "promises a source label the cards do not render",
+    # "Zero-Training Guarantee Active" / "100% Private" presented an enforced privacy
+    # state. Nothing here opts out of, or can observe, provider-side training - the
+    # query and retrieved chunks go to whichever LLM provider is configured. What IS
+    # enforced (and tested) is server-side workspace segregation, so the banner must
+    # claim that, not a guarantee the app cannot keep.
+    "Zero-Training Guarantee": "asserts a training opt-out no code enforces or observes",
+    "100% Private": "absolute privacy claim while data is sent to a third-party provider",
 }
 view_claims = []
 if os.path.isdir(VIEWS):
