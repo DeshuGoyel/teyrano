@@ -18,7 +18,7 @@ export const TeyranoMark: React.FC<{ size?: number; className?: string }> = ({
     aria-hidden="true"
     role="presentation"
   >
-    <rect width="32" height="32" rx="9" fill="#0F5C48" />
+    <rect width="32" height="32" rx="9" fill="#0E7A55" />
     <path
       d="M7.5 12.8 Q16 7.2 24.5 12.8"
       fill="none"

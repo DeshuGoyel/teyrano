@@ -78,36 +78,36 @@ export const ReportsView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {!currentWorkspace && (
-        <div className="p-3 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-[#8A5200] text-xs">
+        <div className="p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[#8A5200] text-xs">
           No workspace is attached to this session, so reports cannot be loaded.
         </div>
       )}
       {loadError && (
-        <div className="p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-[#B4362B] text-xs">
+        <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
           {loadError} — showing nothing rather than a placeholder report.
         </div>
       )}
-      {loading && <div className="text-xs text-[#5F646D]">Loading reports…</div>}
+      {loading && <div className="text-xs text-[#5C615D]">Loading reports…</div>}
 
       <div>
-        <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
-          <FileText className="w-5 h-5 text-[#0F5C48]" />
+        <h2 className="text-xl font-bold text-[#1D1F1E] tracking-tight flex items-center space-x-2">
+          <FileText className="w-5 h-5 text-[#0E7A55]" />
           <span>Executive Knowledge Reports & Analytics</span>
         </h2>
-        <p className="text-xs text-[#5F646D] mt-1">
+        <p className="text-xs text-[#5C615D] mt-1">
           Synthesize verified workspace documents and task progress into structured executive briefs and export in CSV or markdown text.
         </p>
       </div>
 
       {/* Synthesis Form */}
-      <form onSubmit={handleGenerateReport} className="p-4 sm:p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
-        <h3 className="text-xs font-semibold text-[#3D4148] uppercase tracking-wider">Synthesize New Report</h3>
+      <form onSubmit={handleGenerateReport} className="p-4 sm:p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-3">
+        <h3 className="text-xs font-semibold text-[#4A4F4C] uppercase tracking-wider">Synthesize New Report</h3>
         <div className="flex flex-col sm:flex-row gap-2.5">
           <select
             value={reportType}
             onChange={(e) => setReportType(e.target.value as typeof reportType)}
             disabled={isGenerating || role === 'viewer'}
-            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] focus:border-[#0F5C48]"
+            className="px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-xl text-xs text-[#4A4F4C] focus:border-[#0E7A55]"
           >
             <option value="executive">Executive Brief</option>
             <option value="summary">Knowledge Summary</option>
@@ -119,15 +119,15 @@ export const ReportsView: React.FC = () => {
             value={focusArea}
             onChange={(e) => setFocusArea(e.target.value)}
             disabled={isGenerating || role === 'viewer'}
-            className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#2A2E34] placeholder:text-[#5F646D] focus:border-[#0F5C48]"
+            className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-xl text-xs text-[#4A4F4C] placeholder:text-[#5C615D] focus:border-[#0E7A55]"
           />
           <button
             type="submit"
             disabled={isGenerating || role === 'viewer'}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-all touch-target shrink-0 ${
               role === 'viewer'
-                ? 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
-                : 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-lg shadow-[#0F5C48]/10 active:scale-95'
+                ? 'bg-[#F7F6F3] text-[#5C615D] cursor-not-allowed'
+                : 'bg-[#0E7A55] hover:bg-[#0A6346] text-white shadow-lg shadow-[#0E7A55]/10 active:scale-95'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -140,9 +140,9 @@ export const ReportsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Reports History */}
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold text-[#5F646D] uppercase tracking-wider px-1">Available Reports</h3>
+          <h3 className="text-xs font-semibold text-[#5C615D] uppercase tracking-wider px-1">Available Reports</h3>
           {reports.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] text-center text-xs text-[#5F646D]">
+            <div className="p-6 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] text-center text-xs text-[#5C615D]">
               No reports synthesized yet.
             </div>
           ) : (
@@ -152,17 +152,17 @@ export const ReportsView: React.FC = () => {
                 onClick={() => setSelectedReport(r)}
                 className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
                   selectedReport?.id === r.id
-                    ? 'bg-[#E6E3DC] border-[#BCDCCF] shadow-md'
-                    : 'bg-[#F1EFEA] border-[#E6E3DC] hover:border-[#E6E3DC]'
+                    ? 'bg-[#E8E6E1] border-[#AFD5C6] shadow-md'
+                    : 'bg-[#F7F6F3] border-[#E8E6E1] hover:border-[#E8E6E1]'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold capitalize text-[#2A2E34]">{r.type} Report</span>
-                  <span className="text-[10px] text-[#5F646D]">
+                  <span className="text-xs font-semibold capitalize text-[#4A4F4C]">{r.type} Report</span>
+                  <span className="text-[10px] text-[#5C615D]">
                     {new Date(r.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#5F646D] mt-1 truncate">{r.content.replace(/^#+\s+/g, '')}</p>
+                <p className="text-[11px] text-[#5C615D] mt-1 truncate">{r.content.replace(/^#+\s+/g, '')}</p>
               </div>
             ))
           )}
@@ -171,19 +171,19 @@ export const ReportsView: React.FC = () => {
         {/* Report Preview & Export */}
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-semibold text-[#5F646D] uppercase tracking-wider">Report Document</h3>
+            <h3 className="text-xs font-semibold text-[#5C615D] uppercase tracking-wider">Report Document</h3>
             {selectedReport && (
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => handleDownload('csv')}
-                  className="px-2.5 py-1 rounded-lg bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-xs text-[#3D4148] flex items-center space-x-1"
+                  className="px-2.5 py-1 rounded-lg bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs text-[#4A4F4C] flex items-center space-x-1"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>CSV</span>
                 </button>
                 <button
                   onClick={() => handleDownload('txt')}
-                  className="px-2.5 py-1 rounded-lg bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-xs text-[#3D4148] flex items-center space-x-1"
+                  className="px-2.5 py-1 rounded-lg bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs text-[#4A4F4C] flex items-center space-x-1"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>TXT</span>
@@ -192,13 +192,13 @@ export const ReportsView: React.FC = () => {
             )}
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md min-h-[300px]">
+          <div className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md min-h-[300px]">
             {selectedReport ? (
-              <div className="prose prose-invert prose-xs max-w-none space-y-3 text-[#3D4148] text-xs whitespace-pre-wrap leading-relaxed font-sans">
+              <div className="prose prose-invert prose-xs max-w-none space-y-3 text-[#4A4F4C] text-xs whitespace-pre-wrap leading-relaxed font-sans">
                 {selectedReport.content}
               </div>
             ) : (
-              <div className="text-center py-16 text-xs text-[#5F646D]">Select or synthesize a report to preview content.</div>
+              <div className="text-center py-16 text-xs text-[#5C615D]">Select or synthesize a report to preview content.</div>
             )}
           </div>
         </div>

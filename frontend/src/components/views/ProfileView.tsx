@@ -102,8 +102,8 @@ export const ProfileView: React.FC = () => {
   // say so with a loading state rather than painting dashes as if they were data.
   if (!initialized) {
     return (
-      <div className="flex items-center space-x-3 p-8 text-[#5F646D] text-sm">
-        <Loader2 className="w-5 h-5 animate-spin text-[#0F5C48]" />
+      <div className="flex items-center space-x-3 p-8 text-[#5C615D] text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-[#0E7A55]" />
         <span>Loading your account…</span>
       </div>
     );
@@ -114,8 +114,8 @@ export const ProfileView: React.FC = () => {
   // state - and we name it as such instead of rendering an empty identity card.
   if (!user) {
     return (
-      <div className="space-y-2 p-6 rounded-2xl bg-[#FBEAE7] border border-[#EBBDB6]">
-        <h2 className="text-base font-bold text-[#B4362B] flex items-center space-x-2">
+      <div className="space-y-2 p-6 rounded-2xl bg-[#FBE9E6] border border-[#EBBDB6]">
+        <h2 className="text-base font-bold text-[#C03A2B] flex items-center space-x-2">
           <UserRound className="w-5 h-5" />
           <span>Not signed in</span>
         </h2>
@@ -170,11 +170,11 @@ export const ProfileView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div>
-        <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
-          <UserRound className="w-5 h-5 text-[#0F5C48]" />
+        <h2 className="text-xl font-bold text-[#1D1F1E] tracking-tight flex items-center space-x-2">
+          <UserRound className="w-5 h-5 text-[#0E7A55]" />
           <span>Profile &amp; Account</span>
         </h2>
-        <p className="text-xs text-[#5F646D] mt-1 max-w-2xl">
+        <p className="text-xs text-[#5C615D] mt-1 max-w-2xl">
           Your signed-in identity, the workspace it belongs to, your view preferences, and a single place to reach
           every part of the console. Everything shown here is read from your live session — nothing on this page is a
           placeholder.
@@ -182,39 +182,39 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {IS_MOCK && (
-        <div className="p-3 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
+        <div className="p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
           Demo mode is on, so the identity and workspaces below may come from bundled fixtures rather than the API.
         </div>
       )}
 
       {/* Identity */}
-      <section className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md">
+      <section className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md">
         <div className="flex items-start space-x-4">
-          <div className="w-14 h-14 shrink-0 rounded-2xl bg-[#E3F0EB] border border-[#BCDCCF] flex items-center justify-center text-lg font-bold text-[#0B4738]">
+          <div className="w-14 h-14 shrink-0 rounded-2xl bg-[#E5F3EC] border border-[#AFD5C6] flex items-center justify-center text-lg font-bold text-[#0A6346]">
             {initials}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-bold text-[#15171A] truncate">{user.name || 'Signed in'}</h3>
+              <h3 className="text-base font-bold text-[#1D1F1E] truncate">{user.name || 'Signed in'}</h3>
               {user.is_admin ? (
-                <span className="rounded-full border border-[#BCDCCF] bg-[#E3F0EB] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B4738]">
+                <span className="rounded-full border border-[#AFD5C6] bg-[#E5F3EC] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0A6346]">
                   Platform admin
                 </span>
               ) : null}
             </div>
-            <p className="text-xs text-[#5F646D] mt-0.5 truncate">{user.email || '—'}</p>
+            <p className="text-xs text-[#5C615D] mt-0.5 truncate">{user.email || '—'}</p>
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] sm:grid-cols-3">
               <div>
-                <dt className="text-[#5F646D] uppercase tracking-wider font-semibold">Account ID</dt>
-                <dd className="font-mono text-[#2A2E34] mt-0.5 truncate">{user.id || '—'}</dd>
+                <dt className="text-[#5C615D] uppercase tracking-wider font-semibold">Account ID</dt>
+                <dd className="font-mono text-[#4A4F4C] mt-0.5 truncate">{user.id || '—'}</dd>
               </div>
               <div>
-                <dt className="text-[#5F646D] uppercase tracking-wider font-semibold">Member since</dt>
-                <dd className="font-mono text-[#2A2E34] mt-0.5">{memberSince}</dd>
+                <dt className="text-[#5C615D] uppercase tracking-wider font-semibold">Member since</dt>
+                <dd className="font-mono text-[#4A4F4C] mt-0.5">{memberSince}</dd>
               </div>
               <div>
-                <dt className="text-[#5F646D] uppercase tracking-wider font-semibold">Phone</dt>
-                <dd className="font-mono text-[#2A2E34] mt-0.5 truncate">{user.phone || '—'}</dd>
+                <dt className="text-[#5C615D] uppercase tracking-wider font-semibold">Phone</dt>
+                <dd className="font-mono text-[#4A4F4C] mt-0.5 truncate">{user.phone || '—'}</dd>
               </div>
             </dl>
           </div>
@@ -222,7 +222,7 @@ export const ProfileView: React.FC = () => {
             <button
               type="button"
               onClick={startEdit}
-              className="shrink-0 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#3D4148] hover:bg-[#F1EFEA]"
+              className="shrink-0 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#4A4F4C] hover:bg-[#F7F6F3]"
             >
               Edit
             </button>
@@ -230,38 +230,38 @@ export const ProfileView: React.FC = () => {
         </div>
 
         {editing && (
-          <div className="mt-4 space-y-3 border-t border-[#E6E3DC] pt-4">
+          <div className="mt-4 space-y-3 border-t border-[#E8E6E1] pt-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-[11px] text-[#5F646D]">
+              <label className="block text-[11px] text-[#5C615D]">
                 <span className="uppercase tracking-wider font-semibold">Name</span>
                 <input
                   type="text"
                   value={nameDraft}
                   onChange={(e) => setNameDraft(e.target.value)}
                   maxLength={100}
-                  className="mt-1 w-full rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-sm text-[#15171A] focus:ring-2 focus:ring-[#0F5C48]/40"
+                  className="mt-1 w-full rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/40"
                 />
               </label>
-              <label className="block text-[11px] text-[#5F646D]">
+              <label className="block text-[11px] text-[#5C615D]">
                 <span className="uppercase tracking-wider font-semibold">Phone (optional)</span>
                 <input
                   type="tel"
                   value={phoneDraft}
                   onChange={(e) => setPhoneDraft(e.target.value)}
                   maxLength={32}
-                  className="mt-1 w-full rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-sm text-[#15171A] focus:ring-2 focus:ring-[#0F5C48]/40"
+                  className="mt-1 w-full rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/40"
                 />
               </label>
             </div>
             {profileError && (
-              <p className="text-[11px] text-[#B4362B]" role="alert">{profileError}</p>
+              <p className="text-[11px] text-[#C03A2B]" role="alert">{profileError}</p>
             )}
             <div className="flex items-center space-x-2">
               <button
                 type="button"
                 onClick={saveProfile}
                 disabled={saving}
-                className="rounded-xl bg-[#0F5C48] px-4 py-2 text-xs font-bold text-[#E6FBF3] hover:bg-[#0B4738] disabled:opacity-60"
+                className="rounded-xl bg-[#0E7A55] px-4 py-2 text-xs font-bold text-[#E6FBF3] hover:bg-[#0A6346] disabled:opacity-60"
               >
                 {saving ? 'Saving…' : 'Save changes'}
               </button>
@@ -269,7 +269,7 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={() => { setEditing(false); setProfileError(null); }}
                 disabled={saving}
-                className="rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#3D4148] hover:bg-[#F1EFEA] disabled:opacity-60"
+                className="rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#4A4F4C] hover:bg-[#F7F6F3] disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -277,26 +277,26 @@ export const ProfileView: React.FC = () => {
           </div>
         )}
 
-        <p className="mt-4 text-[11px] text-[#5F646D] border-t border-[#E6E3DC] pt-3">
+        <p className="mt-4 text-[11px] text-[#5C615D] border-t border-[#E8E6E1] pt-3">
           Your name and phone save to your account through the secure profile endpoint. Email is your sign-in
           identity and can’t be changed here. Use the data controls below to export or delete your information.
         </p>
       </section>
 
       {/* Workspace / tenant */}
-      <section className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
-          <h3 className="font-semibold text-sm text-[#2A2E34] flex items-center space-x-2">
-            <Users2 className="w-4 h-4 text-[#0F5C48]" />
+      <section className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-3">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+          <h3 className="font-semibold text-sm text-[#4A4F4C] flex items-center space-x-2">
+            <Users2 className="w-4 h-4 text-[#0E7A55]" />
             <span>Workspace</span>
           </h3>
-          <span className="text-[10px] uppercase tracking-wider text-[#5F646D] font-mono">
+          <span className="text-[10px] uppercase tracking-wider text-[#5C615D] font-mono">
             your role: {role}
           </span>
         </div>
 
         {workspaces.length === 0 && (
-          <p className="text-xs text-[#5F646D]">
+          <p className="text-xs text-[#5C615D]">
             This account is not a member of any workspace yet. Create one from Compliance &amp; Settings to use
             tenant-scoped surfaces.
           </p>
@@ -304,7 +304,7 @@ export const ProfileView: React.FC = () => {
 
         {workspaces.length > 0 && (
           <div className="space-y-2">
-            <p className="text-[11px] text-[#5F646D]">
+            <p className="text-[11px] text-[#5C615D]">
               {currentWorkspace
                 ? `You are managing as "${currentWorkspace.name}". Switching here re-points every tenant-scoped surface (wallet, verifications, documents).`
                 : 'No workspace is active for this session.'}
@@ -319,15 +319,15 @@ export const ProfileView: React.FC = () => {
                     onClick={() => setCurrentWorkspace(ws)}
                     className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
                       isActive
-                        ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738] font-semibold'
-                        : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#3D4148] hover:bg-[#F1EFEA]'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] font-semibold'
+                        : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#4A4F4C] hover:bg-[#F7F6F3]'
                     }`}
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{ws.name}</span>
-                      <span className="block text-[10px] text-[#5F646D] font-mono">plan: {ws.plan}</span>
+                      <span className="block text-[10px] text-[#5C615D] font-mono">plan: {ws.plan}</span>
                     </span>
-                    {isActive && <Check className="w-4 h-4 shrink-0 text-[#0F5C48]" />}
+                    {isActive && <Check className="w-4 h-4 shrink-0 text-[#0E7A55]" />}
                   </button>
                 );
               })}
@@ -337,13 +337,13 @@ export const ProfileView: React.FC = () => {
       </section>
 
       {/* Preferences: view-as label + market label */}
-      <section className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-4">
-        <h3 className="font-semibold text-sm text-[#2A2E34]">View preferences</h3>
+      <section className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-4">
+        <h3 className="font-semibold text-sm text-[#4A4F4C]">View preferences</h3>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] text-[#5F646D] uppercase tracking-wider font-semibold">View as</span>
-            <span className="text-[10px] text-[#5F646D]">label only — does not change server permissions</span>
+            <span className="text-[11px] text-[#5C615D] uppercase tracking-wider font-semibold">View as</span>
+            <span className="text-[10px] text-[#5C615D]">label only — does not change server permissions</span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {ROLES.map((r) => {
@@ -355,25 +355,25 @@ export const ProfileView: React.FC = () => {
                   onClick={() => setTeyranoRole(r.id)}
                   className={`rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
                     isActive
-                      ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738] font-semibold'
-                      : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#3D4148] hover:bg-[#F1EFEA]'
+                      ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] font-semibold'
+                      : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#4A4F4C] hover:bg-[#F7F6F3]'
                   }`}
                 >
                   <span className="block">{r.label}</span>
-                  <span className="block text-[10px] text-[#5F646D] truncate">{r.desc}</span>
+                  <span className="block text-[10px] text-[#5C615D] truncate">{r.desc}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11px] text-[#5F646D]">
-            Currently viewing the console as <span className="font-semibold text-[#0B4738]">{currentRole.label}</span>.
+          <p className="mt-1.5 text-[11px] text-[#5C615D]">
+            Currently viewing the console as <span className="font-semibold text-[#0A6346]">{currentRole.label}</span>.
           </p>
         </div>
 
-        <div className="border-t border-[#E6E3DC] pt-4">
+        <div className="border-t border-[#E8E6E1] pt-4">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] text-[#5F646D] uppercase tracking-wider font-semibold">Market label &amp; currency</span>
-            <span className="text-[10px] text-[#5F646D]">display preference</span>
+            <span className="text-[11px] text-[#5C615D] uppercase tracking-wider font-semibold">Market label &amp; currency</span>
+            <span className="text-[10px] text-[#5C615D]">display preference</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {HUBS.map((h) => {
@@ -388,27 +388,27 @@ export const ProfileView: React.FC = () => {
                   }}
                   className={`rounded-xl border px-2 py-2 text-center text-xs transition-colors ${
                     isActive
-                      ? 'bg-[#E3F0EB] border-[#0F5C48] text-[#0B4738] font-semibold'
-                      : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#3D4148] hover:bg-[#F1EFEA]'
+                      ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] font-semibold'
+                      : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#4A4F4C] hover:bg-[#F7F6F3]'
                   }`}
                 >
-                  <span className="block font-mono text-[10px] text-[#5F646D]">{h.code}</span>
+                  <span className="block font-mono text-[10px] text-[#5C615D]">{h.code}</span>
                   <span className="block truncate">{h.label}</span>
-                  <span className="block text-[10px] text-[#0F5C48] font-mono">{h.currency}</span>
+                  <span className="block text-[10px] text-[#0E7A55] font-mono">{h.currency}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11px] text-[#5F646D]">
-            Showing <span className="font-semibold text-[#0B4738]">{currentHub.label}</span> ({currentHub.currency}).
+          <p className="mt-1.5 text-[11px] text-[#5C615D]">
+            Showing <span className="font-semibold text-[#0A6346]">{currentHub.label}</span> ({currentHub.currency}).
           </p>
         </div>
       </section>
 
       {/* Manage everything */}
-      <section className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-3">
-        <h3 className="font-semibold text-sm text-[#2A2E34]">Manage everything</h3>
-        <p className="text-[11px] text-[#5F646D] -mt-1">Every part of the console, one tap away.</p>
+      <section className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-3">
+        <h3 className="font-semibold text-sm text-[#4A4F4C]">Manage everything</h3>
+        <p className="text-[11px] text-[#5C615D] -mt-1">Every part of the console, one tap away.</p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {SHORTCUTS.map((s) => {
             const Icon = s.icon;
@@ -417,14 +417,14 @@ export const ProfileView: React.FC = () => {
                 key={s.id}
                 type="button"
                 onClick={() => setActiveTab(s.id)}
-                className="flex items-center space-x-3 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2.5 text-left transition-colors hover:border-[#0F5C48]/40 hover:bg-[#F1EFEA]"
+                className="flex items-center space-x-3 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2.5 text-left transition-colors hover:border-[#0E7A55]/40 hover:bg-[#F7F6F3]"
               >
-                <span className="w-8 h-8 shrink-0 rounded-lg bg-[#E3F0EB] flex items-center justify-center">
-                  <Icon className="w-4 h-4 text-[#0F5C48]" />
+                <span className="w-8 h-8 shrink-0 rounded-lg bg-[#E5F3EC] flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-[#0E7A55]" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-[#2A2E34] truncate">{s.label}</span>
-                  <span className="block text-[10px] text-[#5F646D] truncate">{s.hint}</span>
+                  <span className="block text-xs font-semibold text-[#4A4F4C] truncate">{s.label}</span>
+                  <span className="block text-[10px] text-[#5C615D] truncate">{s.hint}</span>
                 </span>
               </button>
             );
@@ -433,17 +433,17 @@ export const ProfileView: React.FC = () => {
       </section>
 
       {/* Session */}
-      <section className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <section className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center space-x-3">
           <a
             href="/"
-            className="px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#3D4148] hover:bg-[#F1EFEA]"
+            className="px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#4A4F4C] hover:bg-[#F7F6F3]"
           >
             View public site
           </a>
           <a
             href="/map.html"
-            className="px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#3D4148] hover:bg-[#F1EFEA]"
+            className="px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#4A4F4C] hover:bg-[#F7F6F3]"
           >
             Live market map
           </a>
@@ -454,14 +454,14 @@ export const ProfileView: React.FC = () => {
             <button
               type="button"
               onClick={logout}
-              className="px-3 py-2 rounded-xl bg-[#F3D3CE] text-[#15171A] text-xs font-bold hover:bg-[#EBBDB6]"
+              className="px-3 py-2 rounded-xl bg-[#F3D3CE] text-[#1D1F1E] text-xs font-bold hover:bg-[#EBBDB6]"
             >
               Confirm sign out
             </button>
             <button
               type="button"
               onClick={() => setConfirmSignOut(false)}
-              className="px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#3D4148]"
+              className="px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#4A4F4C]"
             >
               Cancel
             </button>
@@ -470,7 +470,7 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => setConfirmSignOut(true)}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#B4362B] hover:bg-[#FBEAE7]"
+            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] text-xs font-semibold text-[#C03A2B] hover:bg-[#FBE9E6]"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign out</span>

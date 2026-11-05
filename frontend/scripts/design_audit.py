@@ -26,9 +26,41 @@ if hasattr(sys.stdout, "reconfigure"):
 SRC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 VIEWS = os.path.join(SRC, "components", "views")
 
-PAPER = "F6F5F2"
+# v3 surfaces. The console page and cards are both #FFFFFF; #F7F6F3 is the secondary
+# surface (inset strips, table headers, row tints, hovers) that text also sits on, so it
+# is the worst-case partner in the contrast math below - a pair that only clears AA on
+# white still fails here. It replaces the retired paper value #F6F5F2, at almost the same
+# luminance, so the rule kept its teeth when the theme flipped.
+SURFACE = "F7F6F3"
 WHITE = "FFFFFF"
-MUTE_FLOOR = "5F646D"  # lightest grey allowed for real content
+# Lightest grey allowed for real content. v3 proposed #7A7F7B for muted text; it measures
+# 4.08:1 on white and 3.71:1 on #F7F6F3, both under the AA floor below, so the floor stays
+# on this value by design and the console's muted token is #5C615D (6.32:1 / 5.48:1).
+# Raising this floor to match the spec would weaken the rule, which is the one thing
+# task R2 was told not to do.
+MUTE_FLOOR = "5F646D"
+
+# Tokens of the retired paper theme. Their presence in a console surface means the v3
+# adoption is incomplete, or that a component was written against the old palette.
+RETIRED_V2_TOKENS = {
+    "instrument serif": "retired display face - v3 headings are Plus Jakarta Sans 800",
+    "instrument+serif": "retired display face still being fetched from Google Fonts",
+    "#0f5c48": "retired brand green - v3 brand is #0e7a55",
+    "#0b4738": "retired brand-deep - v3 hover fill and green text is #0a6346",
+    "#f6f5f2": "retired paper page - v3 page is #ffffff",
+    "#f1efea": "retired paper surface-2 - v3 is #f7f6f3",
+    "#e6e3dc": "retired paper hairline - v3 is #e8e6e1",
+    "#15171a": "retired paper ink - v3 is #1d1f1e",
+    "#2a2e34": "retired paper ink-2 - v3 is #4a4f4c",
+    # NOTE: #5F646D is absent on purpose. The console's muted token moved to #5C615D, but
+    # this value is still the mute floor above - a bound the audit enforces - so the docs
+    # have to be able to name it. A component using it exactly would be stale, not unsafe.
+    "#e3f0eb": "retired brand-soft - v3 is #e5f3ec",
+    "#bcdccf": "retired brand border - v3 derived tone is #afd5c6",
+    "#fcf2e2": "retired amber-soft - v3 is #fdf2e2",
+    "#fbeae7": "retired red-soft - v3 is #fbe9e6",
+    "#b4362b": "retired danger red - v3 is #c03a2b",
+}
 
 # Tokens from the retired dark skin. Their presence means a theme flip is incomplete.
 DARK_RESIDUE = re.compile(
@@ -179,11 +211,11 @@ for rel, text in files():
                 pass  # light text on a dark fill: correct, ignore
             if bgs:
                 bhex, a = bgs[0]
-                eff = composite(bhex, int(a), PAPER) if a else bhex
+                eff = composite(bhex, int(a), SURFACE) if a else bhex
                 r = ratio(fg, eff)
                 where = "#%s%s" % (bhex, "/" + a if a else "")
             else:
-                r, where = min(ratio(fg, WHITE), ratio(fg, PAPER)), "white/paper"
+                r, where = min(ratio(fg, WHITE), ratio(fg, SURFACE)), "white/surface"
             if r < required(size):
                 contrast.append((round(r, 2), size, rel, i, "#%s" % fg, where))
 
@@ -505,6 +537,53 @@ if os.path.isdir(VIEWS):
             "fabricated": bool(re.search(r"\bmock|\bstub\b|\bfake", text, re.I)),
         })
 
+# ---- retired v2 design tokens in console surfaces and design docs -----------
+# Task R2 adopted v3, so the paper theme must not survive anywhere it would be copied
+# from again. Scope is deliberate, and each exclusion has a reason:
+#   - console surfaces: src/** (.ts/.tsx/.css), tailwind.config.js, app.html
+#   - design docs: top-level docs/*.md plus the operative rule file, MINUS the inbound
+#     REFOCUS pack (docs/REFOCUS.md, docs/UI_PACK.md), which quote the old hexes as the
+#     problem they are asking to be fixed, and minus docs/slices/**, which is per-task
+#     evidence that has to name the values it replaced.
+#   - frontend/index.html is NOT scanned: the public app still ships the paper theme and
+#     task P1 restyles it, so a finding here would be one R2 is not allowed to fix.
+retired = []
+REPO_ROOT = os.path.normpath(os.path.join(FRONTEND_ROOT, ".."))
+PACK_DOCS = {"REFOCUS.md", "UI_PACK.md"}
+
+retired_paths = []
+for _dp, _dn, _names in os.walk(SRC):
+    for _n in sorted(_names):
+        if _n.endswith((".ts", ".tsx", ".css")):
+            _p = os.path.join(_dp, _n)
+            retired_paths.append(("src/" + os.path.relpath(_p, SRC).replace("\\", "/"), _p))
+retired_paths += [
+    ("tailwind.config.js", os.path.join(FRONTEND_ROOT, "tailwind.config.js")),
+    ("app.html", os.path.join(FRONTEND_ROOT, "app.html")),
+    (".qoder/rules/design-audit.md", os.path.join(REPO_ROOT, ".qoder", "rules", "design-audit.md")),
+]
+_docs = os.path.join(REPO_ROOT, "docs")
+if os.path.isdir(_docs):
+    for _n in sorted(os.listdir(_docs)):
+        if (_n.endswith(".md") and _n not in PACK_DOCS
+                and not _n.upper().startswith("CHANGELOG")):
+            retired_paths.append(("docs/" + _n, os.path.join(_docs, _n)))
+
+for rel, path in retired_paths:
+    if not os.path.isfile(path):
+        continue
+    low = open(path, encoding="utf-8").read().lower()
+    for token, why in sorted(RETIRED_V2_TOKENS.items()):
+        start = 0
+        while True:
+            j = low.find(token, start)
+            if j < 0:
+                break
+            # Report every occurrence: fixing one line must not hide the next one that
+            # still tells somebody to use the retired value.
+            retired.append("%s:%s  %s  -  %s" % (rel, low[:j].count("\n") + 1, token, why))
+            start = j + 1
+
 fails = 0
 
 
@@ -549,12 +628,15 @@ section("ICON-ONLY BUTTONS WITH NO ACCESSIBLE NAME",
 
 section("DARK-SKIN TOKEN RESIDUE", ["%s:%s %s" % (r, i, t) for r, i, t in residue[:15]])
 
+section("RETIRED PAPER-THEME / SERIF TOKEN IN A CONSOLE SURFACE OR DESIGN DOC (hard rule)",
+        sorted(set(retired)))
+
 print("\n### MOTION")
 for rel, i, tok, live in motion:
     print("  %-44s line %-4s %s  %s" % (rel, i, tok, "OK (live state)" if live else "REVIEW (static state)"))
 fails += sum(1 for _r, _i, _t, live in motion if not live)
 
-print("\n### GRADIENTS (paper-on-paper banners are intentional; anything else is not)")
+print("\n### GRADIENTS (surface-on-surface photo placeholders are intentional; anything else is not)")
 for rel, i in gradients:
     print("  %s:%s" % (rel, i))
 

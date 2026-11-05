@@ -5,48 +5,67 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Teyrano paper surface stack (mirrors --bg / --surface / --surface2
-        // in index.html).
+        // Teyrano v3 surface stack (mirrors --bg / --s2 / --s3 in
+        // design/reference/home_v3.html). Cards are white on a white page: v3
+        // separates planes with `line` and shadow, not with a tint.
         background: {
-          DEFAULT: '#F6F5F2',
-          secondary: '#FFFFFF',
-          card: '#F1EFEA',
-          elevated: '#E6E3DC',
+          DEFAULT: '#FFFFFF',
+          secondary: '#F7F6F3',
+          card: '#FFFFFF',
+          elevated: '#EFEDE8',
         },
-        // Teyrano brand green — the only accent in the console.
+        // The only accent in the console. Named by v3 role instead of a numbered
+        // ramp: every value below is a v3 anchor or a tone already in use, so the
+        // config and docs agree one-to-one and no in-between step is invented.
         brand: {
-          50: '#F1F8F5',
-          100: '#E3F0EB',
-          200: '#C7E4D8',
-          300: '#9FD2BE',
-          400: '#4FA98C',
-          500: '#1E7F62',
-          600: '#0F5C48',
-          700: '#0B4738',
-          800: '#083528',
-          900: '#06231B',
+          DEFAULT: '#0E7A55',
+          hover: '#0A6346',
+          soft: '#E5F3EC',
+          line: '#AFD5C6',
         },
-        clay: {
-          DEFAULT: '#E8603C',
-          soft: '#FBE8E5',
+        ink: {
+          DEFAULT: '#1D1F1E',
+          2: '#4A4F4C',
+          // v3 ships #7A7F7B, which measures 4.08:1 on white and 3.71:1 on
+          // surface-2 - below the AA floor this audit enforces for body text.
+          // Muted body text therefore stays at this AA-safe value; the audit's
+          // mute floor is deliberately left unchanged. See docs/DESIGN.md.
+          muted: '#5C615D',
         },
-        obsidian: {
-          950: '#15171A',
-          900: '#2A2E34',
-          850: '#3D4148',
-          800: '#5F646D',
-          700: '#6E737B',
-          600: '#D4D0C7',
+        line: {
+          DEFAULT: '#E8E6E1',
+          strong: '#D4D0C7',
+        },
+        amber: {
+          DEFAULT: '#B86E10',
+          // v3 amber is 3.98:1 on white, so it is a fill/icon colour only. Amber
+          // *text* uses this AA-safe darkening (5.42:1 on white).
+          text: '#9A5B00',
+          soft: '#FDF2E2',
+        },
+        danger: {
+          DEFAULT: '#C03A2B',
+          text: '#8E2A21',
+          soft: '#FBE9E6',
+        },
+        // Secondary hue, kept because it carries meaning (shared-with-family
+        // state) and not decoration.
+        teal: {
+          DEFAULT: '#0F766E',
+          soft: '#E6F4F1',
+          line: '#B9D9D4',
         },
         accent: {
-          DEFAULT: '#0F5C48',
-          hover: '#0B4738',
-          light: 'rgba(15, 92, 72, 0.10)',
+          DEFAULT: '#0E7A55',
+          hover: '#0A6346',
+          light: 'rgba(14, 122, 85, 0.10)',
         },
       },
       fontFamily: {
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        // v3 is a single-family system: Plus Jakarta Sans, 400-800. The display
+        // role is weight and negative tracking at display sizes, not a second
+        // typeface, so no serif key exists any more.
+        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
@@ -56,14 +75,15 @@ export default {
       minWidth: {
         touch: '44px',
       },
-      // Paper needs weightless depth: shadows read as contact shading, not glow.
+      // Depth stays weightless: shadows read as contact shading, not glow. The
+      // ink triple follows the v3 ink (#1D1F1E).
       boxShadow: {
-        sm: '0 1px 2px rgba(21, 23, 26, 0.04)',
-        DEFAULT: '0 1px 3px rgba(21, 23, 26, 0.06), 0 1px 2px rgba(21, 23, 26, 0.04)',
-        md: '0 2px 6px rgba(21, 23, 26, 0.05), 0 1px 2px rgba(21, 23, 26, 0.04)',
-        lg: '0 8px 20px -8px rgba(21, 23, 26, 0.10), 0 2px 6px rgba(21, 23, 26, 0.04)',
-        xl: '0 16px 32px -16px rgba(21, 23, 26, 0.14)',
-        '2xl': '0 24px 48px -24px rgba(21, 23, 26, 0.18)',
+        sm: '0 1px 2px rgba(29, 31, 30, 0.04)',
+        DEFAULT: '0 1px 3px rgba(29, 31, 30, 0.06), 0 1px 2px rgba(29, 31, 30, 0.04)',
+        md: '0 2px 6px rgba(29, 31, 30, 0.05), 0 1px 2px rgba(29, 31, 30, 0.04)',
+        lg: '0 8px 20px -8px rgba(29, 31, 30, 0.10), 0 2px 6px rgba(29, 31, 30, 0.04)',
+        xl: '0 16px 32px -16px rgba(29, 31, 30, 0.14)',
+        '2xl': '0 24px 48px -24px rgba(29, 31, 30, 0.18)',
       },
     },
   },

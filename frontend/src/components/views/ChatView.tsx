@@ -62,7 +62,7 @@ const AssistantProvenanceTag: React.FC<AssistantProvenanceInput> = ({
   if (!note) return null;
   if (note.kind === 'fallback') {
     return (
-      <div className="flex items-center space-x-1.5 pb-2 mb-1 border-b border-[#E6E3DC]">
+      <div className="flex items-center space-x-1.5 pb-2 mb-1 border-b border-[#E8E6E1]">
         <AlertCircle className="w-3.5 h-3.5 text-[#9A5B00] shrink-0" />
         <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A5200]">
           {note.label}
@@ -71,8 +71,8 @@ const AssistantProvenanceTag: React.FC<AssistantProvenanceInput> = ({
     );
   }
   return (
-    <div className="pb-2 mb-1 border-b border-[#E6E3DC]">
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F646D]">
+    <div className="pb-2 mb-1 border-b border-[#E8E6E1]">
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D]">
         {note.label}
       </span>
     </div>
@@ -228,41 +228,41 @@ export const ChatView: React.FC = () => {
       {/* Every view announces itself, including this one — the heading is what tells a
           screen-reader user which surface they have landed on. */}
       <div className="shrink-0 pb-3">
-        <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
-          <MessageSquare className="w-5 h-5 text-[#0F5C48]" />
+        <h2 className="text-xl font-bold text-[#1D1F1E] tracking-tight flex items-center space-x-2">
+          <MessageSquare className="w-5 h-5 text-[#0E7A55]" />
           <span>Knowledge Chat</span>
         </h2>
-        <p className="text-xs text-[#5F646D] mt-1">
+        <p className="text-xs text-[#5C615D] mt-1">
           Questions answered only from this workspace's indexed documents and transcripts, with citations.
         </p>
       </div>
 
       {!currentWorkspace && (
-        <div className="mb-3 p-3 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
+        <div className="mb-3 p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
           No workspace selected. Create or join a workspace to ask questions over your indexed knowledge.
         </div>
       )}
 
       {sessionsError && (
-        <div className="mb-3 p-3 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#8E2A21] flex items-center space-x-2">
+        <div className="mb-3 p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#8E2A21] flex items-center space-x-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{sessionsError}</span>
         </div>
       )}
 
       {/* Session Selector Strip (Horizontal chip scroll on mobile) */}
-      <div className="flex items-center space-x-2 pb-3 border-b border-[#E6E3DC] overflow-x-auto shrink-0">
+      <div className="flex items-center space-x-2 pb-3 border-b border-[#E8E6E1] overflow-x-auto shrink-0">
         <button
           onClick={handleCreateNewSession}
           disabled={creatingSession || !currentWorkspace}
-          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white text-xs font-semibold shrink-0 shadow-md shadow-[#0F5C48]/10 active:scale-95 disabled:opacity-40 disabled:hover:bg-[#0B4738]"
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shrink-0 shadow-md shadow-[#0E7A55]/10 active:scale-95 disabled:opacity-40 disabled:hover:bg-[#0A6346]"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{creatingSession ? 'Starting...' : 'New Chat'}</span>
         </button>
 
         {sessionsLoading ? (
-          <span className="text-[11px] text-[#5F646D] shrink-0">Loading sessions...</span>
+          <span className="text-[11px] text-[#5C615D] shrink-0">Loading sessions...</span>
         ) : (
           sessions.map((s) => (
             <button
@@ -270,8 +270,8 @@ export const ChatView: React.FC = () => {
               onClick={() => setActiveSession(s)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium truncate max-w-[180px] shrink-0 border transition-all ${
                 activeSession?.id === s.id
-                  ? 'bg-[#F1EFEA] border-[#BCDCCF] text-[#15171A] font-semibold'
-                  : 'bg-[#FFFFFF] border-[#E6E3DC] text-[#5F646D] hover:text-[#2A2E34]'
+                  ? 'bg-[#F7F6F3] border-[#AFD5C6] text-[#1D1F1E] font-semibold'
+                  : 'bg-[#FFFFFF] border-[#E8E6E1] text-[#5C615D] hover:text-[#4A4F4C]'
               }`}
             >
               {s.title}
@@ -283,19 +283,19 @@ export const ChatView: React.FC = () => {
       {/* Messages Feed */}
       <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
         {messagesLoading ? (
-          <div className="text-center py-8 text-xs text-[#5F646D]">Loading conversation...</div>
+          <div className="text-center py-8 text-xs text-[#5C615D]">Loading conversation...</div>
         ) : messagesError ? (
-          <div className="p-3.5 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#8E2A21]">
+          <div className="p-3.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#8E2A21]">
             <p className="font-semibold">Could not load this conversation.</p>
             <p className="mt-1 text-[#8E2A21]/80">{messagesError}</p>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#E3F0EB] border border-[#BCDCCF] flex items-center justify-center text-[#0F5C48] shadow-xl shadow-[#0F5C48]/10">
+            <div className="w-12 h-12 rounded-2xl bg-[#E5F3EC] border border-[#AFD5C6] flex items-center justify-center text-[#0E7A55] shadow-xl shadow-[#0E7A55]/10">
               <Sparkles className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-base text-[#15171A]">Ask Teyrano Anything</h3>
-            <p className="text-xs text-[#5F646D] max-w-sm">
+            <h3 className="font-bold text-base text-[#1D1F1E]">Ask Teyrano Anything</h3>
+            <p className="text-xs text-[#5C615D] max-w-sm">
               {activeSession
                 ? 'Answers are grounded strictly in your indexed documents and video transcripts, with citations back to the source text.'
                 : 'Start a new chat session to ask questions over your indexed documents and transcripts.'}
@@ -311,7 +311,7 @@ export const ChatView: React.FC = () => {
                   <button
                     key={i}
                     onClick={() => setInput(prompt)}
-                    className="p-2.5 rounded-xl bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[11px] text-[#3D4148] text-left transition-colors"
+                    className="p-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-[11px] text-[#4A4F4C] text-left transition-colors"
                   >
                     {prompt}
                   </button>
@@ -325,10 +325,10 @@ export const ChatView: React.FC = () => {
               <div
                 className={`max-w-[90%] sm:max-w-[75%] rounded-2xl p-4 text-xs leading-relaxed space-y-2.5 shadow-md ${
                   msg.role === 'user'
-                    ? 'bg-[#0F5C48] text-white rounded-br-none'
+                    ? 'bg-[#0E7A55] text-white rounded-br-none'
                     : msg.ai_generated === false
-                    ? 'bg-[#FCF2E2] border border-[#EBD3A8] text-[#2A2E34] rounded-bl-none'
-                    : 'bg-[#F1EFEA] border border-[#E6E3DC] text-[#2A2E34] rounded-bl-none'
+                    ? 'bg-[#FDF2E2] border border-[#EBD3A8] text-[#4A4F4C] rounded-bl-none'
+                    : 'bg-[#F7F6F3] border border-[#E8E6E1] text-[#4A4F4C] rounded-bl-none'
                 }`}
               >
                 <AssistantProvenanceTag
@@ -342,17 +342,17 @@ export const ChatView: React.FC = () => {
 
                 {/* Citations Pills (Assistant Only) */}
                 {msg.citations && msg.citations.length > 0 && (
-                  <div className="pt-2 border-t border-[#E6E3DC] flex flex-wrap gap-1.5">
-                    <span className="text-[10px] text-[#5F646D] font-semibold flex items-center mr-1">
-                      <Layers className="w-3 h-3 mr-1 text-[#0F5C48]" /> Sources:
+                  <div className="pt-2 border-t border-[#E8E6E1] flex flex-wrap gap-1.5">
+                    <span className="text-[10px] text-[#5C615D] font-semibold flex items-center mr-1">
+                      <Layers className="w-3 h-3 mr-1 text-[#0E7A55]" /> Sources:
                     </span>
                     {msg.citations.map((c, idx) => (
                       <button
                         key={c.id || idx}
                         onClick={() => setActiveCitation(c)}
-                        className="px-2 py-0.5 rounded-md bg-[#FFFFFF] hover:bg-[#E6E3DC] border border-[#BCDCCF] text-[10px] font-medium text-[#0B4738] hover:text-[#15171A] flex items-center space-x-1 transition-colors"
+                        className="px-2 py-0.5 rounded-md bg-[#FFFFFF] hover:bg-[#E8E6E1] border border-[#AFD5C6] text-[10px] font-medium text-[#0A6346] hover:text-[#1D1F1E] flex items-center space-x-1 transition-colors"
                       >
-                        <BookOpen className="w-2.5 h-2.5 text-[#0F5C48]" />
+                        <BookOpen className="w-2.5 h-2.5 text-[#0E7A55]" />
                         <span>
                           [{idx + 1}] {c.document_title ? c.document_title.slice(0, 18) : 'Document'}
                           {c.page ? ` (p.${c.page})` : c.timestamp ? ` (${c.timestamp}s)` : ''}
@@ -365,25 +365,25 @@ export const ChatView: React.FC = () => {
 
               {/* Action Toolbar on Assistant Messages */}
               {msg.role === 'assistant' && (
-                <div className="flex items-center space-x-2 mt-1.5 px-2 text-[#5F646D] text-[11px]">
+                <div className="flex items-center space-x-2 mt-1.5 px-2 text-[#5C615D] text-[11px]">
                   <button
                     onClick={() => handleFeedback(msg.id, 'thumbs_up')}
-                    className={`p-1 rounded hover:text-[#15171A] ${msg.feedback === 'thumbs_up' ? 'text-[#0F5C48]' : ''}`}
+                    className={`p-1 rounded hover:text-[#1D1F1E] ${msg.feedback === 'thumbs_up' ? 'text-[#0E7A55]' : ''}`}
                     title="Helpful response"
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => handleFeedback(msg.id, 'thumbs_down')}
-                    className={`p-1 rounded hover:text-[#15171A] ${msg.feedback === 'thumbs_down' ? 'text-[#B4362B]' : ''}`}
+                    className={`p-1 rounded hover:text-[#1D1F1E] ${msg.feedback === 'thumbs_down' ? 'text-[#C03A2B]' : ''}`}
                     title="Report inaccuracy"
                   >
                     <ThumbsDown className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-[#5F646D]">•</span>
+                  <span className="text-[#5C615D]">•</span>
                   <button
                     onClick={() => handleConvertToTask(msg.id)}
-                    className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[10px] text-[#3D4148] hover:text-[#0B4738] transition-colors"
+                    className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-[10px] text-[#4A4F4C] hover:text-[#0A6346] transition-colors"
                   >
                     <CheckSquare className="w-3 h-3 text-[#0F766E]" />
                     <span>Create Task</span>
@@ -394,7 +394,7 @@ export const ChatView: React.FC = () => {
           ))
         )}
         {isSending && (
-          <div className="flex items-center space-x-2 text-xs text-[#0F5C48] animate-pulse px-2">
+          <div className="flex items-center space-x-2 text-xs text-[#0E7A55] animate-pulse px-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Retrieving indexed context & formulating response with citations...</span>
           </div>
@@ -404,20 +404,20 @@ export const ChatView: React.FC = () => {
 
       {/* Sticky Chat Composer (Safe-area padding, 44px min touch target) */}
       <form onSubmit={handleSendMessage} className="pt-2 shrink-0">
-        <div className="flex items-center space-x-2 bg-[#F1EFEA] border border-[#E6E3DC] focus-within:border-[#0F5C48] rounded-2xl p-1.5 shadow-xl">
+        <div className="flex items-center space-x-2 bg-[#F7F6F3] border border-[#E8E6E1] focus-within:border-[#0E7A55] rounded-2xl p-1.5 shadow-xl">
           <input
             type="text"
             placeholder={canChat ? 'Ask a question about your knowledge base...' : 'Start a new chat to ask a question'}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isSending || !canChat}
-            className="flex-1 px-3.5 py-2 bg-transparent text-xs sm:text-sm text-[#15171A] placeholder:text-[#5F646D] disabled:opacity-60"
+            className="flex-1 px-3.5 py-2 bg-transparent text-xs sm:text-sm text-[#1D1F1E] placeholder:text-[#5C615D] disabled:opacity-60"
           />
           <button
             type="submit"
             aria-label="Send message"
             disabled={isSending || !input.trim() || !canChat}
-            className="w-10 h-10 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white flex items-center justify-center shrink-0 disabled:opacity-40 disabled:hover:bg-[#0B4738] transition-all active:scale-95 touch-target shadow-md shadow-[#0F5C48]/10"
+            className="w-10 h-10 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white flex items-center justify-center shrink-0 disabled:opacity-40 disabled:hover:bg-[#0A6346] transition-all active:scale-95 touch-target shadow-md shadow-[#0E7A55]/10"
           >
             <Send className="w-4 h-4" />
           </button>
@@ -426,44 +426,44 @@ export const ChatView: React.FC = () => {
 
       {/* Interactive Citation Drawer / Modal */}
       {activeCitation && (
-        <div className="fixed inset-0 z-50 bg-[#15171A]/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-t-3xl sm:rounded-2xl w-full max-w-xl p-5 shadow-lg animate-in slide-in-from-bottom sm:zoom-in-95 space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-t-3xl sm:rounded-2xl w-full max-w-xl p-5 shadow-lg animate-in slide-in-from-bottom sm:zoom-in-95 space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
               <div className="flex items-center space-x-2">
-                <BookOpen className="w-4 h-4 text-[#0F5C48]" />
-                <h3 className="font-bold text-sm text-[#15171A] truncate max-w-sm">
+                <BookOpen className="w-4 h-4 text-[#0E7A55]" />
+                <h3 className="font-bold text-sm text-[#1D1F1E] truncate max-w-sm">
                   Citation Source: {activeCitation.document_title || 'Workspace Document'}
                 </h3>
               </div>
               <button
                 onClick={() => setActiveCitation(null)}
                 aria-label="Close citation source"
-                className="p-1.5 rounded-lg bg-[#F1EFEA] text-[#5F646D] hover:text-[#15171A]"
+                className="p-1.5 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex items-center space-x-3 text-xs text-[#5F646D]">
+            <div className="flex items-center space-x-3 text-xs text-[#5C615D]">
               {activeCitation.page && (
-                <span className="px-2 py-0.5 rounded bg-[#E3F0EB] text-[#0B4738] font-mono text-[11px] font-semibold border border-[#BCDCCF]">
+                <span className="px-2 py-0.5 rounded bg-[#E5F3EC] text-[#0A6346] font-mono text-[11px] font-semibold border border-[#AFD5C6]">
                   Page {activeCitation.page}
                 </span>
               )}
               {activeCitation.timestamp !== undefined && activeCitation.timestamp !== null && (
-                <span className="px-2 py-0.5 rounded bg-[#FBEAE7] text-[#B4362B] font-mono text-[11px] font-semibold border border-[#E7BDB7]">
+                <span className="px-2 py-0.5 rounded bg-[#FBE9E6] text-[#C03A2B] font-mono text-[11px] font-semibold border border-[#E7BDB7]">
                   Video Interval: {activeCitation.timestamp}s
                 </span>
               )}
               <span>Retrieved chunk</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] text-xs text-[#2A2E34] leading-relaxed italic border-l-4 border-l-indigo-500">
+            <div className="p-4 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#4A4F4C] leading-relaxed italic border-l-4 border-l-indigo-500">
               "{activeCitation.quote}"
             </div>
 
-            <div className="text-[11px] text-[#5F646D] flex items-center space-x-1.5 pt-1">
-              <Layers className="w-3.5 h-3.5 text-[#0F5C48]" />
+            <div className="text-[11px] text-[#5C615D] flex items-center space-x-1.5 pt-1">
+              <Layers className="w-3.5 h-3.5 text-[#0E7A55]" />
               <span>Quoted verbatim from the chunk retrieved for this answer.</span>
             </div>
           </div>

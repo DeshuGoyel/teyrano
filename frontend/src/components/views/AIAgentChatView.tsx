@@ -108,13 +108,13 @@ export const provenance = (msg: ProvenanceInput): { label: string; className: st
   if (msg.aiGenerated === true) {
     return {
       label: `Model answer${msg.modelUsed ? ` · ${msg.modelUsed}` : ' · provider not recorded'}`,
-      className: 'text-[#0F5C48] border-[#BCDCCF] bg-[#E3F0EB]',
+      className: 'text-[#0E7A55] border-[#AFD5C6] bg-[#E5F3EC]',
     };
   }
   if (msg.aiGenerated === false) {
     return {
       label: 'Rule-based reply · no model called',
-      className: 'text-[#3D4148] border-[#E6E3DC] bg-[#F1EFEA]',
+      className: 'text-[#4A4F4C] border-[#E8E6E1] bg-[#F7F6F3]',
     };
   }
   return {
@@ -137,9 +137,9 @@ const money = (value?: number | null, currency = 'INR') => {
 };
 
 const confidenceStyle = (confidence: string) => {
-  if (confidence === 'high') return 'text-[#0F5C48]';
+  if (confidence === 'high') return 'text-[#0E7A55]';
   if (confidence === 'medium') return 'text-[#8A5200]';
-  return 'text-[#B4362B]';
+  return 'text-[#C03A2B]';
 };
 
 const ProvenanceTag: React.FC<{ msg: ChatMessage }> = ({ msg }) => {
@@ -345,16 +345,16 @@ export const AIAgentChatView: React.FC = () => {
   return (
     <div className="h-[calc(100vh-140px)] flex flex-col md:flex-row gap-6">
       {/* Main Chat Stream */}
-      <div className="flex-1 flex flex-col bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl overflow-hidden shadow-lg">
+      <div className="flex-1 flex flex-col bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl overflow-hidden shadow-lg">
         {/* Chat Header */}
-        <div className="p-4 border-b border-[#E6E3DC] bg-[#FFFFFF] flex items-center justify-between">
+        <div className="p-4 border-b border-[#E8E6E1] bg-[#FFFFFF] flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#0F5C48] flex items-center justify-center shadow-lg shadow-[#0F5C48]/10">
-              <Bot className="w-5 h-5 text-[#15171A]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#0E7A55] flex items-center justify-center shadow-lg shadow-[#0E7A55]/10">
+              <Bot className="w-5 h-5 text-[#1D1F1E]" />
             </div>
             <div>
-              <h2 className="font-bold text-sm text-[#15171A]">Property assistant</h2>
-              <p className="text-[11px] text-[#5F646D]">
+              <h2 className="font-bold text-sm text-[#1D1F1E]">Property assistant</h2>
+              <p className="text-[11px] text-[#5C615D]">
                 Each reply is labelled - rule-based template or model
               </p>
             </div>
@@ -367,7 +367,7 @@ export const AIAgentChatView: React.FC = () => {
               setSendError(null);
               setHistoryNotice(null);
             }}
-            className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[11px] text-[#3D4148]"
+            className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-[11px] text-[#4A4F4C]"
             title="Start a fresh conversation"
           >
             <RotateCcw className="w-3 h-3" />
@@ -378,18 +378,18 @@ export const AIAgentChatView: React.FC = () => {
         {/* Message History */}
         <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-5">
           {historyNotice && messages.length > 0 && (
-            <div className="flex items-center space-x-2 text-[11px] text-[#5F646D] bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2">
+            <div className="flex items-center space-x-2 text-[11px] text-[#5C615D] bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2">
               <Bot className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{historyNotice}</span>
             </div>
           )}
           {messages.length === 0 && !isSending ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#E3F0EB] border border-[#BCDCCF] flex items-center justify-center text-[#0F5C48]">
+              <div className="w-12 h-12 rounded-2xl bg-[#E5F3EC] border border-[#AFD5C6] flex items-center justify-center text-[#0E7A55]">
                 <Sparkles className="w-6 h-6" />
               </div>
-              <h3 className="font-bold text-sm text-[#15171A]">Ask about properties, value, or costs</h3>
-              <p className="text-xs text-[#5F646D] max-w-sm">
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Ask about properties, value, or costs</h3>
+              <p className="text-xs text-[#5C615D] max-w-sm">
                 Each reply is stamped with what produced it - a rule-based template or, when a live
                 provider is configured, a model. Any listing shown is a recorded ACTIVE listing - never
                 an invented one. The buttons below are fixed examples; they do not filter by city or BHK.
@@ -404,7 +404,7 @@ export const AIAgentChatView: React.FC = () => {
                   <button
                     key={prompt}
                     onClick={() => handleSend(prompt)}
-                    className="p-2.5 rounded-xl bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[11px] text-[#3D4148] text-left transition-colors"
+                    className="p-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-[11px] text-[#4A4F4C] text-left transition-colors"
                   >
                     {prompt}
                   </button>
@@ -420,8 +420,8 @@ export const AIAgentChatView: React.FC = () => {
                 <div
                   className={`max-w-2xl rounded-2xl p-4 text-xs md:text-sm leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-[#0F5C48] text-white rounded-br-none shadow-md shadow-[#0F5C48]/10'
-                      : 'bg-[#F1EFEA] border border-[#E6E3DC] text-[#2A2E34] rounded-bl-none shadow-lg'
+                      ? 'bg-[#0E7A55] text-white rounded-br-none shadow-md shadow-[#0E7A55]/10'
+                      : 'bg-[#F7F6F3] border border-[#E8E6E1] text-[#4A4F4C] rounded-bl-none shadow-lg'
                   }`}
                 >
                   <div className="whitespace-pre-line">{msg.text}</div>
@@ -431,27 +431,27 @@ export const AIAgentChatView: React.FC = () => {
                   {msg.sender === 'ai' &&
                     (msg.listings?.length ?? 0) > 0 &&
                     msg.listingsFilteredByQuery === false && (
-                      <p className="text-[10px] text-[#5F646D] mt-3">
+                      <p className="text-[10px] text-[#5C615D] mt-3">
                         Not filtered by your words - the matcher does not read city or BHK yet. These
                         are the healthiest recorded ACTIVE listings on the platform.
                       </p>
                     )}
 
                   {msg.listings && msg.listings.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#E6E3DC]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#E8E6E1]">
                       {msg.listings.map((listing) => (
                         <div
                           key={listing.id}
-                          className="bg-[#FFFFFF] p-3 rounded-xl border border-[#E6E3DC] flex flex-col justify-between space-y-2"
+                          className="bg-[#FFFFFF] p-3 rounded-xl border border-[#E8E6E1] flex flex-col justify-between space-y-2"
                         >
                           <div>
                             <div className="flex items-center justify-between">
-                              <span className="font-bold text-[#15171A] text-sm">
+                              <span className="font-bold text-[#1D1F1E] text-sm">
                                 {money(listing.asking_price, listing.currency || 'INR')}
                               </span>
                               <span
                                 className={`text-[10px] font-bold flex items-center space-x-0.5 ${
-                                  listing.property?.is_verified ? 'text-[#0F5C48]' : 'text-[#5F646D]'
+                                  listing.property?.is_verified ? 'text-[#0E7A55]' : 'text-[#5C615D]'
                                 }`}
                                 title={listing.property?.is_verified ? 'Verified record' : 'Self-declared record'}
                               >
@@ -459,11 +459,11 @@ export const AIAgentChatView: React.FC = () => {
                                 <span>{listing.property?.is_verified ? 'Verified' : 'Unverified'}</span>
                               </span>
                             </div>
-                            <h4 className="font-bold text-xs text-[#2A2E34] mt-1 line-clamp-1">
+                            <h4 className="font-bold text-xs text-[#4A4F4C] mt-1 line-clamp-1">
                               {listing.property?.title || 'Property details unavailable'}
                             </h4>
                             {listing.property && (
-                              <p className="text-[11px] text-[#5F646D] mt-0.5 flex items-center space-x-1">
+                              <p className="text-[11px] text-[#5C615D] mt-0.5 flex items-center space-x-1">
                                 <MapPin className="w-3 h-3 shrink-0" />
                                 <span>
                                   {[listing.property.city, listing.property.state_province]
@@ -472,13 +472,13 @@ export const AIAgentChatView: React.FC = () => {
                                 </span>
                               </p>
                             )}
-                            <div className="text-[10px] text-[#5F646D] mt-2 font-mono">
+                            <div className="text-[10px] text-[#5C615D] mt-2 font-mono">
                               {listing.property?.bedrooms ?? '—'} BHK •{' '}
                               {listing.property?.carpet_area_sqft
                                 ? `${Math.round(listing.property.carpet_area_sqft)} sqft`
                                 : 'area not recorded'}
                             </div>
-                            <div className="text-[10px] text-[#5F646D] mt-1">
+                            <div className="text-[10px] text-[#5C615D] mt-1">
                               Level: {listing.property?.verification_level || 'unknown'} • Trust{' '}
                               {/* `?? 0` here rendered the stored column default as a measured
                                   zero; an unverified home has no trust reading (absence = dash). */}
@@ -488,7 +488,7 @@ export const AIAgentChatView: React.FC = () => {
 
                           <button
                             onClick={() => handleProposeInquiry(listing)}
-                            className="w-full py-1.5 rounded-lg bg-[#0F5C48] hover:bg-[#0B4738] text-white text-[11px] font-semibold"
+                            className="w-full py-1.5 rounded-lg bg-[#0E7A55] hover:bg-[#0A6346] text-white text-[11px] font-semibold"
                             title="Creates a pending proposal — nothing is sent until you approve it"
                           >
                             Propose inquiry
@@ -505,9 +505,9 @@ export const AIAgentChatView: React.FC = () => {
                       <button
                         key={`${msg.id}-f-${i}`}
                         onClick={() => handleSend(chip)}
-                        className="px-2.5 py-1 rounded-full bg-[#F1EFEA] hover:bg-[#E6E3DC] border border-[#E6E3DC] text-[11px] text-[#3D4148] text-left transition-colors flex items-center space-x-1"
+                        className="px-2.5 py-1 rounded-full bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-[11px] text-[#4A4F4C] text-left transition-colors flex items-center space-x-1"
                       >
-                        <Sparkles className="w-3 h-3 text-[#0F5C48] shrink-0" />
+                        <Sparkles className="w-3 h-3 text-[#0E7A55] shrink-0" />
                         <span>{chip}</span>
                       </button>
                     ))}
@@ -518,14 +518,14 @@ export const AIAgentChatView: React.FC = () => {
           )}
 
           {isSending && (
-            <div className="flex items-center space-x-2 text-[#5F646D] text-xs p-2">
+            <div className="flex items-center space-x-2 text-[#5C615D] text-xs p-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               <span>Composing a reply...</span>
             </div>
           )}
 
           {sendError && (
-            <div className="flex items-start space-x-2 text-xs text-[#8E2A21] bg-[#FBEAE7] border border-[#E7BDB7] rounded-xl p-3">
+            <div className="flex items-start space-x-2 text-xs text-[#8E2A21] bg-[#FBE9E6] border border-[#E7BDB7] rounded-xl p-3">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{sendError}</span>
             </div>
@@ -535,13 +535,13 @@ export const AIAgentChatView: React.FC = () => {
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 border-t border-[#E6E3DC] bg-[#FFFFFF]">
+        <div className="p-3 border-t border-[#E8E6E1] bg-[#FFFFFF]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center space-x-2 bg-[#F1EFEA] px-4 py-2 rounded-2xl border border-[#E6E3DC] focus-within:border-[#0F5C48] transition-colors"
+            className="flex items-center space-x-2 bg-[#F7F6F3] px-4 py-2 rounded-2xl border border-[#E8E6E1] focus-within:border-[#0E7A55] transition-colors"
           >
             <input
               type="text"
@@ -549,13 +549,13 @@ export const AIAgentChatView: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               placeholder="e.g. Gurgaon 3BHK under 2 cr, all-in cost calculate karo"
               disabled={isSending}
-              className="bg-transparent border-none text-xs md:text-sm text-[#15171A] placeholder-zinc-500 flex-1 disabled:opacity-60"
+              className="bg-transparent border-none text-xs md:text-sm text-[#1D1F1E] placeholder-zinc-500 flex-1 disabled:opacity-60"
             />
             <button
               type="submit"
               aria-label="Send message"
               disabled={!input.trim() || isSending}
-              className="p-2 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white disabled:opacity-40 disabled:hover:bg-[#0B4738] transition-all shadow-md shadow-[#0F5C48]/10"
+              className="p-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white disabled:opacity-40 disabled:hover:bg-[#0A6346] transition-all shadow-md shadow-[#0E7A55]/10"
             >
               {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
@@ -566,27 +566,27 @@ export const AIAgentChatView: React.FC = () => {
       {/* Right column: approvals + real AVM */}
       <div className="w-full md:w-80 flex flex-col gap-4 overflow-y-auto">
         {/* Approval gate */}
-        <div className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-5 space-y-3 shadow-xl">
+        <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-5 space-y-3 shadow-xl">
           <div className="flex items-center space-x-2">
             <ShieldQuestion className="w-5 h-5 text-[#9A5B00]" />
-            <h3 className="font-bold text-[#15171A] text-sm">Awaiting Your Approval</h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FCF2E2] text-[#8A5200] border border-[#EBD3A8]">
+            <h3 className="font-bold text-[#1D1F1E] text-sm">Awaiting Your Approval</h3>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]">
               {actions.length}
             </span>
           </div>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             Proposed actions do nothing until you approve them. Approval is at-most-once, so a double click cannot send
             twice.
           </p>
 
           {actionsError && (
-            <div className="p-2.5 rounded-lg bg-[#FBEAE7] border border-[#E7BDB7] text-[11px] text-[#8E2A21]">
+            <div className="p-2.5 rounded-lg bg-[#FBE9E6] border border-[#E7BDB7] text-[11px] text-[#8E2A21]">
               {actionsError}
             </div>
           )}
 
           {!actionsError && actions.length === 0 ? (
-            <p className="text-[11px] text-[#5F646D]">
+            <p className="text-[11px] text-[#5C615D]">
               Nothing pending. Propose an inquiry from a listing card to queue one here.
             </p>
           ) : (
@@ -594,20 +594,20 @@ export const AIAgentChatView: React.FC = () => {
               {actions.map((action) => (
                 <div
                   key={action.id}
-                  className="p-3 rounded-xl bg-[#F1EFEA] border border-[#E6E3DC] space-y-2 text-[11px]"
+                  className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-2 text-[11px]"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-semibold text-[#2A2E34]">{action.action_type}</span>
+                    <span className="font-mono font-semibold text-[#4A4F4C]">{action.action_type}</span>
                     <span className="text-[10px] uppercase font-bold text-[#8A5200]">{action.status}</span>
                   </div>
-                  <p className="text-[#5F646D]">
+                  <p className="text-[#5C615D]">
                     listing {String(action.payload?.listing_id ?? '').slice(0, 8)}
                   </p>
                   <div className="flex items-center space-x-1.5">
                     <button
                       onClick={() => handleDecide(action, true)}
                       disabled={decidingId === action.id}
-                      className="flex-1 py-1.5 rounded-lg bg-[#0F5C48] hover:bg-[#0B4738] text-white font-semibold flex items-center justify-center space-x-1 disabled:opacity-40"
+                      className="flex-1 py-1.5 rounded-lg bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold flex items-center justify-center space-x-1 disabled:opacity-40"
                     >
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Approve</span>
@@ -615,7 +615,7 @@ export const AIAgentChatView: React.FC = () => {
                     <button
                       onClick={() => handleDecide(action, false)}
                       disabled={decidingId === action.id}
-                      className="flex-1 py-1.5 rounded-lg bg-[#F1EFEA] hover:bg-[#F1EFEA] text-[#2A2E34] font-semibold flex items-center justify-center space-x-1 disabled:opacity-40"
+                      className="flex-1 py-1.5 rounded-lg bg-[#F7F6F3] hover:bg-[#F7F6F3] text-[#4A4F4C] font-semibold flex items-center justify-center space-x-1 disabled:opacity-40"
                     >
                       <XCircle className="w-3 h-3" />
                       <span>Reject</span>
@@ -630,34 +630,34 @@ export const AIAgentChatView: React.FC = () => {
         {/* AVM */}
         <form
           onSubmit={handleValuation}
-          className="bg-[#FFFFFF] border border-[#E6E3DC] rounded-3xl p-5 space-y-3 shadow-xl"
+          className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-5 space-y-3 shadow-xl"
         >
           <div className="flex items-center space-x-2">
-            <TrendingUp className="w-5 h-5 text-[#0F5C48]" />
-            <h3 className="font-bold text-[#15171A] text-sm">Instant AVM Valuation</h3>
+            <TrendingUp className="w-5 h-5 text-[#0E7A55]" />
+            <h3 className="font-bold text-[#1D1F1E] text-sm">Instant AVM Valuation</h3>
           </div>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             Computed from the median price/sqft of comparable active listings, adjusted for age and floor.
           </p>
 
           <div className="space-y-2.5 text-xs">
             <div>
-              <label className="text-[#5F646D] block mb-1">City:</label>
+              <label className="text-[#5C615D] block mb-1">City:</label>
               <input
                 type="text"
                 value={valuationCity}
                 onChange={(e) => setValuationCity(e.target.value)}
                 placeholder="e.g. Gurugram"
-                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C] placeholder:text-[#5C615D]"
               />
             </div>
 
             <div>
-              <label className="text-[#5F646D] block mb-1">Country / jurisdiction:</label>
+              <label className="text-[#5C615D] block mb-1">Country / jurisdiction:</label>
               <select
                 value={valuationCountry}
                 onChange={(e) => setValuationCountry(e.target.value)}
-                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34]"
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
               >
                 <option value="IN">India (INR)</option>
                 <option value="AE">UAE (AED)</option>
@@ -665,7 +665,7 @@ export const AIAgentChatView: React.FC = () => {
                 <option value="SG">Singapore (SGD)</option>
                 <option value="US">US (USD)</option>
               </select>
-              <p className="text-[10px] text-[#5F646D] mt-1">
+              <p className="text-[10px] text-[#5C615D] mt-1">
                 Sets the currency, the reference band and the statutory cost pack. Pick the
                 home&apos;s real country - comparables are only counted within it.
               </p>
@@ -673,53 +673,53 @@ export const AIAgentChatView: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[#5F646D] block mb-1">Carpet area (sqft):</label>
+                <label className="text-[#5C615D] block mb-1">Carpet area (sqft):</label>
                 <input
                   type="number"
                   min={1}
                   value={valuationArea}
                   onChange={(e) => setValuationArea(e.target.value)}
                   placeholder="1650"
-                  className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
+                  className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C] placeholder:text-[#5C615D]"
                 />
               </div>
               <div>
-                <label className="text-[#5F646D] block mb-1">Floor:</label>
+                <label className="text-[#5C615D] block mb-1">Floor:</label>
                 <input
                   type="number"
                   value={valuationFloor}
                   onChange={(e) => setValuationFloor(e.target.value)}
                   placeholder="8"
-                  className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
+                  className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C] placeholder:text-[#5C615D]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-[#5F646D] block mb-1">Building age (years):</label>
+              <label className="text-[#5C615D] block mb-1">Building age (years):</label>
               <input
                 type="number"
                 min={0}
                 value={valuationAge}
                 onChange={(e) => setValuationAge(e.target.value)}
                 placeholder="3"
-                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-xl px-3 py-2 text-[#2A2E34] placeholder:text-[#5F646D]"
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C] placeholder:text-[#5C615D]"
               />
             </div>
 
             {valuationError && (
-              <div className="p-2.5 rounded-lg bg-[#FBEAE7] border border-[#E7BDB7] text-[11px] text-[#8E2A21]">
+              <div className="p-2.5 rounded-lg bg-[#FBE9E6] border border-[#E7BDB7] text-[11px] text-[#8E2A21]">
                 {valuationError}
               </div>
             )}
 
             {valuation ? (
-              <div className="p-3.5 bg-[#E3F0EB]/30 border border-[#BCDCCF] rounded-2xl space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-[#0B4738]">Estimated value:</span>
-                <div className="text-lg font-extrabold text-[#15171A]">
+              <div className="p-3.5 bg-[#E5F3EC]/30 border border-[#AFD5C6] rounded-2xl space-y-1.5">
+                <span className="text-[10px] uppercase font-bold text-[#0A6346]">Estimated value:</span>
+                <div className="text-lg font-extrabold text-[#1D1F1E]">
                   {money(valuation.estimated_value, valuation.currency)}
                 </div>
-                <div className="text-[11px] text-[#3D4148]">
+                <div className="text-[11px] text-[#4A4F4C]">
                   Range {money(valuation.price_range_low, valuation.currency)} –{' '}
                   {money(valuation.price_range_high, valuation.currency)}
                 </div>
@@ -727,20 +727,20 @@ export const AIAgentChatView: React.FC = () => {
                   Confidence: {valuation.confidence}
                   {valuation.confidence_basis ? ` (${valuation.confidence_basis})` : ''}
                 </div>
-                <div className="text-[10px] text-[#5F646D]">
+                <div className="text-[10px] text-[#5C615D]">
                   {money(valuation.price_per_sqft, valuation.currency)}/sqft • {valuation.comparables_count}{' '}
                   comparables • trend {valuation.market_trend}
                 </div>
-                <p className="text-[10px] text-[#5F646D] pt-1">{valuation.methodology}</p>
+                <p className="text-[10px] text-[#5C615D] pt-1">{valuation.methodology}</p>
                 {valuation.all_in_cost && (
-                  <div className="text-[10px] text-[#3D4148] border-t border-[#BCDCCF] pt-1.5">
+                  <div className="text-[10px] text-[#4A4F4C] border-t border-[#AFD5C6] pt-1.5">
                     All-in cost (statutory + fees):{' '}
                     <span className="font-semibold">{money(valuation.all_in_cost.total_cost, valuation.currency)}</span>
                   </div>
                 )}
               </div>
             ) : (
-              <p className="text-[11px] text-[#5F646D]">
+              <p className="text-[11px] text-[#5C615D]">
                 Enter a carpet area to run the valuation. Results always show the comparables count behind the estimate.
               </p>
             )}
@@ -748,7 +748,7 @@ export const AIAgentChatView: React.FC = () => {
             <button
               type="submit"
               disabled={valuing}
-              className="w-full py-2.5 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white font-semibold text-xs shadow-md shadow-[#0F5C48]/10 disabled:opacity-50 flex items-center justify-center space-x-2"
+              className="w-full py-2.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-md shadow-[#0E7A55]/10 disabled:opacity-50 flex items-center justify-center space-x-2"
             >
               {valuing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{valuing ? 'Valuing...' : 'Run Valuation'}</span>

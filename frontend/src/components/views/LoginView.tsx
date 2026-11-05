@@ -6,13 +6,13 @@ import { TeyranoMark } from '../brand/TeyranoMark';
 import { errorMessage } from '../../lib/errors';
 
 /**
- * Real authentication gate, styled in Teyrano's own design language — the
- * same warm paper surface, deep-green brand and Instrument Serif headline the
- * public site uses. There is no seeded demo identity: the app stays signed out
- * until the backend issues a token, and failures are shown verbatim.
+ * Real authentication gate, styled in the console's own design language — white
+ * surfaces, deep-green brand, Plus Jakarta Sans for every level of type. There is no
+ * seeded demo identity: the app stays signed out until the backend issues a token, and
+ * failures are shown verbatim.
  */
 
-const PAPER = '#F6F5F2';
+const PAGE_BG = '#FFFFFF';
 
 const PROMISES: { icon: React.ComponentType<{ className?: string }>; title: string; body: string }[] = [
   {
@@ -41,11 +41,11 @@ export const LoginView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // The console entry paints a dark document; the sign-in screen is paper.
-  // Paint the document too so overscroll never flashes the dark console.
+  // Paint the document as well as the page, so overscroll shows this screen's
+  // background instead of whatever the signed-in route last set on <body>.
   useEffect(() => {
     const previous = document.body.style.backgroundColor;
-    document.body.style.backgroundColor = PAPER;
+    document.body.style.backgroundColor = PAGE_BG;
     return () => {
       document.body.style.backgroundColor = previous;
     };
@@ -69,11 +69,11 @@ export const LoginView: React.FC = () => {
   };
 
   const fieldClass =
-    'w-full px-3.5 py-3 rounded-xl bg-white border border-[#D4D0C7] text-sm text-[#15171A] placeholder:text-[#5F646D] focus:border-[#0F5C48] focus:ring-2 focus:ring-[#0F5C48]/15 transition';
-  const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[#5F646D]';
+    'w-full px-3.5 py-3 rounded-xl bg-white border border-[#D4D0C7] text-sm text-[#1D1F1E] placeholder:text-[#5C615D] focus:border-[#0E7A55] focus:ring-2 focus:ring-[#0E7A55]/15 transition';
+  const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[#5C615D]';
 
   return (
-    <div className="min-h-screen w-full bg-[#F6F5F2] font-sans text-[#15171A]">
+    <div className="min-h-screen w-full bg-[#FFFFFF] font-sans text-[#1D1F1E]">
       <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6 sm:px-8">
         {/* Top bar */}
         <header className="flex items-center justify-between">
@@ -81,14 +81,14 @@ export const LoginView: React.FC = () => {
             <TeyranoMark size={34} />
             <span className="text-lg font-extrabold tracking-[-0.03em]">
               Teyrano
-              <span className="ml-2 rounded-md bg-[#E3F0EB] px-1.5 py-0.5 align-middle text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#0B4738]">
+              <span className="ml-2 rounded-md bg-[#E5F3EC] px-1.5 py-0.5 align-middle text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#0A6346]">
                 Workspace
               </span>
             </span>
           </a>
           <a
             href="/"
-            className="text-xs font-semibold text-[#3D4148] underline-offset-4 hover:text-[#0F5C48] hover:underline"
+            className="text-xs font-semibold text-[#4A4F4C] underline-offset-4 hover:text-[#0E7A55] hover:underline"
           >
             Back to teyrano.com
           </a>
@@ -97,18 +97,18 @@ export const LoginView: React.FC = () => {
         <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           {/* Promise column */}
           <section className="space-y-7">
-            <div className="inline-flex items-center space-x-2 rounded-full border border-[#D4D0C7] bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#0B4738]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0F5C48]" />
+            <div className="inline-flex items-center space-x-2 rounded-full border border-[#D4D0C7] bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#0A6346]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0E7A55]" />
               <span>The signed-in side of Teyrano</span>
             </div>
 
-            <h1 className="font-display text-[2.6rem] leading-[1.05] tracking-[-0.01em] text-[#15171A] sm:text-5xl">
+            <h1 className="font-display font-extrabold text-[2.6rem] leading-[1.05] tracking-[-0.03em] text-[#1D1F1E] sm:text-5xl">
               Buy a home anywhere.
               <br />
-              <span className="text-[#0F5C48]">Know everything</span> before you pay.
+              <span className="text-[#0E7A55]">Know everything</span> before you pay.
             </h1>
 
-            <p className="max-w-md text-sm leading-relaxed text-[#3D4148]">
+            <p className="max-w-md text-sm leading-relaxed text-[#4A4F4C]">
               This console keeps the paperwork, the checks and the deal in one place. Your listings,
               leads and escrow records are scoped to the workspace you belong to.
             </p>
@@ -116,12 +116,12 @@ export const LoginView: React.FC = () => {
             <ul className="space-y-3">
               {PROMISES.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex items-start space-x-3">
-                  <span className="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-[#E3F0EB] text-[#0B4738]">
+                  <span className="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-[#E5F3EC] text-[#0A6346]">
                     <Icon className="h-4 w-4" />
                   </span>
                   <span>
-                    <span className="block text-[13px] font-bold text-[#15171A]">{title}</span>
-                    <span className="block text-[12.5px] leading-relaxed text-[#5F646D]">{body}</span>
+                    <span className="block text-[13px] font-bold text-[#1D1F1E]">{title}</span>
+                    <span className="block text-[12.5px] leading-relaxed text-[#5C615D]">{body}</span>
                   </span>
                 </li>
               ))}
@@ -129,11 +129,11 @@ export const LoginView: React.FC = () => {
           </section>
 
           {/* Form column */}
-          <section className="rounded-2xl border border-[#E6E3DC] bg-white p-6 shadow-[0_18px_50px_rgba(20,22,26,0.10)] sm:p-8">
-            <h2 className="font-display text-3xl leading-none text-[#15171A]">
+          <section className="rounded-2xl border border-[#E8E6E1] bg-white p-6 shadow-[0_18px_50px_rgba(29,31,30,0.10)] sm:p-8">
+            <h2 className="font-display font-extrabold text-3xl leading-none tracking-[-0.02em] text-[#1D1F1E]">
               {mode === 'login' ? 'Sign in' : 'Create your account'}
             </h2>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-[#5F646D]">
+            <p className="mt-2 text-[12.5px] leading-relaxed text-[#5C615D]">
               {mode === 'login'
                 ? 'Use the email your workspace invited.'
                 : 'Asking only for what the workspace needs to scope your access.'}
@@ -141,7 +141,7 @@ export const LoginView: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {error && (
-                <div className="flex items-start space-x-2 rounded-xl border border-[#B4362B]/25 bg-[#FBE8E5] p-3 text-[12.5px] text-[#8E2A21]">
+                <div className="flex items-start space-x-2 rounded-xl border border-[#C03A2B]/25 bg-[#FBE9E6] p-3 text-[12.5px] text-[#8E2A21]">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -200,7 +200,7 @@ export const LoginView: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center space-x-2 rounded-xl bg-[#0F5C48] py-3 text-sm font-bold text-white transition hover:bg-[#0B4738] disabled:opacity-60"
+                className="flex w-full items-center justify-center space-x-2 rounded-xl bg-[#0E7A55] py-3 text-sm font-bold text-white transition hover:bg-[#0A6346] disabled:opacity-60"
               >
                 <span>
                   {loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
@@ -214,13 +214,13 @@ export const LoginView: React.FC = () => {
                   setMode(mode === 'login' ? 'register' : 'login');
                   setError(null);
                 }}
-                className="w-full pt-1 text-[12px] font-semibold text-[#3D4148] underline-offset-4 hover:text-[#0F5C48] hover:underline"
+                className="w-full pt-1 text-[12px] font-semibold text-[#4A4F4C] underline-offset-4 hover:text-[#0E7A55] hover:underline"
               >
                 {mode === 'login' ? 'Need an account? Create one' : 'Already have an account? Sign in'}
               </button>
             </form>
 
-            <p className="mt-5 border-t border-[#E6E3DC] pt-4 text-[11px] leading-relaxed text-[#5F646D]">
+            <p className="mt-5 border-t border-[#E8E6E1] pt-4 text-[11px] leading-relaxed text-[#5C615D]">
               Access is enforced server-side; this screen only obtains a session token. Passwords are
               hashed and sessions expire.
             </p>
@@ -228,7 +228,7 @@ export const LoginView: React.FC = () => {
             {/* Demo mode falls back to a fixture session when the API does not answer, which
                 reads exactly like an authentication bypass unless the screen says so. */}
             {IS_MOCK && (
-              <p className="mt-2 rounded-xl border border-[#EBD3A8] bg-[#FCF2E2] p-3 text-[11px] leading-relaxed text-[#8A5200]">
+              <p className="mt-2 rounded-xl border border-[#EBD3A8] bg-[#FDF2E2] p-3 text-[11px] leading-relaxed text-[#8A5200]">
                 Demo mode: if this form cannot reach the API, a local fixture session is used instead and any email and
                 password will get in. Nothing here authenticates or authorises you.
               </p>

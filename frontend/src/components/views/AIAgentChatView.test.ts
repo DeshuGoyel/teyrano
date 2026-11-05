@@ -23,7 +23,7 @@ describe('provenance label mapper', () => {
     const p = provenance(ai({ aiGenerated: true, modelUsed: 'deepseek/deepseek-v4-flash' }));
     expect(p?.label).toContain('Model answer');
     expect(p?.label).toContain('deepseek/deepseek-v4-flash');
-    expect(p?.className).toContain('#0F5C48');
+    expect(p?.className).toContain('#0E7A55');
   });
 
   it('does not invent a provider when a model answer has none recorded', () => {

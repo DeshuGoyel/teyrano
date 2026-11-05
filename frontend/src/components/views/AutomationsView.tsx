@@ -6,9 +6,9 @@ import { Workflow, Copy, Check, ShieldAlert, AlertCircle, Plus, KeyRound } from 
 import { errorMessage } from '../../lib/errors';
 
 const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-[#E3F0EB] text-[#0F5C48] border-[#BCDCCF]',
-  paused: 'bg-[#FCF2E2] text-[#8A5200] border-[#EBD3A8]',
-  disabled: 'bg-[#F1EFEA] text-[#3D4148] border-[#E6E3DC]',
+  active: 'bg-[#E5F3EC] text-[#0E7A55] border-[#AFD5C6]',
+  paused: 'bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8]',
+  disabled: 'bg-[#F7F6F3] text-[#4A4F4C] border-[#E8E6E1]',
 };
 
 const statusStyle = (status: string) => STATUS_STYLES[status] ?? STATUS_STYLES.disabled;
@@ -115,28 +115,28 @@ export const AutomationsView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div>
-        <h2 className="text-xl font-bold text-[#15171A] tracking-tight flex items-center space-x-2">
-          <Workflow className="w-5 h-5 text-[#0F5C48]" />
+        <h2 className="text-xl font-bold text-[#1D1F1E] tracking-tight flex items-center space-x-2">
+          <Workflow className="w-5 h-5 text-[#0E7A55]" />
           <span>n8n Webhooks & Automated Workflows</span>
         </h2>
-        <p className="text-xs text-[#5F646D] mt-1">
+        <p className="text-xs text-[#5C615D] mt-1">
           Expose secure webhooks to n8n pipelines for task creation and automated chat queries.
         </p>
       </div>
 
       {!currentWorkspace && (
-        <div className="p-4 rounded-xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
+        <div className="p-4 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-xs text-[#8A5200]">
           No workspace selected. Create or join a workspace to configure automations.
         </div>
       )}
 
       {loadError && (
-        <div className="p-4 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#8E2A21] flex items-start space-x-2">
+        <div className="p-4 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#8E2A21] flex items-start space-x-2">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold">Could not load automation integrations.</p>
             <p className="text-[#8E2A21]/80">{loadError}</p>
-            <button onClick={loadIntegrations} className="underline text-[#8E2A21] hover:text-[#15171A]">
+            <button onClick={loadIntegrations} className="underline text-[#8E2A21] hover:text-[#1D1F1E]">
               Retry
             </button>
           </div>
@@ -144,15 +144,15 @@ export const AutomationsView: React.FC = () => {
       )}
 
       {/* Integrations */}
-      <div className="p-5 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E3DC]">
+      <div className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
           <div className="flex items-center space-x-3">
             <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center font-bold text-sm">
               n8n
             </div>
             <div>
-              <h3 className="font-semibold text-sm text-[#2A2E34]">Registered Integrations</h3>
-              <span className="text-[11px] text-[#5F646D]">
+              <h3 className="font-semibold text-sm text-[#4A4F4C]">Registered Integrations</h3>
+              <span className="text-[11px] text-[#5C615D]">
                 {loading
                   ? 'Loading...'
                   : integrations.length === 0
@@ -167,8 +167,8 @@ export const AutomationsView: React.FC = () => {
             disabled={!canManage || registering || !currentWorkspace}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 shrink-0 transition-all ${
               canManage
-                ? 'bg-[#0F5C48] hover:bg-[#0B4738] text-white shadow-md shadow-[#0F5C48]/10 active:scale-95'
-                : 'bg-[#F1EFEA] text-[#5F646D] cursor-not-allowed'
+                ? 'bg-[#0E7A55] hover:bg-[#0A6346] text-white shadow-md shadow-[#0E7A55]/10 active:scale-95'
+                : 'bg-[#F7F6F3] text-[#5C615D] cursor-not-allowed'
             } disabled:opacity-50`}
             title={canManage ? 'Register the n8n provider' : 'Viewer role cannot register integrations'}
           >
@@ -178,7 +178,7 @@ export const AutomationsView: React.FC = () => {
         </div>
 
         {integrations.length === 0 ? (
-          <p className="text-xs text-[#5F646D]">
+          <p className="text-xs text-[#5C615D]">
             {loading
               ? 'Loading integrations...'
               : 'No provider is registered yet. Registering n8n enables the run-history view below; the inbound webhook endpoint is always available to a caller holding the server-side shared secret.'}
@@ -191,8 +191,8 @@ export const AutomationsView: React.FC = () => {
                 onClick={() => setSelected(integration)}
                 className={`px-3 py-2 rounded-xl border text-xs flex items-center space-x-2 transition-colors ${
                   selected?.id === integration.id
-                    ? 'bg-[#E6E3DC] border-[#BCDCCF] text-[#15171A]'
-                    : 'bg-[#FFFFFF] border-[#E6E3DC] text-[#3D4148] hover:border-[#E6E3DC]'
+                    ? 'bg-[#E8E6E1] border-[#AFD5C6] text-[#1D1F1E]'
+                    : 'bg-[#FFFFFF] border-[#E8E6E1] text-[#4A4F4C] hover:border-[#E8E6E1]'
                 }`}
               >
                 <span className="font-semibold">{integration.provider}</span>
@@ -208,32 +208,32 @@ export const AutomationsView: React.FC = () => {
 
         {/* Webhook URL */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-[#3D4148] block">Workspace Webhook Endpoint URL</label>
+          <label className="text-xs font-medium text-[#4A4F4C] block">Workspace Webhook Endpoint URL</label>
           <div className="flex items-center space-x-2">
             <input
               type="text"
               readOnly
               value={webhookUrl}
-              className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E6E3DC] rounded-xl text-xs text-[#0B4738] font-mono select-all"
+              className="flex-1 px-3.5 py-2.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-xl text-xs text-[#0A6346] font-mono select-all"
             />
             <button
               onClick={() => copyToClipboard(webhookUrl)}
               disabled={!currentWorkspace}
-              className="px-3.5 py-2.5 rounded-xl bg-[#0F5C48] hover:bg-[#0B4738] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-[#0F5C48]/10 active:scale-95 touch-target shrink-0 disabled:opacity-40"
+              className="px-3.5 py-2.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 touch-target shrink-0 disabled:opacity-40"
             >
-              {copiedUrl ? <Check className="w-4 h-4 text-[#0B4738]" /> : <Copy className="w-4 h-4" />}
+              {copiedUrl ? <Check className="w-4 h-4 text-[#0A6346]" /> : <Copy className="w-4 h-4" />}
               <span>{copiedUrl ? 'Copied' : 'Copy URL'}</span>
             </button>
           </div>
         </div>
 
         {/* Secret handling: the shared key is server-side only */}
-        <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC] text-xs space-y-2">
-          <div className="flex items-center space-x-2 text-[#3D4148]">
+        <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-xs space-y-2">
+          <div className="flex items-center space-x-2 text-[#4A4F4C]">
             <KeyRound className="w-3.5 h-3.5 text-[#9A5B00]" />
             <span className="font-medium">Required header: X-Nexus-Secret</span>
           </div>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             The shared secret is configured on the server as <span className="font-mono">N8N_WEBHOOK_SECRET</span> and is
             never sent to the browser. Retrieve it from your deployment environment and set it in n8n as a credential.
           </p>
@@ -247,8 +247,8 @@ export const AutomationsView: React.FC = () => {
 
         {/* Payload Example */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-[#5F646D] block">Sample JSON Payload (task.create event):</label>
-          <pre className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC] text-[11px] text-[#3D4148] font-mono overflow-x-auto">
+          <label className="text-xs font-medium text-[#5C615D] block">Sample JSON Payload (task.create event):</label>
+          <pre className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-[11px] text-[#4A4F4C] font-mono overflow-x-auto">
 {`{
   "event": "task.create",
   "data": {
@@ -257,7 +257,7 @@ export const AutomationsView: React.FC = () => {
   }
 }`}
           </pre>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             Supported events: <span className="font-mono">task.create</span>, <span className="font-mono">chat.query</span>.
           </p>
         </div>
@@ -265,23 +265,23 @@ export const AutomationsView: React.FC = () => {
 
       {/* Execution Runs History */}
       <div className="space-y-3">
-        <h3 className="text-xs font-semibold text-[#5F646D] uppercase tracking-wider px-1">Execution Runs</h3>
-        <div className="p-4 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] shadow-md">
+        <h3 className="text-xs font-semibold text-[#5C615D] uppercase tracking-wider px-1">Execution Runs</h3>
+        <div className="p-4 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md">
           {!selected ? (
-            <div className="text-center py-6 text-xs text-[#5F646D]">
+            <div className="text-center py-6 text-xs text-[#5C615D]">
               Select a registered integration to inspect its runs.
             </div>
           ) : runsError ? (
-            <div className="p-3.5 rounded-xl bg-[#FBEAE7] border border-[#E7BDB7] text-xs text-[#8E2A21]">
+            <div className="p-3.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#8E2A21]">
               <p className="font-semibold">Could not load run history.</p>
               <p className="mt-1 text-[#8E2A21]/80">{runsError}</p>
             </div>
           ) : runsLoading ? (
-            <div className="text-center py-6 text-xs text-[#5F646D]">Loading run history...</div>
+            <div className="text-center py-6 text-xs text-[#5C615D]">Loading run history...</div>
           ) : runs.length === 0 ? (
-            <div className="text-center py-6 text-xs text-[#5F646D] space-y-1">
+            <div className="text-center py-6 text-xs text-[#5C615D] space-y-1">
               <p>No run history is recorded yet.</p>
-              <p className="text-[11px] text-[#5F646D]">
+              <p className="text-[11px] text-[#5C615D]">
                 Inbound webhook calls are written to the audit log; a per-integration run ledger is not persisted.
               </p>
             </div>
@@ -290,22 +290,22 @@ export const AutomationsView: React.FC = () => {
               {runs.map((run, index) => (
                 <div
                   key={run.id || run.run_id || index}
-                  className="flex items-center justify-between p-3 rounded-xl bg-[#FFFFFF] border border-[#E6E3DC] text-xs"
+                  className="flex items-center justify-between p-3 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-xs"
                 >
                   <div className="truncate">
-                    <span className="font-mono font-semibold text-[#2A2E34]">{runLabel(run, index)}</span>
+                    <span className="font-mono font-semibold text-[#4A4F4C]">{runLabel(run, index)}</span>
                     {(run.started_at || run.triggered_at) && (
-                      <span className="text-[10px] text-[#5F646D] block">
+                      <span className="text-[10px] text-[#5C615D] block">
                         {new Date((run.started_at || run.triggered_at) as string).toLocaleString()}
                       </span>
                     )}
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] uppercase font-bold text-[#3D4148] bg-[#F1EFEA] px-2 py-0.5 rounded-full border border-[#E6E3DC]">
+                    <span className="text-[10px] uppercase font-bold text-[#4A4F4C] bg-[#F7F6F3] px-2 py-0.5 rounded-full border border-[#E8E6E1]">
                       {run.status || 'unknown'}
                     </span>
                     {typeof run.duration_ms === 'number' && (
-                      <span className="text-[10px] text-[#5F646D] block mt-0.5">{run.duration_ms}ms</span>
+                      <span className="text-[10px] text-[#5C615D] block mt-0.5">{run.duration_ms}ms</span>
                     )}
                   </div>
                 </div>

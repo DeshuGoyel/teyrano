@@ -98,15 +98,15 @@ export const MonetizationEngineView: React.FC = () => {
       {/* Header */}
       <div>
         <div className="flex items-center space-x-2">
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0F5C48]/20 text-[#0B4738] border border-[#0F5C48]/40 uppercase tracking-wider flex items-center space-x-1 font-mono">
-            <Coins className="w-3.5 h-3.5 text-[#0F5C48]" />
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0E7A55]/20 text-[#0A6346] border border-[#0E7A55]/40 uppercase tracking-wider flex items-center space-x-1 font-mono">
+            <Coins className="w-3.5 h-3.5 text-[#0E7A55]" />
             <span>Billing & Revenue Model</span>
           </span>
         </div>
-        <h2 className="text-2xl font-bold font-display tracking-tight text-[#15171A] mt-1">
+        <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">
           Plan, Credits & Unit Economics
         </h2>
-        <p className="text-xs text-[#5F646D] font-sans max-w-3xl">
+        <p className="text-xs text-[#5C615D] font-sans max-w-3xl">
           Your plan and promotion credits are read live from this workspace. The revenue figures further down are a
           model you drive with the assumptions panel — they are not bookings, settled revenue, or platform GMV.
         </p>
@@ -114,66 +114,66 @@ export const MonetizationEngineView: React.FC = () => {
 
       {/* Real billing state */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-3 shadow-xl">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E6E3DC]">
+        <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-3 shadow-xl">
+          <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
             <div className="flex items-center space-x-2">
-              <Coins className="w-4 h-4 text-[#0F5C48]" />
-              <h3 className="font-bold text-sm text-[#15171A]">Current plan</h3>
+              <Coins className="w-4 h-4 text-[#0E7A55]" />
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Current plan</h3>
             </div>
           </div>
-          <div className="text-2xl font-black text-[#15171A] capitalize font-mono">
+          <div className="text-2xl font-black text-[#1D1F1E] capitalize font-mono">
             {currentWorkspace?.plan ?? 'no workspace'}
           </div>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             Plan changes are a billing action applied by a platform administrator. Subscription checkout is served by{' '}
             <span className="font-mono">{API_BASE_URL}/payments/subscribe</span> and returns an explicitly
             &quot;simulated&quot; order whenever gateway keys are absent.
           </p>
         </div>
 
-        <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-3 shadow-xl">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E6E3DC]">
+        <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-3 shadow-xl">
+          <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
             <div className="flex items-center space-x-2">
-              <Wallet className="w-4 h-4 text-[#0F5C48]" />
-              <h3 className="font-bold text-sm text-[#15171A]">Promotion credits</h3>
+              <Wallet className="w-4 h-4 text-[#0E7A55]" />
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Promotion credits</h3>
             </div>
             <button
               type="button"
               onClick={loadWallet}
-              className="text-[11px] px-2 py-1 rounded-lg bg-[#F1EFEA] hover:bg-[#F1EFEA] text-[#3D4148] font-semibold flex items-center space-x-1"
+              className="text-[11px] px-2 py-1 rounded-lg bg-[#F7F6F3] hover:bg-[#F7F6F3] text-[#4A4F4C] font-semibold flex items-center space-x-1"
             >
               <RefreshCw className={`w-3 h-3 ${walletLoading ? 'animate-spin' : ''}`} />
               <span>Reload</span>
             </button>
           </div>
           {walletError && (
-            <div className="p-2.5 rounded-lg bg-[#FBEAE7] border border-[#E7BDB7] text-[11px] text-[#B4362B] flex items-start space-x-1.5">
+            <div className="p-2.5 rounded-lg bg-[#FBE9E6] border border-[#E7BDB7] text-[11px] text-[#C03A2B] flex items-start space-x-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>{walletError}</span>
             </div>
           )}
-          <div className="text-2xl font-black text-[#15171A] font-mono">
+          <div className="text-2xl font-black text-[#1D1F1E] font-mono">
             {wallet ? wallet.balance : walletError ? '—' : '…'}
           </div>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             One credit buys one promotion-day; a bid only decides placement priority among already-paid listings.
             Credits move only through the server-side ledger.
           </p>
         </div>
 
-        <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-3 shadow-xl">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E6E3DC]">
+        <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-3 shadow-xl">
+          <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
             <div className="flex items-center space-x-2">
-              <ShieldCheck className="w-4 h-4 text-[#0F5C48]" />
-              <h3 className="font-bold text-sm text-[#15171A]">Escrow stance</h3>
+              <ShieldCheck className="w-4 h-4 text-[#0E7A55]" />
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Escrow stance</h3>
             </div>
           </div>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             The platform is non-custodial. Token deposits are verified against the payment gateway (Razorpay with an
             HMAC signature, Stripe by event), and a hold can only be released once every registry condition is
             verified and a platform escrow officer signs the release.
           </p>
-          <p className="text-[11px] text-[#5F646D]">
+          <p className="text-[11px] text-[#5C615D]">
             No platform fee is charged on escrow today; the facilitation line in the model below is an assumption, not
             an invoice.
           </p>
@@ -181,19 +181,19 @@ export const MonetizationEngineView: React.FC = () => {
       </div>
 
       {/* Credit ledger */}
-      <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-3 shadow-xl">
-        <div className="flex items-center justify-between pb-2 border-b border-[#E6E3DC]">
+      <div className="p-5 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-3 shadow-xl">
+        <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
           <div className="flex items-center space-x-2">
-            <CreditCard className="w-4 h-4 text-[#0F5C48]" />
-            <h3 className="font-bold text-sm text-[#15171A]">Recent credit ledger</h3>
+            <CreditCard className="w-4 h-4 text-[#0E7A55]" />
+            <h3 className="font-bold text-sm text-[#1D1F1E]">Recent credit ledger</h3>
           </div>
-          <span className="text-[11px] text-[#5F646D] font-mono">
+          <span className="text-[11px] text-[#5C615D] font-mono">
             {wallet ? `${wallet.transactions.length} entries` : 'workspace scoped'}
           </span>
         </div>
-        {walletLoading && !wallet && <p className="text-xs text-[#5F646D]">Loading the ledger…</p>}
+        {walletLoading && !wallet && <p className="text-xs text-[#5C615D]">Loading the ledger…</p>}
         {wallet && wallet.transactions.length === 0 && (
-          <p className="text-xs text-[#5F646D]">
+          <p className="text-xs text-[#5C615D]">
             No credit movements in this workspace yet. A top-up in this deployment is recorded as simulated; there is
             no live card capture behind it.
           </p>
@@ -202,11 +202,11 @@ export const MonetizationEngineView: React.FC = () => {
           {wallet?.transactions.map((txn) => (
             <div
               key={txn.id}
-              className="p-2.5 rounded-lg bg-[#F1EFEA] border border-[#E6E3DC] text-xs flex items-center justify-between gap-3"
+              className="p-2.5 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-xs flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <span className="text-[#2A2E34] font-semibold block truncate">{txn.reason}</span>
-                <span className="text-[10px] text-[#5F646D] block font-mono">
+                <span className="text-[#4A4F4C] font-semibold block truncate">{txn.reason}</span>
+                <span className="text-[10px] text-[#5C615D] block font-mono">
                   {txn.reference_type ?? 'ledger'}
                   {txn.created_at ? ` · ${new Date(txn.created_at).toLocaleString()}` : ''}
                 </span>
@@ -214,13 +214,13 @@ export const MonetizationEngineView: React.FC = () => {
               <div className="text-right shrink-0">
                 <span
                   className={`font-mono font-bold block ${
-                    txn.kind === 'credit' ? 'text-[#0F5C48]' : 'text-[#B4362B]'
+                    txn.kind === 'credit' ? 'text-[#0E7A55]' : 'text-[#C03A2B]'
                   }`}
                 >
                   {txn.kind === 'credit' ? '+' : '−'}
                   {txn.amount}
                 </span>
-                <span className="text-[10px] text-[#5F646D] font-mono">balance {txn.balance_after}</span>
+                <span className="text-[10px] text-[#5C615D] font-mono">balance {txn.balance_after}</span>
               </div>
             </div>
           ))}
@@ -228,7 +228,7 @@ export const MonetizationEngineView: React.FC = () => {
       </div>
 
       {/* Simulation banner */}
-      <div className="p-4 rounded-2xl bg-[#FCF2E2] border border-[#EBD3A8] text-xs text-[#8A5200] flex items-start space-x-2">
+      <div className="p-4 rounded-2xl bg-[#FDF2E2] border border-[#EBD3A8] text-xs text-[#8A5200] flex items-start space-x-2">
         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
         <span>
           <strong className="font-bold">Simulation, not actuals.</strong> Everything below is computed from the
@@ -265,13 +265,13 @@ export const MonetizationEngineView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Streams */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E3DC]">
+          <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-4 shadow-xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
               <div className="flex items-center space-x-2">
-                <BarChart3 className="w-5 h-5 text-[#0F5C48]" />
-                <h3 className="font-bold text-base text-[#15171A] font-display">Modelled revenue streams</h3>
+                <BarChart3 className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E] font-display">Modelled revenue streams</h3>
               </div>
-              <span className="text-xs text-[#5F646D] font-mono">6 assumptions</span>
+              <span className="text-xs text-[#5C615D] font-mono">6 assumptions</span>
             </div>
 
             <StreamRow
@@ -333,12 +333,12 @@ export const MonetizationEngineView: React.FC = () => {
 
         {/* Assumptions */}
         <div className="space-y-4">
-          <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] space-y-4 shadow-xl">
-            <div className="flex items-center space-x-2 pb-3 border-b border-[#E6E3DC]">
-              <TrendingUp className="w-5 h-5 text-[#0F5C48]" />
-              <h3 className="font-bold text-base text-[#15171A] font-display">Model assumptions</h3>
+          <div className="p-6 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-4 shadow-xl">
+            <div className="flex items-center space-x-2 pb-3 border-b border-[#E8E6E1]">
+              <TrendingUp className="w-5 h-5 text-[#0E7A55]" />
+              <h3 className="font-bold text-base text-[#1D1F1E] font-display">Model assumptions</h3>
             </div>
-            <p className="text-xs text-[#5F646D]">
+            <p className="text-xs text-[#5C615D]">
               Move a slider to re-run the model. Nothing is saved and nothing is sent to the server.
             </p>
 
@@ -388,29 +388,29 @@ export const MonetizationEngineView: React.FC = () => {
               onChange={setNriClientsMonthly}
             />
 
-            <div className="p-4 rounded-2xl bg-[#F1EFEA] border border-[#0F5C48]/30 space-y-2 mt-4">
-              <span className="text-[11px] font-bold text-[#0F5C48] uppercase tracking-wider block font-mono">
+            <div className="p-4 rounded-2xl bg-[#F7F6F3] border border-[#0E7A55]/30 space-y-2 mt-4">
+              <span className="text-[11px] font-bold text-[#0E7A55] uppercase tracking-wider block font-mono">
                 Model output
               </span>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-[#5F646D]">Modelled gross:</span>
-                <span className="font-bold text-[#15171A] font-mono">
+                <span className="text-[#5C615D]">Modelled gross:</span>
+                <span className="font-bold text-[#1D1F1E] font-mono">
                   ₹ {(totalMonthlyGross / 100000).toFixed(2)} L
                 </span>
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-[#5F646D]">Assumed cost of delivery:</span>
-                <span className="text-[#B4362B] font-mono">
+                <span className="text-[#5C615D]">Assumed cost of delivery:</span>
+                <span className="text-[#C03A2B] font-mono">
                   − ₹ {((totalMonthlyGross * (1 - ASSUMED_MARGIN_PCT / 100)) / 100000).toFixed(2)} L
                 </span>
               </div>
-              <div className="flex justify-between items-center pt-2 border-t border-[#E6E3DC] text-sm font-extrabold">
-                <span className="text-[#0F5C48]">Modelled margin:</span>
-                <span className="text-[#0B4738] font-mono">
+              <div className="flex justify-between items-center pt-2 border-t border-[#E8E6E1] text-sm font-extrabold">
+                <span className="text-[#0E7A55]">Modelled margin:</span>
+                <span className="text-[#0A6346] font-mono">
                   ₹ {(monthlyMargin / 100000).toFixed(2)} L
                 </span>
               </div>
-              <p className="text-[10px] text-[#5F646D] pt-2 border-t border-[#E6E3DC]">
+              <p className="text-[10px] text-[#5C615D] pt-2 border-t border-[#E8E6E1]">
                 These figures recompute as you drag and are never persisted.
               </p>
             </div>
@@ -427,25 +427,25 @@ const ModelKpi: React.FC<{
   hint: string;
   tone?: 'default' | 'gold' | 'emerald';
 }> = ({ label, value, hint, tone = 'default' }) => (
-  <div className="p-4 rounded-3xl bg-[#FFFFFF] border border-[#E6E3DC] shadow-xl">
-    <span className="text-[11px] uppercase font-bold text-[#5F646D] tracking-wider block">{label}</span>
+  <div className="p-4 rounded-3xl bg-[#FFFFFF] border border-[#E8E6E1] shadow-xl">
+    <span className="text-[11px] uppercase font-bold text-[#5C615D] tracking-wider block">{label}</span>
     <div
       className={`text-2xl font-black font-mono mt-1 ${
-        tone === 'gold' ? 'text-[#0F5C48]' : tone === 'emerald' ? 'text-[#0F5C48]' : 'text-[#15171A]'
+        tone === 'gold' ? 'text-[#0E7A55]' : tone === 'emerald' ? 'text-[#0E7A55]' : 'text-[#1D1F1E]'
       }`}
     >
       {value}
     </div>
-    <span className="text-[11px] text-[#5F646D] block mt-1 font-mono">{hint}</span>
+    <span className="text-[11px] text-[#5C615D] block mt-1 font-mono">{hint}</span>
   </div>
 );
 
 const TONES: Record<string, string> = {
-  gold: 'bg-[#0F5C48]/10 text-[#0F5C48]',
+  gold: 'bg-[#0E7A55]/10 text-[#0E7A55]',
   blue: 'bg-[#E6F4F1] text-[#0F766E]',
-  emerald: 'bg-[#E3F0EB] text-[#0F5C48]',
+  emerald: 'bg-[#E5F3EC] text-[#0E7A55]',
   purple: 'bg-[#E6F4F1] text-[#0F766E]',
-  amber: 'bg-[#FCF2E2] text-[#9A5B00]',
+  amber: 'bg-[#FDF2E2] text-[#9A5B00]',
   teal: 'bg-[#E6F4F1] text-[#0F766E]',
 };
 
@@ -458,22 +458,22 @@ const StreamRow: React.FC<{
   value: string;
   meta: string;
 }> = ({ icon, tone, title, badge, description, value, meta }) => (
-  <div className="p-4 rounded-2xl bg-[#F1EFEA] border border-[#E6E3DC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div className="p-4 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div className="flex items-start space-x-3.5">
       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONES[tone]}`}>{icon}</div>
       <div>
-        <h4 className="font-bold text-sm text-[#15171A] flex flex-wrap items-center gap-2">
+        <h4 className="font-bold text-sm text-[#1D1F1E] flex flex-wrap items-center gap-2">
           <span>{title}</span>
-          <span className="text-[10px] px-2 py-0.5 rounded bg-[#F1EFEA] text-[#3D4148] font-mono border border-[#E6E3DC]">
+          <span className="text-[10px] px-2 py-0.5 rounded bg-[#F7F6F3] text-[#4A4F4C] font-mono border border-[#E8E6E1]">
             {badge}
           </span>
         </h4>
-        <p className="text-xs text-[#5F646D]">{description}</p>
+        <p className="text-xs text-[#5C615D]">{description}</p>
       </div>
     </div>
     <div className="text-right shrink-0">
-      <span className="text-base font-extrabold text-[#15171A] font-mono block">{value}</span>
-      <span className="text-[11px] text-[#5F646D] font-mono">{meta}</span>
+      <span className="text-base font-extrabold text-[#1D1F1E] font-mono block">{value}</span>
+      <span className="text-[11px] text-[#5C615D] font-mono">{meta}</span>
     </div>
   </div>
 );
@@ -488,9 +488,9 @@ const Slider: React.FC<{
   onChange: (value: number) => void;
 }> = ({ label, value, min, max, step, raw, onChange }) => (
   <div>
-    <div className="flex justify-between text-[#3D4148] mb-1 text-xs">
+    <div className="flex justify-between text-[#4A4F4C] mb-1 text-xs">
       <span>{label}</span>
-      <strong className="text-[#0B4738] font-mono">{value}</strong>
+      <strong className="text-[#0A6346] font-mono">{value}</strong>
     </div>
     <input
       type="range"
@@ -499,7 +499,7 @@ const Slider: React.FC<{
       step={step}
       value={raw}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full accent-[#0F5C48] cursor-pointer"
+      className="w-full accent-[#0E7A55] cursor-pointer"
     />
   </div>
 );

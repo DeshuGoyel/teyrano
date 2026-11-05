@@ -8,8 +8,8 @@
 
 body {
   margin: 0;
-  background-color: #F6F5F2;
-  color: #15171A;
+  background-color: #FFFFFF;
+  color: #1D1F1E;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -20,13 +20,13 @@ body {
    selector, silently killing the ring on every form field in the console.
    A focus indicator is not optional, so it must not be removable per-component. */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #0F5C48 !important;
+  outline: 2px solid #0E7A55 !important;
   outline-offset: 2px !important;
   border-radius: 6px;
 }
 
 ::selection {
-  background: rgba(15, 92, 72, 0.18);
+  background: rgba(14, 122, 85, 0.18);
 }
 
 /* Custom scrollbar */
@@ -35,7 +35,7 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F6F5F2;
+  background: #FFFFFF;
 }
 ::-webkit-scrollbar-thumb {
   background: #D4D0C7;
