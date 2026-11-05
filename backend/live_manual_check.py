@@ -6,14 +6,45 @@ auth, workspaces, RAG chat provenance, AI advisor, valuation, all-in cost,
 search filters, CRM dashboard, tasks, agents, memory, reports, wallet,
 privacy, webhooks, tenancy negatives, plus a sweep of every GET endpoint in
 the live OpenAPI doc (any 5xx in the sweep is a real defect).
+
+The geo step writes temporary rows straight into the dev database, so the
+path is read from `settings.DATABASE_URL` rather than hardcoded (a fixed
+filename went stale once the dev db was renamed) and the run refuses to
+touch anything but a local sqlite development database.
+
+Usage (from `backend/`, with the dev server running):
+    .\\venv\\Scripts\\python.exe live_manual_check.py
 """
+import os
+import sqlite3
 import sys
+
 import httpx
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from app.core.config import settings  # noqa: E402  (needs the path insert above)
 
 BASE = "http://127.0.0.1:8000"
 API = f"{BASE}/api/v1"
 failures: list[str] = []
 lines: list[str] = []
+
+
+def dev_sqlite_path() -> str:
+    """Resolve the sqlite file the app itself uses, or refuse to write."""
+    url = settings.DATABASE_URL or ""
+    if not url.startswith("sqlite"):
+        raise RuntimeError(
+            "geo step needs a local sqlite file to write temp rows into; "
+            f"DATABASE_URL scheme is {url.split('://')[0]}://"
+        )
+    if (settings.ENVIRONMENT or "").lower() in ("production", "prod"):
+        raise RuntimeError(
+            "Refusing to write temporary fixture rows in production: they would "
+            "surface on the public market map as live inventory."
+        )
+    return url.split("///")[-1]
 
 
 def verdict(name: str, ok: bool, detail: str = ""):
@@ -117,8 +148,9 @@ def main():
     # over live HTTP we insert ONE temporary geo-tagged ACTIVE row using the same
     # direct-fixture mechanism the dev seed uses, prove the radius search, then delete
     # it. This validates the endpoint contract without polluting the intentional seed.
-    import sqlite3, uuid as _uuid
+    import uuid as _uuid
     from datetime import datetime, timezone as _tz
+    db_file = dev_sqlite_path()
     me = c.get(f"{API}/auth/me", headers=H).json()
     owner_id = me["id"]
     now_iso = datetime.now(_tz.utc).isoformat()
@@ -126,7 +158,7 @@ def main():
     tmp_listing = str(_uuid.uuid4())
     # Dubai Marina coords (near) + we will search from a point ~2km away and ~7000km away.
     lat, lng = 25.0805, 55.1403
-    con = sqlite3.connect("nexus_dev.db")
+    con = sqlite3.connect(db_file)
     con.execute(
         "INSERT INTO properties (id,owner_id,title,city,country_code,geo_lat,geo_lng,"
         "property_type,bedrooms,carpet_area_sqft,is_verified,verification_level,trust_score,"
@@ -154,7 +186,7 @@ def main():
                 not any(x.get("property_id") == tmp_prop for x in far),
                 f"{len(far)} hit(s) near Paris")
     finally:
-        cur = sqlite3.connect("nexus_dev.db")
+        cur = sqlite3.connect(db_file)
         cur.execute("DELETE FROM listings WHERE id=?", (tmp_listing,))
         cur.execute("DELETE FROM properties WHERE id=?", (tmp_prop,))
         cur.commit()
@@ -275,4 +307,17 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException as exc:  # noqa: BLE001 - a crash must still report evidence
+        # Without this the verdicts collected so far die with the traceback and an
+        # interrupted run looks identical to a run that never started.
+        verdict("sweep ran to completion (no unexpected exception)", False,
+                f"{type(exc).__name__}: {exc}")
+        print("\n".join(lines))
+        print(f"\n=== {len(failures)} failure(s) ===")
+        for f in failures:
+            print(f"  - {f}")
+        sys.exit(1)
