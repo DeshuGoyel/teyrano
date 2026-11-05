@@ -92,3 +92,59 @@ test.describe('buyer design system @375px (AC3, AC4)', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 });
+
+/**
+ * The public homepage (`index.html`) is now the same v3 design as the buyer app, so it is
+ * held to the same two mechanical proofs the showcase is: the token sheet is actually
+ * applied (white page, Plus Jakarta Sans, weight-800 display heading with tightened
+ * tracking) and the retired v2 look is gone (no serif in the heading stack). It reads the
+ * ledger, so a boot with no backend shows the honest unreachable state — the tokens and
+ * type scale are pure CSS and independent of the data, which is exactly why they can be
+ * asserted on the static document. Contrast on the rendered cards is covered in
+ * e2e/public-catalogue.spec.ts.
+ */
+test.describe('public page v3 tokens + type scale @1280px', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('applies the v3 sheet: white page, Jakarta only, weight-800 display heading', async ({ page }) => {
+    await page.goto('/');
+
+    const body = page.locator('body');
+    await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const fontFamily = await body.evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(fontFamily).toContain('Plus Jakarta Sans');
+
+    // The hero h1 is the display scale: weight 800, negative tracking, serif retired out.
+    const h1 = page.locator('h1').first();
+    await expect(h1).toHaveCSS('font-weight', '800');
+    const h1Style = await h1.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { family: s.fontFamily, tracking: s.letterSpacing, size: parseFloat(s.fontSize) };
+    });
+    expect(h1Style.family).not.toMatch(/Instrument Serif|Georgia/i);
+    expect(h1Style.tracking).toMatch(/-/); // a negative letter-spacing at display size
+    expect(h1Style.size).toBeGreaterThanOrEqual(38);
+
+    // The single brand green fills the primary button — no second accent hue.
+    await expect(page.locator('.btn.p').first()).toHaveCSS('background-color', 'rgb(14, 122, 85)');
+
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+});
+
+test.describe('public page v3 tokens @360px', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('keeps Jakarta, no serif and no horizontal scroll', async ({ page }) => {
+    await page.goto('/');
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    const h1Family = await page.locator('h1').first().evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(h1Family).toContain('Plus Jakarta Sans');
+    expect(h1Family).not.toMatch(/Instrument Serif|Georgia/i);
+  });
+});
