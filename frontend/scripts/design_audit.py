@@ -625,8 +625,10 @@ if os.path.isdir(VIEWS):
 #     REFOCUS pack (docs/REFOCUS.md, docs/UI_PACK.md), which quote the old hexes as the
 #     problem they are asking to be fixed, and minus docs/slices/**, which is per-task
 #     evidence that has to name the values it replaced.
-#   - frontend/index.html is NOT scanned: the public app still ships the paper theme and
-#     task P1 restyles it, so a finding here would be one R2 is not allowed to fix.
+#   - the four public HTML surfaces (frontend/index.html, frontend/public/*.html) and the
+#     prerenderer (scripts/prerender-pages.mjs) ARE scanned. Task P1 rebuilt the public
+#     homepage and restyled map.html / 404.html / the prerendered pages to the v3 sheet, so
+#     a retired token left in any of them is now a real finding, not one R2 cannot fix.
 retired = []
 REPO_ROOT = os.path.normpath(os.path.join(FRONTEND_ROOT, ".."))
 PACK_DOCS = {"REFOCUS.md", "UI_PACK.md"}
@@ -640,8 +642,16 @@ for _dp, _dn, _names in os.walk(SRC):
 retired_paths += [
     ("tailwind.config.js", os.path.join(FRONTEND_ROOT, "tailwind.config.js")),
     ("app.html", os.path.join(FRONTEND_ROOT, "app.html")),
+    # P1 closed the public-page exclusion: the homepage, the two public HTML pages it shares
+    # the sheet with, and the prerenderer that stamps the /buy/* pages are all in scope now.
+    ("index.html", os.path.join(FRONTEND_ROOT, "index.html")),
+    ("scripts/prerender-pages.mjs", os.path.join(FRONTEND_ROOT, "scripts", "prerender-pages.mjs")),
     (".qoder/rules/design-audit.md", os.path.join(REPO_ROOT, ".qoder", "rules", "design-audit.md")),
 ]
+if os.path.isdir(pub_dir):
+    for _n in sorted(os.listdir(pub_dir)):
+        if _n.endswith(".html"):
+            retired_paths.append(("public/" + _n, os.path.join(pub_dir, _n)))
 _docs = os.path.join(REPO_ROOT, "docs")
 if os.path.isdir(_docs):
     for _n in sorted(os.listdir(_docs)):

@@ -70,6 +70,10 @@ PUBLIC_ALLOWLIST = {
     # Public market map: aggregate ACTIVE inventory per market at a curated city center,
     # no home-level data (no DB mutation, no PII).
     ("markets.py", "/map"),
+    # Public buyer catalogue: the same collect_inventory aggregation as /map, per-home
+    # cards restricted to the public whitelist (no address, no geo, no society, no
+    # seller id), plus a server-computed all-in figure (no DB mutation, no PII).
+    ("markets.py", "/catalogue"),
 }
 
 

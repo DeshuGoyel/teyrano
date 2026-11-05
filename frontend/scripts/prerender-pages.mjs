@@ -13,11 +13,11 @@
 // a dependency of content Google is indexing.
 
 const PAGE = {
-  paper: '#F6F5F2',
-  ink: '#15171A',
-  mute: '#5F646D',
-  brand: '#0F5C48',
-  brandDeep: '#0B4738',
+  paper: '#FFFFFF',
+  ink: '#1D1F1E',
+  mute: '#5C615D',
+  brand: '#0E7A55',
+  brandDeep: '#0A6346',
 };
 
 export function escapeHtml(value) {
@@ -110,17 +110,17 @@ function head({ title, description, canonical, siteUrl, noindex, jsonLd }) {
     `<body style="margin:0;background:${PAGE.paper};color:${PAGE.ink};font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6">`,
     '<style>',
     `  .wrap{max-width:46rem;margin:0 auto;padding:32px 20px 72px}`,
-    `  h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;margin:0 0 6px}`,
+    `  h1{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:800;font-size:34px;letter-spacing:-.025em;margin:0 0 6px}`,
     `  h2{font-size:17px;margin:34px 0 8px}`,
     `  p,l,li{font-size:15px;margin:0 0 12px}`,
     `  .mute{color:${PAGE.mute}}`,
     `  a{color:${PAGE.brandDeep};text-decoration:underline}`,
     `  table{border-collapse:collapse;width:100%;font-size:14px}`,
-    `  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #DEDCD6;vertical-align:top}`,
+    `  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #D4D0C7;vertical-align:top}`,
     `  .yes{color:${PAGE.brand};font-weight:700}`,
     `  .no{color:${PAGE.mute}}`,
-    `  .card{border:1px solid #DEDCD6;border-radius:10px;padding:16px 18px;margin:0 0 14px}`,
-    `  .notice{border-left:3px solid ${PAGE.brand};padding:10px 14px;margin:0 0 22px;background:#EFEDE7;font-size:14px}`,
+    `  .card{border:1px solid #D4D0C7;border-radius:10px;padding:16px 18px;margin:0 0 14px}`,
+    `  .notice{border-left:3px solid ${PAGE.brand};padding:10px 14px;margin:0 0 22px;background:#EFEDE8;font-size:14px}`,
     '</style>',
     '<div class="wrap">',
   ].join('\n');
@@ -128,11 +128,11 @@ function head({ title, description, canonical, siteUrl, noindex, jsonLd }) {
 
 const FOOTER = [
   '</div>',
-  `<footer style="border-top:1px solid #DEDCD6;padding:22px 20px;font-size:13px;color:${PAGE.mute}">`,
+  `<footer style="border-top:1px solid #D4D0C7;padding:22px 20px;font-size:13px;color:${PAGE.mute}">`,
   '<div class="wrap" style="padding:0">',
   'Teyrano records which registry checks were run on a home, by whom, from which source and on what date.',
   'It does not decide, hold funds or broker the sale: escrow and legal review stay with the licensed partners named on the listing.',
-  '<a href="/buy/">All markets</a> · <a href="/app.html">Sign in</a> · <a href="/#/help">How the checks work</a>',
+  '<a href="/buy/">All markets</a> · <a href="/app.html">Sign in</a> · <a href="/#trust">How the checks work</a>',
   '</div>',
   '</footer>',
   '</body>',
@@ -366,7 +366,7 @@ export function renderCityPage(city, inventory, siteUrl) {
       'verified against a source. It is not a valuation, not a price index and not legal advice: no appreciation, rental ' +
       'yield or ROI figure is shown because none is computed from anything here. A listing stays public whether or not the ' +
       'checks have run, and the count above tells you which is which.</p>',
-    `<p><a href="/#/buy/${encodeURIComponent(city.city)}">Open the interactive map for ${escapeHtml(city.city)}</a> ` +
+    `<p><a href="/map.html">See the live market map</a> ` +
       '<span class="mute">(needs JavaScript; the crawler does not, which is why this page exists.)</span></p>',
     FOOTER,
   ].join('\n');
@@ -459,7 +459,7 @@ export function renderListingPage(listing, city, inventory, siteUrl) {
       + 'yield or price-appreciation figure, because Teyrano does not compute one from this data. The asking price is '
       + 'what the seller set. Title, encumbrance, tax and dues positions are only stated where the table above shows a '
       + 'recorded source.</p>',
-    `<p><a href="/#/home/${escapeHtml(listing.id)}">Open this home in the map view</a> · <a href="/buy/${city.slug}/">More homes in ${escapeHtml(city.city)}</a></p>`,
+    `<p><a href="/map.html">See the market map</a> · <a href="/buy/${city.slug}/">More homes in ${escapeHtml(city.city)}</a></p>`,
     FOOTER,
   ].join('\n');
 }

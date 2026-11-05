@@ -8,7 +8,7 @@
      not have to guess. No og:image: the repo ships no share image. -->
 <meta name="description" content="Teyrano Labs shows features before they ship. Four packs in design preview, drawn with worked examples - the catalogue is not connected to live listings and nothing here is an offer.">
 <link rel="canonical" href="https://teyrano.com/labs.html">
-<meta name="theme-color" content="#F6F5F2">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Teyrano">
 <meta property="og:title" content="Teyrano Labs - features before they ship">
@@ -18,16 +18,16 @@
 <meta name="twitter:title" content="Teyrano Labs - features before they ship">
 <meta name="twitter:description" content="Four packs in design preview, drawn with worked examples. Not connected to live listings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
-  --bg:#f6f5f2;--surface:#ffffff;--surface2:#f1efea;--ink:#15171a;--ink2:#3d4148;--mute:#737881;--line:#e6e3dc;--line2:#d4d0c7;
-  --brand:#0f5c48;--brand2:#0b4738;--brandsoft:#e3f0eb;--brandink:#0b4738;
-  --accent:#e8603c;--ok:#16824f;--oksoft:#e3f3ea;--warn:#a5640a;--warnsoft:#fbf0dc;--bad:#b4362b;--badsoft:#fbe8e5;
+  --bg:#ffffff;--surface:#ffffff;--surface2:#f7f6f3;--ink:#1d1f1e;--ink2:#4a4f4c;--mute:#5c615d;--line:#e8e6e1;--line2:#d4d0c7;
+  --brand:#0e7a55;--brand2:#0a6346;--brandsoft:#e5f3ec;--brandink:#0a6346;
+  --accent:#e8603c;--ok:#0a6346;--oksoft:#e5f3ec;--warn:#9a5b00;--warnsoft:#fdf2e2;--bad:#c03a2b;--badsoft:#fbe9e6;
   --r:16px;--r2:12px;--r3:999px;
-  --sh:0 1px 2px rgba(20,22,26,.05),0 2px 8px rgba(20,22,26,.05);--sh2:0 18px 50px rgba(20,22,26,.16);
-  --serif:"Instrument Serif",Georgia,serif;
+  --sh:0 1px 2px rgba(29,31,30,.05),0 2px 8px rgba(29,31,30,.05);--sh2:0 18px 50px rgba(29,31,30,.16);
+  --display:"Plus Jakarta Sans",system-ui,sans-serif;
 }
 [data-theme=dark]{
   --bg:#0e1110;--surface:#161a19;--surface2:#1d2321;--ink:#eef1ef;--ink2:#c3cac6;--mute:#8b948f;--line:#262d2a;--line2:#34403b;
@@ -42,7 +42,7 @@ a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%}
 .num{font-variant-numeric:tabular-nums}
 .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
-.serif{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+.serif{font-family:var(--display);font-weight:800;letter-spacing:-.025em}
 .mute{color:var(--mute)}
 .hide{display:none!important}
 
@@ -124,11 +124,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .card .ph{position:relative;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:var(--surface2)}
 .card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .card:hover .ph img{transform:scale(1.04)}
-.card .save{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;color:#15171a;box-shadow:var(--sh)}
+.card .save{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;color:#1d1f1e;box-shadow:var(--sh)}
 .card .save.on{color:var(--accent)}
 .card .tl{position:absolute;top:12px;left:12px;display:flex;gap:6px}
-.tag{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:var(--r3);font-size:12px;font-weight:700;background:rgba(255,255,255,.95);color:#15171a}
-.tag.v{background:#0f5c48;color:#fff}
+.tag{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:var(--r3);font-size:12px;font-weight:700;background:rgba(255,255,255,.95);color:#1d1f1e}
+.tag.v{background:#0e7a55;color:#fff}
 .card .b{padding:12px 2px 0}
 .card .pr{font-size:19px;font-weight:800;letter-spacing:-.02em}
 .card .pr small{font-size:13px;color:var(--mute);font-weight:600}
@@ -448,7 +448,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .dotst{width:10px;height:10px;border-radius:50%;flex:none}
 
 /* LABS */
-.labsbar{background:#15171a;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+.labsbar{background:#1d1f1e;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
 .labsbar b{color:#8ee6c4}
 .labsbar button{background:#8ee6c4;color:#06231b;border-radius:99px;padding:4px 12px;font-weight:800;font-size:12.5px}
 .nw{display:inline-block;background:#8ee6c4;color:#06231b;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;letter-spacing:.03em}
@@ -506,7 +506,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
      live calls are /auth/*. Without this notice a visitor reads invented inventory, prices
      and verification badges as real homes for sale, which is the exact failure this
      product exists to prevent. Remove it when the public site loads real listings. -->
-<div id="preview-notice" role="note" style="background:#FCF2E2;border-bottom:1px solid #EBD3A8;color:#8A5200;font-size:13.5px;line-height:1.55;padding:11px 16px;text-align:center">
+<div id="preview-notice" role="note" style="background:#FDF2E2;border-bottom:1px solid #EBD3A8;color:#8A5200;font-size:13.5px;line-height:1.55;padding:11px 16px;text-align:center">
   <b>Design preview.</b> Every home, price, agent and checkmark on this page is a worked example - the
   catalogue is not connected to live listings. Escrow, identity checks and registry look-ups are not
   enabled yet. Nothing here is an offer.
@@ -660,7 +660,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;route();}
 /* ================= CARD ================= */
 function card(l){const tr=trustOf(l);const s=S.saved.has(l.id);
  return `<article class="card" onclick="location.hash='#/home/${l.id}'" onmouseenter="hlPin(${l.id},1)" onmouseleave="hlPin(${l.id},0)">
-  <div class="ph"><img src="${l.img[0]}" alt="${esc(l.t)}" loading="lazy"><div class="tl"><span class="tag" style="background:#FCF2E2;color:#8A5200;border:1px solid #EBD3A8">Example</span>${fav(l)?'<span class="tag" style="background:#fff6e0">🏆 Buyer favourite</span>':tr.c==='v'?'<span class="tag v">✓ Verified</span>':''}${onsite(l)?'<span class="tag">📸 On-site</span>':''}${l.nw?'<span class="tag">New</span>':''}</div>
+  <div class="ph"><img src="${l.img[0]}" alt="${esc(l.t)}" loading="lazy"><div class="tl"><span class="tag" style="background:#FDF2E2;color:#8A5200;border:1px solid #EBD3A8">Example</span>${fav(l)?'<span class="tag" style="background:#fff6e0">🏆 Buyer favourite</span>':tr.c==='v'?'<span class="tag v">✓ Verified</span>':''}${onsite(l)?'<span class="tag">📸 On-site</span>':''}${l.nw?'<span class="tag">New</span>':''}</div>
   <button class="save ${s?'on':''}" onclick="event.stopPropagation();toggleSave(${l.id},this)" aria-label="Save">${heart(s)}</button></div>
   <div class="b">${S.total&&l.m==='buy'?`<div class="pr num tot">${money(allIn(l),l.cur)}<small>total incl. taxes & fees · list ${money(l.price,l.cur)}</small></div>`:`<div class="pr num">${money(l.price,l.cur)}${l.m!=='buy'?' <small>/ month</small>':''}</div>`}
   <div class="fa">${l.beds?`${l.beds} bd · ${l.baths} ba · `:''}${l.sqft.toLocaleString()} sq ft · ${l.ty}</div>
@@ -1006,7 +1006,7 @@ function proPlan(){const pl=[['Free','₹0','$0',['Up to 5 listings','Basic lead
 
 
 /* ================= WORLD MAP ================= */
-const PUR={sale:['For sale','#0f5c48'],rent:['For rent','#2563eb'],commercial:['Commercial','#7c3aed'],land:['Land & plots','#c2410c']};
+const PUR={sale:['For sale','#0e7a55'],rent:['For rent','#2563eb'],commercial:['Commercial','#7c3aed'],land:['Land & plots','#c2410c']};
 const purOf=l=>l.pur||(l.m!=='buy'?'rent':'sale');
 let WF={sale:true,rent:true,commercial:true,land:true,maxUsd:0,heat:false},addMode=false,wLayer=[];
 function pageMap(){return header('map')+`<div class="wm" id="wm"><div id="wmap"></div>
@@ -1031,7 +1031,7 @@ function wPrice(l){return money(l.price,l.cur)+(l.m!=='buy'?'/mo':'');}
 function wDraw(){if(!map)return;wLayer.forEach(m=>map.removeLayer(m));wLayer=[];const r=wVisible();drawHeat(r);drawOffice();
  if(map.getZoom()<6){const g={};r.forEach(l=>(g[l.city]=g[l.city]||[]).push(l));Object.entries(g).forEach(([c,ls])=>{const la=ls.reduce((a,l)=>a+l.lat,0)/ls.length,ln=ls.reduce((a,l)=>a+l.lng,0)/ls.length;const m=L.marker([la,ln],{icon:L.divIcon({className:'',html:`<span class="pm cl">${c} · ${ls.length}</span>`,iconSize:[0,0]})}).addTo(map);m.on('click',e=>{L.DomEvent.stopPropagation(e);map.flyTo([la,ln],11,{duration:.7});});wLayer.push(m);});}
  else r.forEach(l=>{const col=PUR[purOf(l)][1];const m=L.marker([l.lat,l.lng],{icon:L.divIcon({className:'',html:`<span class="pm" style="background:${col};color:#fff">${wPrice(l)}</span>`,iconSize:[0,0]})}).addTo(map);m._fid=l.id;
-  m.bindPopup(`<div class="wpop" style="width:210px"><img src="${l.img[0]}" alt=""><b style="font-size:15px">${wPrice(l)}</b><div style="font-size:12.5px;color:#737881">${PUR[purOf(l)][0]} · ${l.ty}${l.beds?' · '+l.beds+' bd':''} · ${l.sqft.toLocaleString()} sq ft</div><div style="font-size:12.5px;margin:2px 0 8px">${l.area}, ${l.city}</div><a href="#/home/${l.id}" style="font-weight:800;color:#0f5c48">View details →</a></div>`);wLayer.push(m);});
+  m.bindPopup(`<div class="wpop" style="width:210px"><img src="${l.img[0]}" alt=""><b style="font-size:15px">${wPrice(l)}</b><div style="font-size:12.5px;color:#737881">${PUR[purOf(l)][0]} · ${l.ty}${l.beds?' · '+l.beds+' bd':''} · ${l.sqft.toLocaleString()} sq ft</div><div style="font-size:12.5px;margin:2px 0 8px">${l.area}, ${l.city}</div><a href="#/home/${l.id}" style="font-weight:800;color:#0a6346">View details →</a></div>`);wLayer.push(m);});
  wList();}
 function wList(){if(!map||!$('#plist'))return;const b=map.getBounds();const all=wVisible();const r=all.filter(l=>b.contains([l.lat,l.lng])).sort((a,b)=>usd(a)-usd(b));
  $('#wcount').textContent=`${r.length} of ${all.length} properties in view · ${new Set(all.map(l=>l.cc)).size} countries`;
@@ -1127,7 +1127,7 @@ async function setOffice(){const q=$('#o-q').value.trim();if(!q)return;const k=q
  if(!p){toast('Could not find that place — try a business district name');return;}
  OFFICE={lat:p[0],lng:p[1],name:p[2]};closeMod();route();setTimeout(()=>map&&map.flyTo([p[0],p[1]],11,{duration:.8}),300);toast('Commute rings drawn · price list sorted by travel time');}
 function drawOffice(){offLayer.forEach(m=>map.removeLayer(m));offLayer=[];if(!OFFICE)return;[[60,'#dc2626'],[45,'#eab308'],[30,'#16a34a']].forEach(([m,c])=>{offLayer.push(L.circle([OFFICE.lat,OFFICE.lng],{radius:(m-6)/60*22*1000,color:c,weight:1.5,dashArray:'5 5',fillColor:c,fillOpacity:.06,interactive:false}).addTo(map));});
- offLayer.push(L.marker([OFFICE.lat,OFFICE.lng],{icon:L.divIcon({className:'',html:`<span class="pm" style="background:#15171a;color:#fff">🏢 ${esc(OFFICE.name)}</span>`,iconSize:[0,0]})}).addTo(map));}
+ offLayer.push(L.marker([OFFICE.lat,OFFICE.lng],{icon:L.divIcon({className:'',html:`<span class="pm" style="background:#1d1f1e;color:#fff">🏢 ${esc(OFFICE.name)}</span>`,iconSize:[0,0]})}).addTo(map));}
 
 /* ===== C. TRUST & SAFETY ===== */
 const onsite=l=>l.v>=5&&l.ag!=='owner';
@@ -1231,7 +1231,7 @@ function coverModal(){const items=[['Fake or duplicate listing','The property do
  <div class="radio" style="margin-top:14px">${items.map(x=>`<label style="cursor:default"><span style="color:var(--ok);font-weight:800">✓</span><span>${x[0]}<small>${x[1]}</small></span></label>`).join('')}</div>
  <div class="helpnote" style="margin-top:14px">ℹ️ <span>Pilot design: Teyrano Cover will be underwritten by a licensed insurance partner in each country. Full terms, limits and exclusions will be published before launch.</span></div></div>`);}
 
-let WL={members:[['You','#0f5c48'],['Neha','#7c3aed'],['Papa','#b45309']],votes:{1:{Neha:1,Papa:-1},7:{Neha:1,Papa:1},11:{Neha:-1}},notes:{1:[['Papa','Too far from the temple and school']],7:[['Neha','Love the marina view! Can we visit Sat?']]},mine:{}};
+let WL={members:[['You','#0e7a55'],['Neha','#7c3aed'],['Papa','#b45309']],votes:{1:{Neha:1,Papa:-1},7:{Neha:1,Papa:1},11:{Neha:-1}},notes:{1:[['Papa','Too far from the temple and school']],7:[['Neha','Love the marina view! Can we visit Sat?']]},mine:{}};
 function wishlistHTML(saved){return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px"><div><h3>Family wishlist <span class="nw">NEW</span></h3><p class="mute" style="font-size:13.5px">Everyone you invite can vote and leave notes.</p></div><div style="display:flex;gap:10px;align-items:center"><div class="mem">${WL.members.map(m=>`<span style="background:${m[1]}" title="${m[0]}">${m[0].slice(0,2)}</span>`).join('')}</div><button class="btn btn-o btn-sm" onclick="inviteModal()">+ Invite</button>${saved.length>1?`<button class="btn btn-o btn-sm" onclick="compare()">Compare</button>`:''}</div></div>
  ${saved.length?saved.map(l=>{const v=WL.votes[l.id]||{};const mine=WL.mine[l.id]||0;const up=Object.values(v).filter(x=>x>0).length+(mine>0?1:0),dn=Object.values(v).filter(x=>x<0).length+(mine<0?1:0);const ns=WL.notes[l.id]||[];
  return `<div class="wlrow"><img src="${l.img[0]}" alt="" onclick="location.hash='#/home/${l.id}'"><div style="min-width:0"><b style="font-size:14.5px">${l.t}</b><div class="mute" style="font-size:12.5px">${money(l.price,l.cur)}${l.m!=='buy'?'/mo':''} · ${l.area}, ${l.city} · ${Object.entries(v).map(([n,x])=>`${n} ${x>0?'👍':'👎'}`).join(' · ')||'no votes yet'}</div>${ns.map(n=>`<div class="note"><b>${n[0]}:</b> ${esc(n[1])}</div>`).join(' ')}</div>
