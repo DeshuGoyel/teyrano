@@ -3,6 +3,12 @@
 These tests lock the behaviour that replaced the old silent-mock fallback: when no
 model could produce an answer, every layer says so instead of inventing one.
 """
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge, tasks, reports). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('knowledge', 'tasks', 'reports')
 from httpx import AsyncClient
 
 import app.services.llm_adapter as adapters

@@ -51,7 +51,7 @@ async def isolate_storage_dir():
     """Point the local storage backend at a throwaway temp dir for each test."""
     from app.core.config import settings
 
-    tmp = tempfile.mkdtemp(prefix="nexus_test_storage_")
+    tmp = tempfile.mkdtemp(prefix="teyrano_test_storage_")
     original = settings.LOCAL_STORAGE_DIR
     settings.LOCAL_STORAGE_DIR = tmp
     yield
@@ -99,17 +99,17 @@ async def seed_test_users():
     """Seed Owner, Editor, Viewer users in a test workspace."""
     async with TestSessionLocal() as session:
         owner = User(
-            email="testowner@nexus.ai",
+            email="testowner@teyrano.example",
             name="Test Owner",
             password_hash=get_password_hash("Password123!"),
         )
         editor = User(
-            email="testeditor@nexus.ai",
+            email="testeditor@teyrano.example",
             name="Test Editor",
             password_hash=get_password_hash("Password123!"),
         )
         viewer = User(
-            email="testviewer@nexus.ai",
+            email="testviewer@teyrano.example",
             name="Test Viewer",
             password_hash=get_password_hash("Password123!"),
         )

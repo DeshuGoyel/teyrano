@@ -28,7 +28,7 @@ async def _seed_home(**kw):
     from tests.conftest import TestSessionLocal
 
     async with TestSessionLocal() as session:
-        owner = User(email=f"sf-{kw['title']}@nexus.ai", name="SF Owner",
+        owner = User(email=f"sf-{kw['title']}@teyrano.example", name="SF Owner",
                      password_hash="not-a-real-hash")
         session.add(owner)
         await session.flush()

@@ -1,3 +1,9 @@
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('knowledge')
 import pytest
 from httpx import AsyncClient
 
@@ -21,7 +27,7 @@ async def test_document_upload_and_listing(async_client: AsyncClient, seed_test_
     files_editor = {
         "file": (
             "knowledge.md",
-            b"# NEXUS System Guidelines\nThis document describes system guidelines and protocols.",
+            b"# TEYRANO System Guidelines\nThis document describes system guidelines and protocols.",
             "text/markdown",
         )
     }

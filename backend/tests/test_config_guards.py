@@ -26,7 +26,7 @@ def _prod(**overrides):
 
 def test_production_refuses_the_development_default_secret():
     with pytest.raises(ValidationError, match="SECRET_KEY"):
-        _prod(SECRET_KEY="nexus-development-secret-key-change-in-production-min-32-chars-long")
+        _prod(SECRET_KEY="teyrano-development-secret-key-change-in-production-min-32-chars-long")
 
 
 def test_production_refuses_an_un_edited_template_placeholder():
@@ -60,6 +60,6 @@ def test_development_may_run_on_mock_providers():
         ENVIRONMENT="development",
         LLM_PROVIDER="mock",
         EMBEDDING_PROVIDER="mock",
-        SECRET_KEY="nexus-development-secret-key-change-in-production-min-32-chars-long",
+        SECRET_KEY="teyrano-development-secret-key-change-in-production-min-32-chars-long",
     )
     assert s.LLM_PROVIDER == "mock"

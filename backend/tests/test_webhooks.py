@@ -1,6 +1,16 @@
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (automations). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('automations')
+import logging
+from datetime import date
+
 import pytest
 from httpx import AsyncClient
 from app.core.config import settings
+import app.api.v1.webhooks as webhooks_module
 
 
 @pytest.mark.asyncio
@@ -22,12 +32,68 @@ async def test_n8n_webhook_authentication(async_client: AsyncClient, seed_test_u
     res_auth = await async_client.post(
         f"/api/v1/webhooks/n8n/{ws_id}",
         json=payload,
-        headers={"X-Nexus-Secret": settings.N8N_WEBHOOK_SECRET},
+        headers={"X-Teyrano-Secret": settings.N8N_WEBHOOK_SECRET},
     )
     assert res_auth.status_code == 200
     data = res_auth.json()
     assert data["status"] == "success"
     assert "task_id" in data
+
+
+@pytest.mark.asyncio
+async def test_deprecated_legacy_header_still_authenticates_before_sunset(
+    async_client: AsyncClient, seed_test_users: dict, caplog
+):
+    """R1 shim: X-Nexus-Secret keeps working for one release, is logged as
+    deprecated per request, and only until DEPRECATED_HEADER_SUNSET."""
+    ws_id = seed_test_users["workspace_id"]
+    payload = {
+        "event": "task.create",
+        "data": {"title": "Legacy flow", "description": "Pre-rename n8n config"},
+    }
+    with caplog.at_level(logging.WARNING, logger="app.api.v1.webhooks"):
+        res = await async_client.post(
+            f"/api/v1/webhooks/n8n/{ws_id}",
+            json=payload,
+            headers={"X-Nexus-Secret": settings.N8N_WEBHOOK_SECRET},
+        )
+    assert res.status_code == 200, res.text
+    assert any("Deprecated webhook header" in r.message for r in caplog.records), \
+        "legacy-header use must be logged as deprecated"
+
+
+@pytest.mark.asyncio
+async def test_legacy_header_rejected_after_sunset(
+    async_client: AsyncClient, seed_test_users: dict, monkeypatch
+):
+    """The announced sunset is enforced by the code, not just by the docstring."""
+    monkeypatch.setattr(webhooks_module, "DEPRECATED_HEADER_SUNSET", date(2020, 1, 1))
+    ws_id = seed_test_users["workspace_id"]
+    res = await async_client.post(
+        f"/api/v1/webhooks/n8n/{ws_id}",
+        json={"event": "task.create", "data": {"title": "Too late", "description": "x"}},
+        headers={"X-Nexus-Secret": settings.N8N_WEBHOOK_SECRET},
+    )
+    assert res.status_code == 401
+    assert "X-Teyrano-Secret" in res.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_primary_header_takes_precedence_over_legacy(
+    async_client: AsyncClient, seed_test_users: dict
+):
+    """A bad X-Teyrano-Secret must not be papered over by a valid legacy alias -
+    otherwise the deprecated header stays a working backdoor around rotation."""
+    ws_id = seed_test_users["workspace_id"]
+    res = await async_client.post(
+        f"/api/v1/webhooks/n8n/{ws_id}",
+        json={"event": "task.create", "data": {"title": "Mixed", "description": "x"}},
+        headers={
+            "X-Teyrano-Secret": "wrong-secret",
+            "X-Nexus-Secret": settings.N8N_WEBHOOK_SECRET,
+        },
+    )
+    assert res.status_code == 401
 
 
 async def _create_automation(client: AsyncClient, editor_token: str, ws_id: str) -> str:

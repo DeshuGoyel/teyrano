@@ -33,8 +33,10 @@
                                                     │
                                   ┌─────────────────┴─────────────────┐
                                   │      FASTAPI REST/ASYNC BACKEND   │
-                                  │ 50 models • 136 schemas • 166     │
-                                  │ handlers over 131 path entries    │
+                                  │ 53 tables • 145 path entries with │
+                                  │ 185 handlers. Labs modules ship ON │
+                                  │ by default (R1b); an operator can  │
+                                  │ opt out to the buyer-only surface  │
                                   └─────────────────┬─────────────────┘
                                                     │
                                   ┌─────────────────┴─────────────────┐
@@ -78,6 +80,43 @@ disappear while the fixtures stay.
 
 ---
 
+## 🧪 Labs modules — shipped in the code, on by default
+
+R1 (docs/slices/R1.md) gated the knowledge-workspace extras behind a flag; R1b
+(docs/slices/R1b.md) turned that flag on by default, so the shipped surface is the
+buyer/CRM platform *plus* these six modules. They are fully implemented — models,
+services, routers and tests — and their routers register by default; an operator can
+still opt any of them out:
+
+| Module | What it gates |
+|---|---|
+| `youtube` | YouTube research: transcript ingestion and video analysis |
+| `knowledge` | Verification Vault uploads, RAG chat over your documents, the telemetry dashboard |
+| `memory` | Assistant memory with storable, revocable consent |
+| `tasks` | Workspace task board |
+| `reports` | Valuation & legal report generation |
+| `automations` | Inbound n8n webhooks |
+
+- Backend: `LABS_MODULES` defaults to all six. Set it (comma or JSON list) to a
+  subset, or to an empty string, to opt out; an unknown name aborts the boot rather
+  than silently ignoring a typo. `GET /` answers the enabled set, and a route whose
+  module is opted out returns the structured 404, never the module itself
+  (`test_labs_gate.py` proves both modes).
+- Frontend: `VITE_LABS_MODULES` unset means every view ships. An explicit empty
+  string opts out and hides the gated views from the console navigation; a direct
+  link to a hidden view then answers "This module is not enabled". The two extra
+  frontend-only tokens `invest` and `capital` switch views built on core endpoints
+  (fx, wallet) — they are presentation flags and the backend deliberately refuses
+  them as module names.
+- The committed `openapi.json` is generated with all labs modules on — the production
+  surface (145 paths, 185 handlers; the fully opted-out surface is 122 paths). CI runs
+  the backend suite twice, default-on and opted-out.
+
+Nothing was deleted: R1's gating mechanism still works — opt a module out and its
+routes and views hide exactly as they did before.
+
+---
+
 ## 🧭 What is worth believing about scale
 
 There is no city-count or inventory claim here, because inventory is whatever is in the
@@ -105,9 +144,12 @@ attached database and the marketing page's 9 markets are fixtures. Run
    safe-area padding. Installability and offline (a manifest and a service worker) are not
    implemented.
 7. **Production automation**: inbound authenticated webhooks for n8n pipelines
-   (`X-Nexus-Secret` verification) and an audit trail appended on staff and admin actions.
+   (`X-Teyrano-Secret` verification; the deprecated `X-Nexus-Secret` alias is accepted
+   until 2027-02-01 and logged per request) and an audit trail appended on staff and admin actions.
    The trail is append-only by convention, not tamper-evident: hashing or an external
-   append-only store would be needed to claim it cannot be edited.
+   append-only store would be needed to claim it cannot be edited. The webhook router
+   itself is a labs module (`automations`), registered by default since R1b; an
+   operator can still opt it out with an empty `LABS_MODULES`.
 
 ---
 
@@ -193,7 +235,7 @@ uvicorn app.main:app --reload --port 8000
 
 ### Schema is migrations-only
 
-`alembic upgrade head` creates every one of the 50 tables. The server also calls
+`alembic upgrade head` creates every one of the 53 tables. The server also calls
 `create_all()` at startup for convenience, but that only adds *missing tables* - it
 never ALTERs an existing one. So if the app reports schema drift at boot it prints the
 missing columns and, in production, refuses to start: run `alembic upgrade head`.
@@ -201,7 +243,7 @@ Rebuilding a throwaway development database:
 
 ```powershell
 cd backend
-Remove-Item nexus_dev.db -ErrorAction SilentlyContinue
+Remove-Item teyrano_dev.db -ErrorAction SilentlyContinue
 alembic upgrade head
 python -m app.seeds.seed_data
 ```
@@ -222,7 +264,8 @@ cd backend
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite (49 test modules under `backend/tests/`, plus `conftest.py`) covers:
+The suite (61 test modules under `backend/tests/`, plus `conftest.py` and the
+`labs_marks.py` skip helper) covers:
 - Registration, login, profile, and invalid credential handling.
 - Owner vs Editor vs Viewer RBAC permission barriers, and cross-workspace isolation.
 - File upload format validation (PDF/DOCX/MD vs disallowed types).
@@ -296,7 +339,7 @@ pushes a file over HTTP, it does not boot anything itself:
 ```powershell
 cd backend
 $env:DATABASE_URL = "sqlite+aiosqlite:///./dry_run.db"                 # a database you will delete
-$env:BOOTSTRAP_ADMIN_EMAILS = '["intake-dryrun-admin@nexus.ai"]'       # JSON form: a bare email aborts the boot
+$env:BOOTSTRAP_ADMIN_EMAILS = '["intake-dryrun-admin@teyrano.example"]'   # JSON form: a bare email aborts the boot
 python -m alembic upgrade head
 python -m uvicorn app.main:app --port 8123                            # in a second terminal
 python scripts/intake_dry_run.py --base-url http://127.0.0.1:8123
@@ -319,9 +362,13 @@ After running the seed script, you can test endpoints with these pre-configured 
 
 | Role | Email | Password | Access Capabilities |
 |---|---|---|---|
-| **Owner** | `owner@nexus.ai` | `Password123!` | Full control, invite/manage members, workspace billing, all edits |
-| **Editor** | `editor@nexus.ai` | `Password123!` | Upload documents, add YouTube videos, chat, create tasks & reports |
-| **Viewer** | `viewer@nexus.ai` | `Password123!` | Search, query chat, view citations & documents (read-only) |
+| **Owner** | `owner@teyrano.example` | `Password123!` | Full control, invite/manage members, workspace billing, all edits |
+| **Editor** | `editor@teyrano.example` | `Password123!` | Upload documents, add YouTube videos, chat, create tasks & reports (labs modules, on by default) |
+| **Viewer** | `viewer@teyrano.example` | `Password123!` | Search, query chat, view citations & documents (read-only) |
+
+The `.example` domain is RFC-2606 reserved, so these addresses can never route to a
+real mailbox; the backend email validator accepts it (`.test`/`.local` were rejected
+in practice).
 
 ---
 
@@ -358,12 +405,14 @@ left at the template `REPLACE` value counts as unconfigured, so no request is se
 
 ## ⚡ Secure n8n Webhook Integration
 
-Inbound automations authenticate using the shared secret header:
+Inbound automations authenticate using the shared secret header (the endpoint is the
+`automations` labs module, which ships enabled by default — opt it out with an empty
+`LABS_MODULES`):
 
 ```bash
 curl -X POST "http://localhost:8000/api/v1/webhooks/n8n/<workspace_id>" \
   -H "Content-Type: application/json" \
-  -H "X-Nexus-Secret: nexus_n8n_secure_webhook_shared_key" \
+  -H "X-Teyrano-Secret: teyrano_n8n_secure_webhook_shared_key" \
   -d '{
     "event": "task.create",
     "data": {

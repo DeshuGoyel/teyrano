@@ -47,7 +47,7 @@ CENTROIDS: Dict[str, tuple] = {
     "kolkata|IN": (22.5726, 88.3639),
     "jaipur|IN": (26.9124, 75.7873),
     "lucknow|IN": (26.8467, 80.9462),
-    # Other markets the global CRM surfaces
+    # Other markets the CRM surfaces
     "london|UK": (51.5074, -0.1278),
     "singapore|SG": (1.3521, 103.8198),
     "new york|US": (40.7128, -74.0060),

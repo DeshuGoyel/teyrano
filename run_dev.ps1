@@ -1,6 +1,6 @@
 # TEYRANO - Complete Development Environment Launcher
 Write-Host "==========================================================" -ForegroundColor Yellow
-Write-Host "  TEYRANO - Autonomous AI Real Estate OS and Global CRM   " -ForegroundColor Yellow
+Write-Host "  TEYRANO - Cross-Border Home Buying Platform (dev launcher)  " -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Yellow
 
 Write-Host "`n[1/2] Starting Backend API Server on http://localhost:8000..." -ForegroundColor Cyan

@@ -1,0 +1,64 @@
+/* Teyrano BUYER app tokens (scoped to .buyer). The console keeps its own token
+   set; these variables never apply outside the buyer tree. Both trees use the
+   same v3 brand green #0e7a55, but they are declared separately on purpose. */
+.buyer {
+  --b-bg: #ffffff;
+  --b-surface-2: #f7f6f3;
+  --b-surface-3: #efede8;
+  --b-line: #e8e6e1;
+  --b-ink: #1d1f1e;
+  --b-ink-2: #4a4f4c;
+  /* muted is normal-size body/label text on white and surface-2; #7a7f7b failed WCAG
+     AA (≈4.3:1). Darkened to pass ≥4.5:1 on both backgrounds (the e2e axe gate enforces it). */
+  --b-muted: #646a64;
+  --b-brand: #0e7a55;
+  --b-brand-hover: #0a6346;
+  --b-brand-soft: #e5f3ec;
+  --b-amber: #b86e10;
+  /* amber as a FILL (progress segments) vs as TEXT (statuses, chips): the fill can stay
+     bright, but amber text on white / amber-soft failed AA, so text uses this darker ink. */
+  --b-amber-ink: #7a4a08;
+  --b-amber-soft: #fdf2e2;
+  --b-red: #c03a2b;
+  --b-red-soft: #fbe9e6;
+  --b-dark: #1d1f1e;
+  --b-radius-card: 18px;
+  --b-radius-hero: 28px;
+  --b-radius-input: 12px;
+  --b-shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --b-shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.25);
+  color: var(--b-ink);
+  background: var(--b-bg);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Buyer focus ring matches the console's discipline: an element selector with
+   !important so a class-based focus:outline-none cannot silently remove it. */
+.buyer :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--b-brand) !important;
+  outline-offset: 2px !important;
+  border-radius: 6px;
+}
+
+/* Hero photo slow zoom-out; check stamps and proof-card bob are opt-in per element.
+   All motion is removed under prefers-reduced-motion. */
+@keyframes b-hero-zoom {
+  from { transform: scale(1.06); }
+  to { transform: scale(1); }
+}
+@keyframes b-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.b-hero-anim { animation: b-hero-zoom 18s ease-out both; }
+.b-bob-anim { animation: b-bob 4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .buyer .b-hero-anim,
+  .buyer .b-bob-anim {
+    animation: none !important;
+  }
+  .buyer * {
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -124,7 +124,7 @@ deprecated — see `docs/DECISIONS.md`.)
 
 ## Environments
 
-- **local** — SQLite (`nexus_dev.db`), `mock` providers, `STORAGE_BACKEND=local`.
+- **local** — SQLite (`teyrano_dev.db`), `mock` providers, `STORAGE_BACKEND=local`.
   Zero credentials to run. This is the current live state.
 - **staging / production** — Neon Postgres+pgvector, Cloudflare R2, Upstash Redis,
   real LLM keys, `ENVIRONMENT=production` (boot guards engage). Secrets from env,

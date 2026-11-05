@@ -11,7 +11,7 @@ registered on the spot.
     $env:DATABASE_URL = "sqlite+aiosqlite:///./dry_run.db"
     # JSON form, not a bare address: pydantic-settings decodes a complex field as JSON
     # before config.py's own validator ever sees it, so an unquoted email kills the boot.
-    $env:BOOTSTRAP_ADMIN_EMAILS = '["intake-dryrun-admin@nexus.ai"]'
+    $env:BOOTSTRAP_ADMIN_EMAILS = '["intake-dryrun-admin@teyrano.example"]'
     .\venv\Scripts\python.exe -m alembic upgrade head
     .\venv\Scripts\python.exe -m uvicorn app.main:app --port 8123
 
@@ -48,7 +48,7 @@ import httpx
 PASSWORD = "DryRun!intake-2026"
 #: Default reviewer account; override with --admin-email to match whatever allowlist the
 #: server was booted with. If it is not on that allowlist the reviewer read is a 403.
-ADMIN_EMAIL = "intake-dryrun-admin@nexus.ai"
+ADMIN_EMAIL = "intake-dryrun-admin@teyrano.example"
 
 
 class Check:
@@ -112,8 +112,8 @@ def run(base_url: str, file_path: Path, keep: bool, admin_email: str, limit: int
         check.ok(health.json().get("database") == "connected",
                  "the database the server opened answers", detail=f"database={health.json().get('database')}")
 
-        owner_email = f"intake-dryrun-owner-{uuid.uuid4().hex[:8]}@nexus.ai"
-        other_email = f"intake-dryrun-other-{uuid.uuid4().hex[:8]}@nexus.ai"
+        owner_email = f"intake-dryrun-owner-{uuid.uuid4().hex[:8]}@teyrano.example"
+        other_email = f"intake-dryrun-other-{uuid.uuid4().hex[:8]}@teyrano.example"
         owner = _register(client, check, owner_email, "Dry Run Owner")
         other = _register(client, check, other_email, "Dry Run Stranger")
         admin = _register(client, check, admin_email, "Dry Run Reviewer")

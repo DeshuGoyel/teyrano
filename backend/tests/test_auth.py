@@ -6,7 +6,7 @@ from httpx import AsyncClient
 async def test_register_and_login_flow(async_client: AsyncClient):
     # 1. Register new user
     reg_payload = {
-        "email": "freshuser@nexus.ai",
+        "email": "freshuser@teyrano.example",
         "name": "Fresh User",
         "password": "StrongPassword123!",
     }
@@ -23,12 +23,12 @@ async def test_register_and_login_flow(async_client: AsyncClient):
     )
     assert me_res.status_code == 200
     me_data = me_res.json()
-    assert me_data["email"] == "freshuser@nexus.ai"
+    assert me_data["email"] == "freshuser@teyrano.example"
     assert me_data["name"] == "Fresh User"
 
     # 3. Login
     login_payload = {
-        "email": "freshuser@nexus.ai",
+        "email": "freshuser@teyrano.example",
         "password": "StrongPassword123!",
     }
     login_res = await async_client.post("/api/v1/auth/login", json=login_payload)
@@ -39,7 +39,7 @@ async def test_register_and_login_flow(async_client: AsyncClient):
 @pytest.mark.asyncio
 async def test_login_invalid_credentials(async_client: AsyncClient):
     payload = {
-        "email": "unknown@nexus.ai",
+        "email": "unknown@teyrano.example",
         "password": "WrongPassword!",
     }
     res = await async_client.post("/api/v1/auth/login", json=payload)

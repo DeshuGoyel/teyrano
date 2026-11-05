@@ -56,7 +56,7 @@ and stays out of the sitemap.
 
 | Data | Dev (`.env`) | Production |
 |---|---|---|
-| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/nexus_dev.db` | Postgres |
+| Relational rows (users, workspaces, memberships, properties, listings, offers/deals, CRM, chat, tasks, memory, jobs, audit, escrow, AI conversations/actions) | SQLite `backend/teyrano_dev.db` | Postgres |
 | Embeddings / RAG vectors | inside the DB (JSON arrays) | same tables, `chunks.embedding` JSON + cosine in application code |
 | Uploaded files & media | local `./storage_data/` | S3-compatible object store |
 | Cache / queue | not used by the app | not used by the app |
@@ -95,7 +95,16 @@ the basemap at a keyed provider without a code change; no home location ever dep
    `BOOTSTRAP_ADMIN_EMAILS=["you@company.com"]`, register that user, confirm
    `/auth/me` shows `is_admin: true`, then **remove the variable** so no later
    signup is silently privileged.
-5. **Deploy the container** (Fly/Railway/Render) pointing at the image built from
+5. **Labs modules ship on by default (R1b).** `LABS_MODULES` (backend, comma or
+   JSON list) and `VITE_LABS_MODULES` (frontend build) gate the youtube / knowledge /
+   memory / tasks / reports / automations routers and views. Their default is the full
+   set, and the committed `openapi.json` is generated from exactly that all-on
+   configuration (145 paths / 185 handlers). An operator opts out by setting an empty
+   or partial value — but both halves must be changed together (there is no handshake):
+   enabling or disabling one side without rebuilding the other shows refusal states
+   (the structured 404 / "This module is not enabled"), not half-loaded views. An
+   unknown module name aborts the boot/build.
+6. **Deploy the container** (Fly/Railway/Render) pointing at the image built from
    `backend/Dockerfile`, with env injected from `.env.production` (as platform
    secrets, not committed). Health check: `GET /api/v1/health`.
 

@@ -13,6 +13,10 @@ partial chunks left behind (invariant 5) - and that a genuinely fetched transcri
 still indexes correctly, so the fix did not simply break the feature.
 """
 
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (youtube). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 from sqlalchemy.future import select
 
@@ -20,7 +24,8 @@ from app.models.models import Chunk, Document, DocumentStatus, Job, JobStatus, T
 from app.services import youtube as yt
 from app.services.llm_adapter import EmbeddingUnavailableError, ProviderError
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('youtube'), pytest.mark.asyncio]
 
 
 async def _seed_video(workspace_id: str, url: str = "https://youtu.be/abc123"):

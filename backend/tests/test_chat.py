@@ -1,3 +1,9 @@
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('knowledge')
 import pytest
 from httpx import AsyncClient
 
@@ -22,7 +28,7 @@ async def test_chat_session_and_message_with_citations(
     # 2. Send message
     res_msg = await async_client.post(
         f"/api/v1/chat/sessions/{session_id}/messages",
-        json={"content": "Explain how NEXUS handles workspace citations and privacy."},
+        json={"content": "Explain how TEYRANO handles workspace citations and privacy."},
         headers={"Authorization": f"Bearer {owner_token}"},
     )
     assert res_msg.status_code == 201

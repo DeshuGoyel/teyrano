@@ -37,7 +37,7 @@ export const mockApi = {
       throw new Error('Invalid credentials');
     }
     return {
-      access_token: 'mock_jwt_token_nexus_001',
+      access_token: 'mock_jwt_token_teyrano_001',
       user: mockCurrentUser,
     };
   },

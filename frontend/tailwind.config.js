@@ -60,6 +60,40 @@ export default {
           hover: '#0A6346',
           light: 'rgba(14, 122, 85, 0.10)',
         },
+        // Buyer app palette (docs/DESIGN_BUYER.md) - scoped to src/browse + src/components/ui.
+        // Kept under a distinct key so it never collides with the console `brand`/`background`.
+        buyer: {
+          bg: '#ffffff',
+          surface2: '#f7f6f3',
+          surface3: '#efede8',
+          line: '#e8e6e1',
+          ink: '#1d1f1e',
+          ink2: '#4a4f4c',
+          muted: '#7a7f7b',
+          brand: '#0e7a55',
+          'brand-hover': '#0a6346',
+          'brand-soft': '#e5f3ec',
+          amber: '#b86e10',
+          'amber-soft': '#fdf2e2',
+          red: '#c03a2b',
+          'red-soft': '#fbe9e6',
+          dark: '#1d1f1e',
+        },
+      },
+      borderRadius: {
+        buyer: '18px',
+        'buyer-hero': '28px',
+        'buyer-input': '12px',
+        buyerPill: '999px',
+      },
+      boxShadow: {
+        'buyer-sm': '0 6px 20px rgba(0, 0, 0, 0.08)',
+        'buyer-lg': '0 16px 40px -12px rgba(0, 0, 0, 0.25)',
+      },
+      screens: {
+        bxs: '480px',
+        bsm: '860px',
+        bmd: '1100px',
       },
       fontFamily: {
         // v3 is a single-family system: Plus Jakarta Sans, 400-800. The display

@@ -76,13 +76,15 @@ export const DashboardView: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h2 className="text-base font-semibold text-[#1D1F1E]">Zero-Training Guarantee Active</h2>
+              <h2 className="text-base font-semibold text-[#1D1F1E]">Workspace Isolation Enforced</h2>
               <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0E7A55] border border-[#AFD5C6]">
-                100% Private
+                Tenant-Isolated
               </span>
             </div>
             <p className="text-xs text-[#5C615D] mt-0.5">
-              Your indexed knowledge base and chat interactions are strictly segregated and never used to train external models.
+              Records are segregated per workspace and enforced server-side, so one team cannot read another's.
+              Your query and the documents you index are sent to the configured AI provider; whether it trains on
+              them is set by that provider's terms, not by Teyrano.
             </p>
           </div>
         </div>

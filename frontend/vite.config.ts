@@ -10,7 +10,7 @@ const SITE_URL = (process.env.VITE_SITE_URL || 'https://teyrano.com').replace(/\
 
 // Pages that exist but are not content: the console needs a session, and 404.html is
 // what the host serves for everything else.
-const NOT_CONTENT = new Set(['app.html', '404.html']);
+const NOT_CONTENT = new Set(['app.html', 'browse.html', '404.html']);
 
 // The inventory snapshot `backend/dump_inventory.py` writes. It is a build input, not
 // a source file: it is generated from whichever database the deployment's API serves,
@@ -130,12 +130,13 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // Two entries, deliberately: index.html is the public Teyrano site,
-      // app.html is the signed-in console. Both are static files, so either
-      // URL works on any static host without a rewrite rule.
+      // Three entries, deliberately: index.html is the public Teyrano marketing/preview
+      // site, app.html is the signed-in console, and browse.html is the public buyer app
+      // built from sample data. All are static files, so any URL works on a static host.
       input: {
         main: resolve(__dirname, 'index.html'),
         app: resolve(__dirname, 'app.html'),
+        browse: resolve(__dirname, 'browse.html'),
       },
     },
   },

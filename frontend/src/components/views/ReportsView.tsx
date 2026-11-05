@@ -69,7 +69,7 @@ export const ReportsView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nexus_report_${selectedReport.id.slice(0, 8)}.${format}`;
+    a.download = `teyrano_report_${selectedReport.id.slice(0, 8)}.${format}`;
     a.click();
     URL.revokeObjectURL(url);
     showToast(`Exported report as .${format}`, 'success');

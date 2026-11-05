@@ -60,24 +60,24 @@ async def run_seed():
     async with AsyncSessionLocal() as session:
         # Check if already seeded
         from sqlalchemy.future import select
-        res = await session.execute(select(User).where(User.email == "owner@nexus.ai"))
+        res = await session.execute(select(User).where(User.email == "owner@teyrano.example"))
         if res.scalar_one_or_none():
             logger.info("Database already seeded. Skipping.")
             return
 
         logger.info("Creating seed users...")
         owner_user = User(
-            email="owner@nexus.ai",
+            email="owner@teyrano.example",
             name="Alex Mercer (Owner)",
             password_hash=get_password_hash("Password123!"),
         )
         editor_user = User(
-            email="editor@nexus.ai",
+            email="editor@teyrano.example",
             name="Samantha Reed (Editor)",
             password_hash=get_password_hash("Password123!"),
         )
         viewer_user = User(
-            email="viewer@nexus.ai",
+            email="viewer@teyrano.example",
             name="David Chen (Viewer)",
             password_hash=get_password_hash("Password123!"),
         )
@@ -196,7 +196,7 @@ async def run_seed():
         task2 = Task(
             workspace_id=workspace.id,
             title="Review n8n automation webhook security payload",
-            description="Ensure X-Nexus-Secret authentication header is verified on all ingestion triggers",
+            description="Ensure X-Teyrano-Secret authentication header is verified on all ingestion triggers",
             assignee="Samantha Reed",
             due_date=datetime.now(timezone.utc) + timedelta(days=5),
             status=TaskStatus.TODO,

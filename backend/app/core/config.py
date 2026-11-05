@@ -1,22 +1,30 @@
 import json
-from typing import List, Union
+from typing import Annotated, List, Union
 from pydantic import AnyHttpUrl, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _DEV_SECRET_MARKER = "change-in-production"
 # Values shipped in the .env templates. They are long enough to pass a naive
 # length check, so a copy-paste deploy would otherwise boot on a public secret.
 _PLACEHOLDER_SECRET_PREFIXES = ("REPLACE_", "generate-a-strong", "your-", "changeme")
 
+# R1 (docs/slices/R1.md) gated these; R1b (docs/slices/R1b.md) ships them ON by
+# default. They are the knowledge-workspace modules that were never part of the buyer
+# MVP. They register their routers when named in LABS_MODULES, whose default is now the
+# full set; an operator may still set LABS_MODULES empty to ship the buyer-only surface.
+# "invest" and "capital" exist as frontend-only view switches and are deliberately NOT
+# valid backend values.
+LABS_MODULE_VALUES = ("youtube", "knowledge", "memory", "tasks", "reports", "automations")
+
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Teyrano — Autonomous AI Real Estate OS & Global CRM"
+    PROJECT_NAME: str = "Teyrano"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
 
     # Security
-    SECRET_KEY: str = "nexus-development-secret-key-change-in-production-min-32-chars-long"
+    SECRET_KEY: str = "teyrano-development-secret-key-change-in-production-min-32-chars-long"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30  # short-lived JWT; sessions live on via refresh tokens
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30  # single-use reset token lifetime
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
@@ -36,10 +44,10 @@ class Settings(BaseSettings):
     # Database
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
-    POSTGRES_USER: str = "nexus"
-    POSTGRES_PASSWORD: str = "nexus_secure_dev_password"
-    POSTGRES_DB: str = "nexus_brain"
-    DATABASE_URL: str = "postgresql+asyncpg://nexus:nexus_secure_dev_password@localhost:5432/nexus_brain"
+    POSTGRES_USER: str = "teyrano"
+    POSTGRES_PASSWORD: str = "teyrano_secure_dev_password"
+    POSTGRES_DB: str = "teyrano_brain"
+    DATABASE_URL: str = "postgresql+asyncpg://teyrano:teyrano_secure_dev_password@localhost:5432/teyrano_brain"
 
     # Redis
     REDIS_HOST: str = "localhost"
@@ -52,7 +60,7 @@ class Settings(BaseSettings):
     S3_ENDPOINT_URL: str = "http://localhost:9000"
     S3_ACCESS_KEY: str = "minioadmin"
     S3_SECRET_KEY: str = "minioadmin"
-    S3_BUCKET_NAME: str = "nexus-documents"
+    S3_BUCKET_NAME: str = "teyrano-documents"
     S3_REGION: str = "us-east-1"
 
     # AI & Embeddings
@@ -103,7 +111,18 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_BYTES: int = 25 * 1024 * 1024  # 25 MB
 
     # Webhook Shared Key
-    N8N_WEBHOOK_SECRET: str = "nexus_n8n_secure_webhook_shared_key"
+    # Env var name keeps the historical N8N_ prefix on purpose: running n8n flows
+    # read it, and renaming would break deploys that R1 promised not to break.
+    N8N_WEBHOOK_SECRET: str = "teyrano_n8n_secure_webhook_shared_key"
+
+    # Labs modules. Comma or JSON list. R1b ships the full set by default
+    # (docs/slices/R1b.md); set it empty to opt out and ship the buyer-only surface.
+    # Router registration in app/api/router.py is gated on this; models, services and
+    # tests all stay, so disabling a module here hides its routes unchanged.
+    # NoDecode: pydantic-settings pre-parses List fields as strict JSON and raises
+    # before field validators can run - the comma form ("tasks,reports") must reach
+    # assemble_labs_modules as the raw string it documents as valid.
+    LABS_MODULES: Annotated[List[str], NoDecode] = list(LABS_MODULE_VALUES)
 
     # Platform operators. Emails listed here are granted the cross-tenant
     # is_admin flag at registration; empty by default so no one is privileged
@@ -151,6 +170,28 @@ class Settings(BaseSettings):
                 return json.loads(v)
             return [i.strip().lower() for i in v.split(",") if i.strip()]
         return [str(e).strip().lower() for e in (v or [])]
+
+    @field_validator("LABS_MODULES", mode="before")
+    @classmethod
+    def assemble_labs_modules(cls, v: Union[str, List[str]]) -> List[str]:
+        # Same comma-or-JSON tolerance as BOOTSTRAP_ADMIN_EMAILS, plus a hard
+        # refusal of unknown names: a typo ("tube") must abort the boot, not
+        # silently leave a module the operator believes is enabled switched off.
+        if isinstance(v, str):
+            raw = v.strip()
+            if not raw:
+                return []
+            items = json.loads(raw) if raw.startswith("[") else [i.strip() for i in raw.split(",") if i.strip()]
+        else:
+            items = list(v or [])
+        cleaned = [str(i).strip().lower() for i in items if str(i).strip()]
+        unknown = sorted({i for i in cleaned if i not in LABS_MODULE_VALUES})
+        if unknown:
+            raise ValueError(
+                f"LABS_MODULES contains unknown module(s) {unknown}. Valid values: "
+                f"{', '.join(LABS_MODULE_VALUES)}."
+            )
+        return cleaned
 
     @field_validator("SECRET_KEY")
     @classmethod

@@ -123,7 +123,7 @@ App
 
 ### 2.9 Automations (n8n Integration)
 - **Route:** `/automations`
-- **n8n Status Widget:** Active connection status, Webhook endpoint URL with 1-click Copy, Secret header info (`X-Nexus-Secret`).
+- **n8n Status Widget:** Active connection status, Webhook endpoint URL with 1-click Copy, Secret header info (`X-Teyrano-Secret`).
 - **Execution Run History:** Table showing triggered events (`document.indexed`, `task.create`), timestamp, duration, status.
 
 ### 2.10 Admin & Workspace Settings

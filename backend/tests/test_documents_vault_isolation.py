@@ -7,10 +7,16 @@ company's evidence just by guessing a document id. These tests prove every
 document-id route now verifies workspace membership first, and that destructive
 writes additionally require the editor role.
 """
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 from httpx import AsyncClient
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('knowledge'), pytest.mark.asyncio]
 
 AUTH = "/api/v1/auth"
 DOCS = "/api/v1/documents"

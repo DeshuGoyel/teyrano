@@ -3,11 +3,18 @@ import { expect, Page, Route, test } from '@playwright/test';
 /**
  * The console at 360px - the width the build contract demands.
  *
- * Below `md:` the sidebar disappears and a five-button bottom bar replaces it, so the
- * drawer behind the hamburger is the only route to the other nine views. That makes
- * the drawer worth testing as a path, not as styling: if its entry point has no
+ * Below `md:` the sidebar disappears and a bottom bar replaces part of it, so the
+ * drawer behind the hamburger is the only route to the views not on that bar. That
+ * makes the drawer worth testing as a path, not as styling: if its entry point has no
  * accessible name, or it cannot be dismissed, a keyboard or screen-reader user on a
  * phone is stuck on the catalogue.
+ *
+ * R1b (docs/slices/R1b.md): labs modules ship ON by default, so the e2e build
+ * (VITE_LABS_MODULES unset) shows the full console nav - the optional labs entries
+ * (Wallet, Cross-Border Desk, Telemetry, Reports, Vault, Automations, Memory) are
+ * present, not hidden. The expectations below are the labs-on surface; the opt-out
+ * (VITE_LABS_MODULES='') refusal path is covered by resolveEnabledLabs in
+ * src/lib/labs.test.ts, since a single e2e build can only ship one surface.
  *
  * `/api/*` is stubbed per test, so the console opens without a backend; the views are
  * not under test here, only the way you reach them.
@@ -49,8 +56,10 @@ const STATS = {
   integration_count: 0,
 };
 
-/** Every entry `navSections` exposes, in the order the drawer renders them. */
+/** Every entry `navSections` exposes with the labs modules ON (the R1b default),
+ *  in drawer order. */
 const NAV_LABELS = [
+  'Profile & Account',
   'Property Catalogue',
   'Agent Console',
   'Broker OS & CRM',
@@ -67,8 +76,20 @@ const NAV_LABELS = [
   'Compliance & Settings',
 ];
 
+/** Entries the R1 flag used to remove when off; R1b ships them, so they must now
+ *  be present in the drawer. */
+const LABS_NAV_LABELS = [
+  'Wallet & Plans',
+  'Cross-Border Desk',
+  'Intelligence Telemetry',
+  'Valuation & Legal Reports',
+  'Verification Vault',
+  'Workflow Automations',
+  'Memory & Consent',
+];
+
 async function openConsole(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('nexus_token', 'e2e-session-token'));
+  await page.addInitScript(() => localStorage.setItem('teyrano_token', 'e2e-session-token'));
   await page.route('**/api/v1/**', (route: Route) => {
     const url = new URL(route.request().url());
     const key = `${route.request().method()} ${url.pathname.replace(/^\/api\/v1/, '')}`;
@@ -117,6 +138,19 @@ test.describe('console navigation at 360px', () => {
     }
   });
 
+  test('the labs views are present in the drawer (R1b ships them on by default)', async ({ page }) => {
+    // R1 hid these behind a flag; R1b enables them by default, so the honest mobile
+    // surface now advertises the capability because the build actually ships it.
+    await openConsole(page);
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+
+    for (const label of LABS_NAV_LABELS) {
+      await expect(
+        drawer(page).getByRole('button', { name: new RegExp(label, 'i') }).first(),
+      ).toBeVisible();
+    }
+  });
+
   test('the drawer carries the same data-provenance tag the sidebar shows', async ({ page }) => {
     // Desktop renders "Live"/"Demo" next to the catalogue entry; the mobile grid must
     // not drop it, or a phone user is never told the catalogue is fixtures (the
@@ -130,10 +164,10 @@ test.describe('console navigation at 360px', () => {
   test('a drawer entry opens its view and dismisses the drawer', async ({ page }) => {
     await openConsole(page);
     await page.getByRole('button', { name: 'Open navigation' }).click();
-    await drawer(page).getByRole('button', { name: /Verification Vault/ }).click();
+    await drawer(page).getByRole('button', { name: /Deal Room & Escrow/ }).click();
 
     await expect(drawer(page)).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Knowledge Base Library' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deal Room & Escrow' })).toBeVisible();
   });
 
   test('Escape closes the drawer and focus returns to the button that opened it', async ({ page }) => {

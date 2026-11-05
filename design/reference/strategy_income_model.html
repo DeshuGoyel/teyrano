@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teyrano — Research, product decisions & income model (design reference · buyer theme)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Design reference copy of Teyrano_Strategy_Income_Model.html (original bundle file), restyled to
+     the buyer token palette (frontend/src/browse/tokens.css) on 2026-11-05. NOT public, NOT wired.
+     Narrative text is preserved as written (founder briefing, 29 Oct 2026). -->
+<style>
+:root{--bg:#ffffff;--s2:#f7f6f3;--s3:#efede8;--line:#e8e6e1;--ink:#1d1f1e;--ink2:#4a4f4c;--mute:#646a64;--brand:#0e7a55;--brand2:#0a6346;--soft:#e5f3ec;--ok:#0e7a55;--warn:#7a4a08;--warn-bg:#fdf2e2;--bad:#c03a2b;--bad-bg:#fbe9e6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--brand);font-weight:600}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+.serif{font-weight:800;letter-spacing:-.02em}
+nav.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:6px;align-items:center;height:60px;overflow-x:auto}
+nav.top b{margin-right:14px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+nav.top a{color:var(--ink2);padding:7px 12px;border-radius:99px;font-size:14px;white-space:nowrap;text-decoration:none;font-weight:600}
+nav.top a:hover{background:var(--s2)}
+header{padding:70px 0 40px}
+header .k,.k{font-size:13px;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.08em}
+header h1{font-size:clamp(44px,6vw,76px);line-height:1;margin:14px 0 18px;letter-spacing:-.03em}
+header p{font-size:19px;color:var(--ink2);max-width:720px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(34px,4.4vw,50px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.02em}
+h2 em{color:var(--brand);font-style:normal}
+h3{font-size:19px;font-weight:800;margin-bottom:6px}
+p.lead{font-size:17.5px;color:var(--ink2);max-width:760px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.c{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.c p,.c li{color:var(--ink2);font-size:15px}
+.c ul{padding-left:18px;margin-top:8px;display:grid;gap:4px}
+.bad{border-top:4px solid var(--bad)}.good{border-top:4px solid var(--ok)}
+table{width:100%;border-collapse:collapse;background:var(--bg);border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-top:24px;font-size:14.5px}
+th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--s2);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+tr:last-child td{border-bottom:0}
+td.y{color:var(--ok);font-weight:800}td.p{color:var(--warn);font-weight:700}td.n{color:var(--mute)}
+td.f{background:var(--soft);font-weight:800;color:var(--brand2)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:800}
+.pk{background:var(--soft);color:var(--brand2)}.pl{background:var(--warn-bg);color:var(--warn)}.pr{background:var(--bad-bg);color:var(--bad)}
+.big{font-size:38px;font-weight:800;letter-spacing:-.03em}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px}
+.row{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.row:first-of-type{border-top:0}
+.row input{width:100%;height:38px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;text-align:right}
+.row input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row small{display:block;color:var(--mute);font-size:12.5px}
+.seg{display:flex;gap:4px;background:var(--s2);padding:4px;border-radius:99px;width:fit-content;margin-top:16px}
+.seg button{border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;padding:7px 16px;border-radius:99px;cursor:pointer;color:var(--ink2)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.seg button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.bars div{display:grid;grid-template-columns:160px 1fr 90px;gap:10px;align-items:center;font-size:14px;padding:6px 0}
+.bars i{display:block;height:12px;border-radius:99px;background:var(--brand)}
+.bars span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.note{background:var(--soft);border-radius:14px;padding:16px 18px;color:var(--ink2);font-size:14.5px;margin-top:18px}
+.flow{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.flow span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px}
+.flow em{font-style:normal;color:var(--mute);align-self:center}
+footer{padding:40px 0;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:820px){.g2,.g3,.calc{grid-template-columns:1fr}.bars div{grid-template-columns:110px 1fr 80px}table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap"><b>Teyrano · Strategy</b><a href="#critique">1 · What was wrong</a><a href="#research">2 · Market research</a><a href="#design">3 · New design</a><a href="#scope">4 · Keep / later / cut</a><a href="#money">5 · Income model</a><a href="#calc">6 · Revenue calculator</a><a href="#next">7 · Next 90 days</a></div></nav>
+
+<header class="wrap"><div class="k">Founder briefing · 29 October 2026</div><h1 class="serif">Rebuilt from zero.<br>Here's why — and how it makes money.</h1><p>This covers what was wrong with the first version, what the best property platforms in the world do (and don't do), the decisions behind the new design, and a sourced income model you can play with.</p>
+<p class="lead" style="margin-top:14px;font-size:14px;background:var(--soft);border-radius:12px;padding:12px 16px;color:var(--brand2);font-weight:600">Design reference · restyled to the buyer token palette on 5 Nov 2026 (the page was written against the console paper theme; competitor figures and calculator assumptions below are the briefing as dated).</p></header>
+
+<section id="critique"><div class="wrap">
+<div class="k">1 · Honest review</div><h2 class="serif">You were right — v1 was hard to use.</h2>
+<p class="lead">The features were fine. The problem was organisation: everything was visible at once, for every type of user, in internal jargon.</p>
+<table><tr><th>Problem in v1</th><th>Why it hurt</th><th>Fix in the new version</th></tr>
+<tr><td>7 top tabs + role bar + 10 filter chips</td><td>No obvious first step. Leaders use 3–8 intent-named items.</td><td class="f">3 items: Buy · Rent · Sell. Everything else lives where you need it.</td></tr>
+<tr><td>Buyer, agent and investor tools in one app</td><td>A buyer saw a CRM pipeline; an agent saw search chips.</td><td class="f">Two products: <b>Teyrano</b> for people, <b>Teyrano Pro</b> for agents (sidebar app).</td></tr>
+<tr><td>Jargon: "L1–L5", "Property File", "Lead Pass"</td><td>Nobody outside the team knows what that means.</td><td class="f">"5 of 7 checks done", "What's been checked", "Co-broking". ✓ / ◐ / ○.</td></tr>
+<tr><td>Listing opened in a side drawer</td><td>Cramped; no shareable URL; no room to read.</td><td class="f">Full listing page with section tabs and a fixed contact card.</td></tr>
+<tr><td>AI was a separate tab</td><td>Users had to leave what they were doing.</td><td class="f">"Ask Teyrano" floats on every page and knows which home you're viewing.</td></tr>
+<tr><td>No visible journey</td><td>Deal Room was a separate tool with no link to search.</td><td class="f"><b>My journey</b>: Find → Visit → Offer → Checks → Closing → Move in, with your to-dos.</td></tr>
+<tr><td>Cold, dense corporate theme</td><td>Felt like admin software, not a home.</td><td class="f">Warm stone background, deep green trust colour, editorial serif headlines, big photos, light/dark mode.</td></table>
+</div></section>
+
+<section id="research"><div class="wrap">
+<div class="k">2 · Market research</div><h2 class="serif">What the leaders do — and the gaps they leave.</h2>
+<p class="lead">I reviewed Zillow, Redfin, Compass, Rightmove, Property Finder, Bayut, PropertyGuru, NoBroker and Housing.com (live sites, press releases, annual reports) plus the newest AI startups.</p>
+<table><tr><th>Capability</th><th>Zillow</th><th>Rightmove</th><th>Property Finder</th><th>Bayut</th><th>NoBroker / Housing</th><th>Teyrano</th></tr>
+<tr><td>One search box first</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="f">✓</td></tr>
+<tr><td>AI / conversational search</td><td class="y">✓ ChatGPT app</td><td class="p">AI toggle</td><td class="n">Filters only*</td><td class="y">✓ Aug 2026</td><td class="p">Hindi voice</td><td class="f">✓ in every page</td></tr>
+<tr><td>Verification shown</td><td class="p">MLS source</td><td class="n">—</td><td class="y">Verified badge</td><td class="y">TruCheck</td><td class="p">Owner checks</td><td class="f">7 checks + source + date</td></tr>
+<tr><td>Total cost to buy</td><td class="p">Rentals only</td><td class="n">—</td><td class="n">—</td><td class="p">Basic</td><td class="n">—</td><td class="f">9 countries, tax-accurate</td></tr>
+<tr><td>Multiple countries</td><td class="n">US</td><td class="n">UK</td><td class="p">MENA</td><td class="n">UAE</td><td class="n">India</td><td class="f">9 countries, 1 account</td></tr>
+<tr><td>Agent co-broking with signed split</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="f">✓</td></tr>
+<tr><td>Offer → closing in-app</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="p">Rentals</td><td class="f">My journey + escrow partner</td></tr>
+<tr><td>Free agent CRM</td><td class="p">Paid FUB</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="f">✓ (Free tier)</td></tr>
+</table>
+<p style="font-size:13px;color:var(--mute);margin-top:8px">*A May 2026 comparison says Property Finder "primarily relies on traditional filters" (<a href="https://moranalytics.com/property-platforms-in-the-uae-bayut-vs-property-finder/" target="_blank" rel="noopener noreferrer">MOR Analytics</a>). Zillow ChatGPT app (<a href="https://zillow.mediaroom.com/2025-10-06-Zillow-debuts-the-only-real-estate-app-in-ChatGPT" target="_blank" rel="noopener noreferrer">Oct 2025</a>); Bayut conversational search (<a href="https://economymiddleeast.com/news/bayut-launches-conversational-ai-property-search-in-uae-as-home-discovery-moves-beyond-filters/" target="_blank" rel="noopener noreferrer">Aug 2026</a>); Bayut TruCheck (<a href="https://www.bayut.com/mybayut/bayut-app-great-app-uae-property-search/" target="_blank" rel="noopener noreferrer">MyBayut</a>).</p>
+<div class="g2">
+ <div class="c"><h3>10 patterns every leader shares</h3><ul><li>One search box first, Buy/Rent toggle above it</li><li>AI inside the search box, not a separate product</li><li>Filters stay visible while chatting</li><li>5–9 nav items named by intent</li><li>Listing page has one action that stays visible</li><li>Trust badges on search cards + "verified only" filter</li><li>A value estimate on every home</li><li>Affordability before browsing</li><li>Save, alert, track — reasons to come back</li><li>AI hands off to a real human</li></ul></div>
+ <div class="c"><h3>8 gaps nobody solves — Teyrano's opening</h3><ul><li><b>Cross-border buying</b> — every portal is one country</li><li><b>Total cost</b> — tax + fees + financing + FX, together</li><li><b>Portable verification</b> — badges expire and stay on one site</li><li><b>Co-broking</b> — agents fight over buyers</li><li><b>Contact → close</b> — portals stop at the lead form</li><li><b>Responsiveness</b> — 30% of leads went unanswered before Property Finder's SuperAgent (<a href="https://www.pelayoarbues.com/literature-notes/articles/property-finder-launches-superagent,-mena%E2%80%99s-first-ai--driven-ranking-system-for-agents" target="_blank" rel="noopener noreferrer">source</a>)</li><li><b>Neutral buyer help</b> — AI routes you to paying agents</li><li><b>Remote due diligence</b> for overseas buyers</li></ul></div>
+</div>
+<div class="note"><b>Startups to watch:</b> RealPact (YC S26, AI brokerage operating system), Bramble (YC F24, flat-fee buyer agent), Indigo ($8M, AI offers & contracts), Propy ($100M, AI escrow), Homa ($5M, AI + licensed brokers), MOGUL.sg MAIA (WhatsApp AI agent, Singapore). All solve one slice in one country — none combine search, verification, CRM and closing across borders.</div>
+</div></section>
+
+<section id="design"><div class="wrap">
+<div class="k">3 · The new design</div><h2 class="serif">One clear path for buyers. A real workspace for agents.</h2>
+<p class="lead">Everything is organised around the journey someone actually takes, so they always know where they are and what's next.</p>
+<div class="flow"><span>Home: one search box</span><em>→</em><span>Results + map</span><em>→</em><span>Listing page</span><em>→</em><span>Book visit</span><em>→</em><span>Make offer</span><em>→</em><span>My journey: checks, deposit, keys</span></div>
+<div class="g3">
+ <div class="c"><h3>For buyers & renters</h3><ul><li>Search in plain words (English, Hinglish, Arabic)</li><li>Every card shows "x of 7 checks done"</li><li>Listing page: checks, cost to buy, mortgage, neighbourhood</li><li>Book visit (in person or video) in 2 taps</li><li>Offer with protective conditions + AI price advice</li><li>Rentals: move-in cost + one reusable rental profile</li><li>Compare saved homes side by side</li></ul></div>
+ <div class="c"><h3>For sellers</h3><ul><li>Free home value estimate</li><li>Two clear choices: list yourself, or compare 3 agents</li><li>3-step listing: basics → photos → who is selling</li><li>AI writes the description</li><li>Ownership confirmation to stop fake listings</li><li>More checks = higher ranking (not money)</li></ul></div>
+ <div class="c"><h3>For agents (Teyrano Pro)</h3><ul><li><b>Today</b>: what needs you now, sorted by urgency</li><li><b>Leads</b>: drag-and-drop pipeline + AI-drafted WhatsApp replies</li><li><b>Listings</b>: import from CRM / feed / website</li><li><b>Deals</b>: shared checklist, deposit locked until done</li><li><b>Co-broking</b>: split signed before contacts unlock</li><li><b>Insights</b> and <b>Plan & billing</b></li></ul></div>
+</div>
+<div class="note"><b>Visual identity:</b> warm stone background (homes, not spreadsheets), deep green as the single trust colour, Instrument Serif headlines for warmth, Plus Jakarta Sans for clarity, large photography, and a light/dark switch. One brand colour, generous spacing, and nothing on screen that doesn't help the next step. <i>Update 5 Nov 2026:</i> the console ships this paper identity; the buyer app refined it to white surfaces, #0E7A55 green and Jakarta 800 headlines — both are scoped token sets that never fight.</div>
+</div></section>
+
+<section id="scope"><div class="wrap">
+<div class="k">4 · What's good, what's not</div><h2 class="serif">From your blueprint: keep, later, cut.</h2>
+<table><tr><th>Decision</th><th>Features</th><th>Why</th></tr>
+<tr><td><span class="pill pk">Build now</span></td><td>AI search · 7-check verification · true cost to buy · rentals + move-in cost · My journey · visit booking · offers · valuation · free listing · agent CRM · co-broking · deal checklist · WhatsApp · 3 languages · light/dark</td><td>These answer the 8 gaps above and drive the first revenue.</td></tr>
+<tr><td><span class="pill pk">Added (new)</span></td><td>Compare homes · saved-search alerts · video tours · reusable rental profile · agent matching for sellers · mortgage estimate & pre-approval · "Teyrano Referrals" pay-at-close · listing import</td><td>Things every leader has that the blueprint was missing.</td></tr>
+<tr><td><span class="pill pl">Later (6–12 months)</span></td><td>3D / drone tours · AI virtual staging · market analytics dashboards · NRI concierge (premium) · developer project pages · family decision room · REIT/fund access via licensed partners</td><td>Nice, but not why someone chooses Teyrano on day one.</td></tr>
+<tr><td><span class="pill pr">Cut</span></td><td>Metaverse & avatars · play-to-earn · property tokens from ₹5,000 · public "trust score" number · "60-city AI valuation" claim · "verify everything / guaranteed" · AI "life-event" mining · holding buyer money ourselves</td><td>Legal risk, low value, or a promise we can't keep.</td></tr>
+</table>
+</div></section>
+
+<section id="money"><div class="wrap">
+<div class="k">5 · Income model</div><h2 class="serif">Free to use. Paid to stand out, to win, and to close.</h2>
+<p class="lead">The numbers from the world's best portals point to one model: give listings and basic tools away to win supply, then charge agents for visibility and results — never for access.</p>
+<div class="g3">
+ <div class="c"><div class="big">70%</div><p>Rightmove's underlying operating margin on £425M revenue; agents pay ~£1,621/month each (FY2025, <a href="https://plc.rightmove.co.uk/content/uploads/2026-02-Rightmove-RNS-27.02.26.pdf" target="_blank" rel="noopener noreferrer">RNS</a>).</p></div>
+ <div class="c"><div class="big">15–40%</div><p>Share of the agent's commission Zillow takes at close on leads it sends — no upfront cost (<a href="https://www.zillow.com/preferred/pricing/" target="_blank" rel="noopener noreferrer">Zillow Preferred</a>).</p></div>
+ <div class="c"><div class="big">+14%</div><p>REA's revenue per listing growth with only +1% more listings — from premium visibility tiers (FY2025, <a href="https://announcements.asx.com.au/asxpdf/20250806/pdf/06mkwwcvs4r9qb.pdf" target="_blank" rel="noopener noreferrer">ASX</a>).</p></div>
+</div>
+<table><tr><th>#</th><th>Stream</th><th>Who pays · how</th><th>Price (start)</th><th>Benchmark</th></tr>
+<tr><td>1</td><td><b>Teyrano Pro subscriptions</b></td><td>Agents & brokerages, monthly</td><td>Free · Pro ₹1,499 / $29 · Team ₹4,999 / $99 (5 seats)</td><td>Follow Up Boss $69/user; Sierra $300–600/mo</td></tr>
+<tr><td>2</td><td><b>Visibility credits</b> (Featured, Top spot)</td><td>Agents, prepaid credits; always labelled "Sponsored"; never changes checks</td><td>$5–50 per boost; top spot auctioned per area</td><td>Property Finder credits; REA depth tiers</td></tr>
+<tr><td>3</td><td><b>Teyrano Referrals</b> (pay at close)</td><td>Agent shares 20% of commission only on deals Teyrano sends</td><td>20% of agent commission</td><td>Zillow 15–40%; agent-to-agent splits legal in US</td></tr>
+<tr><td>4</td><td><b>Verified Check pack</b></td><td>Seller or agent per listing: lawyer/registry review moves checks to ✓</td><td>₹1,999 / $39 per listing</td><td>Bayut says TruCheck gets 5× leads</td></tr>
+<tr><td>5</td><td><b>Closing services</b></td><td>Partner fees from lawyers, insurers, movers, lenders — only where legal & disclosed</td><td>UK conveyancing £150–788/case; insurance 25% of premium</td><td>Purplebricks fee schedule; US RESPA bans mortgage/title referral fees</td></tr>
+<tr><td>6</td><td><b>Developer campaigns</b></td><td>Builders promoting new projects</td><td>$500–3,000 / month</td><td>Rightmove developer ARPA £2,135/mo</td></tr>
+<tr><td>7</td><td><b>Later: data & API</b></td><td>Banks, valuers, insurers</td><td>Contract</td><td>Only once data is proven</td></tr>
+</table>
+<div class="note"><b>What we don't do:</b> charge buyers or renters, sell personal data, take a cut of the deposit, or become a brokerage. Redfin's brokerage ran at 24% gross margin and lost $165M (FY2024); Compass pays 82% of revenue to agents. The 99acres lesson: it still lost ₹59 Cr in FY2026 — portals profit only after they dominate a city, so <b>win one city at a time</b>.</div>
+</div></section>
+
+<section id="calc"><div class="wrap">
+<div class="k">6 · Revenue calculator</div><h2 class="serif">Play with the assumptions.</h2>
+<p class="lead">Pick a stage, then change any number. Figures are monthly, in US dollars. These are illustrative scenarios, not forecasts.</p>
+<div class="seg" id="seg"><button class="on" onclick="preset(0,this)">Year 1 · 5 cities</button><button onclick="preset(1,this)">Year 2 · 15 cities</button><button onclick="preset(2,this)">Year 3 · 40 cities</button></div>
+<div class="calc">
+ <div class="c" id="inputs"></div>
+ <div class="c"><div style="color:var(--mute);font-weight:700;font-size:14px">Monthly revenue</div><div class="big" id="mo"></div><div style="color:var(--mute);font-weight:700;font-size:14px;margin-top:6px">Per year</div><div class="big" id="yr" style="color:var(--brand)"></div><div class="bars" id="bars" style="margin-top:20px"></div><p style="font-size:13px;color:var(--mute);margin-top:14px" id="mixnote"></p></div>
+</div>
+</div></section>
+
+<section id="next"><div class="wrap">
+<div class="k">7 · Next 90 days</div><h2 class="serif">Launch narrow, prove it, then expand.</h2>
+<div class="g3">
+ <div class="c"><h3>Days 1–30</h3><ul><li>Pick 2 launch cities (suggest Dubai + Mumbai — strongest corridor)</li><li>Build the real app: Next.js + Postgres, listings, search, listing page</li><li>Onboard 50 agents free, import their listings from feeds/CRMs</li><li>Sign 1 lawyer + 1 escrow partner per city</li></ul></div>
+ <div class="c"><h3>Days 31–60</h3><ul><li>Launch checks, cost-to-buy, visit booking, AI search</li><li>Teyrano Pro Free + Pro tiers live</li><li>Content: "real cost to buy in Dubai/Mumbai" videos & posts</li><li>Target 1,000 live listings, reply time &lt; 1 hour</li></ul></div>
+ <div class="c"><h3>Days 61–90</h3><ul><li>Turn on visibility credits & Verified Check pack</li><li>First co-broking deals between the two cities</li><li>Measure: listings, leads replied, visits, offers, paying agents</li><li>Add a third city only if the first two hit targets</li></ul></div>
+</div>
+</div></section>
+
+<footer><div class="wrap">Teyrano founder briefing · All competitor figures from public filings and press linked inline (FY2024–FY2026). Calculator outputs are illustrative assumptions, not projections. Fees and regulations must be confirmed per market with licensed advisers.</div></footer>
+
+<script>
+const F=[
+ {k:'agents',l:'Active agents on Teyrano Pro',s:'all tiers incl. free',v:[1500,6000,20000]},
+ {k:'proPct',l:'% on paid Pro ($29)',s:'Follow Up Boss charges $69',v:[12,15,18]},
+ {k:'teams',l:'Team accounts ($99)',s:'brokerages, 5 seats',v:[20,120,500]},
+ {k:'credit',l:'Avg credits spend per agent ($)',s:'boosts & top spots',v:[8,15,25]},
+ {k:'refDeals',l:'Referral deals closed / month',s:'leads Teyrano sent',v:[10,60,250]},
+ {k:'comm',l:'Avg agent commission per deal ($)',s:'~2% of a $400k home',v:[8000,8000,9000]},
+ {k:'checks',l:'Verified Check packs sold / month',s:'$39 each',v:[300,1500,6000]},
+ {k:'svc',l:'Closing-service referrals / month',s:'avg $120 partner fee',v:[40,250,1000]},
+ {k:'dev',l:'Developer campaigns',s:'avg $1,500 / month',v:[4,25,90]}
+];
+let st={};
+function preset(i,el){document.querySelectorAll('#seg button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');F.forEach(f=>st[f.k]=f.v[i]);drawInputs();calc();}
+function drawInputs(){document.getElementById('inputs').innerHTML=F.map(f=>`<div class="row"><div>${f.l}<small>${f.s}</small></div><input type="number" value="${st[f.k]}" oninput="st['${f.k}']=+this.value||0;calc()"></div>`).join('');}
+const $f=n=>'$'+Math.round(n).toLocaleString('en-US');
+function calc(){const r=[['Pro subscriptions',st.agents*st.proPct/100*29],['Team subscriptions',st.teams*99],['Visibility credits',st.agents*st.credit],['Referrals (20% at close)',st.refDeals*st.comm*.2],['Verified Check packs',st.checks*39],['Closing services',st.svc*120],['Developer campaigns',st.dev*1500]];
+ const t=r.reduce((a,b)=>a+b[1],0),mx=Math.max(...r.map(x=>x[1]));
+ document.getElementById('mo').textContent=$f(t);document.getElementById('yr').textContent=$f(t*12);
+ document.getElementById('bars').innerHTML=r.map(x=>`<div><span>${x[0]}</span><i style="width:${mx?x[1]/mx*100:0}%"></i><span>${$f(x[1])}</span></div>`).join('');
+ const top=r.slice().sort((a,b)=>b[1]-a[1])[0];document.getElementById('mixnote').textContent=`Largest stream: ${top[0]} (${Math.round(top[1]/t*100)}% of revenue). Subscriptions + credits = ${Math.round((r[0][1]+r[1][1]+r[2][1])/t*100)}% — the predictable base.`;}
+preset(0);
+</script>
+</body></html>

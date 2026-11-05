@@ -43,7 +43,7 @@ async def test_rbac_member_management(async_client: AsyncClient, seed_test_users
     # Editor trying to invite member -> 403 Forbidden (Owner only)
     res_editor = await async_client.post(
         f"/api/v1/workspaces/{ws_id}/members",
-        json={"email": "newbie@nexus.ai", "role": "viewer"},
+        json={"email": "newbie@teyrano.example", "role": "viewer"},
         headers={"Authorization": f"Bearer {editor_token}"},
     )
     assert res_editor.status_code == 403

@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
         except Exception as e:  # an unreadable schema must not mask itself
             logger.warning(f"Could not verify database schema against the models: {e}")
 
-    logger.info("Teyrano knowledge engine ready.")
+    logger.info("Teyrano API ready (labs modules: %s).", ", ".join(sorted(set(settings.LABS_MODULES))) or "none")
     yield
     # Shutdown
     logger.info("Shutting down Teyrano API engine.")
@@ -70,15 +70,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description=(
-        "Autonomous AI real-estate operating system: evidence-first knowledge work, "
-        "listings, CRM and deal rooms.\n\n"
-        "Features:\n"
-        "- PDF, DOCX, TXT, MD & YouTube ingestion into a per-workspace knowledge base\n"
-        "- Semantic search + RAG chat with strict citations\n"
-        "- Editable fact memory with consent\n"
-        "- Action-item extraction, tasks, reports, listings, deals and payments\n"
-        "- Role-based access control (Owner, Editor, Viewer) with tenant isolation\n"
-        "- Signed n8n webhook automations and immutable audit trails\n\n"
+        "Teyrano: cross-border home buying (India \u2194 UAE, launch corridor). "
+        "Verified listings with sourced checks (title, owner identity, dues, "
+        "approvals, agent licence, price-vs-registry, photos-on-site), all-in "
+        "cost estimates labelled \"Estimate \u2014 verify before paying\", and a "
+        "deal room that tracks the licensed escrow partner's status. Teyrano is a "
+        "technology platform, not a broker: it never holds customer funds. A CRM "
+        "surface for licensed agents with tenant isolation and audit trails.\n\n"
+        "Optional labs modules (YouTube research, document RAG knowledge base, "
+        "assistant memory, tasks, report generation, n8n automations) are disabled "
+        "by default; an operator enables them via LABS_MODULES.\n\n"
         "Answer provenance: every assistant message reports `ai_generated` and "
         "`model_provider`. When no model could answer, the message says so and carries "
         "no citations - retrieved sources are never attached to text that was not "
@@ -129,6 +130,10 @@ def root():
         "version": "1.0.0",
         "docs": "/docs",
         "openapi": "/openapi.json",
+        # R1 exposed, and R1b ships on by default, the labs modules an operator sees.
+        # The default is the full set; an empty list here means the operator opted out
+        # to the buyer/CRM-only surface (docs/slices/R1b.md).
+        "labs_modules": sorted(set(settings.LABS_MODULES)),
     }
 
 

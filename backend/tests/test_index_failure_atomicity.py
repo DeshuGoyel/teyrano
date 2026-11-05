@@ -16,6 +16,12 @@ These pin that atomicity at the service layer, against a real (SQLite) session,
 with the embedding adapter as the only seam being controlled.
 """
 
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (knowledge). Off = skipped, never silently green.
+from labs_marks import need
+
+pytestmark = need('knowledge')
+
 import pytest
 from sqlalchemy.future import select
 

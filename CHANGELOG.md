@@ -5,6 +5,82 @@ this project uses Conventional Commits.
 
 ## Unreleased
 
+### Changed (R1b, labs modules ship ON by default — supersedes R1's empty default)
+- The `LABS_MODULES` default flipped from empty to the full six (`youtube`,
+  `knowledge`, `memory`, `tasks`, `reports`, `automations`), and `VITE_LABS_MODULES`
+  unset now enables every console view. The shipped surface is the buyer/CRM core
+  *plus* the labs modules; an operator opts out by setting the flag to a subset or an
+  empty string (an unknown name still aborts the boot). Nothing was deleted — R1's
+  gate is the mechanism; R1b only changes its default value.
+- **Committed `openapi.json` is now the labs-on surface** (145 paths / 185 handlers;
+  the fully opted-out surface is 122 paths), regenerated with `dump_openapi.py`.
+- **CI** runs the backend suite with the default (labs-on, 341 passed) as the primary
+  check and an explicit `LABS_MODULES=""` run (280 passed + 61 skipped) as the opt-out
+  surface; the OpenAPI drift check regenerates labs-on to match the committed file.
+- **Frontend** `src/lib/labs.ts` gained `resolveEnabledLabs(raw)` so the unset-means-on
+  default is a pure, tested function; `labs.test.ts` covers it (unset → all on, `''` →
+  opt out, unknown → throws). `e2e/labs-off.spec.ts` became `e2e/labs-on.spec.ts` (the
+  gated views render their module, never the refusal) and `mobile-nav.spec.ts` now
+  asserts the gated views are present. The opt-out refusal path moved to unit coverage,
+  since a single e2e build ships one surface.
+
+### Changed (R1, refocus — labs modules behind a flag, brand cleanup; nothing deleted)
+- **`LABS_MODULES` (backend) / `VITE_LABS_MODULES` (frontend build)** now decide
+  whether the six knowledge-workspace extras ship: `youtube`, `knowledge`
+  (documents + chat + the telemetry dashboard), `memory`, `tasks`, `reports`,
+  `automations`. Both default to **empty**, so the default deployment is the
+  buyer/CRM platform: the labs routers are not registered (a gated route answers the
+  same structured 404 the app already uses — `test_labs_gate.py` probes every module
+  in *both* modes, no skip) and the console hides the ten gated views from every
+  nav surface (drawer, sidebar, bottom bar — *absent, not dimmed*) and answers a
+  direct hash link with “This module is not enabled” (`NotEnabledView`). No model,
+  service, router or test was removed: enable a module and its routes come back
+  unchanged (15 labs test modules carry a `need(<module>)` skipif; the labs-off run
+  skips them instead of failing them). Accepted forms: comma list or JSON, an
+  unknown name aborts the boot (and `LABS_MODULES` is `NoDecode`-annotated so the
+  comma form survives pydantic-settings' JSON pre-parse instead of crashing it).
+  The two frontend-only tokens `invest`/`capital` switch views built on core
+  endpoints (fx, wallet) and the backend deliberately refuses them as module names.
+- **Brand:** `PROJECT_NAME` is `"Teyrano"` and the “Autonomous AI Real Estate OS &
+  Global CRM” subtitle is gone from the API description, seeds, docs and dev
+  launcher; `GET /` answers `service: "Teyrano"` plus the live `labs_modules` set; the
+  dev database is `teyrano_dev.db` and the session token key `teyrano_token`
+  (migrate-on-read adopts a stored `nexus_token` once; logout clears both).
+- **Webhook header:** `X-Teyrano-Secret`, with the legacy `X-Nexus-Secret` alias
+  accepted only until **2027-02-01** — enforced by `DEPRECATED_HEADER_SUNSET` in the
+  handler, not asserted by a docstring, and logged on every legacy use. The secret
+  comparison is now constant-time (`hmac.compare_digest`); it was a plain `!=`.
+  `N8N_WEBHOOK_SECRET` keeps its env var name (renaming a deployed secret is an
+  ops migration, not a rename in this repo).
+- **Seed accounts** moved to `@teyrano.example` — RFC-2606 reserved, so a seeded
+  address can never route to a real mailbox (`.test`/`.local` are rejected by the
+  email validator).
+- **Committed `openapi.json` is now the labs-off surface**: 122 path entries / 152
+  handlers, down from 145/185 with all six modules enabled — the doc matches what a
+  default deployment answers. CI runs the backend suite **twice** (all-on and
+  labs-off, pinned in `.github/workflows/ci.yml`), greps `dist/` for any retired
+  `nexus` string except the deliberate migrate-on-read key, and the retired-name
+  hygiene scan now matches that word case-insensitively and lets the brand survive
+  only as the two live wire identifiers it filters by content (`nexus.secret` and
+  `nexus_token`) — not as whole files exempted by path, so a bare brand back inside
+  webhooks.py or the README still fails — while `docs/`/`CHANGELOG.md` stay
+  path-exempt as dated history, with asserts that the shims are still real.
+- **Counts, recounted from the code:** 53 tables; 61 backend test modules; backend
+  suite all-on **341 passed** / labs-off **280 passed + 61 skipped** (280+61=341, so
+  a test cannot vanish between modes); vitest 68 passed (9 new in `src/lib/labs.ts`
+  coverage); e2e 14 new/rewritten journeys green at 360px (`e2e/labs-off.spec.ts`
+  plus the rewritten `e2e/mobile-nav.spec.ts` — its expectations had silently
+  encoded the labs-on nav); `design_audit.py` and `seo_audit.py`: 0 findings.
+- **Honesty fixes found on the way:** the webhook shim's sunset date existed only in
+  prose until this slice made it a 401; `test_privacy_export_delete` had implicitly
+  required the `memory` module (it now branches on the flag and asserts an honest
+  empty export section when off); the e2e hash probes needed a
+  `?probe=` cache-buster because a hash-only `goto` is a same-document navigation,
+  so the initial tab never re-read.
+- **Slice record:** `docs/slices/R1.md`; launch config in `README.md`
+  (“Labs modules — shipped in the code, off by default”); rationale in
+  `docs/DECISIONS.md` (2026-11-04); backlog row R1 in `docs/BACKLOG.md`.
+
 ### Added (S04, the public market map — backend feed)
 - **`GET /markets/map`** answers a world map of *markets*, not homes, straight from the
   ledger. It reads the same aggregation the prerendered city pages do, because

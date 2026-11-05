@@ -59,21 +59,40 @@ class ApiClient {
   private token: string | null = null;
   private workspaceId: string | null = null;
 
+  // R1 rename nexus_token -> teyrano_token, migrate-on-read: an existing session
+  // stored under the old key is adopted once and the old key deleted, so nobody is
+  // silently signed out and the retired name does not linger in localStorage.
+  // (The literal old key below is the migration shim itself - it is the ONLY place
+  // the retired name may still ship.)
+  private static readonly TOKEN_KEY = 'teyrano_token';
+  private static readonly LEGACY_TOKEN_KEY = 'nexus_token'; // migrate-on-read only
+
   constructor() {
-    this.token = localStorage.getItem('nexus_token');
+    this.token = localStorage.getItem(ApiClient.TOKEN_KEY);
+    if (!this.token) {
+      const legacy = localStorage.getItem(ApiClient.LEGACY_TOKEN_KEY);
+      if (legacy) {
+        localStorage.setItem(ApiClient.TOKEN_KEY, legacy);
+        localStorage.removeItem(ApiClient.LEGACY_TOKEN_KEY);
+        this.token = legacy;
+      }
+    }
   }
 
   setToken(token: string | null) {
     this.token = token;
     if (token) {
-      localStorage.setItem('nexus_token', token);
+      localStorage.setItem(ApiClient.TOKEN_KEY, token);
     } else {
-      localStorage.removeItem('nexus_token');
+      localStorage.removeItem(ApiClient.TOKEN_KEY);
+      // A sign-out clears both names: a stale legacy token must not resurrect a
+      // session on the next load through the migration path.
+      localStorage.removeItem(ApiClient.LEGACY_TOKEN_KEY);
     }
   }
 
   getToken(): string | null {
-    return this.token || localStorage.getItem('nexus_token');
+    return this.token || localStorage.getItem(ApiClient.TOKEN_KEY);
   }
 
   /**

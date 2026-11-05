@@ -12,11 +12,17 @@ These tests pin the adapter contract without network: the service must call
 (`text`/`start`/`duration`) into the dict shape the chunking pipeline reads. A fetch
 that still raises must surface as TranscriptUnavailableError, never as data.
 """
+
+# R1 refocus: these tests exercise routes that register only when the module
+# is in LABS_MODULES (youtube). Off = skipped, never silently green.
+from labs_marks import need
+
 import pytest
 
 from app.services import youtube as yt
 
-pytestmark = pytest.mark.asyncio
+# R1: merged list - a plain reassignment would clobber the labs-module skipif.
+pytestmark = [need('youtube'), pytest.mark.asyncio]
 
 
 async def test_fetch_uses_instance_api_and_normalizes_snippets(monkeypatch):

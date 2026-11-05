@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from app.core.config import settings
 from app.api.v1 import (
     auth,
     workspaces,
@@ -29,16 +30,22 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 
+# R1 refocus: these imports stay unconditional (services and tests import them the
+# same way), but ROUTE REGISTRATION is gated. With a module off, its URLs fall to
+# main.py's catch-all and answer the structured 404; /docs never lists them.
+_LAB_ROUTERS = {
+    "youtube": [youtube.router],
+    "knowledge": [documents.router, chat.router],
+    "memory": [memory.router],
+    "tasks": [tasks.router],
+    "reports": [reports.router],
+    "automations": [webhooks.router],
+}
+_enabled_labs = set(settings.LABS_MODULES)
+
 # Register core Teyrano sub-routers
 api_router.include_router(auth.router)
 api_router.include_router(workspaces.router)
-api_router.include_router(documents.router)
-api_router.include_router(youtube.router)
-api_router.include_router(chat.router)
-api_router.include_router(memory.router)
-api_router.include_router(tasks.router)
-api_router.include_router(reports.router)
-api_router.include_router(webhooks.router)
 api_router.include_router(admin.router)
 # Privacy self-service: data export + account deletion (S21)
 api_router.include_router(privacy.router)
@@ -59,3 +66,9 @@ api_router.include_router(fx_rates.router)
 api_router.include_router(imports.router)
 # Public market map: aggregate ACTIVE inventory per market at a curated city center (S04)
 api_router.include_router(markets.router)
+
+# Labs routers last, in name order, so the enabled surface is deterministic.
+for _module in sorted(_LAB_ROUTERS):
+    if _module in _enabled_labs:
+        for _lab_router in _LAB_ROUTERS[_module]:
+            api_router.include_router(_lab_router)

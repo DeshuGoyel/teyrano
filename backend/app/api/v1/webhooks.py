@@ -1,3 +1,6 @@
+import hmac
+import logging
+from datetime import date
 from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +31,15 @@ from app.schemas.schemas import (
 )
 
 router = APIRouter(tags=["Automation & Webhooks"])
+logger = logging.getLogger(__name__)
+
+# R1 deprecation shim, time-boxed FOR REAL: flows already configured to send the
+# old header alias keep working only while date.today() < DEPRECATED_HEADER_SUNSET -
+# the comparison below enforces it, so the docstring cannot drift from the code.
+# Every legacy request is logged as deprecated. The shared-key ENV VAR keeps its
+# historical N8N_ prefix on purpose (config.py) - renaming it would break running
+# deploys for a cosmetic win.
+DEPRECATED_HEADER_SUNSET = date(2027, 2, 1)
 
 # Events this endpoint actually implements. Anything else is refused with a
 # reason: the handler used to build {"status": "success"} before dispatch, so an
@@ -41,23 +53,40 @@ SUPPORTED_EVENTS = ("task.create", "chat.query")
 async def handle_n8n_webhook(
     workspace_id: str,
     payload: WebhookPayload,
-    x_nexus_secret: str = Header(None, alias="X-Nexus-Secret"),
+    x_teyrano_secret: str = Header(None, alias="X-Teyrano-Secret"),
+    x_nexus_secret: str = Header(None, alias="X-Nexus-Secret"),  # deprecated, see DEPRECATED_HEADER_SUNSET
     db: AsyncSession = Depends(get_db),
 ):
     """
     Secure inbound webhook for n8n automations.
-    Authenticates via header X-Nexus-Secret matching configured shared key.
+    Authenticates via header X-Teyrano-Secret matching the configured shared key.
+    The deprecated alias X-Nexus-Secret is accepted until 2027-02-01 and logged
+    as deprecated per request; either path uses a constant-time comparison.
     Handles the events listed in SUPPORTED_EVENTS - creating a task and opening
     an automated chat session - and refuses any other event with 400 rather than
     acknowledging work it did not do.
     """
     # Validate webhook secret
     expected_secret = settings.N8N_WEBHOOK_SECRET
-    provided_secret = x_nexus_secret or payload.secret
-    if not provided_secret or provided_secret != expected_secret:
+    provided_secret = x_teyrano_secret or payload.secret
+    if x_nexus_secret and not x_teyrano_secret:
+        if date.today() >= DEPRECATED_HEADER_SUNSET:
+            # Past the announced sunset: the legacy alias no longer authenticates.
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="X-Nexus-Secret was retired on 2027-02-01; send X-Teyrano-Secret.",
+            )
+        logger.warning(
+            "Deprecated webhook header used on POST /webhooks/n8n/%s "
+            "(accepted until %s); send X-Teyrano-Secret instead.",
+            workspace_id,
+            DEPRECATED_HEADER_SUNSET,
+        )
+        provided_secret = provided_secret or x_nexus_secret
+    if not provided_secret or not hmac.compare_digest(str(provided_secret), str(expected_secret)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing X-Nexus-Secret webhook authentication header",
+            detail="Invalid or missing X-Teyrano-Secret webhook authentication header",
         )
 
     # Check workspace exists
