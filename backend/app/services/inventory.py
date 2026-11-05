@@ -23,6 +23,7 @@ from sqlalchemy import select
 from app.core.database import describe_database_target, engine
 from app.models.property import Listing, ListingStatus, Property
 from app.models.verification import BADGE_KEYS, TOTAL_BADGES, VerificationRecord
+from app.services import country_packs
 
 # The seven badges carry no fixed meaning in the schema (check_1 is whatever the
 # auditor recorded), so public copy labels them neutrally - the same convention
@@ -76,6 +77,40 @@ def _badge_rows(checks: Dict[str, Any]) -> List[Dict[str, Any]]:
             }
         )
     return rows
+
+
+def _all_in(listing: Listing, prop: Property) -> Dict[str, Any]:
+    """The all-in cost card for one listing, from the jurisdiction pack it belongs to.
+
+    India resolves a state-wise statutory pack; everywhere else falls back to the generic
+    reference pack, whose provenance line already says so. A listing stored in a currency
+    the pack does not use is reported in the pack's currency with the mismatch named, never
+    silently converted - a wrong number is worse than a partial one. The figure is an
+    estimate off reference rates, not a quote; the caller is responsible for labelling it.
+    """
+    pack = country_packs.resolve_pack(prop.country_code, prop.state_province)
+    cost = country_packs.build_all_in_cost(listing.asking_price, pack, country_packs.STAGE_READY)
+    currency_mismatch = (listing.currency or "").upper() != pack.currency.upper()
+    lines = [
+        {"key": "stamp_duty", "label": "Stamp duty", "amount": cost["stamp_duty"]},
+        {"key": "registration_fee", "label": "Registration", "amount": cost["registration_fee"]},
+        {"key": "gst", "label": "GST (under-construction)", "amount": cost["gst"]},
+        {"key": "legal_fees", "label": "Legal & title search", "amount": cost["legal_fees"]},
+        {"key": "agent_commission", "label": "Agent commission", "amount": cost["agent_commission"]},
+        {"key": "other_charges", "label": "Society, loan & interiors", "amount": cost["other_charges"]},
+    ]
+    return {
+        "list_price": round(listing.asking_price, 2),
+        "total": cost["total_cost"],
+        "currency": pack.currency,
+        "listing_currency": listing.currency,
+        "currency_mismatch": currency_mismatch,
+        "tds_withheld": cost["tds"],
+        "state_code": cost["state_code"],
+        "construction_stage": cost["construction_stage"],
+        "lines": [line for line in lines if line["amount"]],
+        "provenance": cost["breakdown_notes"],
+    }
 
 
 async def collect_inventory(session) -> Dict[str, Any]:
@@ -199,6 +234,12 @@ async def collect_inventory(session) -> Dict[str, Any]:
                 "checks_filed": len(filed),
                 "checks_passed": len(passed),
                 "checks_total": TOTAL_BADGES,
+                # The zero-surprise all-in figure, computed from the same jurisdiction
+                # pack the calculator uses, so the card, the home page and the compare
+                # table can never show three different totals for one home (P1 AC3). It
+                # is an estimate off reference rates, never a quote, and carries the
+                # pack's own provenance lines so the reader sees what backs it.
+                "all_in": _all_in(listing, prop),
             }
         )
 
