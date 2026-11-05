@@ -262,6 +262,116 @@ test.describe('public catalogue @1280px', () => {
   });
 });
 
+test.describe('public cost calculator @1280px', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  // The calculator is the one interactive surface on the public page, so the stub answers
+  // the same way the server does: it reads price / country_code / construction off the
+  // request's query string and derives the lines from them. Asserting the URL the page
+  // actually sent is the point - it proves the breakdown on screen came from the rules
+  // endpoint for the market in the select, not from a client-side percentage.
+  function stubCost(
+    page: import('@playwright/test').Page,
+    opts: { failStatus?: number } = {},
+  ): string[] {
+    const seen: string[] = [];
+    page.route('**/api/v1/ai/all-in-cost**', (r: Route) => {
+      const url = r.request().url();
+      seen.push(url);
+      if (opts.failStatus) {
+        return r.fulfill({ status: opts.failStatus, contentType: 'application/json', body: JSON.stringify({ detail: 'boom' }) });
+      }
+      const q = new URL(url).searchParams;
+      const price = Number(q.get('price') || 0);
+      const cc = q.get('country_code') || 'IN';
+      const uc = q.get('construction') === 'under_construction';
+      const cur = cc === 'AE' ? 'AED' : 'INR';
+      const stamp = Math.round(price * (cc === 'AE' ? 0.04 : 0.05));
+      const reg = Math.round(price * 0.01);
+      const legal = 1500;
+      const agency = Math.round(price * (cc === 'AE' ? 0.02 : 0.01));
+      const other = Math.round(price * 0.01);
+      const gst = uc ? Math.round(price * 0.05) : 0;
+      const tds = cc === 'IN' && !uc ? Math.round(price * 0.01) : 0;
+      const total = price + stamp + reg + legal + agency + other + gst;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        property_price: price, stamp_duty: stamp, registration_fee: reg, legal_fees: legal,
+        agent_commission: agency, other_charges: other, gst, tds, total_cost: total, currency: cur,
+        state_code: q.get('state_code'), construction_stage: uc ? 'under_construction' : 'ready',
+        breakdown_notes: [`Illustrative ${cc} rule set at published reference rates.`],
+      }) });
+    });
+    return seen;
+  }
+
+  test('renders the server breakdown for the default market and prices the median listing', async ({ page }) => {
+    const seen = stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+
+    // Dubai is the first market; its median listing price (of 980k and 2.4M) is 2,400,000.
+    await expect(page.locator('#calcOut .crow2.total')).toContainText('2.59M');
+    expect(seen[0]).toContain('price=2400000');
+    expect(seen[0]).toContain('country_code=AE');
+
+    await expect(page.locator('#calcOut .head')).toContainText('All-in \u00b7 Dubai');
+    const labels = page.locator('#calcOut .crow2 span');
+    await expect(labels).toHaveText([
+      'Property price', 'Stamp duty', 'Registration fee', 'Legal fees',
+      'Agent commission', 'Other charges', 'You pay (all-in)',
+    ]);
+    // AED result carries the \u20b9 reference line because the FX feed is stubbed.
+    await expect(page.locator('#calcOut .tds').first()).toContainText('in \u20b9 at reference FX');
+    // Honesty copy is load-bearing: the panel must say illustrative, never a verdict.
+    await expect(page.locator('#eligNote')).toContainText('Illustrative rule \u2014 not legal advice');
+  });
+
+  test('typing a new budget re-queries the server with that price', async ({ page }) => {
+    const seen = stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await expect(page.locator('#calcOut .crow2.total')).toBeVisible();
+
+    await page.locator('#calcPrice').fill('5000000');
+    await expect.poll(() => seen.some((u) => u.includes('price=5000000')), { timeout: 5000 }).toBe(true);
+    await expect(page.locator('#calcOut .crow2.total b')).toContainText('5.4M');
+  });
+
+  test('switching market re-prices in that jurisdiction and shows India TDS', async ({ page }) => {
+    const seen = stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await expect(page.locator('#calcOut .crow2.total')).toBeVisible();
+
+    await page.locator('#calcCity').selectOption('Mumbai');
+    await expect.poll(() => seen.some((u) => u.includes('country_code=IN')), { timeout: 5000 }).toBe(true);
+    // Mumbai's only listing is 31,000,000 INR; TDS is withheld, so it renders as its own row.
+    await expect(page.locator('#calcOut .tds').first()).toContainText('TDS withheld under 194-IA');
+    await expect(page.locator('#calcOut .crow2.total b')).toContainText('3.35 Cr');
+  });
+
+  test('under construction sends the stage and adds the GST line', async ({ page }) => {
+    const seen = stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await expect(page.locator('#calcOut .crow2.total')).toBeVisible();
+
+    await page.locator('#stUc').click();
+    await expect.poll(() => seen.some((u) => u.includes('construction=under_construction')), { timeout: 5000 }).toBe(true);
+    await expect(page.locator('#calcOut .crow2', { hasText: 'GST (under construction)' })).toBeVisible();
+    await expect(page.locator('#stUc')).toHaveClass(/on/);
+    await expect(page.locator('#stReady')).not.toHaveClass(/on/);
+  });
+
+  test('an unreachable calculator is surfaced honestly, not zeroed out', async ({ page }) => {
+    stubCost(page, { failStatus: 500 });
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await expect(page.locator('#calcOut .empty')).toContainText('Calculator not reachable');
+    await expect(page.locator('#calcOut .crow2')).toHaveCount(0);
+  });
+});
+
 test.describe('public catalogue @360px (AC3 mobile)', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 

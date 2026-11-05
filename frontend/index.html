@@ -165,6 +165,18 @@ main.wrap{padding-top:8px}
 .prov{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--mute)}
 .warnbox{margin-top:14px;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600;background:var(--as);color:var(--amber);border:1px solid #e6cf9f}
 .mismatch{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--rs);color:var(--red);font-size:13.5px;font-weight:600;border:1px solid #e2b3ab}
+/* cost calculator controls */
+.calc-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:20px}
+.calc-bar label{display:flex;flex-direction:column;gap:6px;font-size:11.5px;font-weight:800;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
+.calc-bar select,.calc-bar input{font:inherit;font-size:15px;font-weight:600;height:46px;padding:0 13px;border:1.5px solid var(--line2);border-radius:12px;background:#fff;color:var(--ink);outline:0;letter-spacing:0;text-transform:none}
+.calc-bar select:focus,.calc-bar input:focus{border-color:var(--g)}
+.calc-bar input{width:160px}
+.calc-bar .seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:12px;overflow:hidden}
+.calc-bar .seg button{height:46px;padding:0 15px;font:inherit;font-size:14px;font-weight:700;background:#fff;color:var(--ink2);border:0;cursor:pointer}
+.calc-bar .seg button+button{border-left:1.5px solid var(--line2)}
+.calc-bar .seg button.on{background:var(--g);color:#fff}
+.tds{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;color:var(--mute);border-bottom:1px dashed var(--line)}
+.tds b{font-weight:700;color:var(--ink2);white-space:nowrap}
 
 /* cities */
 .cities{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -292,15 +304,22 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     </div>
   </section>
 
-  <!-- COST -->
+  <!-- COST CALCULATOR -->
   <section class="costs" id="cost">
     <div>
       <span class="kick2">No surprises at signing</span>
       <h2>What will it really cost you?</h2>
-      <p class="l">The all-in figure is computed on the server from a jurisdiction pack, then shown identically on the card, the home page and a comparison. It is an estimate off published reference rates, not a quote.</p>
+      <p class="l">Pick a market, type any budget, and the total is computed on the server from the same jurisdiction pack that prices every card: state-wise stamp duty and registration, under-construction GST, buyer TDS and typical legal, agency and society charges. An estimate off published reference rates, not a quote.</p>
       <div class="warnbox" id="eligNote"></div>
     </div>
-    <div class="cpanel" id="cpanel"></div>
+    <div class="cpanel">
+      <div class="calc-bar">
+        <label>Market<select id="calcCity" onchange="calcCity(this.value)"></select></label>
+        <label>Budget<input id="calcPrice" type="number" min="0" step="100000" inputmode="numeric" aria-label="Budget in the market currency" oninput="calcPrice(this.value)"></label>
+        <label>Stage<div class="seg" role="group" aria-label="Construction stage"><button type="button" id="stReady" class="on" onclick="calcStage('ready')">Ready to move</button><button type="button" id="stUc" onclick="calcStage('under_construction')">Under construction</button></div></label>
+      </div>
+      <div class="calc-out" id="calcOut"></div>
+    </div>
   </section>
 
   <!-- CITIES -->
@@ -357,7 +376,8 @@ var SYM = {INR:'₹',AED:'AED ',USD:'$',GBP:'£',SGD:'S$',EUR:'€',AUD:'A$',CAD
 var ICON = {Apartment:'🏢',Villa:'🏡',House:'🏠',Plot:'🌾',Land:'🌾',Office:'🏬',Retail:'🏪',Commercial:'🏬'};
 
 var S = {cards:[], markets:[], map:null, fx:null, status:'loading', demo:false,
-         pass:'in', only:false, city:'', cmp:[], saved:{}};
+         pass:'in', only:false, city:'', cmp:[], saved:{},
+         calc:{city:'', cc:'', price:0, stage:'ready'}};
 try { S.saved = JSON.parse(localStorage.getItem('teyrano_public_saved') || '{}') || {}; } catch (e) { S.saved = {}; }
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -537,24 +557,71 @@ function renderCities(){
   }).join('');
 }
 
-/* ---- cost panel: one real home's server all-in, shown identically to its card ---- */
+/* ---- all-in cost calculator ----
+   Wired to POST /ai/all-in-cost, the same country_packs jurisdiction rules that
+   price every card. Nothing here is a client-side percentage: the server returns
+   the statutory breakdown and we render it field-by-field. */
+var calcTimer=null;
+function marketByCity(city){ return S.markets.filter(function(m){return m.city===city;})[0]||S.markets[0]||null; }
 function renderCost(){
-  var panel=byId('cpanel'), note=byId('eligNote');
-  if(S.status!=='ready'){ panel.innerHTML='<div class="skel" style="height:220px"></div>'; note.textContent=''; return; }
-  var rep=S.cards.filter(function(c){return c.all_in && !c.all_in.currency_mismatch;})[0] || S.cards[0];
-  if(!rep){ panel.innerHTML='<div class="empty"><b>No listing to price yet</b><br>The all-in breakdown appears once the ledger has a home.</div>'; note.textContent=''; return; }
-  var ai=rep.all_in, rows='<div class="head"><span class="mute">All-in for a sample home in '+esc(rep.city)+'</span><b>'+money(ai.total,ai.currency)+'</b></div>';
-  rows+='<div class="crow2"><span>List price</span><b>'+money(ai.list_price,ai.currency)+'</b></div>';
-  (ai.lines||[]).forEach(function(l){ rows+='<div class="crow2"><span>'+esc(l.label)+'</span><b>'+money(l.amount,ai.currency)+'</b></div>'; });
-  rows+='<div class="crow2 total"><span>You pay (all-in)</span><b>'+money(ai.total,ai.currency)+'</b></div>';
-  if(ai.currency_mismatch){ rows+='<div class="mismatch">The listing is stored in '+esc(ai.listing_currency)+' but this jurisdiction pack is in '+esc(ai.currency)+'. The estimate is left unconverted rather than invented.</div>'; }
-  rows+='<div class="prov">'+(ai.provenance||[]).map(function(p){return '<span>· '+esc(p)+'</span>';}).join('')+'</div>';
-  if(S.fx && S.fx.as_of){ rows+='<div class="prov"><span>· FX reference (USD basis) as of '+esc(fmtDate(S.fx.as_of))+' — source: '+esc(S.fx.source)+'</span></div>'; }
-  panel.innerHTML=rows;
-  var e=eligible(rep.country_code, S.pass);
-  note.textContent='Illustrative rule — not legal advice. For '
-    + (PASSPORTS.filter(function(p){return p[0]===S.pass;})[0]||['','?'])[1]
-    + ' buying in ' + esc(rep.city) + ': ' + e[1];
+  var note=byId('eligNote'), out=byId('calcOut'), sel=byId('calcCity');
+  if(S.status!=='ready'){ out.innerHTML='<div class="skel" style="height:180px"></div>'; note.textContent=''; return; }
+  if(!S.markets.length){ out.innerHTML='<div class="empty"><b>No market to price yet</b><br>The calculator appears once the ledger has a market.</div>'; note.textContent=''; return; }
+  if(sel.options.length!==S.markets.length){
+    sel.innerHTML=S.markets.map(function(m){return '<option value="'+esc(m.city)+'">'+esc(m.city)+'</option>';}).join('');
+  }
+  var m=marketByCity(S.calc.city||S.city); S.calc.city=m.city; sel.value=m.city;
+  S.calc.cc=m.country_code||'';
+  // default budget = the median listing price in this market, a real number off the feed
+  var prices=(m.listings||[]).map(function(c){return c.price;}).filter(function(p){return p>0;}).sort(function(a,b){return a-b;});
+  if(!S.calc.price) S.calc.price=prices.length?prices[Math.floor(prices.length/2)]:0;
+  var pi=byId('calcPrice'); if(document.activeElement!==pi) pi.value=S.calc.price;
+  byId('stReady').classList.toggle('on',S.calc.stage!=='under_construction');
+  byId('stUc').classList.toggle('on',S.calc.stage==='under_construction');
+  calcAllIn();
+}
+function calcCity(v){ S.calc.city=v; S.calc.price=0; renderCost(); }
+function calcPrice(v){ S.calc.price=Math.max(0,Number(v)||0); if(calcTimer)clearTimeout(calcTimer); calcTimer=setTimeout(calcAllIn,300); }
+function calcStage(v){ S.calc.stage=v; byId('stReady').classList.toggle('on',v!=='under_construction'); byId('stUc').classList.toggle('on',v==='under_construction'); calcAllIn(); }
+function calcAllIn(){
+  var out=byId('calcOut'), note=byId('eligNote');
+  if(S.status!=='ready'||!S.calc.city) return;
+  var price=S.calc.price;
+  if(!(price>0)){ out.innerHTML='<div class="empty"><b>Enter a budget</b><br>Type the list price to see the all-in breakdown.</div>'; note.textContent=''; return; }
+  out.innerHTML='<div class="skel" style="height:150px"></div>';
+  var mm=marketByCity(S.calc.city);
+  var state=(mm&&mm.listings&&mm.listings[0]&&mm.listings[0].all_in&&mm.listings[0].all_in.state_code)||'';
+  var q=API+'/ai/all-in-cost?price='+encodeURIComponent(price)
+        +'&country_code='+encodeURIComponent(S.calc.cc||'IN')
+        +'&construction='+encodeURIComponent(S.calc.stage||'ready')
+        +(state?('&state_code='+encodeURIComponent(state)):'');
+  fetch(q,{method:'POST'}).then(function(r){
+    if(!r.ok) throw new Error('calculator '+r.status);
+    return r.json();
+  }).then(function(a){
+    var cur=a.currency, rows='';
+    rows+='<div class="head"><span class="mute">All-in \u00b7 '+esc(S.calc.city)+' \u00b7 '+esc(S.calc.stage==='under_construction'?'under construction':'ready to move')+'</span><b>'+money(a.total_cost,cur)+'</b></div>';
+    rows+='<div class="crow2"><span>Property price</span><b>'+money(a.property_price,cur)+'</b></div>';
+    rows+='<div class="crow2"><span>Stamp duty</span><b>'+money(a.stamp_duty,cur)+'</b></div>';
+    rows+='<div class="crow2"><span>Registration fee</span><b>'+money(a.registration_fee,cur)+'</b></div>';
+    if(a.gst) rows+='<div class="crow2"><span>GST (under construction)</span><b>'+money(a.gst,cur)+'</b></div>';
+    rows+='<div class="crow2"><span>Legal fees</span><b>'+money(a.legal_fees,cur)+'</b></div>';
+    rows+='<div class="crow2"><span>Agent commission</span><b>'+money(a.agent_commission,cur)+'</b></div>';
+    rows+='<div class="crow2"><span>Other charges</span><b>'+money(a.other_charges,cur)+'</b></div>';
+    rows+='<div class="crow2 total"><span>You pay (all-in)</span><b>'+money(a.total_cost,cur)+'</b></div>';
+    if(a.tds) rows+='<div class="tds"><span>TDS withheld under 194-IA \u2014 credited to the seller, not added to your total</span><b>'+money(a.tds,cur)+'</b></div>';
+    if(cur!=='INR'){ var inr=toINR(a.total_cost,cur); if(inr!=null) rows+='<div class="tds"><span>\u2248 in \u20b9 at reference FX</span><b>'+money(inr,'INR')+'</b></div>'; }
+    var prov=(a.breakdown_notes||[]).map(function(p){return '<span>\u00b7 '+esc(p)+'</span>';}).join('');
+    if(S.fx&&S.fx.as_of){ prov+='<span>\u00b7 FX reference (USD basis) as of '+esc(fmtDate(S.fx.as_of))+' \u2014 source: '+esc(S.fx.source)+'</span>'; }
+    rows+='<div class="prov">'+prov+'</div>';
+    out.innerHTML=rows;
+    var e=eligible(S.calc.cc, S.pass);
+    note.textContent='Illustrative rule \u2014 not legal advice. For '
+      +(PASSPORTS.filter(function(p){return p[0]===S.pass;})[0]||['','?'])[1]
+      +' buying in '+esc(S.calc.city)+': '+e[1];
+  }).catch(function(err){
+    out.innerHTML='<div class="empty"><b>Calculator not reachable</b><br>'+esc(String(err.message||err))+'</div>';
+  });
 }
 
 /* ---- detail modal ---- */

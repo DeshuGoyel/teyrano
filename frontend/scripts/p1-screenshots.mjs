@@ -1,9 +1,10 @@
 // P1 public-home evidence capture.
 //
-// Runs the BUILT page (`vite preview` on :4173) with the three public feeds served
-// straight from the live backend (`:8000`), so the screenshot is the real snapshot
-// (a `demo:false` feed renders without a sample banner), not a fixture. Full-page at
-// 1280 (desktop) and 360 (mobile) so every section lands on one tall image.
+// Runs the BUILT page (`vite preview` on :4173) with every /api/v1 call passed
+// straight through to the live backend (`:8000`), so the screenshot is the real
+// snapshot (a `demo:false` feed renders without a sample banner) and the cost
+// calculator shows the server's own jurisdiction breakdown, not a fixture. Full-page
+// at 1280 (desktop) and 360 (mobile) so every section lands on one tall image.
 //
 // Prereqs: backend on :8000, `npm run build`, `npm run preview -- --port 4173`.
 // Usage: node scripts/p1-screenshots.mjs
@@ -12,26 +13,16 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');   // frontend/
-
-const API = 'http://127.0.0.1:8000/api/v1';
 const BASE = 'http://127.0.0.1:4173';
-
-async function pull(path) {
-  const res = await fetch(`${API}${path}`);
-  if (!res.ok) throw new Error(`${path} -> ${res.status}`);
-  return res.text();
-}
-
-const catalogue = await pull('/markets/catalogue');
-const map = await pull('/markets/map');
-const fx = await pull('/fx/latest');
+const UPSTREAM = 'http://127.0.0.1:8000';
 
 async function shoot(page, width, height, name) {
   await page.setViewportSize({ width, height });
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-  // Wait until the grid actually rendered real cards (the feeds resolved).
+  // Wait until the grid rendered real cards AND the calculator produced a total line.
   await page.waitForFunction(
-    () => document.querySelectorAll('#grid .card').length > 0,
+    () => document.querySelectorAll('#grid .card').length > 0
+      && document.querySelector('#calcOut .crow2.total'),
     { timeout: 15000 },
   );
   // Give fonts + leaflet tiles a beat to settle.
@@ -43,12 +34,17 @@ async function shoot(page, width, height, name) {
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ deviceScaleFactor: 1 });
-await context.route('**/api/v1/markets/catalogue', (r) =>
-  r.fulfill({ status: 200, contentType: 'application/json', body: catalogue }));
-await context.route('**/api/v1/markets/map', (r) =>
-  r.fulfill({ status: 200, contentType: 'application/json', body: map }));
-await context.route('**/api/v1/fx/latest', (r) =>
-  r.fulfill({ status: 200, contentType: 'application/json', body: fx }));
+// Pass every API call through to the live backend, preserving method + query string.
+await context.route('**/api/v1/**', async (route) => {
+  const url = route.request().url().replace(BASE, UPSTREAM);
+  const res = await fetch(url, { method: route.request().method() });
+  const body = await res.text();
+  await route.fulfill({
+    status: res.status,
+    contentType: res.headers.get('content-type') || 'application/json',
+    body,
+  });
+});
 
 const page = await context.newPage();
 const errors = [];
