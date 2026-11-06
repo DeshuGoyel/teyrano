@@ -14,8 +14,35 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("teyrano")
 
 
+def _init_sentry() -> str:
+    """Start error tracking when - and only when - a real DSN is configured.
+
+    Returns the state the /health endpoint reports, so readiness never claims
+    monitoring this boot does not have. The SDK is an optional dependency: a
+    configured DSN without the package installed is reported as an explicit
+    misconfiguration rather than silently doing nothing."""
+    if not settings.SENTRY_DSN or settings.SENTRY_DSN.strip().startswith("REPLACE"):
+        return "off"  # not configured - honest default, no error tracking
+    try:
+        import sentry_sdk
+    except ImportError:
+        logger.error(
+            "SENTRY_DSN is configured but sentry-sdk is not installed; error "
+            "tracking is OFF. Add sentry-sdk to the deployment image or clear the DSN."
+        )
+        return "dsn_set_but_sdk_missing"
+    # traces_sample_rate 0.0: we are configuring error capture, not paid
+    # performance tracing, and inventing a sample rate would spend the
+    # operator's Sentry quota on spans nobody asked for.
+    sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.ENVIRONMENT, traces_sample_rate=0.0)
+    return "on"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    sentry_state = _init_sentry()
+    logger.info("Error tracking (Sentry): %s", sentry_state)
+    app.state.sentry_state = sentry_state
     # Startup: ensure tables created if running direct local
     logger.info("Initializing Teyrano database schemas...")
     from app.core.database import engine as current_engine

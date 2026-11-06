@@ -367,6 +367,9 @@ class HealthResponse(BaseModel):
     database: str
     redis: str
     storage: str
+    # Error-tracking state as the boot actually computed it ("on" / "off" /
+    # "dsn_set_but_sdk_missing"). Optional so an older response shape still parses.
+    sentry: Optional[str] = None
     timestamp: datetime
 
 

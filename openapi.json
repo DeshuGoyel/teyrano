@@ -874,7 +874,7 @@
           "Admin & Health"
         ],
         "summary": "Health Check",
-        "description": "Liveness/readiness probe that tells the truth.\n\nThe database is actually pinged (SELECT 1). Redis reports ``not_configured``\nbecause this deployment does not (yet) wire a Redis client \u2014 reporting it\n\"connected\" would be a false readiness signal. A failed DB ping returns 503\nso a load balancer pulls the instance out rather than routing traffic to it.",
+        "description": "Liveness/readiness probe that tells the truth.\n\nThe database is actually pinged (SELECT 1). Redis reports ``not_configured``\nbecause this deployment does not (yet) wire a Redis client \u2014 reporting it\n\"connected\" would be a false readiness signal. Sentry reports the state this\nboot actually computed, never an assumption. A failed DB ping returns 503\nso a load balancer pulls the instance out rather than routing traffic to it.",
         "operationId": "health_check_api_v1_health_get",
         "responses": {
           "200": {
@@ -4976,6 +4976,79 @@
         }
       }
     },
+    "/api/v1/agents/founding-apply": {
+      "post": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Apply Founding Seat",
+        "description": "Public founding-seat application. Anonymous: it writes one\n``agent_applications`` row and grants no access, so it sits outside the\nauthenticated surface entirely (see test_route_auth_policy allowlist).\n\nTwo non-obvious behaviours, both deliberate:\n\n- **Honeypot.** A non-empty ``website`` is a bot. We return the same 201\n  envelope a real applicant sees and store nothing, so the reply teaches the\n  bot nothing about which field was the trap. This is not the honesty\n  contract's \"write failed loudly\" case: a spam submission was never a\n  legitimate write the caller expected to persist.\n- **One application per address per 24h.** A genuine double-submit (or a\n  human retrying a form that seemed to hang) is refused with 409 rather than\n  silently becoming a second row the admin then has to de-duplicate by hand.",
+        "operationId": "apply_founding_seat_api_v1_agents_founding_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentApplicationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentApplicationReceived"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/applications": {
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "List Founding Applications",
+        "description": "Platform-admin review of the founding-seat funnel. Cross-tenant by\ndefinition (applicants are not in any workspace), so it is gated on the\nis_admin flag, not a workspace role.",
+        "operationId": "list_founding_applications_api_v1_agents_applications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentApplicationAdminResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Founding Applications Api V1 Agents Applications Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/agents/profile": {
       "put": {
         "tags": [
@@ -7829,6 +7902,28 @@
         }
       }
     },
+    "/api/v1/markets/catalogue": {
+      "get": {
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Buyer Catalogue",
+        "description": "The public buyer catalogue: every ACTIVE home, with its real check counts.\n\nAnonymous and read-only. It aggregates through the same `collect_inventory` the map\nand the prerendered city pages use, so a card, a map pin and `/buy/{city}/` cannot\nreport different numbers for one market. Zero ACTIVE listings yields zero homes:\nnothing is drawn or listed that the database does not hold, and a demo snapshot is\nflagged so the front end can label it by data rather than by build.",
+        "operationId": "buyer_catalogue_api_v1_markets_catalogue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -10112,6 +10207,214 @@
         "title": "AgentActionStatus",
         "description": "Lifecycle of an AI-agent-proposed action.\n\nThe core safety invariant: a proposed action is NEVER executed until a\nhuman moves it out of PENDING via explicit approval. EXECUTED/FAILED are\nonly reachable through the approve path."
       },
+      "AgentApplicationAdminResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "agency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agency"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "rera_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rera Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "phone",
+          "city",
+          "country_code",
+          "plan",
+          "status",
+          "created_at"
+        ],
+        "title": "AgentApplicationAdminResponse"
+      },
+      "AgentApplicationCreate": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Full Name"
+          },
+          "agency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agency"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 5,
+            "title": "Phone"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "City"
+          },
+          "country_code": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Code"
+          },
+          "plan": {
+            "type": "string",
+            "pattern": "^(seat|agency)$",
+            "title": "Plan",
+            "default": "seat"
+          },
+          "rera_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rera Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "email",
+          "phone",
+          "city",
+          "country_code"
+        ],
+        "title": "AgentApplicationCreate",
+        "description": "A public founding-seat application. Anonymous by design: no ``user_id``,\nbecause an applicant has not registered.\n\n``website`` is a honeypot. A real browser never fills the hidden field; a bot\ndoes. The route treats a non-empty ``website`` as spam and stores nothing, so\nthe value is validated away at the edge and never reaches the model or a\ncolumn - it exists here only so the field parses without a 422 that would\nleak to a human which control was the trap."
+      },
+      "AgentApplicationReceived": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "next_step"
+        ],
+        "title": "AgentApplicationReceived",
+        "description": "What the public form gets back. Says only what is now true: the row was\nwritten (``received``) and the promised human follow-up window. It makes no\nclaim that a seat has been reserved."
+      },
       "AgentProfileBriefResponse": {
         "properties": {
           "id": {
@@ -11462,6 +11765,474 @@
           "multi_channel"
         ],
         "title": "CampaignType"
+      },
+      "CatalogueAllIn": {
+        "properties": {
+          "list_price": {
+            "type": "number",
+            "title": "List Price"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "listing_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Currency"
+          },
+          "currency_mismatch": {
+            "type": "boolean",
+            "title": "Currency Mismatch",
+            "default": false
+          },
+          "tds_withheld": {
+            "type": "number",
+            "title": "Tds Withheld",
+            "default": 0.0
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code"
+          },
+          "construction_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Construction Stage"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueAllInLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "default": []
+          },
+          "provenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "list_price",
+          "total",
+          "currency"
+        ],
+        "title": "CatalogueAllIn",
+        "description": "The zero-surprise all-in estimate for one home, from a jurisdiction pack.\n\n``currency`` is the pack's; when the listing is stored in a different one\n``currency_mismatch`` names it and the number is left unconverted rather than\ninvented. ``provenance`` carries the reference-rate notes so the reader can see\nwhat the estimate stands on. This is an estimate off statutory reference rates."
+      },
+      "CatalogueAllInLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "amount"
+        ],
+        "title": "CatalogueAllInLine"
+      },
+      "CatalogueCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price_per_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Sqft"
+          },
+          "is_negotiable": {
+            "type": "boolean",
+            "title": "Is Negotiable",
+            "default": false
+          },
+          "property_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Type"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms"
+          },
+          "carpet_area_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carpet Area Sqft"
+          },
+          "rera_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rera Id"
+          },
+          "oc_cc_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Cc Status"
+          },
+          "listed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed On"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueCheck"
+            },
+            "type": "array",
+            "title": "Checks",
+            "default": []
+          },
+          "checks_filed": {
+            "type": "integer",
+            "title": "Checks Filed"
+          },
+          "checks_passed": {
+            "type": "integer",
+            "title": "Checks Passed"
+          },
+          "checks_total": {
+            "type": "integer",
+            "title": "Checks Total"
+          },
+          "all_in": {
+            "$ref": "#/components/schemas/CatalogueAllIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "title",
+          "city",
+          "price",
+          "currency",
+          "checks_filed",
+          "checks_passed",
+          "checks_total",
+          "all_in"
+        ],
+        "title": "CatalogueCard",
+        "description": "A public, anonymous buyer-facing listing card.\n\nBuilt field-by-field from the inventory aggregation, so a private column (address,\nlat/lng, society name, owner or seller id) cannot reach it by accident. The badge\ncount and the all-in total come from the same aggregation the map pin and the\nprerendered page read, so a card, a home page and a compare row cannot disagree."
+      },
+      "CatalogueCheck": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "filed": {
+            "type": "boolean",
+            "title": "Filed"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "verified_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "filed",
+          "passed"
+        ],
+        "title": "CatalogueCheck",
+        "description": "One of the seven registry badges on a home, filed or not.\n\nA badge nobody ran is present with ``filed`` false rather than omitted: \"3 of 7\nchecked\" is only honest when the other four are visible as unchecked."
+      },
+      "CatalogueMarket": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "homes": {
+            "type": "integer",
+            "title": "Homes"
+          },
+          "with_evidence": {
+            "type": "integer",
+            "title": "With Evidence"
+          },
+          "with_result": {
+            "type": "integer",
+            "title": "With Result"
+          },
+          "fully_verified": {
+            "type": "integer",
+            "title": "Fully Verified"
+          },
+          "checks_possible": {
+            "type": "integer",
+            "title": "Checks Possible"
+          },
+          "checks_filed": {
+            "type": "integer",
+            "title": "Checks Filed"
+          },
+          "checks_passed": {
+            "type": "integer",
+            "title": "Checks Passed"
+          },
+          "latest_verified_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Verified On"
+          },
+          "price_range": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPriceBand"
+            },
+            "type": "array",
+            "title": "Price Range",
+            "default": []
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueCard"
+            },
+            "type": "array",
+            "title": "Listings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "slug",
+          "homes",
+          "with_evidence",
+          "with_result",
+          "fully_verified",
+          "checks_possible",
+          "checks_filed",
+          "checks_passed"
+        ],
+        "title": "CatalogueMarket",
+        "description": "One market with its homes, as the buyer homepage groups them."
+      },
+      "CatalogueResponse": {
+        "properties": {
+          "snapshot_at": {
+            "type": "string",
+            "title": "Snapshot At"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "totals": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Totals"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueMarket"
+            },
+            "type": "array",
+            "title": "Markets",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_at",
+          "demo",
+          "note",
+          "totals"
+        ],
+        "title": "CatalogueResponse",
+        "description": "Payload for `GET /markets/catalogue` - the real buyer catalogue feed.\n\n``demo`` is the label-by-data signal: when true the front end shows the sample\nbanner and per-card Sample chip; when false it shows neither. ``note`` says out\nloud what a marker and a badge count are, so a reader never mistakes an estimate\nor an unrun check for a verified fact."
       },
       "ChatSessionCreate": {
         "properties": {
@@ -14160,6 +14931,17 @@
           "storage": {
             "type": "string",
             "title": "Storage"
+          },
+          "sentry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentry"
           },
           "timestamp": {
             "type": "string",

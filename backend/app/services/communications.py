@@ -15,7 +15,11 @@ class CommunicationsService:
     def __init__(self):
         self.twilio_sid = getattr(settings, "TWILIO_ACCOUNT_SID", "")
         self.twilio_token = getattr(settings, "TWILIO_AUTH_TOKEN", "")
-        self.twilio_whatsapp_from = getattr(settings, "TWILIO_WHATSAPP_NUMBER", "+14155238886")
+        # The setting is blank by default now; the documented Twilio sandbox
+        # number is a *runtime local-dev* fallback only. Production refuses the
+        # sandbox sender alongside a real SID at boot (config guard), so this
+        # path can never deliver a real customer message on a live deploy.
+        self.twilio_whatsapp_from = getattr(settings, "TWILIO_WHATSAPP_NUMBER", "") or "+14155238886"
         self.gupshup_key = getattr(settings, "GUPSHUP_API_KEY", "")
         self.gupshup_app_name = getattr(settings, "GUPSHUP_APP_NAME", "TeyranoAlerts")
 

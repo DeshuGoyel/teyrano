@@ -1,12 +1,53 @@
 import json
 from typing import Annotated, List, Union
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import AnyHttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _DEV_SECRET_MARKER = "change-in-production"
 # Values shipped in the .env templates. They are long enough to pass a naive
 # length check, so a copy-paste deploy would otherwise boot on a public secret.
-_PLACEHOLDER_SECRET_PREFIXES = ("REPLACE_", "generate-a-strong", "your-", "changeme")
+_PLACEHOLDER_SECRET_PREFIXES = ("REPLACE", "generate-a-strong", "your-", "your_", "changeme")
+# Key-shaped template values from the env templates ("sk-proj-...") and the literal
+# dev defaults baked into the Settings class below. Same rule: a shipped or baked
+# value is public, so production must refuse it at boot, not discover it at first use.
+_UNCONFIGURED_VALUES = _PLACEHOLDER_SECRET_PREFIXES + (
+    "CHANGE_ME", "sk-proj-...", "sk-ant-...", "whsec_...", "rzp_live_...", "sk_live_...", "AC...",
+)
+# The defaults this module ships for local development. They are in any readable
+# copy of the repo, which makes them not secrets.
+_DEV_DB_PASSWORD = "teyrano_secure_dev_password"
+_DEV_WEBHOOK_SECRET = "teyrano_n8n_secure_webhook_shared_key"
+_DEV_S3_CREDENTIAL = "minioadmin"
+# Twilio's documented test credentials: an "AC" SID without "__TEST___" is a real
+# account, and +14155238886 is the sandbox number that cannot reach a real lead.
+_TWILIO_TEST_SID_PREFIX = "AC__TEST___"
+_TWILIO_SANDBOX_NUMBER = "+14155238886"
+
+
+def _is_placeholder(value: str) -> bool:
+    """True for a template placeholder or dev-default value (blank excluded).
+
+    Mirrors llm_adapter._key_configured: an un-edited template key counts as
+    unconfigured, so production refuses it at boot instead of burning a request
+    on a guaranteed 401 (honesty contract rule 8). Any value ending in "..." is
+    the env templates' shape for "fill me in" and never a real credential.
+    Blank means "not configured", which is its own honest mode - callers decide
+    whether it is allowed (payments/comms may be blank; webhook auth may not)."""
+    v = (value or "").strip()
+    return (
+        bool(v)
+        and (v.endswith("...") or v.startswith(_UNCONFIGURED_VALUES) or v in _UNCONFIGURED_VALUES)
+    )
+
+
+def _provider_key_missing(value: str) -> bool:
+    """True when a *selected* provider has no usable key: blank or a placeholder.
+
+    Different from payments/comms, where blank is an honest "not configured" mode.
+    If an operator explicitly names LLM_PROVIDER=openai, leaving its key blank is a
+    misconfiguration, not a mode - the adapter would raise on the first request, so
+    boot refuses it here (mirrors llm_adapter._key_configured, which also fails blank)."""
+    return (not (value or "").strip()) or _is_placeholder(value)
 
 # R1 (docs/slices/R1.md) gated these; R1b (docs/slices/R1b.md) ships them ON by
 # default. They are the knowledge-workspace modules that were never part of the buyer
@@ -137,11 +178,19 @@ class Settings(BaseSettings):
     RAZORPAY_WEBHOOK_SECRET: str = ""  # separate from KEY_SECRET if configured; falls back to it
 
     # Communications (WhatsApp & SMS via Twilio & Gupshup)
+    # Blank means not configured: sends refuse with a reason, never report
+    # delivered. TWILIO_WHATSAPP_NUMBER has no code default on purpose - the
+    # documented sandbox number is only ever a runtime fallback for local dev
+    # (communications.py) and production refuses it alongside a real SID.
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
-    TWILIO_WHATSAPP_NUMBER: str = "+14155238886"
+    TWILIO_WHATSAPP_NUMBER: str = ""
     GUPSHUP_API_KEY: str = ""
     GUPSHUP_APP_NAME: str = "TeyranoAlerts"
+
+    # Error tracking (Sentry). Optional in every environment: blank means error
+    # tracking is off, and the /health endpoint says so instead of guessing.
+    SENTRY_DSN: str = ""
 
     # Public map basemap (S04). The map draws one marker per market from curated
     # centroids; the tiles underneath are supplied by an operator-chosen source so no
@@ -243,6 +292,95 @@ class Settings(BaseSettings):
                 "provider (openai, anthropic or ollama) with its key."
             )
         return v
+
+    @model_validator(mode="after")
+    def guard_production_external_config(self) -> "Settings":
+        # Every external integration is read from env, and production refuses the
+        # dev defaults and un-edited template values AT BOOT (honesty contract rule 8)
+        # rather than at first request, where the failure reads like an app bug.
+        # Blank stays legal wherever "not configured" is an honest operating mode
+        # (payments, comms); a template value copied verbatim is not.
+        env = (self.ENVIRONMENT or "development").lower()
+        if env not in ("production", "prod"):
+            return self
+
+        if "sqlite" in self.DATABASE_URL.lower():
+            raise ValueError(
+                "DATABASE_URL points at SQLite in production. The launch target is "
+                "managed Postgres (pgvector); a SQLite boot silently serves an empty "
+                "catalogue that reads as a credentials problem."
+            )
+        if _DEV_DB_PASSWORD in self.DATABASE_URL or self.POSTGRES_PASSWORD == _DEV_DB_PASSWORD:
+            raise ValueError(
+                "POSTGRES_PASSWORD / DATABASE_URL still use the baked development "
+                "password, which is public with the source. Set the real credential."
+            )
+        if self.N8N_WEBHOOK_SECRET in (_DEV_WEBHOOK_SECRET, "") or _is_placeholder(self.N8N_WEBHOOK_SECRET):
+            raise ValueError(
+                "N8N_WEBHOOK_SECRET must be a unique random value in production - "
+                "webhook auth on the baked shared key is auth in name only."
+            )
+        if self.STORAGE_BACKEND == "s3" and (
+            not self.S3_ACCESS_KEY or not self.S3_SECRET_KEY
+            or self.S3_ACCESS_KEY == _DEV_S3_CREDENTIAL or self.S3_SECRET_KEY == _DEV_S3_CREDENTIAL
+            or _is_placeholder(self.S3_ACCESS_KEY) or _is_placeholder(self.S3_SECRET_KEY)
+        ):
+            # Unlike payments, claiming STORAGE_BACKEND=s3 with no credentials is not
+            # an honest "not configured" mode - it promises an evidence vault that
+            # cannot be addressed, so blank is refused here too.
+            raise ValueError(
+                "STORAGE_BACKEND=s3 with the development MinIO admin credentials or "
+                "an un-edited template key - the evidence vault cannot be addressed "
+                "with a public credential."
+            )
+
+        if self.LLM_PROVIDER == "openai" and _provider_key_missing(self.OPENAI_API_KEY):
+            raise ValueError("OPENAI_API_KEY must be a real key in production (LLM_PROVIDER=openai).")
+        if self.LLM_PROVIDER == "anthropic" and _provider_key_missing(self.ANTHROPIC_API_KEY):
+            raise ValueError("ANTHROPIC_API_KEY must be a real key in production (LLM_PROVIDER=anthropic).")
+        if self.LLM_PROVIDER == "novita" and _provider_key_missing(self.NOVITA_API_KEY):
+            raise ValueError("NOVITA_API_KEY must be a real key in production (LLM_PROVIDER=novita).")
+        if self.EMBEDDING_PROVIDER == "openai" and _provider_key_missing(self.OPENAI_API_KEY):
+            raise ValueError("OPENAI_API_KEY must be a real key in production (EMBEDDING_PROVIDER=openai).")
+
+        for field, value in (
+            ("STRIPE_API_KEY", self.STRIPE_API_KEY),
+            ("STRIPE_WEBHOOK_SECRET", self.STRIPE_WEBHOOK_SECRET),
+            ("RAZORPAY_KEY_ID", self.RAZORPAY_KEY_ID),
+            ("RAZORPAY_KEY_SECRET", self.RAZORPAY_KEY_SECRET),
+            ("RAZORPAY_WEBHOOK_SECRET", self.RAZORPAY_WEBHOOK_SECRET),
+            ("TWILIO_ACCOUNT_SID", self.TWILIO_ACCOUNT_SID),
+            ("TWILIO_AUTH_TOKEN", self.TWILIO_AUTH_TOKEN),
+            ("GUPSHUP_API_KEY", self.GUPSHUP_API_KEY),
+        ):
+            if _is_placeholder(value):
+                raise ValueError(
+                    f"{field} is set to an un-edited template or development value. "
+                    "Leave it blank to honestly run with the integration not configured, "
+                    "or put the real key - production refuses a public placeholder."
+                )
+        # Credentials that *look* real but are the documented sandbox pair would
+        # send a live deploy's messages to Twilio's public test number.
+        if self.TWILIO_ACCOUNT_SID.startswith(_TWILIO_TEST_SID_PREFIX):
+            raise ValueError(
+                "TWILIO_ACCOUNT_SID is Twilio's documented test SID - real customer "
+                "messages cannot be delivered from it. Use the live account SID."
+            )
+        if self.TWILIO_ACCOUNT_SID and self.TWILIO_WHATSAPP_NUMBER == _TWILIO_SANDBOX_NUMBER:
+            raise ValueError(
+                "TWILIO_WHATSAPP_NUMBER is the public sandbox number that only replies "
+                "inside Twilio's own debugger. Set the provisioned WhatsApp sender."
+            )
+        # OpenStreetMap's tile usage policy forbids production/app traffic on the
+        # public raster tiles; booting on the development default would breach it
+        # quietly, so the operator must name a permitted provider explicitly.
+        if "tile.openstreetmap.org" in self.MAP_TILES_URL:
+            raise ValueError(
+                "MAP_TILES_URL still points at the public OpenStreetMap raster tiles, "
+                "whose usage policy prohibits production traffic. Set MAP_TILES_URL to "
+                "a permitted/self-hosted tile provider (and MAP_ATTRIBUTION to match)."
+            )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

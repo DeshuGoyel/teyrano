@@ -1,18 +1,23 @@
+# DEVELOPMENT stack. Deliberately ENVIRONMENT=development on the project's own
+# dev Postgres: it is for local work, and the app's boot guards refuse these very
+# baked credentials in production, so pretending otherwise could never boot.
+# A real launch uses docker-compose.prod.yml (env-driven credentials) or managed
+# Postgres/Redis - see docs/LAUNCH_READINESS.md.
 services:
   postgres:
     image: pgvector/pgvector:pg15
     container_name: teyrano_postgres
     restart: always
     environment:
-      POSTGRES_USER: teyrano
-      POSTGRES_PASSWORD: teyrano_secure_dev_password
-      POSTGRES_DB: teyrano_brain
+      POSTGRES_USER: ${POSTGRES_USER:-teyrano}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-teyrano_secure_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-teyrano_brain}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U teyrano -d teyrano_brain"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-teyrano} -d ${POSTGRES_DB:-teyrano_brain}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -59,11 +64,14 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql+asyncpg://teyrano:teyrano_secure_dev_password@postgres:5432/teyrano_brain
+      # Postgres is the launch target for a real deployment (docker-compose.prod.yml
+      # or managed Neon/RDS); SQLite stays a development-only path, which the boot
+      # guards enforce by refusing a sqlite:// DATABASE_URL in production.
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-teyrano}:${POSTGRES_PASSWORD:-teyrano_secure_dev_password}@postgres:5432/${POSTGRES_DB:-teyrano_brain}
       - REDIS_URL=redis://redis:6379/0
       - S3_ENDPOINT_URL=http://minio:9000
-      - S3_ACCESS_KEY=minioadmin
-      - S3_SECRET_KEY=minioadmin
+      - S3_ACCESS_KEY=${S3_ACCESS_KEY:-minioadmin}
+      - S3_SECRET_KEY=${S3_SECRET_KEY:-minioadmin}
       - ENVIRONMENT=development
       - DEBUG=True
     volumes:

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -29,18 +29,25 @@ router = APIRouter(tags=["Admin & Health"])
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check(db: AsyncSession = Depends(get_db)):
+async def health_check(request: Request, db: AsyncSession = Depends(get_db)):
     """Liveness/readiness probe that tells the truth.
 
     The database is actually pinged (SELECT 1). Redis reports ``not_configured``
     because this deployment does not (yet) wire a Redis client — reporting it
-    "connected" would be a false readiness signal. A failed DB ping returns 503
+    "connected" would be a false readiness signal. Sentry reports the state this
+    boot actually computed, never an assumption. A failed DB ping returns 503
     so a load balancer pulls the instance out rather than routing traffic to it."""
     db_state = "connected"
     try:
         await db.execute(text("SELECT 1"))
     except Exception:
         db_state = "unavailable"
+
+    # The lifespan stores what _init_sentry() really did; the DSN fallback keeps
+    # the field honest in tests that build the app without running lifespan.
+    sentry_state = getattr(request.app.state, "sentry_state", None)
+    if sentry_state is None:
+        sentry_state = "on" if settings.SENTRY_DSN else "off"
 
     healthy = db_state == "connected"
     payload = HealthResponse(
@@ -49,6 +56,7 @@ async def health_check(db: AsyncSession = Depends(get_db)):
         database=db_state,
         redis="not_configured",
         storage=settings.STORAGE_BACKEND,
+        sentry=sentry_state,
         timestamp=datetime.now(timezone.utc),
     )
     if not healthy:
