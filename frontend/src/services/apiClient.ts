@@ -469,6 +469,37 @@ class ApiClient {
     return await this.request<unknown[]>('/crm/site-visits');
   }
 
+  async getCrmPipelines(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/crm/pipelines');
+  }
+
+  async createCrmContact(payload: Record<string, unknown>): Promise<{ id: string }> {
+    return await this.request<{ id: string }>('/crm/contacts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async createCrmLead(payload: Record<string, unknown>): Promise<{ id: string }> {
+    return await this.request<{ id: string }>('/crm/leads', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Book a site visit against an existing lead (POST /crm/site-visits). The
+   * server scopes it through the lead's workspace, so a lead from another
+   * workspace cannot receive a visit. No mock fallback: a visit that was not
+   * stored is not scheduled, and the caller must say so.
+   */
+  async createCrmSiteVisit(payload: { lead_id: string; scheduled_at: string; agent_notes?: string }): Promise<unknown> {
+    return await this.request<unknown>('/crm/site-visits', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   // Deal rooms — party-scoped (buyer / seller / active participant)
   async getDealRooms(): Promise<unknown[]> {
     return await this.request<unknown[]>('/deals/rooms');
@@ -476,6 +507,34 @@ class ApiClient {
 
   async getDealRoomDetail(id: string): Promise<unknown> {
     return await this.request<unknown>(`/deals/rooms/${id}`);
+  }
+
+  /**
+   * Post a text message into a deal room. Hits the real party-scoped
+   * POST /deals/rooms/{id}/messages (the server rejects anyone who is not a
+   * buyer, seller or active participant). No mock fallback: a message that did
+   * not reach the ledger must fail loudly, never appear sent.
+   */
+  async sendDealRoomMessage(id: string, content: string): Promise<unknown> {
+    return await this.request<unknown>(`/deals/rooms/${id}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content, message_type: 'text' }),
+    });
+  }
+
+  /**
+   * Attach a document to a deal room (POST /deals/rooms/{id}/documents). The
+   * ledger stores the link the party supplies - file hosting is not wired, so
+   * this links an already-hosted document rather than uploading bytes.
+   */
+  async addDealRoomDocument(
+    id: string,
+    payload: { document_type: string; file_url: string; file_name: string; requires_signature?: boolean },
+  ): Promise<unknown> {
+    return await this.request<unknown>(`/deals/rooms/${id}/documents`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 
   // Public catalogue — each search result embeds a property brief

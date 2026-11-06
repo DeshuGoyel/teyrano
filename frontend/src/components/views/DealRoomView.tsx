@@ -138,6 +138,17 @@ export const DealRoomView: React.FC = () => {
   const [listLoading, setListLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  // Deal document linking (POST /deals/rooms/{id}/documents). The vault stores
+  // a link a party supplies; binary file hosting is not wired, so the form
+  // says "link", never "upload".
+  const [docFormOpen, setDocFormOpen] = useState(false);
+  const [docUrl, setDocUrl] = useState('');
+  const [docName, setDocName] = useState('');
+  const [docType, setDocType] = useState('contract');
+  const [docSaving, setDocSaving] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
 
   // Load the rooms the current user is a party to.
   useEffect(() => {
@@ -180,6 +191,54 @@ export const DealRoomView: React.FC = () => {
       cancelled = true;
     };
   }, [selectedId]);
+
+  // Re-read the selected room so a freshly posted message appears from the
+  // server's own rows, not from an optimistic local echo.
+  async function reloadDetail(id: string) {
+    try {
+      const room = await api.getDealRoomDetail(id);
+      setDetail(room as DealRoomDetail);
+    } catch (e) {
+      setError(errorMessage(e, 'Could not refresh this deal room.'));
+    }
+  }
+
+  async function sendMessage() {
+    const text = draft.trim();
+    if (!text || !selectedId || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await api.sendDealRoomMessage(selectedId, text);
+      setDraft('');
+      await reloadDetail(selectedId);
+    } catch (e) {
+      setError(errorMessage(e, 'Your message could not be sent.'));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function addDocument() {
+    if (!selectedId || !docUrl.trim() || !docName.trim() || docSaving) return;
+    setDocSaving(true);
+    setDocError(null);
+    try {
+      await api.addDealRoomDocument(selectedId, {
+        document_type: docType,
+        file_url: docUrl.trim(),
+        file_name: docName.trim(),
+      });
+      setDocFormOpen(false);
+      setDocUrl('');
+      setDocName('');
+      await reloadDetail(selectedId);
+    } catch (e) {
+      setDocError(errorMessage(e, 'The document was not attached.'));
+    } finally {
+      setDocSaving(false);
+    }
+  }
 
   const currentIndex = detail
     ? detail.current_stage === 'completed'
@@ -430,11 +489,58 @@ export const DealRoomView: React.FC = () => {
             <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-5 shadow-xl space-y-3">
               <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
                 <span className="text-xs text-[#5C615D] font-medium">Deal Document Vault</span>
-                <button className="py-1.5 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-1.5 shadow-md">
+                <button
+                  onClick={() => { setDocError(null); setDocFormOpen((v) => !v); }}
+                  className="py-1.5 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-1.5 shadow-md"
+                >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Deed / NOC</span>
+                  <span>Link Deed / NOC</span>
                 </button>
               </div>
+
+              {docFormOpen && (
+                <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-2 text-xs">
+                  <input
+                    aria-label="Document name"
+                    placeholder="File name (e.g. sale-draft.pdf)"
+                    value={docName}
+                    onChange={(e) => setDocName(e.target.value)}
+                    className="w-full bg-[#FFFFFF] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#1D1F1E]"
+                  />
+                  <input
+                    aria-label="Document URL"
+                    placeholder="https:// hosted-document-link"
+                    value={docUrl}
+                    onChange={(e) => setDocUrl(e.target.value)}
+                    className="w-full bg-[#FFFFFF] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#1D1F1E]"
+                  />
+                  <select
+                    aria-label="Document type"
+                    value={docType}
+                    onChange={(e) => setDocType(e.target.value)}
+                    className="w-full bg-[#FFFFFF] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#1D1F1E]"
+                  >
+                    <option value="contract">Contract</option>
+                    <option value="sale_deed">Sale deed draft</option>
+                    <option value="noc">Bank / society NOC</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <p className="text-[10px] text-[#5C615D]">
+                    The room stores this link against your account. Direct file upload is not
+                    wired yet: the document itself must already be hosted where you can open it.
+                  </p>
+                  {docError && (
+                    <div className="p-2 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-[11px]">{docError}</div>
+                  )}
+                  <button
+                    onClick={() => void addDocument()}
+                    disabled={docSaving || !docUrl.trim() || !docName.trim()}
+                    className="py-1.5 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] disabled:opacity-50 text-white font-semibold text-xs"
+                  >
+                    {docSaving ? 'Saving…' : 'Attach to deal room'}
+                  </button>
+                </div>
+              )}
 
               <div className="space-y-2">
                 {detail.documents.length === 0 && (
@@ -512,14 +618,25 @@ export const DealRoomView: React.FC = () => {
 
               <div className="flex items-center space-x-2 pt-2 border-t border-[#E8E6E1]">
                 <input
-                  disabled
-                  placeholder="Messaging is not wired yet — use the API until the composer ships."
-                  className="flex-1 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-xs text-[#5C615D] disabled:opacity-70"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage();
+                    }
+                  }}
+                  disabled={sending}
+                  aria-label="Message this deal room"
+                  placeholder="Message the buyer, seller and participants…"
+                  className="flex-1 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl px-3 py-2 text-xs text-[#1D1F1E] placeholder:text-[#5C615D] disabled:opacity-60"
                 />
                 <button
-                  disabled
-                  aria-label="Send message (not available yet)"
-                  className="p-2 rounded-xl bg-[#E5F3EC] text-[#1D1F1E]/60 cursor-not-allowed"
+                  type="button"
+                  onClick={() => void sendMessage()}
+                  disabled={sending || draft.trim().length === 0}
+                  aria-label="Send message"
+                  className="p-2 rounded-xl bg-[#0E7A55] text-white hover:bg-[#0A6346] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Send className="w-4 h-4" />
                 </button>

@@ -117,6 +117,17 @@ export const RealEstateCRMView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [selectedLead, setSelectedLead] = useState<CRMLead | null>(null);
+  // Booking state for the wired POST /crm/site-visits call. A visit that the
+  // server did not store is not scheduled, so the button reports the outcome.
+  const [visitAt, setVisitAt] = useState('');
+  const [scheduling, setScheduling] = useState(false);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [scheduleDone, setScheduleDone] = useState<string | null>(null);
+  // New lead/contact modal, wired to POST /crm/contacts + POST /crm/leads.
+  const [showLeadModal, setShowLeadModal] = useState(false);
+  const [leadForm, setLeadForm] = useState({ first_name: '', last_name: '', phone: '', email: '', requirements_text: '' });
+  const [creatingLead, setCreatingLead] = useState(false);
+  const [leadError, setLeadError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -166,6 +177,81 @@ export const RealEstateCRMView: React.FC = () => {
 
   const hotCount = leads.filter((l) => l.isHot).length;
 
+  // Book the visit for the selected lead against the real workspace-scoped
+  // endpoint. Success closes the modal and moves the visible Site Visits count;
+  // failure keeps it open with the server's reason.
+  const scheduleVisit = async () => {
+    if (!selectedLead || !visitAt || scheduling) return;
+    setScheduling(true);
+    setScheduleError(null);
+    try {
+      await api.createCrmSiteVisit({
+        lead_id: selectedLead.id,
+        scheduled_at: new Date(visitAt).toISOString(),
+      });
+      setStats((s) => (s ? { ...s, siteVisits: s.siteVisits + 1 } : s));
+      setScheduleDone(`Site visit booked for ${selectedLead.name}.`);
+      setShowScheduleModal(false);
+    } catch (e) {
+      setScheduleError(errorMessage(e, 'The visit was not saved.'));
+    } finally {
+      setScheduling(false);
+    }
+  };
+
+  // Create a contact + a lead in the same workspace. The lead must attach to a
+  // pipeline that exists here, so the list is read from GET /crm/pipelines at
+  // submit time; with no pipeline the honest answer is a refusal, not a guess.
+  const createLead = async () => {
+    if (!leadForm.first_name.trim() || creatingLead) return;
+    setCreatingLead(true);
+    setLeadError(null);
+    try {
+      const pipelines = (await api.getCrmPipelines()) as { id: string; is_default: boolean; pipeline_type?: string }[];
+      const pipeline = pipelines.find((p) => p.is_default) ?? pipelines[0];
+      if (!pipeline) {
+        setLeadError('This workspace has no pipeline yet, so a lead cannot be filed. Create a pipeline first.');
+        return;
+      }
+      const contact = await api.createCrmContact({
+        first_name: leadForm.first_name.trim(),
+        last_name: leadForm.last_name.trim() || undefined,
+        phone: leadForm.phone.trim() || undefined,
+        email: leadForm.email.trim() || undefined,
+        contact_type: 'buyer',
+        source: 'platform',
+      });
+      const lead = await api.createCrmLead({
+        contact_id: contact.id,
+        pipeline_id: pipeline.id,
+        source: 'platform',
+        requirements_text: leadForm.requirements_text.trim() || undefined,
+      });
+      setLeads((ls) => [
+        {
+          id: lead.id,
+          name: `${leadForm.first_name.trim()}${leadForm.last_name.trim() ? ` ${leadForm.last_name.trim()}` : ''}`,
+          phone: leadForm.phone.trim(),
+          property: leadForm.requirements_text.trim() || '—',
+          budget: '—',
+          stage: 'new',
+          aiScore: 0,
+          isHot: false,
+          source: 'Platform',
+          lastContact: '—',
+        },
+        ...ls,
+      ]);
+      setStats((s) => (s ? { ...s, activeLeads: s.activeLeads + 1 } : s));
+      setShowLeadModal(false);
+      setLeadForm({ first_name: '', last_name: '', phone: '', email: '', requirements_text: '' });
+    } catch (e) {
+      setLeadError(errorMessage(e, 'The lead was not saved.'));
+    } finally {
+      setCreatingLead(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Header & Stats */}
@@ -183,7 +269,10 @@ export const RealEstateCRMView: React.FC = () => {
           </p>
         </div>
 
-        <button className="self-start md:self-auto py-2.5 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-[#0E7A55]/10">
+        <button
+          onClick={() => { setLeadError(null); setShowLeadModal(true); }}
+          className="self-start md:self-auto py-2.5 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-[#0E7A55]/10"
+        >
           <Plus className="w-4 h-4" />
           <span>New Lead / Contact</span>
         </button>
@@ -192,6 +281,11 @@ export const RealEstateCRMView: React.FC = () => {
       {error && (
         <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
           {error} — showing nothing rather than placeholder data.
+        </div>
+      )}
+      {scheduleDone && (
+        <div className="p-3 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] text-xs">
+          {scheduleDone}
         </div>
       )}
       {loading && <div className="text-xs text-[#5C615D]">Loading live CRM data…</div>}
@@ -301,6 +395,7 @@ export const RealEstateCRMView: React.FC = () => {
                       <button
                         onClick={() => {
                           setSelectedLead(lead);
+                          setScheduleError(null);
                           setShowScheduleModal(true);
                         }}
                         className="py-1 px-2 rounded-lg bg-[#E5F3EC] hover:bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] text-[10px] font-medium flex items-center justify-center space-x-1"
@@ -341,28 +436,104 @@ export const RealEstateCRMView: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-[#5C615D] block mb-1">Select Date & Time:</label>
+                <label htmlFor="crm-visit-at" className="text-[#5C615D] block mb-1">Select Date &amp; Time:</label>
                 <input
+                  id="crm-visit-at"
                   type="datetime-local"
-                  defaultValue="2026-10-30T15:00"
+                  value={visitAt}
+                  onChange={(e) => setVisitAt(e.target.value)}
                   className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-[#E5F3EC]/20 border border-[#AFD5C6] space-y-1">
-                <span className="text-[11px] font-bold text-[#0A6346]">Automated Inspection Checklist:</span>
-                <p className="text-[11px] text-[#5C615D]">
-                  Visitor checklist with water pressure check, sunlight verification, and parking slot test will be dispatched automatically via WhatsApp.
-                </p>
-              </div>
+              <p className="text-[11px] text-[#5C615D] p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                This books the visit in the workspace CRM only. WhatsApp / email invites are
+                not wired yet, so nothing is sent to the visitor automatically.
+              </p>
+
+              {scheduleError && (
+                <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-[11px]">
+                  {scheduleError}
+                </div>
+              )}
 
               <button
-                onClick={() => {
-                  setShowScheduleModal(false);
-                }}
-                className="w-full py-2.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-md shadow-[#0E7A55]/10"
+                onClick={() => void scheduleVisit()}
+                disabled={scheduling || !visitAt}
+                className="w-full py-2.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] disabled:opacity-50 text-white font-semibold text-xs shadow-md shadow-[#0E7A55]/10"
               >
-                Confirm & Send WhatsApp Invite
+                {scheduling ? 'Booking…' : 'Schedule Site Visit'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Lead Modal - creates a Contact + Lead in this workspace */}
+      {showLeadModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-lg animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <h3 className="font-bold text-[#1D1F1E] text-base">New Lead / Contact</h3>
+              <button
+                onClick={() => setShowLeadModal(false)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <input
+                aria-label="First name"
+                placeholder="First name *"
+                value={leadForm.first_name}
+                onChange={(e) => setLeadForm((f) => ({ ...f, first_name: e.target.value }))}
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
+              />
+              <input
+                aria-label="Last name"
+                placeholder="Last name"
+                value={leadForm.last_name}
+                onChange={(e) => setLeadForm((f) => ({ ...f, last_name: e.target.value }))}
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
+              />
+              <input
+                aria-label="Phone"
+                placeholder="Phone"
+                value={leadForm.phone}
+                onChange={(e) => setLeadForm((f) => ({ ...f, phone: e.target.value }))}
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
+              />
+              <input
+                aria-label="Email"
+                placeholder="Email"
+                type="email"
+                value={leadForm.email}
+                onChange={(e) => setLeadForm((f) => ({ ...f, email: e.target.value }))}
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
+              />
+              <textarea
+                aria-label="What are they looking for"
+                placeholder="What are they looking for?"
+                value={leadForm.requirements_text}
+                onChange={(e) => setLeadForm((f) => ({ ...f, requirements_text: e.target.value }))}
+                rows={3}
+                className="w-full bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl px-3 py-2 text-[#4A4F4C]"
+              />
+
+              {leadError && (
+                <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-[11px]">
+                  {leadError}
+                </div>
+              )}
+
+              <button
+                onClick={() => void createLead()}
+                disabled={creatingLead || !leadForm.first_name.trim()}
+                className="w-full py-2.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] disabled:opacity-50 text-white font-semibold text-xs shadow-md shadow-[#0E7A55]/10"
+              >
+                {creatingLead ? 'Saving…' : 'Add lead to pipeline'}
               </button>
             </div>
           </div>
