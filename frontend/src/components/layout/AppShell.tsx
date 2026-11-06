@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp, NavTab } from '../../context/AppContext';
 import { IS_MOCK } from '../../services/apiClient';
 import { isViewEnabled } from '../../lib/labs';
+import { currentTheme, toggleTheme, type Theme } from '../../lib/theme';
 import { TeyranoRole, GlobalHub, CurrencyCode } from '../../types/propertyOS';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import {
@@ -25,6 +26,8 @@ import {
   Workflow,
   AlertTriangle,
   UserRound,
+  Moon,
+  Sun,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -64,6 +67,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
   const [hubSwitcherOpen, setHubSwitcherOpen] = useState(false);
+
+  // The theme is owned by the document (src/lib/theme.ts paints it on <html>
+  // before this mounts); the toggle only mirrors that state for aria-pressed and
+  // the icon, so the button label and the actual skin can never drift apart.
+  const [theme, setTheme] = useState<Theme>(() => currentTheme());
+  const onToggleTheme = () => setTheme(toggleTheme());
 
   // Below `md:` the drawer is the only route to nine of the fourteen nav views, so it
   // is treated as a modal: focus moves in when it opens, Tab cannot walk past its
@@ -352,6 +361,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
         {/* Footer Role Switcher */}
         <div className="p-3 border-t border-[#E8E6E1] bg-[#FFFFFF]">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-pressed={theme === 'dark'}
+            className="mb-2 w-full flex items-center justify-center space-x-2 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50 hover:text-[#1D1F1E]"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-[#0E7A55]" /> : <Moon className="w-4 h-4 text-[#5C615D]" />}
+            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+          </button>
           <div className="relative">
             <button
               onClick={() => {
@@ -562,6 +581,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 className="p-1.5 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E]"
               >
                 <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Mobile Appearance Toggle */}
+            <div className="py-3 border-b border-[#E8E6E1] flex items-center justify-between">
+              <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider">Appearance</span>
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                aria-pressed={theme === 'dark'}
+                className="flex items-center space-x-1.5 rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50"
+              >
+                {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#0E7A55]" /> : <Moon className="w-3.5 h-3.5 text-[#5C615D]" />}
+                <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
               </button>
             </div>
 

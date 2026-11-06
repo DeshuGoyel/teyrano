@@ -26,8 +26,28 @@
         font-weight:700;font-size:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
   a.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   a:focus-visible,a.btn:focus-visible{outline:3px solid #0E7A55;outline-offset:2px}
-  @media (prefers-color-scheme:dark){/* stays on paper on purpose: the brand has one skin */ }
+  /* Dark skin. Every colour is a var, so the flip is a redefinition of the same
+     names. Green fills (--brand/--brand-deep) stay put because a green button is
+     green in either skin; only the paper, text and line tokens move. The page honours
+     a saved choice or the device; a standalone error page carries no toggle. */
+  [data-theme=dark]{--page:#191c1b;--surface:#212524;--ink:#f2f4f2;--ink2:#c9cec9;--mute:#9aa19b;--line:#343937}
 </style>
+<script>
+(function (){
+  var KEY='teyrano_theme';
+  var meta=document.querySelector('meta[name="theme-color"]');
+  function paint(theme){
+    document.documentElement.setAttribute('data-theme',theme);
+    if(meta){meta.setAttribute('content',theme==='dark'?'#191C1B':'#FFFFFF');}
+  }
+  function initial(){
+    var s=null;try{s=localStorage.getItem(KEY);}catch(e){}
+    if(s==='dark'||s==='light'){return s;}
+    return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  paint(initial());
+})();
+</script>
 </head>
 <body>
   <main class="wrap">

@@ -5,48 +5,51 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Teyrano v3 surface stack (mirrors --bg / --s2 / --s3 in
-        // design/reference/home_v3.html). Cards are white on a white page: v3
-        // separates planes with `line` and shadow, not with a tint.
+        // Teyrano v3 surface stack, now read from the semantic CSS variables in
+        // src/index.css (light in :root, dark under [data-theme="dark"]) so a
+        // theme flip reaches any surface that uses these tokens. The console
+        // currently paints with literal arbitrary-value hex instead, and is
+        // recoloured by the override sheet at the foot of index.css; these
+        // tokens are the direction of travel and the audited source of truth.
         background: {
-          DEFAULT: '#FFFFFF',
-          secondary: '#F7F6F3',
-          card: '#FFFFFF',
-          elevated: '#EFEDE8',
+          DEFAULT: 'var(--tw-page)',
+          secondary: 'var(--tw-surface-2)',
+          card: 'var(--tw-surface-2)',
+          elevated: 'var(--tw-surface-3)',
         },
         // The only accent in the console. Named by v3 role instead of a numbered
         // ramp: every value below is a v3 anchor or a tone already in use, so the
         // config and docs agree one-to-one and no in-between step is invented.
         brand: {
-          DEFAULT: '#0E7A55',
-          hover: '#0A6346',
-          soft: '#E5F3EC',
-          line: '#AFD5C6',
+          DEFAULT: 'var(--tw-brand)',
+          hover: 'var(--tw-brand)',
+          soft: 'var(--tw-green-soft)',
+          line: 'var(--tw-green-border)',
         },
         ink: {
-          DEFAULT: '#1D1F1E',
-          2: '#4A4F4C',
+          DEFAULT: 'var(--tw-ink)',
+          2: 'var(--tw-ink-2)',
           // v3 ships #7A7F7B, which measures 4.08:1 on white and 3.71:1 on
           // surface-2 - below the AA floor this audit enforces for body text.
           // Muted body text therefore stays at this AA-safe value; the audit's
           // mute floor is deliberately left unchanged. See docs/DESIGN.md.
-          muted: '#5C615D',
+          muted: 'var(--tw-muted)',
         },
         line: {
-          DEFAULT: '#E8E6E1',
-          strong: '#D4D0C7',
+          DEFAULT: 'var(--tw-line)',
+          strong: 'var(--tw-line-2)',
         },
         amber: {
           DEFAULT: '#B86E10',
           // v3 amber is 3.98:1 on white, so it is a fill/icon colour only. Amber
           // *text* uses this AA-safe darkening (5.42:1 on white).
-          text: '#9A5B00',
-          soft: '#FDF2E2',
+          text: 'var(--tw-amber-ondark)',
+          soft: 'var(--tw-amber-soft)',
         },
         danger: {
           DEFAULT: '#C03A2B',
-          text: '#8E2A21',
-          soft: '#FBE9E6',
+          text: 'var(--tw-red-ondark)',
+          soft: 'var(--tw-red-soft)',
         },
         // Secondary hue, kept because it carries meaning (shared-with-family
         // state) and not decoration.

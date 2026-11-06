@@ -161,6 +161,54 @@ def saturation(hexs):
     return max(vals) - min(vals)
 
 
+# ---- dark skin: read the palette straight out of src/index.css ----------
+# The console is recoloured for [data-theme="dark"] by a class-by-class override
+# sheet at the foot of index.css, not by editing 1317 literal-hex lines in the
+# components. That sheet is the only place the dark values exist, so the audit
+# parses IT (not a copy pasted into this script) into light->dark maps, then
+# re-runs every text/background pair the source actually renders through those
+# maps and measures the resulting contrast. If the sheet and the components
+# drift - a text hex with no dark mapping that stays dark on a dark surface -
+# the pair fails here, exactly as an unwired button would.
+INDEX_CSS = os.path.join(SRC, "index.css")
+DARK_VAR_RE = re.compile(r"(--[\w-]+)\s*:\s*(#[0-9A-Fa-f]{6})")
+DARK_RULE_RE = re.compile(
+    r"\.(bg|text|border|divide)-\\\[\\#([0-9A-Fa-f]{6})\\\][^{}]*\{[^}]*?var\((--[\w-]+)\)")
+
+
+def parse_dark_sheet(css_text):
+    """light-hex -> dark-hex maps for backgrounds and text, plus the dark page."""
+    block = re.search(r'\[data-theme=["\']dark["\']\]\s*\{([^}]*)\}', css_text, re.S)
+    vars_ = {}
+    if block:
+        for name, hexs in DARK_VAR_RE.findall(block.group(1)):
+            vars_[name] = hexs[1:].upper()
+    bg_map, fg_map = {}, {}
+    for util, light_hex, var_name in DARK_RULE_RE.findall(css_text):
+        dark_hex = vars_.get(var_name)
+        if not dark_hex:
+            continue
+        if util == "bg":
+            bg_map.setdefault(light_hex.upper(), dark_hex)
+        elif util == "text":
+            fg_map.setdefault(light_hex.upper(), dark_hex)
+    return vars_, bg_map, fg_map
+
+
+dark_vars = {}
+DARK_BG, DARK_FG = {}, {}
+residue_css = []
+if os.path.isfile(INDEX_CSS):
+    _css = open(INDEX_CSS, encoding="utf-8").read()
+    dark_vars, DARK_BG, DARK_FG = parse_dark_sheet(_css)
+    # A dark-skin hex of the retired palette must not sneak into the sheet; the
+    # residue rule below only walks .ts/.tsx, so scan the CSS file here too.
+    for _m in DARK_RESIDUE.finditer(_css):
+        residue_css.append(("index.css", _css[:_m.start()].count("\n") + 1, _m.group(0)))
+DARK_PAGE = dark_vars.get("--tw-page", "191C1B")
+DARK_SURFACE2 = dark_vars.get("--tw-surface-2", "212524")
+dark_contrast = []
+
 contrast, focus_kills, unnamed, residue, motion, gradients = [], [], [], [], [], []
 weak_greys = []
 brand_leaks = []
@@ -218,6 +266,23 @@ for rel, text in files():
                 r, where = min(ratio(fg, WHITE), ratio(fg, SURFACE)), "white/surface"
             if r < required(size):
                 contrast.append((round(r, 2), size, rel, i, "#%s" % fg, where))
+            # The same pair in the dark skin. Both colours are translated through
+            # the override sheet; a hex with no mapping stays put (near-white text
+            # already sitting on a brand fill, for instance, is correct in either
+            # theme). A text tone that stays dark on a surface that went dark is
+            # exactly a sheet/component drift, and fails here.
+            dfg = DARK_FG.get(fg.upper(), fg.upper())
+            if bgs:
+                bhex, a = bgs[0]
+                dbg = DARK_BG.get(bhex.upper(), bhex.upper())
+                deff = composite(dbg, int(a), DARK_PAGE) if a else dbg
+                dr = ratio(dfg, deff)
+                dwhere = "#%s%s" % (dbg, "/" + a if a else "")
+            else:
+                dr = min(ratio(dfg, DARK_PAGE), ratio(dfg, DARK_SURFACE2))
+                dwhere = "dark page/surface"
+            if dr < required(size):
+                dark_contrast.append((round(dr, 2), size, rel, i, "#%s->#%s" % (fg, dfg), dwhere))
 
 # ---- per-view state coverage -------------------------------------------
 # Reachability is not just the sidebar: the Dashboard quick-action strip and the
@@ -703,6 +768,19 @@ else:
         print("  %.2f:1  %spx  %s:%s  %s on %s" % (r, size, rel, i, fg, bg))
     print("  (%d occurrences, %d distinct pairs)" % (len(contrast), len(seen)))
 
+print("\n### DARK CONTRAST BELOW AA (src/index.css override sheet)")
+if not dark_contrast:
+    print("  clean")
+else:
+    fails += len(dark_contrast)
+    seen = set()
+    for r, size, rel, i, fg, bg in sorted(dark_contrast):
+        if (fg, bg) in seen:
+            continue
+        seen.add((fg, bg))
+        print("  %.2f:1  %spx  %s:%s  %s -> %s on %s" % (r, size, rel, i, fg.split('->')[0], fg.split('->')[1], bg))
+    print("  (%d occurrences, %d distinct pairs)" % (len(dark_contrast), len(seen)))
+
 section("TEXT LIGHTER THAN THE #5F646D MUTE FLOOR (greys only)", sorted(set(weak_greys))[:12])
 if len(weak_greys) > 12:
     print("  ... %d total" % len(weak_greys))
@@ -716,7 +794,7 @@ section("FOCUS RING SUPPRESSED (focus:outline-none)",
 section("ICON-ONLY BUTTONS WITH NO ACCESSIBLE NAME",
         ["%s:%s" % (r, i) for r, i in unnamed])
 
-section("DARK-SKIN TOKEN RESIDUE", ["%s:%s %s" % (r, i, t) for r, i, t in residue[:15]])
+section("DARK-SKIN TOKEN RESIDUE", ["%s:%s %s" % (r, i, t) for r, i, t in (residue + residue_css)[:15]])
 
 section("RETIRED PAPER-THEME / SERIF TOKEN IN A CONSOLE SURFACE OR DESIGN DOC (hard rule)",
         sorted(set(retired)))

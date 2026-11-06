@@ -11,6 +11,7 @@
 <meta property="og:description" content="A world map of the markets where Teyrano holds live listing inventory, read straight from the ledger and refreshed as it changes.">
 <meta property="og:url" content="https://teyrano.com/map.html">
 <meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5igTRWCkP0=" crossorigin="anonymous">
 <style>
@@ -18,6 +19,17 @@
     --bg:#ffffff;--surface:#ffffff;--surface2:#f7f6f3;--ink:#1d1f1e;--ink2:#4a4f4c;
     --mute:#5c615d;--line:#e8e6e1;--line2:#d4d0c7;--brand:#0e7a55;--brand-deep:#0a6346;
   }
+  /* Dark skin. Every surface colour is a var, so the flip only redefines the same
+     names; green fills stay put (a green button is green in either skin). The three
+     literal tokens below are the demo chip and the status dots - they are re-tuned for
+     dark so a light amber chip and a near-black stale dot do not wash out on the page. */
+  [data-theme=dark]{
+    --bg:#191c1b;--surface:#212524;--surface2:#2a2e2c;--ink:#f2f4f2;--ink2:#c9cec9;
+    --mute:#9aa19b;--line:#343937;--line2:#454b48;--brand:#0e7a55;--brand-deep:#62c9a0;
+  }
+  [data-theme=dark] .demo{background:#3b2e17;color:#e2a93f}
+  [data-theme=dark] .dot.stale{background:#e2a93f}
+  [data-theme=dark] .dot.err{background:#f08a7e}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
     font:15px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -48,7 +60,45 @@
   .note{font-size:12.5px;color:var(--mute);margin-top:10px}
   footer.top{color:var(--mute);font-size:12.5px;margin:26px 0 40px}
   .leaflet-marker-icon{font:inherit}
+  .theme-btn{margin-left:8px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .theme-btn:hover{border-color:var(--ink2)}
 </style>
+<script>
+/* Theme boot/persist. A saved choice wins over the device; the stored value is only
+   ever 'light' or 'dark'. Runs before paint (no white flash), mirrors src/lib/theme.ts,
+   and wires the header toggle. Same KEY as every other Teyrano surface. */
+(function (){
+  var KEY='teyrano_theme';
+  function syncBtn(theme){
+    var b=document.getElementById('themeBtn');
+    if(!b){return;}
+    b.setAttribute('aria-pressed',theme==='dark'?'true':'false');
+    b.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');
+    b.textContent=theme==='dark'?'☀ Light':'☽ Dark';
+  }
+  function paint(theme){
+    document.documentElement.setAttribute('data-theme',theme);
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta){meta.setAttribute('content',theme==='dark'?'#191C1B':'#FFFFFF');}
+    syncBtn(theme);
+  }
+  function initial(){
+    var s=null;try{s=localStorage.getItem(KEY);}catch(e){}
+    if(s==='dark'||s==='light'){return s;}
+    return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  paint(initial());
+  window.__toggleTheme=function(){
+    var next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+    try{localStorage.setItem(KEY,next);}catch(e){}
+    paint(next);
+  };
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('themeBtn');
+    if(b){b.addEventListener('click',function(){window.__toggleTheme();});}
+  });
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -59,6 +109,7 @@
       <a href="/#homes">Buy</a>
       <a href="/#map-sec">Market map</a>
       <a href="/app.html">Workspace</a>
+      <button type="button" id="themeBtn" class="theme-btn" aria-pressed="false" aria-label="Switch to dark theme">☽ Dark</button>
     </nav>
   </header>
 

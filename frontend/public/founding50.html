@@ -18,7 +18,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--s:#fff;--s2:#f7f6f3;--ink:#1d1f1e;--ink2:#4a4f4c;--mute:#5c615d;--line:#e8e6e1;--brand:#0e7a55;--brand2:#0a6346;--soft:#e5f3ec;--mint:#5fe0a8}
+:root{--bg:#fff;--s:#fff;--s2:#f7f6f3;--band:#1d1f1e;--ink:#1d1f1e;--ink2:#4a4f4c;--mute:#5c615d;--line:#e8e6e1;--brand:#0e7a55;--brand2:#0a6346;--gt:#0a6346;--soft:#e5f3ec;--mint:#5fe0a8}
+/* Dark skin. --band (the deliberately dark badge strip that paints --ink as a
+   background under white type) is split from --ink so a theme flip cannot turn that
+   band light behind white text. --gt is the AA-safe green TEXT (#0a6346 light on
+   white, #62c9a0 dark) and is used for the kick labels, italic accents and checkmarks;
+   --brand stays the green FILL. Fills do not move because a green button is green in
+   either skin. */
+[data-theme=dark]{--bg:#191c1b;--s:#212524;--s2:#2a2e2c;--band:#2a2e2c;--ink:#f2f4f2;--ink2:#c9cec9;--mute:#9aa19b;--line:#343937;--brand:#0e7a55;--brand2:#0a6346;--gt:#62c9a0;--soft:#1f3b2e;--mint:#5fe0a8}
+[data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] textarea,[data-theme=dark] .btn-o,[data-theme=dark] .radio label{border-color:var(--line)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
 .serif{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;letter-spacing:-.025em}
@@ -28,12 +36,14 @@ body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);c
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:99px;font:inherit;font-weight:700;font-size:15px;border:0;cursor:pointer;text-decoration:none}
 .btn-p{background:var(--brand);color:#fff}.btn-p:hover{background:var(--brand2)}
 .btn-o{background:var(--s);border:1.5px solid #d4d0c7;color:var(--ink)}
+.theme-btn{height:40px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--s);color:var(--ink);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;margin-right:10px}
+.theme-btn:hover{border-color:var(--mute)}
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center;padding:40px 0 60px}
-.k{font-size:12.5px;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.08em}
+.k{font-size:12.5px;font-weight:800;color:var(--gt);text-transform:uppercase;letter-spacing:.08em}
 h1{font-size:clamp(44px,6vw,74px);line-height:1;margin:12px 0 18px}
-h1 em,h2 em{color:var(--brand);font-style:italic}
+h1 em,h2 em{color:var(--gt);font-style:italic}
 .hero p{font-size:18px;color:var(--ink2);max-width:560px}
-.badge{background:var(--ink);color:#fff;border-radius:28px;padding:30px;position:relative;overflow:hidden}
+.badge{background:var(--band);color:#fff;border-radius:28px;padding:30px;position:relative;overflow:hidden}
 .badge .seal{width:84px;height:84px;border-radius:50%;border:2px solid var(--mint);display:grid;place-items:center;color:var(--mint);font-weight:800;font-size:13px;text-align:center;line-height:1.1;margin-bottom:18px}
 .badge h3{font-size:24px;line-height:1.2}
 .badge ul{list-style:none;margin-top:16px;display:grid;gap:10px;font-size:15px;color:#d5dad6}
@@ -50,7 +60,7 @@ h2{font-size:clamp(32px,4vw,48px);line-height:1.05;margin:8px 0 14px}
 .price{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .price small{font-size:15px;color:var(--mute);font-weight:600}
 .plan ul,.c ul{list-style:none;display:grid;gap:8px;margin:14px 0 18px;font-size:15px;color:var(--ink2)}
-.plan li::before,.c ul li::before{content:"✓  ";color:var(--brand);font-weight:800}
+.plan li::before,.c ul li::before{content:"✓  ";color:var(--gt);font-weight:800}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
 .steps div{background:var(--s);border:1px solid var(--line);border-radius:18px;padding:20px}
 .steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;margin-bottom:10px}
@@ -74,10 +84,45 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand)}
 footer{padding:30px 0 50px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 @media(max-width:900px){.hero,.g3,.g2,.steps,.row,.radio{grid-template-columns:1fr}}
 </style>
+<script>
+/* Theme boot/persist. A saved choice wins over the device; the stored value is only
+   ever 'light' or 'dark'. Runs before paint, mirrors src/lib/theme.ts and the other
+   public pages, and wires the header toggle. Same KEY across the whole product. */
+(function (){
+  var KEY='teyrano_theme';
+  function syncBtn(theme){
+    var b=document.getElementById('themeBtn');
+    if(!b){return;}
+    b.setAttribute('aria-pressed',theme==='dark'?'true':'false');
+    b.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');
+    b.textContent=theme==='dark'?'☀ Light':'☽ Dark';
+  }
+  function paint(theme){
+    document.documentElement.setAttribute('data-theme',theme);
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta){meta.setAttribute('content',theme==='dark'?'#191C1B':'#FFFFFF');}
+    syncBtn(theme);
+  }
+  function initial(){
+    var s=null;try{s=localStorage.getItem(KEY);}catch(e){}
+    if(s==='dark'||s==='light'){return s;}
+    return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  paint(initial());
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('themeBtn');
+    if(b){b.addEventListener('click',function(){
+      var next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+      try{localStorage.setItem(KEY,next);}catch(e){}
+      paint(next);
+    });}
+  });
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
-<div class="top"><div class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0e7a55"/><path d="M7.5 12.8 Q16 7.2 24.5 12.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 25.5v-8.2a3 3 0 0 1 6 0v8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Teyrano <span style="font-weight:600;color:var(--mute);font-size:14px">for agents</span></div><a class="btn btn-p" href="#apply">Apply for a seat</a></div>
+<div class="top"><div class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0e7a55"/><path d="M7.5 12.8 Q16 7.2 24.5 12.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 25.5v-8.2a3 3 0 0 1 6 0v8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Teyrano <span style="font-weight:600;color:var(--mute);font-size:14px">for agents</span></div><div style="display:flex;align-items:center"><button type="button" id="themeBtn" class="theme-btn" aria-pressed="false" aria-label="Switch to dark theme">☽ Dark</button><a class="btn btn-p" href="#apply">Apply for a seat</a></div></div>
 
 <div class="hero"><div><div class="k">Founding 50 · Dubai & Mumbai</div><h1 class="serif">Serious cross-border buyers.<br><em>Faster replies.</em><br>Deals you can close.</h1><p>Teyrano is where Indian and NRI buyers come to buy in Dubai and India — with documents checked, costs clear and deposits designed to be held in escrow until every check passes (the escrow partner is not live yet). We're inviting 50 agents to build it with us.</p><div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap"><a class="btn btn-p" href="#apply">Apply for a Founding seat</a><a class="btn btn-o" href="#how">How it works</a></div></div>
 <div class="badge"><div class="seal">FOUNDING<br>AGENT</div><h3>What Founding agents get</h3><ul><li>Teyrano Pro free for 3 months from launch</li><li>Founding Agent badge on your profile — permanently</li><li>We import your listings for you</li><li>First access to Dubai ⇄ Mumbai co-broking</li><li>Founding price on Pro after the free months</li><li>Direct line to the founder — shape the product</li></ul></div></div>
@@ -111,9 +156,9 @@ footer{padding:30px 0 50px;color:var(--mute);font-size:13px;border-top:1px solid
  <label>Biggest headache with cross-border clients (optional)<textarea name="pain" placeholder="e.g. buyers abroad back out because they can't verify documents"></textarea></label>
  <!-- Honeypot: hidden from people, attractive to bots. A filled value is dropped server-side and never stored. -->
  <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
- <p id="formerr" role="alert" style="display:none;color:var(--brand2);font-weight:700;font-size:14px"></p>
+ <p id="formerr" role="alert" style="display:none;color:var(--gt);font-weight:700;font-size:14px"></p>
  <button class="btn btn-p" type="submit">Send application</button>
- <p class="fine" id="fallback" style="display:none">Emailing instead is fine: <a href="mailto:digitaldeshu2@gmail.com" style="color:var(--brand2);font-weight:700">digitaldeshu2@gmail.com</a>.</p>
+ <p class="fine" id="fallback" style="display:none">Emailing instead is fine: <a href="mailto:digitaldeshu2@gmail.com" style="color:var(--gt);font-weight:700">digitaldeshu2@gmail.com</a>.</p>
  <p class="fine">By applying you agree we may contact you on WhatsApp or email about Teyrano. We never share your details. Reservation terms are confirmed in writing before any payment.</p>
 </form>
 <div class="done" id="done"><h3>Application received.</h3><p>We'll reach out within 2 working days.</p></div>

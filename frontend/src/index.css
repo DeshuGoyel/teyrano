@@ -4,12 +4,30 @@
 
 :root {
   color-scheme: light;
+  /* Teyrano console semantic palette. Light is the default skin; the same
+     names are redefined under [data-theme="dark"] at the foot of this file.
+     The console paints itself almost entirely with literal arbitrary-value
+     Tailwind classes (bg-[#FFFFFF], text-[#1D1F1E], ...) rather than these
+     tokens, so the dark skin is delivered by a class-by-class override sheet
+     further down that maps each literal utility to one of these variables.
+     Holding the values in variables - not scattered hexes - is what lets the
+     design audit read the dark palette straight from this file and re-measure
+     every text/background pair the console actually renders. */
+  --tw-page: #FFFFFF;
+  --tw-surface-2: #F7F6F3;
+  --tw-surface-3: #EFEDE8;
+  --tw-line: #E8E6E1;
+  --tw-line-2: #D4D0C7;
+  --tw-ink: #1D1F1E;
+  --tw-ink-2: #4A4F4C;
+  --tw-muted: #5C615D;
+  --tw-brand: #0E7A55;
 }
 
 body {
   margin: 0;
-  background-color: #FFFFFF;
-  color: #1D1F1E;
+  background-color: var(--tw-page);
+  color: var(--tw-ink);
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -35,14 +53,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #FFFFFF;
+  background: var(--tw-page);
 }
 ::-webkit-scrollbar-thumb {
-  background: #D4D0C7;
+  background: var(--tw-line-2);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #B9B3A6;
+  background: var(--tw-muted);
 }
 
 /* Safe area padding utilities */
@@ -58,3 +76,107 @@ body {
   min-height: 44px;
   min-width: 44px;
 }
+
+/* ============================================================================
+   DARK SKIN - the console theme flip
+   ----------------------------------------------------------------------------
+   Teyrano's components are painted almost entirely with literal arbitrary-value
+   Tailwind utilities (bg-[#FFFFFF], text-[#1D1F1E], border-[#E8E6E1], ...), not
+   with the semantic tokens above - a survey found 1317 such lines and zero
+   `bg-background`/`text-ink` uses. Rewriting every component onto tokens is a
+   large, risky diff for one theme; the honest, contained alternative is this
+   override sheet: for one dark element (`<html data-theme="dark">`, set by
+   src/lib/theme.ts) it remaps each literal class the console actually uses to a
+   dark variable. Values live in ONE place (the [data-theme="dark"] block) so the
+   design audit can read them from this file and re-measure the contrast of every
+   real pair, and so no component has to change. The hexes deliberately avoid the
+   retired dark-skin palette the audit bans (DARK_RESIDUE). Brand fills and the
+   near-white text that already sits on them stay untouched - a green button is
+   still a green button in either skin.
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --tw-page: #191C1B;
+  --tw-surface-2: #212524;
+  --tw-surface-3: #2A2E2C;
+  --tw-line: #343937;
+  --tw-line-2: #454B48;
+  --tw-ink: #F2F4F2;
+  --tw-ink-2: #C9CEC9;
+  --tw-muted: #9AA19B;
+  --tw-brand: #0E7A55;
+  --tw-brand-ondark: #62C9A0;
+  --tw-green-soft: #1F3B2E;
+  --tw-green-border: #2E5C46;
+  --tw-amber-ondark: #E2A93F;
+  --tw-amber-soft: #3B2E17;
+  --tw-amber-border: #5A4620;
+  --tw-red-ondark: #F08A7E;
+  --tw-red-soft: #40201C;
+  --tw-red-border: #5C2C26;
+  --tw-teal-ondark: #7FD3C7;
+  --tw-teal-soft: #1E3A36;
+  --tw-teal-border: #2E5C46;
+  background-color: var(--tw-page);
+  color: var(--tw-ink);
+}
+
+/* Surfaces: page white -> elevated surface-2, inset surface-2 -> surface-3. */
+[data-theme="dark"] .bg-\[\#FFFFFF\] { background-color: var(--tw-surface-2); }
+[data-theme="dark"] .bg-white { background-color: var(--tw-surface-2); }
+[data-theme="dark"] .bg-\[\#F7F6F3\] { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .bg-\[\#EFEDE8\] { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .bg-\[\#E8E6E1\] { background-color: var(--tw-surface-3); }
+
+/* Positive / brand tints. */
+[data-theme="dark"] .bg-\[\#E5F3EC\] { background-color: var(--tw-green-soft); }
+[data-theme="dark"] .bg-\[\#D7EBE7\] { background-color: var(--tw-green-soft); }
+[data-theme="dark"] .bg-\[\#E6F4F1\] { background-color: var(--tw-teal-soft); }
+
+/* Caution (amber) and danger (red) tints. */
+[data-theme="dark"] .bg-\[\#FDF2E2\] { background-color: var(--tw-amber-soft); }
+[data-theme="dark"] .bg-\[\#FBF3E2\] { background-color: var(--tw-amber-soft); }
+[data-theme="dark"] .bg-\[\#F7E4C4\] { background-color: var(--tw-amber-soft); }
+[data-theme="dark"] .bg-\[\#FBE9E6\] { background-color: var(--tw-red-soft); }
+[data-theme="dark"] .bg-\[\#F3D3CE\] { background-color: var(--tw-red-soft); }
+[data-theme="dark"] .bg-\[\#EBBDB6\] { background-color: var(--tw-red-soft); }
+
+/* Gradient endpoints used for skeleton/hero washes. */
+[data-theme="dark"] .from-\[\#E5F3EC\] { --tw-gradient-from: var(--tw-green-soft); }
+[data-theme="dark"] .from-\[\#F7F6F3\] { --tw-gradient-from: var(--tw-surface-3); }
+[data-theme="dark"] .via-\[\#F7F6F3\] { --tw-gradient-via: var(--tw-surface-3); }
+[data-theme="dark"] .to-\[\#FFFFFF\] { --tw-gradient-to: var(--tw-surface-2); }
+
+/* Text: the three ink tones -> light ink tones; accent text -> on-dark accents. */
+[data-theme="dark"] .text-\[\#1D1F1E\] { color: var(--tw-ink); }
+[data-theme="dark"] .text-\[\#4A4F4C\] { color: var(--tw-ink-2); }
+[data-theme="dark"] .text-\[\#5C615D\] { color: var(--tw-muted); }
+[data-theme="dark"] .text-\[\#0E7A55\] { color: var(--tw-brand-ondark); }
+[data-theme="dark"] .text-\[\#0A6346\] { color: var(--tw-brand-ondark); }
+[data-theme="dark"] .text-\[\#0F766E\] { color: var(--tw-teal-ondark); }
+[data-theme="dark"] .text-\[\#9A5B00\] { color: var(--tw-amber-ondark); }
+[data-theme="dark"] .text-\[\#8A5200\] { color: var(--tw-amber-ondark); }
+[data-theme="dark"] .text-\[\#8E2A21\] { color: var(--tw-red-ondark); }
+[data-theme="dark"] .text-\[\#8A3A2E\] { color: var(--tw-red-ondark); }
+[data-theme="dark"] .text-\[\#C03A2B\] { color: var(--tw-red-ondark); }
+
+/* Borders and dividers. */
+[data-theme="dark"] .border-\[\#E8E6E1\] { border-color: var(--tw-line); }
+[data-theme="dark"] .border-\[\#D4D0C7\] { border-color: var(--tw-line-2); }
+[data-theme="dark"] .border-\[\#AFD5C6\] { border-color: var(--tw-green-border); }
+[data-theme="dark"] .border-\[\#B9D9D4\] { border-color: var(--tw-teal-border); }
+[data-theme="dark"] .border-\[\#E7BDB7\] { border-color: var(--tw-red-border); }
+[data-theme="dark"] .border-\[\#EBBDB6\] { border-color: var(--tw-red-border); }
+[data-theme="dark"] .border-\[\#E8D4AE\] { border-color: var(--tw-amber-border); }
+[data-theme="dark"] .border-\[\#EBD3A8\] { border-color: var(--tw-amber-border); }
+[data-theme="dark"] .divide-\[\#E8E6E1\] > * + * { border-color: var(--tw-line); }
+
+/* Hover insets, so a hover that lifted a row to grey lifts it to a lighter
+   dark surface instead of to white. The audit excludes hover: variants, so
+   these are for visual coherence, not for a measured pair. */
+[data-theme="dark"] .hover\:bg-\[\#F7F6F3\]:hover { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .hover\:bg-white:hover { background-color: var(--tw-surface-2); }
+[data-theme="dark"] .hover\:text-\[\#1D1F1E\]:hover { color: var(--tw-ink); }
+[data-theme="dark"] .hover\:text-\[\#0E7A55\]:hover { color: var(--tw-brand-ondark); }
+[data-theme="dark"] .group:hover .group-hover\:text-\[\#0A6346\] { color: var(--tw-brand-ondark); }
+[data-theme="dark"] .hover\:border-\[\#D4D0C7\]:hover { border-color: var(--tw-line-2); }

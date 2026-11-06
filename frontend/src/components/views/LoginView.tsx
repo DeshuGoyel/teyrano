@@ -12,7 +12,9 @@ import { errorMessage } from '../../lib/errors';
  * failures are shown verbatim.
  */
 
-const PAGE_BG = '#FFFFFF';
+// Painted through the page token, not a fixed hex, so overscroll follows the active
+// skin - a hard #FFFFFF here would keep the document white under the dark theme.
+const PAGE_BG = 'var(--tw-page)';
 
 const PROMISES: { icon: React.ComponentType<{ className?: string }>; title: string; body: string }[] = [
   {
