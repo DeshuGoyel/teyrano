@@ -53,6 +53,12 @@ PUBLIC_ALLOWLIST = {
     # Public review feed: read-only marketplace reputation (no PII, no writes).
     ("agent_profiles.py", "/{agent_id}/reviews"),
     ("agent_profiles.py", "/subscriptions/plans"),
+    # Public founding-seat funnel: an anonymous applicant writes one inbound
+    # lead row (no account, no tenant data read, no side effect on existing
+    # records). It is honeypot- and rate-guarded, and the matching admin list
+    # ("/applications") is gated on require_platform_admin so it stays off this
+    # allowlist via the signature scan.
+    ("agent_profiles.py", "/founding-apply"),
     # Stateless calculators / curated public market content (no DB mutation, no PII).
     ("ai_agent.py", "/all-in-cost"),
     ("ai_agent.py", "/generate-listing"),

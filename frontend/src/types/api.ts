@@ -178,6 +178,26 @@ export interface UsageStats {
 }
 
 /**
+ * One row from the public founding-seat funnel (GET /agents/applications, platform
+ * admin only). Anonymous by construction: there is no user id, because an applicant
+ * has not registered. `status` is the admin's own disposition, never the applicant's.
+ */
+export interface FoundingApplication {
+  id: string;
+  full_name: string;
+  agency: string | null;
+  email: string;
+  phone: string;
+  city: string;
+  country_code: string;
+  plan: string;
+  rera_id: string | null;
+  notes: string | null;
+  status: string;
+  created_at: string;
+}
+
+/**
  * Tenant-scoped counters from GET /workspaces/{id}/stats. These are this
  * workspace's own rows — unlike UsageStats, which spans every tenant and is
  * restricted to platform administrators.

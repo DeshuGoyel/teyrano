@@ -67,6 +67,8 @@ from app.models.deal import (
 from app.models.agent_profile import (
     AgentProfile,
     AgentReview,
+    AgentApplication,
+    AgentApplicationStatus,
     Mandate,
     CoBrokeAgreement,
     AIConversation,
@@ -168,6 +170,8 @@ __all__ = [
     # Agent & AI
     "AgentProfile",
     "AgentReview",
+    "AgentApplication",
+    "AgentApplicationStatus",
     "Mandate",
     "CoBrokeAgreement",
     "AIConversation",

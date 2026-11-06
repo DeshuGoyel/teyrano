@@ -65,6 +65,40 @@ class AgentActionStatus(str, enum.Enum):
     FAILED = "failed"
 
 
+class AgentApplicationStatus(str, enum.Enum):
+    """Lifecycle of a public founding-seat application. It is a inbound
+    lead, not an account: nothing here grants platform access, and a row cannot
+    mark itself accepted - only a platform admin's write moves it past NEW."""
+    NEW = "new"
+    CONTACTED = "contacted"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+class AgentApplication(Base):
+    """A founding-seat application from the public funnel.
+
+    Deliberately anonymous: there is no ``user_id`` foreign key, because a
+    person applying for a founding seat has not registered and may never do so.
+    The row records only what they volunteered and a server-stamped received
+    time; the honeypot ``website`` field the public form carries is never
+    stored on this model at all."""
+    __tablename__ = "agent_applications"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    full_name = Column(String(255), nullable=False)
+    agency = Column(String(255), nullable=True)
+    email = Column(String(255), nullable=False, index=True)
+    phone = Column(String(50), nullable=False)
+    city = Column(String(120), nullable=False)
+    country_code = Column(String(2), nullable=False)
+    plan = Column(String(20), default="seat", nullable=False)  # seat / agency
+    rera_id = Column(String(100), nullable=True)
+    notes = Column(Text, nullable=True)
+    status = Column(String(20), default=AgentApplicationStatus.NEW.value, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
 class AgentProfile(Base):
     __tablename__ = "agent_profiles"
 

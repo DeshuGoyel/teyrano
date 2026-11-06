@@ -101,17 +101,22 @@ footer{padding:30px 0 50px;color:var(--mute);font-size:13px;border-top:1px solid
 </div></div></section>
 
 <section id="apply"><div class="wrap" style="max-width:820px"><div class="k">Apply</div><h2 class="serif">Request your <em>Founding seat.</em></h2><p style="color:var(--ink2)">No payment now. We'll call you within 2 working days, and only ask for the reservation if it's a fit for both of us.</p>
-<form id="f" onsubmit="return send(event)" style="margin-top:20px">
+<form id="f" onsubmit="return send(event)" style="margin-top:20px" autocomplete="off">
  <div class="row"><label>Full name<input name="name" required placeholder="Priya Nair"></label><label>Agency<input name="agency" required placeholder="Nair Realty"></label></div>
- <div class="row"><label>City<select name="city" required><option value="">Choose…</option><option>Dubai</option><option>Mumbai</option><option>Bengaluru</option><option>Other</option></select></label><label>Licence number (RERA / DLD BRN)<input name="licence" placeholder="e.g. BRN 12345 / A51700…"></label></div>
+ <div class="row"><label>City<select name="city" required><option value="">Choose…</option><option>Dubai</option><option>Mumbai</option><option>Bengaluru</option><option>Other</option></select></label><label>Country<select name="country" required><option value="">Choose…</option><option value="AE">United Arab Emirates</option><option value="IN">India</option></select></label></div>
  <div class="row"><label>WhatsApp number<input name="phone" required placeholder="+971… / +91…"></label><label>Email<input name="email" type="email" required placeholder="you@agency.com"></label></div>
- <div class="row"><label>Active listings<select name="listings"><option>1–10</option><option>11–30</option><option>31–100</option><option>100+</option></select></label><label>Clients abroad (NRI / Indian buyers)?<select name="abroad"><option>Often</option><option>Sometimes</option><option>Rarely</option></select></label></div>
- <div class="radio"><label><input type="radio" name="plan" value="Founding seat" checked id="r-seat"><span>Founding seat<small>₹4,999 reservation, refundable</small></span></label><label><input type="radio" name="plan" value="Agency setup" id="r-agency"><span>Agency setup<small>₹35,000 one-time, up to 5 seats</small></span></label></div>
+ <div class="row"><label>Licence number (RERA / DLD BRN)<input name="licence" placeholder="e.g. BRN 12345 / A51700…"></label><label>Active listings<select name="listings"><option>1–10</option><option>11–30</option><option>31–100</option><option>100+</option></select></label></div>
+ <div class="row"><label>Clients abroad (NRI / Indian buyers)?<select name="abroad"><option>Often</option><option>Sometimes</option><option>Rarely</option></select></label><label>&nbsp;</label></div>
+ <div class="radio"><label><input type="radio" name="plan" value="seat" checked id="r-seat"><span>Founding seat<small>₹4,999 reservation, refundable</small></span></label><label><input type="radio" name="plan" value="agency" id="r-agency"><span>Agency setup<small>₹35,000 one-time, up to 5 seats</small></span></label></div>
  <label>Biggest headache with cross-border clients (optional)<textarea name="pain" placeholder="e.g. buyers abroad back out because they can't verify documents"></textarea></label>
+ <!-- Honeypot: hidden from people, attractive to bots. A filled value is dropped server-side and never stored. -->
+ <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+ <p id="formerr" role="alert" style="display:none;color:var(--brand2);font-weight:700;font-size:14px"></p>
  <button class="btn btn-p" type="submit">Send application</button>
+ <p class="fine" id="fallback" style="display:none">Emailing instead is fine: <a href="mailto:digitaldeshu2@gmail.com" style="color:var(--brand2);font-weight:700">digitaldeshu2@gmail.com</a>.</p>
  <p class="fine">By applying you agree we may contact you on WhatsApp or email about Teyrano. We never share your details. Reservation terms are confirmed in writing before any payment.</p>
 </form>
-<div class="done" id="done"><h3>Thank you! 🎉</h3><p>Your email app has opened with your application — just press send. We'll reach out within 2 working days.</p></div>
+<div class="done" id="done"><h3>Application received.</h3><p>We'll reach out within 2 working days.</p></div>
 </div></section>
 
 <section class="faq"><div class="wrap" style="max-width:820px"><div class="k">Questions</div><h2 class="serif">Good to know.</h2>
@@ -124,10 +129,50 @@ footer{padding:30px 0 50px;color:var(--mute);font-size:13px;border-top:1px solid
 
 <footer><div class="wrap">Teyrano · Founding 50 programme · Dubai & Mumbai · Early-stage product; features and dates may change. Contact: digitaldeshu2@gmail.com</div></footer>
 <script>
+var APPLY_URL = '/api/v1/agents/founding-apply';
 function pick(p){document.getElementById(p==='agency'?'r-agency':'r-seat').checked=true;}
-function send(e){e.preventDefault();const d=new FormData(e.target);const lines=[...d.entries()].map(([k,v])=>`${k}: ${v}`).join('\n');
- const subject=encodeURIComponent(`Founding 50 application — ${d.get('name')} (${d.get('city')})`);const body=encodeURIComponent(lines);
- window.location.href=`mailto:digitaldeshu2@gmail.com?subject=${subject}&body=${body}`;
- document.getElementById('f').style.display='none';document.getElementById('done').style.display='block';return false;}
+function showErr(msg){var el=document.getElementById('formerr');el.textContent=msg;el.style.display='block';}
+function send(e){
+  e.preventDefault();
+  var form=e.target;
+  var d=new FormData(form);
+  var btn=form.querySelector('button[type=submit]');
+  document.getElementById('formerr').style.display='none';
+  var notes=[d.get('pain'),
+             d.get('listings')?('Active listings: '+d.get('listings')):'',
+             d.get('abroad')?('Clients abroad: '+d.get('abroad')):''].filter(Boolean).join(' | ');
+  var payload={
+    full_name:d.get('name'),
+    agency:d.get('agency')||null,
+    email:d.get('email'),
+    phone:d.get('phone'),
+    city:d.get('city'),
+    country_code:d.get('country'),
+    plan:d.get('plan'),
+    rera_id:d.get('licence')||null,
+    notes:notes||null,
+    website:d.get('website')||''
+  };
+  btn.disabled=true;btn.textContent='Sending\u2026';
+  fetch(APPLY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(function(r){
+      if(r.status===409){return r.json().then(function(){throw {dup:true};});}
+      if(!r.ok){throw {http:r.status};}
+      return r.json();
+    })
+    .then(function(j){
+      form.style.display='none';
+      var done=document.getElementById('done');
+      done.querySelector('p').textContent=(j&&j.next_step)?(j.next_step+'.'):'We\'ll reach out within 2 working days.';
+      done.style.display='block';
+    })
+    .catch(function(err){
+      btn.disabled=false;btn.textContent='Send application';
+      if(err&&err.dup){showErr('We already received an application for this email in the last 24 hours. If that was you, we\'ll call within 2 working days.');return;}
+      showErr('We could not submit this right now, so nothing was sent. Use the email link below instead.');
+      document.getElementById('fallback').style.display='block';
+    });
+  return false;
+}
 </script>
 </body></html>

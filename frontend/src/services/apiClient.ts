@@ -15,6 +15,7 @@ import {
   AutomationItem,
   AutomationRun,
   UsageStats,
+  FoundingApplication,
   HealthStatus,
   AuditLogResponse,
   WalletInfo,
@@ -432,6 +433,13 @@ class ApiClient {
 
   async getUsageStats(): Promise<UsageStats> {
     return await this.request<UsageStats>('/admin/usage');
+  }
+
+  // Public founding-seat applications: cross-tenant inbound leads, so the API
+  // answers only a platform administrator. No mock fallback - a failed read must
+  // surface, not be papered over with invented applicants.
+  async getFoundingApplications(): Promise<FoundingApplication[]> {
+    return await this.request<FoundingApplication[]>('/agents/applications');
   }
 
   async getHealth(): Promise<HealthStatus> {

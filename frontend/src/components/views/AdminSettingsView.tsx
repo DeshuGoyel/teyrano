@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import {
   AuditLogResponse,
+  FoundingApplication,
   HealthStatus,
   Role,
   UsageStats,
@@ -63,6 +64,12 @@ export const AdminSettingsView: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<AuditLogResponse[]>([]);
   const [adminError, setAdminError] = useState<string | null>(null);
 
+  // Public founding-seat applications are inbound leads, not tenant rows, so
+  // they read on the same platform-admin privilege but carry their own honest
+  // loading / empty / error state.
+  const [applications, setApplications] = useState<FoundingApplication[] | null>(null);
+  const [appsError, setAppsError] = useState<string | null>(null);
+
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<Role>('editor');
   const [isInviting, setIsInviting] = useState(false);
@@ -120,6 +127,8 @@ export const AdminSettingsView: React.FC = () => {
       setUsage(null);
       setAuditLogs([]);
       setAdminError(null);
+      setApplications(null);
+      setAppsError(null);
       return;
     }
     let cancelled = false;
@@ -135,6 +144,26 @@ export const AdminSettingsView: React.FC = () => {
         setUsage(null);
         setAuditLogs([]);
         setAdminError(errorMessage(err, 'Could not load platform administration data'));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPlatformAdmin]);
+
+  useEffect(() => {
+    if (!isPlatformAdmin) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const apps = await api.getFoundingApplications();
+        if (cancelled) return;
+        setApplications(apps);
+        setAppsError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setApplications(null);
+        setAppsError(errorMessage(err, 'Could not load founding applications'));
       }
     })();
     return () => {
@@ -536,6 +565,73 @@ export const AdminSettingsView: React.FC = () => {
           </>
         )}
       </div>
+
+      {/* Founding-seat applications - the public funnel, admin-only, real rows */}
+      {isPlatformAdmin && (
+        <div className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+            <div className="flex items-center space-x-2">
+              <UserPlus className="w-4 h-4 text-[#0E7A55]" />
+              <h3 className="font-semibold text-sm text-[#4A4F4C]">Founding applications</h3>
+            </div>
+            <span className="text-[11px] text-[#5C615D] font-mono">
+              {applications ? `${applications.length} received` : 'admin only'}
+            </span>
+          </div>
+
+          {appsError && (
+            <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{appsError}</span>
+            </div>
+          )}
+
+          {!appsError && applications === null && (
+            <p className="text-xs text-[#5C615D]">Loading founding applications…</p>
+          )}
+
+          {!appsError && applications !== null && applications.length === 0 && (
+            <p className="text-xs text-[#5C615D] py-2">
+              No applications have been received yet. They arrive here from the public
+              Founding 50 form.
+            </p>
+          )}
+
+          {!appsError && applications !== null && applications.length > 0 && (
+            <div className="space-y-1.5 max-h-80 overflow-y-auto">
+              {applications.map((a) => (
+                <div
+                  key={a.id}
+                  className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E8E6E1] text-xs flex items-start justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <span className="font-semibold text-[#1D1F1E] block truncate">
+                      {a.full_name}
+                      {a.agency ? <span className="text-[#5C615D] font-normal"> · {a.agency}</span> : null}
+                    </span>
+                    <span className="text-[10px] text-[#5C615D] block">
+                      {a.email} · {a.phone}
+                    </span>
+                    <span className="text-[10px] text-[#5C615D] block">
+                      {a.city}, {a.country_code} · plan {a.plan}
+                      {a.rera_id ? ` · ${a.rera_id}` : ''}
+                    </span>
+                    {a.notes && (
+                      <span className="text-[10px] text-[#4A4F4C] block mt-1 whitespace-pre-line">{a.notes}</span>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0A6346] block">{a.status}</span>
+                    <span className="text-[10px] text-[#5C615D] font-mono">
+                      {new Date(a.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Runtime health — the probe either answered or it did not */}
       <div className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-3">

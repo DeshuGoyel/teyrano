@@ -7,7 +7,7 @@ agent profiles, AI conversations, valuations, and analytics dashboards.
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 
 from app.schemas.schemas import ORMModel, UserResponse
 from app.models.property import (
@@ -1228,6 +1228,61 @@ class AgentSearchRequest(BaseModel):
     language: Optional[str] = None
     page: int = Field(1, ge=1)
     page_size: int = Field(20, ge=1, le=100)
+
+
+# ---- Founding-seat application (public funnel) ----------------------------
+
+
+class AgentApplicationCreate(BaseModel):
+    """A public founding-seat application. Anonymous by design: no ``user_id``,
+    because an applicant has not registered.
+
+    ``website`` is a honeypot. A real browser never fills the hidden field; a bot
+    does. The route treats a non-empty ``website`` as spam and stores nothing, so
+    the value is validated away at the edge and never reaches the model or a
+    column - it exists here only so the field parses without a 422 that would
+    leak to a human which control was the trap."""
+
+    full_name: str = Field(..., min_length=1, max_length=255)
+    agency: Optional[str] = Field(None, max_length=255)
+    email: EmailStr
+    phone: str = Field(..., min_length=5, max_length=50)
+    city: str = Field(..., min_length=1, max_length=120)
+    country_code: str = Field(..., min_length=2, max_length=2)
+    plan: str = Field("seat", pattern="^(seat|agency)$")
+    rera_id: Optional[str] = Field(None, max_length=100)
+    notes: Optional[str] = Field(None, max_length=4000)
+    website: Optional[str] = Field(None, max_length=2000)
+
+    @field_validator("country_code")
+    @classmethod
+    def _country_code_upper(cls, v: str) -> str:
+        return v.upper()
+
+
+class AgentApplicationReceived(BaseModel):
+    """What the public form gets back. Says only what is now true: the row was
+    written (``received``) and the promised human follow-up window. It makes no
+    claim that a seat has been reserved."""
+
+    id: str
+    status: str
+    next_step: str
+
+
+class AgentApplicationAdminResponse(ORMModel):
+    id: str
+    full_name: str
+    agency: Optional[str] = None
+    email: str
+    phone: str
+    city: str
+    country_code: str
+    plan: str
+    rera_id: Optional[str] = None
+    notes: Optional[str] = None
+    status: str
+    created_at: datetime
 
 
 # ---- Agent Review ---------------------------------------------------------

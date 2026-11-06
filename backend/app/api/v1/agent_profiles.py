@@ -24,7 +24,7 @@ own listings, their own deals), so one agent cannot touch another's records.
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import String, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -33,9 +33,12 @@ from app.core.database import get_db
 from app.core.rbac import (
     get_current_user,
     log_audit_event,
+    require_platform_admin,
     require_ws_editor,
 )
 from app.models.agent_profile import (
+    AgentApplication,
+    AgentApplicationStatus,
     AgentProfile,
     AgentReview,
     AgentSubscription,
@@ -48,6 +51,9 @@ from app.models.deal import DealRoom, DealStage
 from app.models.models import Membership, User
 from app.models.property import Listing, Property
 from app.schemas.property_os import (
+    AgentApplicationAdminResponse,
+    AgentApplicationCreate,
+    AgentApplicationReceived,
     AgentProfileCreate,
     AgentProfileResponse,
     AgentProfileUpdate,
@@ -101,6 +107,90 @@ async def _my_profile(db: AsyncSession, user: User) -> AgentProfile:
             detail="Register an agent profile first (POST /agents/profile)",
         )
     return profile
+
+
+# ============================================================================
+# Founding-seat funnel (public application + admin review)
+# ============================================================================
+
+
+# The one human-facing promise the form is allowed to make. It describes the
+# follow-up the platform performs by hand, not an automated action, so it must
+# never be reworded into a guarantee a seat has been reserved.
+FOUNDING_NEXT_STEP = "We call within 2 working days"
+
+
+@router.post("/founding-apply", response_model=AgentApplicationReceived, status_code=status.HTTP_201_CREATED)
+async def apply_founding_seat(
+    payload: AgentApplicationCreate,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Public founding-seat application. Anonymous: it writes one
+    ``agent_applications`` row and grants no access, so it sits outside the
+    authenticated surface entirely (see test_route_auth_policy allowlist).
+
+    Two non-obvious behaviours, both deliberate:
+
+    - **Honeypot.** A non-empty ``website`` is a bot. We return the same 201
+      envelope a real applicant sees and store nothing, so the reply teaches the
+      bot nothing about which field was the trap. This is not the honesty
+      contract's "write failed loudly" case: a spam submission was never a
+      legitimate write the caller expected to persist.
+    - **One application per address per 24h.** A genuine double-submit (or a
+      human retrying a form that seemed to hang) is refused with 409 rather than
+      silently becoming a second row the admin then has to de-duplicate by hand.
+    """
+    if payload.website:
+        return AgentApplicationReceived(
+            id="refused", status="received", next_step=FOUNDING_NEXT_STEP
+        )
+
+    # Compare the newest prior application in Python: SQLite's tz handling on a
+    # ``created_at >=`` bound is unreliable, and the address is indexed, so this
+    # is a single cheap lookup that behaves identically across dialects.
+    latest = (await db.execute(
+        select(AgentApplication)
+        .where(AgentApplication.email == payload.email)
+        .order_by(AgentApplication.created_at.desc())
+        .limit(1)
+    )).scalar_one_or_none()
+    if latest is not None and _aware(latest.created_at) is not None:
+        if _aware(latest.created_at) >= _now() - timedelta(hours=24):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An application for this email was received in the last 24 hours.",
+            )
+
+    application = AgentApplication(
+        **payload.model_dump(exclude={"website"}),
+        status=AgentApplicationStatus.NEW.value,
+    )
+    db.add(application)
+    await db.flush()
+    await log_audit_event(
+        db, None, "agent.founding_apply", "agent_application",
+        {"application_id": application.id, "email": payload.email, "plan": payload.plan},
+        ip=(request.client.host if request.client else None),
+    )
+    await db.refresh(application)
+    return AgentApplicationReceived(
+        id=application.id, status="received", next_step=FOUNDING_NEXT_STEP
+    )
+
+
+@router.get("/applications", response_model=List[AgentApplicationAdminResponse])
+async def list_founding_applications(
+    _admin: User = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Platform-admin review of the founding-seat funnel. Cross-tenant by
+    definition (applicants are not in any workspace), so it is gated on the
+    is_admin flag, not a workspace role."""
+    rows = (await db.execute(
+        select(AgentApplication).order_by(AgentApplication.created_at.desc())
+    )).scalars().all()
+    return list(rows)
 
 
 # ============================================================================
