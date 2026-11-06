@@ -28,6 +28,10 @@
   --r:16px;--r2:12px;--r3:999px;
   --sh:0 1px 2px rgba(29,31,30,.05),0 2px 8px rgba(29,31,30,.05);--sh2:0 18px 50px rgba(29,31,30,.16);
   --display:"Plus Jakarta Sans",system-ui,sans-serif;
+  /* Header height, shared with the sticky filter bar's `top`. One place, because a
+     header that changes height at phone width silently detaches everything stuck below
+     it if the two numbers are written twice. */
+  --hdrh:68px;
 }
 [data-theme=dark]{
   --bg:#191c1b;--surface:#212524;--surface2:#2a2e2c;--ink:#f2f4f2;--ink2:#c9cec9;--mute:#9aa19b;--line:#343937;--line2:#454b48;
@@ -61,7 +65,7 @@ img{display:block;max-width:100%}
 
 /* header */
 .hdr{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
-.hdr .wrap{height:68px;display:flex;align-items:center;gap:28px;max-width:1400px}
+.hdr .wrap{height:var(--hdrh);display:flex;align-items:center;gap:28px;max-width:1400px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em}
 .logo svg{flex:none}
 .mainnav{display:flex;gap:4px}
@@ -143,7 +147,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .trust.v{color:var(--ok)}
 
 /* search */
-.fbar{position:sticky;top:68px;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
+.fbar{position:sticky;top:var(--hdrh);z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
 .fbar .in{display:flex;gap:8px;align-items:center;padding:12px 28px;flex-wrap:wrap;max-width:1400px;margin:0 auto}
 .fbar .sbox{flex:1;min-width:260px;max-width:520px;padding:4px 4px 4px 14px;background:var(--surface);border:1.5px solid var(--line2)}
 .fbar .sbox input{height:38px;font-size:15px}
@@ -157,7 +161,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .reslist{padding:20px 24px 60px 28px}
 .reshead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 .reshead h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
-.mapcol{position:sticky;top:133px;height:calc(100vh - 133px)}
+.mapcol{position:sticky;top:calc(var(--hdrh) + 65px);height:calc(100vh - var(--hdrh) - 65px)}
 #map{height:100%;border-left:1px solid var(--line)}
 .pm{background:var(--surface);color:var(--ink);border-radius:var(--r3);padding:4px 10px;font-weight:800;font-size:12.5px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);transform:translate(-50%,-50%);border:1.5px solid transparent;cursor:pointer;display:inline-block}
 .pm.cl{background:var(--brand);color:#fff}
@@ -178,10 +182,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .facts div{font-size:13px;color:var(--mute)}
 .facts b{display:block;font-size:18px;color:var(--ink);font-weight:800}
 .snav::-webkit-scrollbar{display:none}
-.snav{scrollbar-width:none;position:sticky;top:68px;background:var(--bg);z-index:20;display:flex;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);margin-top:8px;overflow-x:auto}
+.snav{scrollbar-width:none;position:sticky;top:var(--hdrh);background:var(--bg);z-index:20;display:flex;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);margin-top:8px;overflow-x:auto}
 .snav a{padding:8px 14px;border-radius:var(--r3);font-weight:600;font-size:14px;color:var(--ink2);white-space:nowrap}
 .snav a:hover{background:var(--surface2)}
-.ls{padding:34px 0 8px;scroll-margin-top:130px}
+.ls{padding:34px 0 8px;scroll-margin-top:calc(var(--hdrh) + 62px)}
 .ls h2{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
 .ls>p.mute{margin-bottom:18px}
 .vsum{display:flex;gap:18px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:12px}
@@ -492,14 +496,42 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .steps-run i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:var(--surface2)}
 .steps-run .ok i{background:var(--oksoft);color:var(--ok)}
 @media(max-width:1000px){
-  .mainnav{display:none}.split{grid-template-columns:1fr}.mapcol{display:none}.split.showmap .mapcol{display:block;position:relative;top:0;height:60vh;order:-1}
+  /* The nav used to be switched off entirely here, which left Buy / Rent / Sell / World
+     map with no route on a phone. It stays reachable as a rail that scrolls inside
+     itself; only below 600px does the header break into two rows. */
+  .mainnav{display:flex;min-width:0;overflow-x:auto;scrollbar-width:none}.mainnav::-webkit-scrollbar{display:none}
+  .split{grid-template-columns:1fr}.mapcol{display:none}.split.showmap .mapcol{display:block;position:relative;top:0;height:60vh;order:-1}
   .lp{grid-template-columns:1fr}.sticky{position:static}.steps4{grid-template-columns:1fr 1fr}.why{grid-template-columns:1fr}.band{grid-template-columns:1fr}
   .jgrid{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(3,1fr)}.sellhero{grid-template-columns:1fr}.opt2{grid-template-columns:1fr}
   .pro{grid-template-columns:1fr}.side{position:static;height:auto}.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.plans{grid-template-columns:1fr}.pmain{padding:20px}
   .gal{grid-template-columns:1fr 1fr;grid-template-rows:220px 140px}.gal img:first-child{grid-column:1/3;grid-row:1}.gal img:nth-child(n+4){display:none}
   .nb{grid-template-columns:1fr 1fr}
 }
-@media(max-width:600px){.wrap{padding:0 16px}.reslist{padding:16px}.fbar .in{padding:10px 16px}.hdr .chipbtn .lbl{display:none}.fab .lbl{display:none}.fab{padding:0 14px}}
+@media(max-width:600px){
+  /* Phone width: the header used to be one unbreakable row that stuck out of the
+     viewport by ~45px on every route (measured in a browser; nothing static could see
+     it), and `.mainnav` was switched off at 1000px with no replacement, so Buy / Rent /
+     Sell / World map had no route at all on a phone. Below 600px it becomes two rows -
+     brand + controls, then the primary nav as a rail that scrolls inside itself. */
+  :root{--hdrh:104px}
+  .wrap{padding:0 16px}
+  .hdr .wrap{height:auto;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:8px;padding-bottom:8px}
+  .logo{font-size:18px}
+  .hdr .sp{display:none}
+  .hdr-r{gap:4px;margin-left:auto}
+  .hdr .chipbtn{padding:0 10px}
+  .hdr .btn-sm{padding:0 10px;font-size:12.5px}
+  .mainnav{display:flex;order:3;flex:1 1 100%;gap:2px;min-width:0;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+  .mainnav::-webkit-scrollbar{display:none}
+  .mainnav a{flex:none}
+  .reslist{padding:16px}
+  .fbar .in{padding:10px 16px}
+  .hdr .chipbtn .lbl{display:none}
+  .fab .lbl{display:none}
+  .fab{padding:0 14px}
+  /* .btn is nowrap by design; the hero's long CTA cannot keep that promise in 328px. */
+  .herocta .btn{white-space:normal;height:auto;padding:11px 14px;line-height:1.3;max-width:100%}
+}
 </style>
 <script>
 /* Theme boot. A saved choice wins over the device; the stored value is only ever
@@ -698,7 +730,7 @@ function pageHome(){
    <div class="seg" id="hmode"><button class="on" onclick="hm(this,'buy')">Buy</button><button onclick="hm(this,'rent')">Rent</button><button onclick="location.hash='#/sell'">Sell</button></div>
    <div class="sbox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--mute)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hq" placeholder="${esc(t.ph)}" onkeydown="if(event.key==='Enter')homeSearch()"><button class="btn btn-p" onclick="homeSearch()">Search</button></div>
   </div>
-  <div style="margin-top:16px"><button class="btn btn-o" onclick="flexModal()">✨ I'm flexible — show me the best value anywhere <span class="nw">NEW</span></button></div>
+  <div class="herocta" style="margin-top:16px"><button class="btn btn-o" onclick="flexModal()">✨ I'm flexible — show me the best value anywhere <span class="nw">NEW</span></button></div>
   <div class="cats hcats">${CATS.map(c=>`<div class="cat" onclick="location.hash='#/search?mode=buy&cat=${c[0]}'"><span>${c[1]}</span>${c[2]}</div>`).join('')}</div>
   <div class="cityrow"><a class="citychip" href="#/map" style="display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);border-color:var(--ink)">🌍 Explore the world map</a>${['Dubai','London','Mumbai','Singapore','New York','Bengaluru','Lisbon','Sydney','Miami','Toronto'].map(c=>`<button class="citychip" onclick="goCity('${c}')">${c}</button>`).join('')}</div>
  </section>
@@ -1297,8 +1329,15 @@ function route(){const h=location.hash.slice(1)||'/';const[path,qs]=h.split('?')
  if(parts[0]==='home'){const l=HOMES.find(x=>x.id===+parts[1]);if(l&&l.m==='buy'){renderMort(l);renderYield(l);}}
  if(!(parts[0]==='search'&&window._keepScroll))window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',route);
-route();
+/* The sticky offset has to match the header the browser actually laid out: `.hdr` is one
+   68px row on a desktop and two rows on a phone, and the number used to be written in
+   three rules (.fbar, .snav, .mapcol), so a taller mobile header left the filter bar stuck
+   underneath it. Measured after each render and on resize, published as the one variable
+   those rules read - whatever the header ends up as (two rows at 360px, three at 320px). */
+function syncStickyOffset(){const h=document.querySelector('.hdr');if(h)document.documentElement.style.setProperty('--hdrh',Math.round(h.getBoundingClientRect().height)+'px');}
+window.addEventListener('hashchange',()=>{route();syncStickyOffset();});
+window.addEventListener('resize',syncStickyOffset);
+route();syncStickyOffset();
 </script>
 </body>
 </html>
