@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { TaskItem, TaskStatus } from '../../types/api';
@@ -16,7 +16,7 @@ export const TasksView: React.FC = () => {
   const [newDesc, setNewDesc] = useState('');
   const [newAssignee, setNewAssignee] = useState('');
 
-  const loadTasks = async () => {
+  const loadTasks = useCallback(async () => {
     if (!currentWorkspace) {
       setLoading(false);
       return;
@@ -31,11 +31,11 @@ export const TasksView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentWorkspace]);
 
   useEffect(() => {
     loadTasks();
-  }, [currentWorkspace]);
+  }, [loadTasks]);
 
   const handleStatusChange = async (taskId: string, newStatus: TaskStatus) => {
     if (role === 'viewer') {

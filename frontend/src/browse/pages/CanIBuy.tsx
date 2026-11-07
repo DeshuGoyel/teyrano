@@ -37,7 +37,7 @@ export function CanIBuy() {
             className={p.code === passport ? 'on' : ''}
             onClick={() => { setPassport(p.code); toast(`Viewing as ${p.label}`); }}
           >
-            {p.flag} {p.label}
+            {p.label}
           </button>
         ))}
       </div>

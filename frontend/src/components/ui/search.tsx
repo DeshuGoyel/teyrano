@@ -51,7 +51,7 @@ export function HeroSearch({ onSubmit }: { onSubmit: (q: string) => void }) {
       <div className="fld">
         <label htmlFor="sPass">Your passport</label>
         <select id="sPass" value={pass} onChange={(e) => setPass(e.target.value as PassportCode)}>
-          {PASSPORTS.map((p) => (<option key={p.code} value={p.code}>{p.flag} {p.label}</option>))}
+          {PASSPORTS.map((p) => (<option key={p.code} value={p.code}>{p.label}</option>))}
         </select>
       </div>
       <button className="sbtn" type="submit" aria-label="Search homes">

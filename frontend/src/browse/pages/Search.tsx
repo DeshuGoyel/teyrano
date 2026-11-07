@@ -20,9 +20,17 @@ export function Search({ query, navigate }: { query: URLSearchParams; navigate: 
 
   // Honour a passport chosen in the search form so chips/pins/prices re-render (AC3).
   const qp = query.get('passport') as PassportCode | null;
-  useEffect(() => { if (qp && qp !== buyer.passport) buyer.setPassport(qp); }, [qp]);
+  const { passport: buyerPassport, setPassport: setBuyerPassport, onlyBuyable: buyerOnlyBuyable } = buyer;
+  useEffect(() => {
+    if (qp && qp !== buyerPassport) {
+      setBuyerPassport(qp);
+    }
+  }, [qp, buyerPassport, setBuyerPassport]);
 
-  const filters: Filters = { city, category: 'all', budget, beds, onlyBuyable: buyer.onlyBuyable, passport: buyer.passport };
+  const filters: Filters = useMemo(
+    () => ({ city, category: 'all', budget, beds, onlyBuyable: buyerOnlyBuyable, passport: buyerPassport }),
+    [city, budget, beds, buyerOnlyBuyable, buyerPassport]
+  );
   const results = useMemo(() => {
     const list = applyFilters(LISTINGS, filters);
     const inrAllIn = (id: string) => {
@@ -33,7 +41,7 @@ export function Search({ query, navigate }: { query: URLSearchParams; navigate: 
       sort === 'checks'
         ? b.checks.filter((c) => c.status === 'passed').length - a.checks.filter((c) => c.status === 'passed').length
         : (sort === 'price-asc' ? 1 : -1) * (inrAllIn(a.id) - inrAllIn(b.id)));
-  }, [city, budget, beds, sort, buyer.onlyBuyable, buyer.passport]);
+  }, [filters, sort]);
 
   return (
     <main className="w" style={{ paddingTop: 24 }}>

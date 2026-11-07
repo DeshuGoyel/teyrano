@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User, Workspace, Role } from '../types/api';
 import { TeyranoRole, GlobalHub, CurrencyCode } from '../types/propertyOS';
 import { api } from '../services/apiClient';
@@ -96,19 +96,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
    * send as X-Workspace-Id so tenant-scoped routers (wallet, verifications)
    * never silently resolve to a different workspace the user also belongs to.
    */
-  const setCurrentWorkspace = (ws: Workspace | null) => {
+  const setCurrentWorkspace = useCallback((ws: Workspace | null) => {
     setCurrentWorkspaceState(ws);
     setRole(ws?.role ?? 'viewer');
     api.setActiveWorkspace(ws?.id ?? null);
-  };
+  }, []);
 
-  const applySession = (profile: User, wsList: Workspace[]) => {
+  const applySession = useCallback((profile: User, wsList: Workspace[]) => {
     setUser(profile);
     setWorkspaces(wsList);
     // The role comes from the caller's actual workspace membership, never a
     // client-side guess. Least privilege when no workspace exists.
     setCurrentWorkspace(wsList[0] ?? null);
-  };
+  }, [setCurrentWorkspace]);
 
   useEffect(() => {
     // Restore an existing session from the stored token, if any. A stale/invalid
@@ -129,7 +129,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
     restore();
-  }, []);
+  }, [applySession]);
 
   const login = async (email: string, password: string) => {
     await api.login(email, password);

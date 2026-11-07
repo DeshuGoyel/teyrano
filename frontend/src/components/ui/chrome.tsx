@@ -43,7 +43,7 @@ export function Header({ navigate }: { navigate: (to: string) => void }) {
             value={passport}
             onChange={(e) => setPassport(e.target.value as PassportCode)}
           >
-            {PASSPORTS.map((p) => (<option key={p.code} value={p.code}>{p.flag} {p.label}</option>))}
+            {PASSPORTS.map((p) => (<option key={p.code} value={p.code}>{p.label}</option>))}
           </select>
           <select
             className="sel cur"
@@ -70,7 +70,7 @@ export function LensBar() {
   return (
     <div className="lens">
       <div className="w">
-        <span>👁 Viewing as <b>{who.flag} {who.label}</b></span>
+        <span>👁 Viewing as <b>{who.label}</b></span>
         <span>·</span>
         <span>Prices shown <b>all-in</b>, fees included, in <b>{cur.label}</b></span>
         <span className="sw" role="switch" aria-checked={onlyBuyable} tabIndex={0}

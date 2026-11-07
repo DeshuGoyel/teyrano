@@ -14,6 +14,9 @@ export interface EligibilityResult {
 }
 
 // The passports the LensBar offers in this sample build. Codes are illustrative.
+// `flag` is data, never a label prefix: Windows ships no flag font, so a regional-indicator
+// pair paints as its two letters and "🇮🇳 Indian" reads as "IN Indian". The UI renders
+// `label` alone, so the sentence means the same thing on every platform.
 export const PASSPORTS: { code: PassportCode; label: string; flag: string }[] = [
   { code: 'IN', label: 'Indian', flag: '🇮🇳' },
   { code: 'GB', label: 'British', flag: '🇬🇧' },

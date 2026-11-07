@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { ReportItem } from '../../types/api';
@@ -15,7 +15,7 @@ export const ReportsView: React.FC = () => {
   const [reportType, setReportType] = useState<'summary' | 'analytics' | 'executive'>('executive');
   const [focusArea, setFocusArea] = useState('');
 
-  const loadReports = async () => {
+  const loadReports = useCallback(async () => {
     if (!currentWorkspace) {
       setLoading(false);
       return;
@@ -25,20 +25,17 @@ export const ReportsView: React.FC = () => {
     try {
       const list = await api.getReports(currentWorkspace.id);
       setReports(list || []);
-      if (!selectedReport) {
-        const first = list?.[0];
-        if (first) setSelectedReport(first);
-      }
+      setSelectedReport((prev) => prev ?? list?.[0] ?? null);
     } catch (e) {
       setLoadError(errorMessage(e, 'Could not load reports from the server.'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentWorkspace]);
 
   useEffect(() => {
     loadReports();
-  }, [currentWorkspace]);
+  }, [loadReports]);
 
   const handleGenerateReport = async (e: React.FormEvent) => {
     e.preventDefault();

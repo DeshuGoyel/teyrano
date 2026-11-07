@@ -70,6 +70,9 @@ header .wrap{height:76px;display:flex;align-items:center;justify-content:space-b
 .hr{display:flex;gap:8px;align-items:center}
 .sel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;background:var(--surface);color:var(--ink)}
 .sel:hover{box-shadow:var(--sh)}
+/* A native select does not lay out inside `inline-flex`, so the chip drops back to
+   inline-block for the one control that is genuinely a dropdown. */
+select.sel{display:inline-block;max-width:240px;cursor:pointer}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:15px;transition:.15s}
 .btn.p{background:var(--g);color:#fff}.btn.p:hover{background:var(--gt)}
 .btn.o{background:var(--surface);border:1.5px solid var(--ink)}
@@ -151,7 +154,12 @@ main.wrap{padding-top:8px}
 .mrow{display:grid;grid-template-columns:1fr;gap:4px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--surface)}
 .mrow b{font-size:17px}
 .mrow .mkpi{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:4px}
-#map{border-radius:20px;overflow:hidden;border:1px solid var(--line);height:100%;background:var(--s3)}
+/* `z-index:0` is not decoration: Leaflet gives its own controls z-index 1000 and its
+   markers 600, and a positioned element without a z-index does not create a stacking
+   context - so the zoom buttons and city pins painted straight through the detail and
+   compare modals (measured, not read: the modal is z-index 100). Containing the map here
+   beats raising the modal, because no number wins an arms race with a library's own. */
+#map{position:relative;z-index:0;border-radius:20px;overflow:hidden;border:1px solid var(--line);height:100%;background:var(--s3)}
 .pin{background:var(--surface);color:var(--ink);font-weight:800;font-size:13px;padding:5px 10px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.22);white-space:nowrap;border:1.5px solid #fff;display:inline-flex;gap:5px;align-items:center}
 .pin i{width:7px;height:7px;border-radius:50%;background:var(--g)}
 .leaflet-div-icon{background:none;border:0}
@@ -181,9 +189,15 @@ main.wrap{padding-top:8px}
 /* cost calculator controls */
 .calc-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:20px}
 .calc-bar label{display:flex;flex-direction:column;gap:6px;font-size:11.5px;font-weight:800;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
-.calc-bar select,.calc-bar input{font:inherit;font-size:15px;font-weight:600;height:46px;padding:0 13px;border:1.5px solid var(--line2);border-radius:12px;background:var(--surface);color:var(--ink);outline:0;letter-spacing:0;text-transform:none}
+.calc-bar select,.calc-bar input{font:inherit;font-size:15px;font-weight:600;height:46px;padding:0 13px;border:1.5px solid var(--line2);border-radius:12px;background:var(--surface);color:var(--ink);outline:0;letter-spacing:0;text-transform:none;max-width:100%}
 .calc-bar select:focus,.calc-bar input:focus{border-color:var(--g)}
 .calc-bar input{width:160px}
+.calc-bar select#calcHome{max-width:100%;width:340px}
+/* The uplift is arithmetic on two numbers the server already returned, so it reads as a
+   result rather than a claim: no colour that suggests a gain, no arrow, no forecast. */
+.uplift{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 14px;padding:11px 13px;border-radius:12px;background:var(--gs);border:1px solid var(--gb);font-size:14px;color:var(--gt);font-weight:700}
+.uplift small{font-weight:600;color:var(--ink2);font-size:12.5px;letter-spacing:0}
+.uplift b{font-size:16px;letter-spacing:-.02em}
 .calc-bar .seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:12px;overflow:hidden}
 .calc-bar .seg button{height:46px;padding:0 15px;font:inherit;font-size:14px;font-weight:700;background:var(--surface);color:var(--ink2);border:0;cursor:pointer}
 .calc-bar .seg button+button{border-left:1.5px solid var(--line2)}
@@ -242,15 +256,40 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:860px){
   .wrap{padding:0 16px}.nav{display:none}
+  /* The header row is three items on a space-between line: at phone width the passport
+     select pushed Sign in 38px past the edge, so the row wraps and takes its own bottom
+     padding when it does. The lens bar already scrolls - its overflow lives inside
+     .lens .wrap, which has its own overflow-x:auto - so it needs nothing here. */
+  header .wrap{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;gap:10px}
+  .hr{margin-left:auto}
   .hbox{min-height:460px;border-radius:22px}.hin{padding:0 20px 64px}
   .grid{grid-template-columns:1fr 1fr;gap:20px 12px}
   .split{grid-template-columns:1fr;height:auto}#map{height:340px}
-  .trust,.costs,.band{grid-template-columns:1fr}.costs{padding:24px}.trust{padding:28px}.band .tx{padding:30px}
+  /* A bare `1fr` is really `minmax(auto,1fr)`, and the `auto` minimum means the column
+     refuses to go under its content's min-content width. The min-content of the cost panel
+     is the widest option in the home picker - a real listing title - so on a phone the
+     section measured 392px inside a 328px page and the whole document scrolled sideways.
+     `minmax(0,1fr)` removes that floor and lets the controls above actually shrink. */
+  .trust,.costs,.band{grid-template-columns:minmax(0,1fr)}.costs{padding:24px}.trust{padding:28px}.band .tx{padding:30px}
   .cities{grid-template-columns:1fr}
   .steps{grid-template-columns:1fr}
   footer .wrap{grid-template-columns:1fr 1fr}
 }
 @media(max-width:480px){.grid{grid-template-columns:1fr}}
+/* The calculator bar is the only place on this page with controls that cannot shrink to a
+   phone: a long real listing title in the picker, and two stage labels side by side. The
+   trap is that select/input elements default to flex-shrink:0 and every flex item defaults
+   to min-width:auto, so width:100% alone shrinks nothing - the intrinsic width of the
+   longest option is what the whole section reports, sideways scroll included. The fix has
+   to say min-width:0 and flex:1 everywhere, label stacked at full width on phones. */
+@media(max-width:560px){
+  .costs{min-width:0}
+  .calc-bar{gap:10px}
+  .calc-bar label{width:100%;min-width:0}
+  .calc-bar select,.calc-bar input{width:100%;min-width:0;flex:1 1 auto}
+  .calc-bar .seg{display:flex;width:100%;min-width:0}
+  .calc-bar .seg button{flex:1 1 0;min-width:0;padding:0 8px;font-size:13px;white-space:normal}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>
@@ -299,14 +338,17 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   </nav>
   <div class="hr">
     <button class="sel" id="themeBtn" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle dark mode">&#9789;</button>
-    <button class="sel" id="ppBtn" title="Choose the passport you would buy with">🇮🇳 Indian · NRI</button>
+    <!-- No flag emoji in any label: Windows ships no flag font, so the regional-indicator
+         pair renders as the two letters "IN" and the chip read "IN Indian · NRI". -->
+    <select class="sel" id="ppBtn" aria-label="The passport you would buy with" title="Choose the passport you would buy with"></select>
     <a class="btn d sm" href="/app.html">Sign in</a>
   </div>
 </div>
 <div class="lens"><div class="wrap">
-  <span>👁 Viewing as <b id="lensWho">🇮🇳 Indian (NRI)</b></span><span>·</span>
-  <span>Eligibility is an <b>illustrative rule, not legal advice</b></span>
-  <button class="lchg" id="ppChange">Change</button>
+  <span>👁 Viewing as <b id="lensWho">🇮🇳 Indian (NRI)</b></span>
+  <!-- One sentence, one control. The eligibility rule is stated in full where a number is
+       attached to it (the calculator note and the per-card chip); repeating it here, beside a
+       "Change" link that only cycled the same chip, was three ways to say one thing. -->
   <span class="sw" role="switch" id="onlySw" aria-checked="false" tabindex="0"><span class="tg" id="onlyTg"></span>Only homes I can buy</span>
 </div></div></header>
 
@@ -318,7 +360,7 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     <div class="hin">
       <span class="kick">🛡️ Every home read straight from the ledger</span>
       <h1>Find a home abroad you can actually trust.</h1>
-      <p>Every listing shows the registry checks a reviewer has filed, their source and date, the all-in cost for the jurisdiction, and what is still not checked. No invented badges.</p>
+      <p>Every home carries the registry checks a reviewer has actually filed, with their source and date. No invented badges.</p>
     </div>
   </div>
 </div></section>
@@ -359,12 +401,13 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     <div>
       <span class="kick2">No surprises at signing</span>
       <h2>What will it really cost you?</h2>
-      <p class="l">Pick a market, type any budget, and the total is computed on the server from the same jurisdiction pack that prices every card: state-wise stamp duty and registration, under-construction GST, buyer TDS and typical legal, agency and society charges. An estimate off published reference rates, not a quote.</p>
+      <p class="l">Pick a market, type any budget, and the total is computed on the server from the same jurisdiction pack that prices every card: state-wise stamp duty and registration, under-construction GST, buyer TDS and typical legal, agency and society charges.</p>
       <div class="warnbox" id="eligNote"></div>
     </div>
     <div class="cpanel">
       <div class="calc-bar">
         <label>Market<select id="calcCity" onchange="calcCity(this.value)"></select></label>
+        <label>Home<select id="calcHome" onchange="calcHome(this.value)" aria-label="Price one home from the ledger instead of a budget"></select></label>
         <label>Budget<input id="calcPrice" type="number" min="0" step="100000" inputmode="numeric" aria-label="Budget in the market currency" oninput="calcPrice(this.value)"></label>
         <label>Stage<div class="seg" role="group" aria-label="Construction stage"><button type="button" id="stReady" class="on" onclick="calcStage('ready')">Ready to move</button><button type="button" id="stUc" onclick="calcStage('under_construction')">Under construction</button></div></label>
       </div>
@@ -379,9 +422,9 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   <!-- STEPS -->
   <div class="sh"><div><h2>Buying from another country, made simple</h2></div></div>
   <div class="steps">
-    <div class="st"><span class="n">1</span><h3>Shortlist from the ledger</h3><p>Every listing shows its seven checks, the checks a reviewer has actually filed, and the all-in cost for its jurisdiction.</p></div>
-    <div class="st"><span class="n">2</span><h3>Read what is behind each tick</h3><p>A passed check names its source and the date it was verified. Anything not yet run is shown as not checked, so you can see the gaps.</p></div>
-    <div class="st"><span class="n">3</span><h3>Bring your own lawyer</h3><p>Teyrano is a technology platform, not a broker, and never holds your money. A ✓ is a dated record, never a legal opinion or a title guarantee.</p></div>
+    <div class="st"><span class="n">1</span><h3>Shortlist from the ledger</h3><p>Filter by market, budget and passport. The grid is the ledger itself - nothing is inserted to fill a page.</p></div>
+    <div class="st"><span class="n">2</span><h3>Read what is behind each tick</h3><p>Open a check to see who filed it, against which source, on what date.</p></div>
+    <div class="st"><span class="n">3</span><h3>Bring your own lawyer</h3><p>A ✓ is a dated record, not a legal opinion or a title guarantee. Keep your own lawyer; the money never sits with us.</p></div>
   </div>
 
   <!-- AGENTS -->
@@ -402,9 +445,9 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     <div><a class="logo" href="/">teyrano</a><p style="margin-top:10px;max-width:320px">Buy a home anywhere. Know everything before you pay.</p></div>
     <div><h4>Buy</h4><a href="#homes">Browse homes</a><a href="#map-sec">Markets</a><a href="#cost">All-in cost</a></div>
     <div><h4>Teyrano</h4><a href="#trust">How we verify</a><a href="#agents">For agents</a><a href="/app.html">Console sign-in</a></div>
-    <div><h4>Legal</h4><a href="/app.html">Terms</a><a href="/app.html">Privacy &amp; Consent</a><a href="/app.html">We are not a broker</a><a href="/app.html">Grievance officer</a></div>
+    <div><h4>Legal</h4><p style="font-size:13.5px;line-height:1.5">Teyrano is a technology platform, not a broker, and never holds customer funds. Data export and deletion are self-service under Privacy &amp; Consent in the signed-in console. No terms page is published yet, so a question or a complaint reaches the founder by <a style="display:inline;padding:0" href="mailto:digitaldeshu2@gmail.com?subject=Teyrano">email</a>.</p></div>
   </div>
-  <div class="fine"><span id="fineSnapshot">Catalogue read from the live ledger.</span><span>Teyrano is a platform, not a broker, and never holds customer funds.</span></div>
+  <div class="fine"><span id="fineSnapshot">Catalogue read from the live ledger.</span><span>Figures are estimates off published reference rates.</span></div>
 </footer>
 
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="md" role="dialog" aria-modal="true" aria-label="Home detail" id="md"></div></div>
@@ -427,8 +470,17 @@ var ICON = {Apartment:'🏢',Villa:'🏡',House:'🏠',Plot:'🌾',Land:'🌾',O
 
 var S = {cards:[], markets:[], map:null, fx:null, status:'loading', demo:false,
          pass:'in', only:false, city:'', cmp:[], saved:{},
-         calc:{city:'', cc:'', price:0, stage:'ready'}};
+         calc:{city:'', cc:'', price:0, stage:'ready', home:''}};
 try { S.saved = JSON.parse(localStorage.getItem('teyrano_public_saved') || '{}') || {}; } catch (e) { S.saved = {}; }
+/* The passport is a lens over the whole page, so it survives a reload like the saved homes
+   do. An unknown stored code falls back to the default rather than rendering a blank. */
+try { var _pp = localStorage.getItem('teyrano_public_pass'); if (_pp && PASSPORTS.some(function(p){return p[0]===_pp;})) S.pass = _pp; } catch (e) {}
+
+/* Flag emoji are not decoration this product can rely on: Windows ships no flag font, so
+   the regional-indicator pair paints as its two letters and the chip read "IN Indian ·
+   NRI". Labels are shown without them, on every platform, so one sentence means one thing.
+   The codes stay in PASSPORTS untouched - only the display text is stripped. */
+function plain(s){ return String(s).replace(/(\uD83C[\uDDE6-\uDDFF]){2}\s?/g, ''); }
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function sym(cur){return SYM[cur] || (cur ? cur+' ' : '');}
@@ -613,6 +665,12 @@ function renderCities(){
    the statutory breakdown and we render it field-by-field. */
 var calcTimer=null;
 function marketByCity(city){ return S.markets.filter(function(m){return m.city===city;})[0]||S.markets[0]||null; }
+function calcListing(){
+  if(!S.calc.home) return null;
+  var m=marketByCity(S.calc.city), list=(m&&m.listings)||[];
+  for(var i=0;i<list.length;i++){ if(String(list[i].id)===String(S.calc.home)) return list[i]; }
+  return null;
+}
 function renderCost(){
   var note=byId('eligNote'), out=byId('calcOut'), sel=byId('calcCity');
   if(S.status!=='ready'){ out.innerHTML='<div class="skel" style="height:180px"></div>'; note.textContent=''; return; }
@@ -622,16 +680,34 @@ function renderCost(){
   }
   var m=marketByCity(S.calc.city||S.city); S.calc.city=m.city; sel.value=m.city;
   S.calc.cc=m.country_code||'';
-  // default budget = the median listing price in this market, a real number off the feed
-  var prices=(m.listings||[]).map(function(c){return c.price;}).filter(function(p){return p>0;}).sort(function(a,b){return a-b;});
-  if(!S.calc.price) S.calc.price=prices.length?prices[Math.floor(prices.length/2)]:0;
+  /* The home picker is what turns this from a budget calculator into a listing one:
+     choosing a row takes its list price and the construction stage the ledger already
+     records for it, so the stage stops being a guess about someone's hypothetical flat. */
+  var hs=byId('calcHome'), list=m.listings||[];
+  hs.innerHTML='<option value="">Any budget - type a figure</option>'+list.map(function(c){
+    return '<option value="'+esc(c.id)+'">'+esc(c.title)+' \u00b7 '+esc(c.property_type||'home')+' \u00b7 '+money(c.price,c.currency)+'</option>';
+  }).join('');
+  if(!calcListing()) S.calc.home='';
+  hs.value=S.calc.home;
+  var pick=calcListing();
+  if(pick){
+    S.calc.price=pick.price;
+    if(pick.all_in&&pick.all_in.construction_stage) S.calc.stage=pick.all_in.construction_stage;
+  } else {
+    // default budget = the median listing price in this market, a real number off the feed
+    var prices=list.map(function(c){return c.price;}).filter(function(p){return p>0;}).sort(function(a,b){return a-b;});
+    if(!S.calc.price) S.calc.price=prices.length?prices[Math.floor(prices.length/2)]:0;
+  }
   var pi=byId('calcPrice'); if(document.activeElement!==pi) pi.value=S.calc.price;
   byId('stReady').classList.toggle('on',S.calc.stage!=='under_construction');
   byId('stUc').classList.toggle('on',S.calc.stage==='under_construction');
   calcAllIn();
 }
-function calcCity(v){ S.calc.city=v; S.calc.price=0; renderCost(); }
-function calcPrice(v){ S.calc.price=Math.max(0,Number(v)||0); if(calcTimer)clearTimeout(calcTimer); calcTimer=setTimeout(calcAllIn,300); }
+function calcCity(v){ S.calc.city=v; S.calc.home=''; S.calc.price=0; renderCost(); }
+/* Typing a figure means you are pricing a budget, not the home in the picker, so the
+   picker goes back to "any budget" rather than sitting there contradicting the number. */
+function calcPrice(v){ S.calc.home=''; var h=byId('calcHome'); if(h) h.value=''; S.calc.price=Math.max(0,Number(v)||0); if(calcTimer)clearTimeout(calcTimer); calcTimer=setTimeout(calcAllIn,300); }
+function calcHome(v){ S.calc.home=v; renderCost(); }
 function calcStage(v){ S.calc.stage=v; byId('stReady').classList.toggle('on',v!=='under_construction'); byId('stUc').classList.toggle('on',v==='under_construction'); calcAllIn(); }
 function calcAllIn(){
   var out=byId('calcOut'), note=byId('eligNote');
@@ -650,7 +726,8 @@ function calcAllIn(){
     return r.json();
   }).then(function(a){
     var cur=a.currency, rows='';
-    rows+='<div class="head"><span class="mute">All-in \u00b7 '+esc(S.calc.city)+' \u00b7 '+esc(S.calc.stage==='under_construction'?'under construction':'ready to move')+'</span><b>'+money(a.total_cost,cur)+'</b></div>';
+    var pick=calcListing();
+    rows+='<div class="head"><span class="mute">All-in \u00b7 '+esc(S.calc.city)+' \u00b7 '+esc(S.calc.stage==='under_construction'?'under construction':'ready to move')+(pick?(' \u00b7 '+esc(pick.property_type||'home')):'')+'</span><b>'+money(a.total_cost,cur)+'</b></div>';
     rows+='<div class="crow2"><span>Property price</span><b>'+money(a.property_price,cur)+'</b></div>';
     rows+='<div class="crow2"><span>Stamp duty</span><b>'+money(a.stamp_duty,cur)+'</b></div>';
     rows+='<div class="crow2"><span>Registration fee</span><b>'+money(a.registration_fee,cur)+'</b></div>';
@@ -659,6 +736,19 @@ function calcAllIn(){
     rows+='<div class="crow2"><span>Agent commission</span><b>'+money(a.agent_commission,cur)+'</b></div>';
     rows+='<div class="crow2"><span>Other charges</span><b>'+money(a.other_charges,cur)+'</b></div>';
     rows+='<div class="crow2 total"><span>You pay (all-in)</span><b>'+money(a.total_cost,cur)+'</b></div>';
+    /* The uplift is arithmetic on the two figures already on screen - what the jurisdiction
+       pack adds to the price in front of you. It is deliberately not a gain: nothing here
+       says what the home will be worth later, because no consented price history in this
+       repository would back that number. */
+    var base=(a.property_price!=null?a.property_price:price);
+    if(base>0 && a.total_cost!=null){
+      var pct=(a.total_cost-base)/base*100;
+      if(isFinite(pct)){
+        rows+='<div class="uplift"><b>'+(pct>=0?'+':'\u2212')+Math.abs(pct).toFixed(1)+'%</b><span>over '
+          +(pick?'this home\u2019s list price':'the price you entered')+'</span><small>'
+          +money(base,cur)+' \u2192 '+money(a.total_cost,cur)+'</small></div>';
+      }
+    }
     if(a.tds) rows+='<div class="tds"><span>TDS withheld under 194-IA \u2014 credited to the seller, not added to your total</span><b>'+money(a.tds,cur)+'</b></div>';
     if(cur!=='INR'){ var inr=toINR(a.total_cost,cur); if(inr!=null) rows+='<div class="tds"><span>\u2248 in \u20b9 at reference FX</span><b>'+money(inr,'INR')+'</b></div>'; }
     var prov=(a.breakdown_notes||[]).map(function(p){return '<span>\u00b7 '+esc(p)+'</span>';}).join('');
@@ -667,7 +757,7 @@ function calcAllIn(){
     out.innerHTML=rows;
     var e=eligible(S.calc.cc, S.pass);
     note.textContent='Illustrative rule \u2014 not legal advice. For '
-      +(PASSPORTS.filter(function(p){return p[0]===S.pass;})[0]||['','?'])[1]
+      +plain((PASSPORTS.filter(function(p){return p[0]===S.pass;})[0]||['','?'])[1])
       +' buying in '+esc(S.calc.city)+': '+e[1];
   }).catch(function(err){
     out.innerHTML='<div class="empty"><b>Calculator not reachable</b><br>'+esc(String(err.message||err))+'</div>';
@@ -697,10 +787,23 @@ function openM(id){
     +'</div>'
     +'<h4 style="margin:18px 0 6px;font-size:16px">The seven checks</h4><div class="clist" style="margin-top:4px">'+checks+'</div>'
     +(allin?'<h4 style="margin:18px 0 6px;font-size:16px">All-in breakdown</h4>'+allin:'')
-    +'<p class="mute" style="font-size:12.5px;margin-top:14px">A passed check means a reviewer filed a passed result against the named source on that date. It is not a legal opinion or a title guarantee. All-in is an estimate off reference rates, not a quote. Teyrano never holds your money.</p>'
-    +'<button class="btn o" style="margin-top:12px;width:100%" onclick="toggleCmp(\''+esc(c.id)+'\')">'+(S.cmp.indexOf(c.id)>-1?'✓ In comparison':'+ Add to comparison')+'</button>'
+    +'<p class="mute" style="font-size:12.5px;margin-top:14px">A ✓ names the source a reviewer filed it against and the date. All-in is an estimate off reference rates, not a quote.</p>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'
+    +'<button class="btn o" style="flex:1;min-width:170px" onclick="toggleCmp(\''+esc(c.id)+'\')">'+(S.cmp.indexOf(c.id)>-1?'✓ In comparison':'+ Add to comparison')+'</button>'
+    +'<button class="btn p" style="flex:1;min-width:170px" onclick="priceHere(\''+esc(c.id)+'\')">Price it all-in</button>'
     +'</div>';
   byId('ov').classList.add('on'); document.body.style.overflow='hidden';
+}
+/* The card and the calculator read the same jurisdiction pack, so a reader can move a home
+   into the panel without retyping a figure - and the stage that arrives is the one the
+   ledger records for that home, not the panel's last guess. */
+function priceHere(id){
+  var c=S.cards.filter(function(x){return x.id===id;})[0]; if(!c) return;
+  S.calc.city=c.city; S.calc.home=String(c.id); S.calc.price=c.price;
+  if(c.all_in&&c.all_in.construction_stage) S.calc.stage=c.all_in.construction_stage;
+  closeM(); renderCost();
+  byId('cost').scrollIntoView({behavior:'smooth',block:'start'});
+  toast('Calculator priced with '+c.title);
 }
 function closeM(){ byId('ov').classList.remove('on'); document.body.style.overflow=''; }
 document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeM(); });
@@ -749,11 +852,18 @@ function openCmp(){
 /* ---- passport / filter switches ---- */
 function setCity(c){ S.city=c; renderGrid(); }
 function syncPass(){
-  var p=PASSPORTS.filter(function(x){return x[0]===S.pass;})[0]||PASSPORTS[0];
-  byId('ppBtn').textContent=p[1]; byId('lensWho').textContent=p[2];
+  var p=PASSPORTS.filter(function(x){return x[0]===S.pass;})[0]||PASSPORTS[0]; S.pass=p[0];
+  var sel=byId('ppBtn');
+  if(sel.tagName!=='SELECT'){return;}
+  if(sel.options.length!==PASSPORTS.length){
+    sel.innerHTML=PASSPORTS.map(function(x){return '<option value="'+x[0]+'">'+esc(plain(x[1]))+'</option>';}).join('');
+  }
+  sel.value=p[0]; byId('lensWho').textContent=plain(p[2]);
 }
-byId('ppBtn').onclick=function(){ var i=PASSPORTS.map(function(x){return x[0];}).indexOf(S.pass); S.pass=PASSPORTS[(i+1)%PASSPORTS.length][0]; syncPass(); renderGrid(); renderCost(); };
-byId('ppChange').onclick=function(e){ e.preventDefault(); byId('ppBtn').click(); };
+/* Was a button that cycled four passports on click with no way to see the other three,
+   and a "Change" link that did the same thing again. A select shows the choices, is
+   keyboard-operable and names itself to a screen reader. */
+byId('ppBtn').onchange=function(){ S.pass=this.value; try{ localStorage.setItem('teyrano_public_pass',S.pass); }catch(e){} syncPass(); renderGrid(); renderCost(); };
 function flipOnly(){ S.only=!S.only; byId('onlyTg').classList.toggle('on',S.only); byId('onlySw').setAttribute('aria-checked',String(S.only)); renderGrid(); }
 byId('onlySw').onclick=flipOnly;
 byId('onlySw').onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); flipOnly(); } };

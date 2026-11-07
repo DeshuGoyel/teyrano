@@ -364,11 +364,11 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     }
   };
 
-  const queueItems = queue?.items ?? [];
   const pendingBadges = useMemo(
-    () => queueItems.filter((item) => item.passed_checks < item.total_checks),
-    [queueItems],
+    () => (queue?.items ?? []).filter((item) => item.passed_checks < item.total_checks),
+    [queue?.items],
   );
+  const queueItems = queue?.items ?? [];
   const consentedCount = memories.filter((m) => m.consent).length;
   const exportRows = (job: ExportJob) =>
     Object.values(job.sections || {}).reduce((total, n) => total + (Number(n) || 0), 0);

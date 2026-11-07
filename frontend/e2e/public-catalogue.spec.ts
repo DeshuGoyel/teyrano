@@ -32,21 +32,21 @@ function checks(passed: number, filed: number) {
 }
 
 function card(over: Record<string, unknown>) {
-  const merged: any = { passed: 0, filed: 0, ...over };
+  const merged: Record<string, unknown> = { passed: 0, filed: 0, ...over };
   const currency = (merged.currency as string) || 'INR';
   const price = (merged.price as number) || 1000000;
-  const base: any = {
+  const base: Record<string, unknown> = {
     id: merged.id, path: `/homes/${merged.id}`, title: merged.title,
     city: merged.city, country_code: merged.country_code, price, currency,
     price_per_sqft: null, is_negotiable: false, property_type: merged.property_type || 'apartment',
     bedrooms: 2, bathrooms: 2, carpet_area_sqft: 950, rera_id: null, oc_cc_status: null,
     listed_on: '2026-10-01',
-    checks: checks(merged.passed, merged.filed),
+    checks: checks(merged.passed as number, merged.filed as number),
     checks_filed: merged.filed, checks_passed: merged.passed, checks_total: 7,
     all_in: {
       list_price: price, total: merged.allInTotal ?? Math.round(price * 1.1), currency: merged.allInCurrency || currency,
       listing_currency: currency, currency_mismatch: !!merged.allInCurrency && merged.allInCurrency !== currency,
-      tds_withheld: 0, state_code: null, construction_stage: null,
+      tds_withheld: 0, state_code: null, construction_stage: merged.stage ?? null,
       lines: [
         { key: 'stamp_duty', label: 'Stamp duty', amount: Math.round(price * 0.05) },
         { key: 'registration', label: 'Registration', amount: Math.round(price * 0.01) },
@@ -57,17 +57,17 @@ function card(over: Record<string, unknown>) {
   return base;
 }
 
-function market(city: string, cc: string, listings: any[]) {
+function market(city: string, cc: string, listings: Array<Record<string, unknown>>) {
   return {
     city, country_code: cc, slug: city.toLowerCase(), homes: listings.length,
-    with_evidence: listings.filter((l) => l.checks_filed > 0).length,
-    with_result: listings.filter((l) => l.checks_passed > 0).length,
-    fully_verified: listings.filter((l) => l.checks_passed === 7).length,
+    with_evidence: listings.filter((l) => (l.checks_filed as number) > 0).length,
+    with_result: listings.filter((l) => (l.checks_passed as number) > 0).length,
+    fully_verified: listings.filter((l) => (l.checks_passed as number) === 7).length,
     checks_possible: listings.length * 7,
-    checks_filed: listings.reduce((a, l) => a + l.checks_filed, 0),
-    checks_passed: listings.reduce((a, l) => a + l.checks_passed, 0),
+    checks_filed: listings.reduce((a, l) => a + (l.checks_filed as number), 0),
+    checks_passed: listings.reduce((a, l) => a + (l.checks_passed as number), 0),
     latest_verified_on: null,
-    price_range: [{ currency: listings[0]?.currency || 'INR', min: listings[0]?.price || 0, max: listings[0]?.price || 0 }],
+    price_range: [{ currency: (listings[0]?.currency as string) || 'INR', min: (listings[0]?.price as number) || 0, max: (listings[0]?.price as number) || 0 }],
     listings,
   };
 }
@@ -81,7 +81,7 @@ const MAP = {
 
 async function stub(
   page: import('@playwright/test').Page,
-  over: { catalogue?: any; map?: any; fx?: any; catalogueStatus?: number } = {},
+  over: { catalogue?: unknown; map?: unknown; fx?: unknown; catalogueStatus?: number } = {},
 ) {
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -103,7 +103,7 @@ async function stub(
 function twoMarketsSnapshot(demo: boolean) {
   const dubai = market('Dubai', 'AE', [
     card({ id: 'dxb-1', title: 'Marina apartment, full sea view', city: 'Dubai', country_code: 'AE', currency: 'AED', price: 2400000, passed: 7, filed: 7 }),
-    card({ id: 'dxb-2', title: 'JVC studio, long lease', city: 'Dubai', country_code: 'AE', currency: 'AED', price: 980000, passed: 5, filed: 6 }),
+    card({ id: 'dxb-2', title: 'JVC studio, long lease', city: 'Dubai', country_code: 'AE', currency: 'AED', price: 980000, passed: 5, filed: 6, property_type: 'studio', stage: 'under_construction' }),
   ]);
   const mumbai = market('Mumbai', 'IN', [
     card({ id: 'bom-1', title: 'Powai apartment, lake side, 3BHK', city: 'Mumbai', country_code: 'IN', currency: 'INR', price: 31000000, passed: 0, filed: 0 }),
@@ -198,9 +198,10 @@ test.describe('public catalogue @1280px', () => {
     await expect(bom1.locator('.cb')).toContainText(/NRIs and Indian citizens can buy/);
     await expect(bom1).not.toHaveClass(/dim/);
 
-    // Cycle the passport to British (one click past IN).
-    await page.locator('#ppBtn').click();
-    await expect(page.locator('#ppBtn')).toContainText('British');
+    // The passport control is a select now, so the choice is made by name rather than by
+    // clicking a chip four times and hoping you stopped on the right one.
+    await page.locator('#ppBtn').selectOption('gb');
+    await expect(page.locator('#ppBtn')).toHaveValue('gb');
     await expect(bom1.locator('.cb.n')).toContainText(/Non-resident foreigners generally cannot/);
     await expect(bom1).toHaveClass(/dim/);
 
@@ -213,13 +214,48 @@ test.describe('public catalogue @1280px', () => {
     await stub(page, { catalogue: twoMarketsSnapshot(false) });
     await page.goto('/');
     await clickCity(page, 'Mumbai');
-    await page.locator('#ppBtn').click(); // British
+    await page.locator('#ppBtn').selectOption('gb'); // British
     await expect(page.locator('#grid .card')).toHaveCount(1);
 
     await page.locator('#onlySw').click();
     await expect(page.locator('#onlySw')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#grid .card')).toHaveCount(0);
     await expect(page.locator('#grid .empty')).toContainText('Nothing matches your filter');
+  });
+
+  test('the passport control lists its choices as words, not as flag letters', async ({ page }) => {
+    // Windows ships no flag font, so a regional-indicator pair paints as its two letters:
+    // the chip read "IN Indian · NRI" - the letters plus the word for the same thing. The
+    // labels are stripped on every platform, which is only provable by reading them back.
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+
+    const labels = await page.locator('#ppBtn option').allInnerTexts();
+    expect(labels.map((l) => l.trim())).toEqual(['Indian · NRI', 'British', 'British · OCI', 'Emirati']);
+    await expect(page.locator('#lensWho')).toHaveText('Indian (NRI)');
+  });
+
+  test('the lens bar states the lens once', async ({ page }) => {
+    // The eligibility rule used to be written three times on one screen: the lens bar, the
+    // per-card chip and the calculator note. It now reads once where a number is attached
+    // to it, so this asserts the lens bar carries no second copy.
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    const lens = (await page.locator('.lens').innerText()).replace(/\s+/g, ' ').trim();
+    expect(lens).toContain('Viewing as Indian (NRI)');
+    expect(lens).not.toMatch(/illustrative|legal advice/i);
+    await expect(page.locator('#ppChange')).toHaveCount(0);
+  });
+
+  test('the passport survives a reload, because it is a lens over the whole page', async ({ page }) => {
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await page.locator('#ppBtn').selectOption('ae');
+    await expect(page.locator('#lensWho')).toHaveText('Emirati');
+
+    await page.reload();
+    await expect(page.locator('#ppBtn')).toHaveValue('ae');
+    await expect(page.locator('#lensWho')).toHaveText('Emirati');
   });
 
   test('compare of a Dubai and a Mumbai home shows totals in ₹ with the FX date', async ({ page }) => {
@@ -363,6 +399,82 @@ test.describe('public cost calculator @1280px', () => {
     await expect(page.locator('#stReady')).not.toHaveClass(/on/);
   });
 
+  // The listing calculator is what the panel was missing: before it, the stage was a guess
+  // about a hypothetical flat and nothing on screen tied the answer to a real home. These
+  // journeys pick rows that exist in the stubbed ledger and assert the panel adopts the
+  // record - its price, its property kind, and the construction stage the ledger already
+  // carries - instead of asking the reader to retype or re-guess them.
+  test('choosing a home prices that listing and takes its stage from the ledger', async ({ page }) => {
+    const seen = stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await expect(page.locator('#calcOut .crow2.total')).toBeVisible();
+
+    // The picker must name the listing in words a buyer recognises: title, kind, price.
+    const options = (await page.locator('#calcHome option').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+    expect(options[0]).toBe('Any budget - type a figure');
+    expect(options).toContain('JVC studio, long lease · studio · AED 980k');
+
+    await page.locator('#calcHome').selectOption('dxb-2');
+    // The budget field becomes that home's list price, not the market median it showed before.
+    await expect(page.locator('#calcPrice')).toHaveValue('980000');
+    // The stage arrives from the record itself: dxb-2 is booked as under construction, so
+    // the GST branch is requested without the reader touching the segment.
+    await expect.poll(() => seen.some((u) => u.includes('price=980000') && u.includes('construction=under_construction')), { timeout: 5000 }).toBe(true);
+    await expect(page.locator('#stUc')).toHaveClass(/on/);
+    await expect(page.locator('#calcOut .head')).toContainText('under construction');
+    await expect(page.locator('#calcOut .head')).toContainText('studio');
+    await expect(page.locator('#calcOut .crow2', { hasText: 'GST (under construction)' })).toBeVisible();
+  });
+
+  // The expected percentage is derived from the fixture price through the same arithmetic
+  // the stubbed server applies - not transcribed from its answer - so if the page and the
+  // endpoint ever disagree, the test disagrees with one of them and says which.
+  function expectedPct(price: number, uc: boolean) {
+    const total = price + Math.round(price * 0.04) + Math.round(price * 0.01) + 1500
+      + Math.round(price * 0.02) + Math.round(price * 0.01) + (uc ? Math.round(price * 0.05) : 0);
+    return `+${(((total - price) / price) * 100).toFixed(1)}%`;
+  }
+
+  test('the uplift is the server total over the server price, as a percentage', async ({ page }) => {
+    stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+
+    // Budget mode: the first query prices the market median (2,400,000 AED, ready), and the
+    // words must say the percentage is over the figure in the field, not over a home.
+    const uplift = page.locator('#calcOut .uplift');
+    await expect(uplift).toHaveCount(1);
+    await expect(uplift.locator('span')).toHaveText('over the price you entered');
+    await expect(uplift.locator('b')).toHaveText(expectedPct(2400000, false));
+
+    // Listing mode: dxb-2 is booked under construction, so its own numbers move both the
+    // percentage and the wording - the ratio and the base price come from the record.
+    await page.locator('#calcHome').selectOption('dxb-2');
+    await expect(uplift.locator('span')).toHaveText('over this home\u2019s list price');
+    await expect(uplift.locator('b')).toHaveText(expectedPct(980000, true));
+    await expect(uplift.locator('small')).toContainText('980k');
+  });
+
+  test('"Price it all-in" in the detail modal loads that home into the panel', async ({ page }) => {
+    const seen = stubCost(page);
+    await stub(page, { catalogue: twoMarketsSnapshot(false) });
+    await page.goto('/');
+    await expect(page.locator('#calcOut .crow2.total')).toBeVisible();
+
+    await page.locator('#grid .card[data-id="dxb-2"]').click();
+    await page.getByRole('button', { name: 'Price it all-in' }).click();
+    await expect(page.locator('#ov.on')).toHaveCount(0);
+
+    // The panel is the modal's home now: the same market, the same row in the picker,
+    // the same price, and the stage the ledger recorded for it.
+    await expect(page.locator('#calcCity')).toHaveValue('Dubai');
+    await expect(page.locator('#calcHome')).toHaveValue('dxb-2');
+    await expect(page.locator('#calcPrice')).toHaveValue('980000');
+    await expect(page.locator('#stUc')).toHaveClass(/on/);
+    await expect.poll(() => seen.some((u) => u.includes('price=980000') && u.includes('construction=under_construction')), { timeout: 5000 }).toBe(true);
+  });
+
   test('an unreachable calculator is surfaced honestly, not zeroed out', async ({ page }) => {
     stubCost(page, { failStatus: 500 });
     await stub(page, { catalogue: twoMarketsSnapshot(false) });
@@ -398,18 +510,18 @@ test.describe('public catalogue largest paint (mobile, real content)', () => {
 
   test('LCP stays under 2.5s on a Pixel 4 profile', async ({ page }) => {
     await page.addInitScript(() => {
-      (window as any).__lcp = 0;
+      (window as unknown as { __lcp: number }).__lcp = 0;
       new PerformanceObserver((list) => {
         const entries = list.getEntries();
-        const last = entries[entries.length - 1] as any;
-        if (last) (window as any).__lcp = last.startTime;
+        const last = entries[entries.length - 1];
+        if (last) (window as unknown as { __lcp: number }).__lcp = last.startTime;
       }).observe({ type: 'largest-contentful-paint', buffered: true });
     });
     await stub(page, { catalogue: twoMarketsSnapshot(false) });
     await page.goto('/');
     await expect(page.locator('#grid .card').first()).toBeVisible();
 
-    const lcp = await page.evaluate(() => (window as any).__lcp as number);
+    const lcp = await page.evaluate(() => (window as unknown as { __lcp: number }).__lcp);
     expect(lcp).toBeGreaterThan(0);
     expect(lcp).toBeLessThan(2500);
   });

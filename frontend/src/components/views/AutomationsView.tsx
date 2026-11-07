@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api, API_BASE_URL } from '../../services/apiClient';
 import { AutomationItem, AutomationRun } from '../../types/api';
@@ -33,7 +33,7 @@ export const AutomationsView: React.FC = () => {
     ? `${API_BASE_URL}/webhooks/n8n/${currentWorkspace.id}`
     : `${API_BASE_URL}/webhooks/n8n/<workspace_id>`;
 
-  const loadIntegrations = async () => {
+  const loadIntegrations = useCallback(async () => {
     if (!currentWorkspace) {
       setIntegrations([]);
       setSelected(null);
@@ -59,18 +59,19 @@ export const AutomationsView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentWorkspace]);
 
   useEffect(() => {
     setIntegrations([]);
     setSelected(null);
     setRuns([]);
     loadIntegrations();
-  }, [currentWorkspace]);
+  }, [loadIntegrations]);
 
+  const selectedId = selected?.id;
   useEffect(() => {
     const loadRuns = async () => {
-      if (!selected) {
+      if (!selectedId) {
         setRuns([]);
         setRunsError(null);
         return;
@@ -78,7 +79,7 @@ export const AutomationsView: React.FC = () => {
       try {
         setRunsLoading(true);
         setRunsError(null);
-        const history = await api.getAutomationRuns(selected.id);
+        const history = await api.getAutomationRuns(selectedId);
         setRuns(history ?? []);
       } catch (err) {
         setRuns([]);
@@ -88,7 +89,7 @@ export const AutomationsView: React.FC = () => {
       }
     };
     loadRuns();
-  }, [selected?.id]);
+  }, [selectedId]);
 
   const handleRegister = async () => {
     if (!currentWorkspace) return;

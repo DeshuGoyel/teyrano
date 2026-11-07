@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { YouTubeTranscript, Chunk } from '../../types/api';
@@ -37,7 +37,7 @@ export const YouTubeResearchView: React.FC = () => {
   const [segmentsError, setSegmentsError] = useState<string | null>(null);
   const [copiedTime, setCopiedTime] = useState<number | null>(null);
 
-  const loadVideos = async () => {
+  const loadVideos = useCallback(async () => {
     if (!currentWorkspace) {
       setVideos([]);
       setSelectedVideo(null);
@@ -63,19 +63,21 @@ export const YouTubeResearchView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentWorkspace]);
 
   useEffect(() => {
     setVideos([]);
     setSelectedVideo(null);
     setSegments([]);
     loadVideos();
-  }, [currentWorkspace]);
+  }, [loadVideos]);
 
   // Transcript segments are the document chunks carrying timestamp metadata.
+  const selectedVideoDocId = selectedVideo?.document_id;
+  const selectedVideoStatus = selectedVideo?.status;
   useEffect(() => {
     const loadSegments = async () => {
-      if (!selectedVideo) {
+      if (!selectedVideoDocId) {
         setSegments([]);
         setSegmentsError(null);
         return;
@@ -83,7 +85,7 @@ export const YouTubeResearchView: React.FC = () => {
       try {
         setSegmentsLoading(true);
         setSegmentsError(null);
-        const chunks = await api.getChunks(selectedVideo.document_id);
+        const chunks = await api.getChunks(selectedVideoDocId);
         setSegments((chunks ?? []).slice().sort((a, b) => a.chunk_index - b.chunk_index));
       } catch (err) {
         setSegments([]);
@@ -93,7 +95,7 @@ export const YouTubeResearchView: React.FC = () => {
       }
     };
     loadSegments();
-  }, [selectedVideo?.id, selectedVideo?.status]);
+  }, [selectedVideoDocId, selectedVideoStatus]);
 
   const handleAddVideo = async (e: React.FormEvent) => {
     e.preventDefault();

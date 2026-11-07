@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { Document, Chunk } from '../../types/api';
@@ -30,7 +30,7 @@ export const KnowledgeLibraryView: React.FC = () => {
   const [chunkError, setChunkError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const loadDocuments = async () => {
+  const loadDocuments = useCallback(async () => {
     if (!currentWorkspace) {
       setDocuments([]);
       setLoading(false);
@@ -47,13 +47,13 @@ export const KnowledgeLibraryView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentWorkspace]);
 
   useEffect(() => {
     setDocuments([]);
     setActiveChunkDoc(null);
     loadDocuments();
-  }, [currentWorkspace]);
+  }, [loadDocuments]);
 
   const uploadFiles = async (fileList: FileList | File[]) => {
     const files = Array.from(fileList);

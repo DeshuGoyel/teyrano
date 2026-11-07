@@ -162,7 +162,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .reshead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 .reshead h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
 .mapcol{position:sticky;top:calc(var(--hdrh) + 65px);height:calc(100vh - var(--hdrh) - 65px)}
-#map{height:100%;border-left:1px solid var(--line)}
+/* Leaflet puts its zoom controls at z-index 1000 and its marker pane at 600. A positioned
+   element without a z-index does not create a stacking context, so both escaped the map and
+   painted over the modal (200) and the drawer (150). Containing the map is the fix; raising
+   the modal would just lose the next round against the library's own numbers. */
+#map{position:relative;z-index:0;height:100%;border-left:1px solid var(--line)}
 .pm{background:var(--surface);color:var(--ink);border-radius:var(--r3);padding:4px 10px;font-weight:800;font-size:12.5px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);transform:translate(-50%,-50%);border:1.5px solid transparent;cursor:pointer;display:inline-block}
 .pm.cl{background:var(--brand);color:#fff}
 .pm.hl,.pm:hover{background:var(--ink);color:var(--bg)}
@@ -393,7 +397,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 /* world map */
 .wm{position:relative;height:calc(100vh - 69px)}
-#wmap{position:absolute;inset:0}
+#wmap{position:absolute;inset:0;z-index:0}
 .wpanel{position:absolute;top:16px;left:16px;bottom:16px;width:370px;z-index:500;background:var(--surface);border-radius:20px;box-shadow:var(--sh2);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
 .wpanel .wh{padding:16px 18px;border-bottom:1px solid var(--line)}
 .purs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}

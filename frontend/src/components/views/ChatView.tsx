@@ -123,9 +123,10 @@ export const ChatView: React.FC = () => {
     loadSessions();
   }, [currentWorkspace]);
 
+  const activeSessionId = activeSession?.id;
   useEffect(() => {
     const loadMessages = async () => {
-      if (!activeSession) {
+      if (!activeSessionId) {
         setMessages([]);
         setMessagesError(null);
         return;
@@ -133,7 +134,7 @@ export const ChatView: React.FC = () => {
       try {
         setMessagesLoading(true);
         setMessagesError(null);
-        const msgs = await api.getMessages(activeSession.id);
+        const msgs = await api.getMessages(activeSessionId);
         setMessages(msgs ?? []);
       } catch (err) {
         setMessages([]);
@@ -143,7 +144,7 @@ export const ChatView: React.FC = () => {
       }
     };
     loadMessages();
-  }, [activeSession?.id]);
+  }, [activeSessionId]);
 
   useEffect(() => {
     scrollToBottom();

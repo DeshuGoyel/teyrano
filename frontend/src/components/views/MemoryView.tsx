@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { MemoryItem } from '../../types/api';
@@ -31,7 +31,7 @@ export const MemoryView: React.FC = () => {
 
   const canWrite = role !== 'viewer';
 
-  const loadMemory = async () => {
+  const loadMemory = useCallback(async () => {
     if (!currentWorkspace) {
       setMemories([]);
       setLoading(false);
@@ -48,13 +48,13 @@ export const MemoryView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentWorkspace]);
 
   useEffect(() => {
     setMemories([]);
     setEditingId(null);
     loadMemory();
-  }, [currentWorkspace]);
+  }, [loadMemory]);
 
   const handleCreateMemory = async (e: React.FormEvent) => {
     e.preventDefault();
