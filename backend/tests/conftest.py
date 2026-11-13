@@ -79,6 +79,21 @@ async def relax_rate_limits():
     middleware.auth_request_counts.clear()
 
 
+@pytest_asyncio.fixture(autouse=True)
+async def isolate_redis():
+    """Default Redis to unconfigured in the test suite so general tests do not
+    depend on a live Redis server or dev .env defaults."""
+    from app.core.config import settings
+    from app.core.redis import close_redis_client
+
+    original = settings.REDIS_URL
+    settings.REDIS_URL = None
+    await close_redis_client()
+    yield
+    settings.REDIS_URL = original
+    await close_redis_client()
+
+
 async def override_get_db():
     async with TestSessionLocal() as session:
         yield session

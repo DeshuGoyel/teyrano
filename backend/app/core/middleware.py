@@ -5,6 +5,7 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from app.core.config import settings
+from app.core.redis import consume_redis_rate_limit, get_redis_client
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +79,10 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         # Exclude docs and health from strict limit
         path = request.url.path
         if not (path.startswith("/docs") or path.startswith("/openapi.json") or path == "/api/v1/health"):
-            if not consume(client_request_counts, client_ip, settings.RATE_LIMIT_PER_MINUTE, now):
+            allowed = await consume_redis_rate_limit(f"global:{client_ip}", settings.RATE_LIMIT_PER_MINUTE)
+            if allowed is None:
+                allowed = consume(client_request_counts, client_ip, settings.RATE_LIMIT_PER_MINUTE, now)
+            if not allowed:
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Rate limit exceeded. Please wait a minute."},
@@ -87,7 +91,10 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         # 1b. Stricter per-IP window for credential endpoints (brute-force /
         # credential-stuffing damping; account lockout covers targeted attacks).
         if path in _AUTH_SENSITIVE_PATHS:
-            if not consume(auth_request_counts, client_ip, settings.AUTH_RATE_LIMIT_PER_MINUTE, now):
+            allowed_auth = await consume_redis_rate_limit(f"auth:{client_ip}", settings.AUTH_RATE_LIMIT_PER_MINUTE)
+            if allowed_auth is None:
+                allowed_auth = consume(auth_request_counts, client_ip, settings.AUTH_RATE_LIMIT_PER_MINUTE, now)
+            if not allowed_auth:
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Too many authentication attempts. Please wait a minute."},

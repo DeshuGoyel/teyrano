@@ -92,6 +92,11 @@ async def lifespan(app: FastAPI):
         await current_engine.dispose()
     except Exception:
         pass
+    try:
+        from app.core.redis import close_redis_client
+        await close_redis_client()
+    except Exception:
+        pass
 
 
 app = FastAPI(

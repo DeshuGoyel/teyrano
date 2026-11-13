@@ -7,6 +7,7 @@ from sqlalchemy.future import select
 from sqlalchemy import func, text
 from app.core.database import get_db
 from app.core.config import settings
+from app.core.redis import check_redis_health
 from app.core.rbac import require_platform_admin
 from app.models.models import (
     User,
@@ -50,11 +51,12 @@ async def health_check(request: Request, db: AsyncSession = Depends(get_db)):
         sentry_state = "on" if settings.SENTRY_DSN else "off"
 
     healthy = db_state == "connected"
+    redis_state = await check_redis_health()
     payload = HealthResponse(
         status="healthy" if healthy else "degraded",
         environment=settings.ENVIRONMENT,
         database=db_state,
-        redis="not_configured",
+        redis=redis_state,
         storage=settings.STORAGE_BACKEND,
         sentry=sentry_state,
         timestamp=datetime.now(timezone.utc),

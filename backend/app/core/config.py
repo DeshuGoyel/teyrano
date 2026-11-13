@@ -1,5 +1,5 @@
 import json
-from typing import Annotated, List, Union
+from typing import Annotated, List, Optional, Union
 from pydantic import AnyHttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -91,9 +91,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://teyrano:teyrano_secure_dev_password@localhost:5432/teyrano_brain"
 
     # Redis
-    REDIS_HOST: str = "localhost"
+    REDIS_HOST: Optional[str] = "localhost"
     REDIS_PORT: int = 6379
-    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_URL: Optional[str] = None
 
     # Storage Backend
     STORAGE_BACKEND: str = "local"  # "local" or "s3"
