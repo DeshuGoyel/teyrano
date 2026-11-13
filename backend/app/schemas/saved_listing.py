@@ -40,3 +40,70 @@ class SavedListingItem(BaseModel):
     checks_total: int = 7
     listed_on: Optional[str] = None
     saved_at: datetime
+
+
+class SavedHomesComparisonRequest(BaseModel):
+    listing_ids: list[str] = Field(..., min_length=2, max_length=4, description="2 to 4 listing IDs to compare")
+    buyer_nationality: Optional[str] = Field(default=None, max_length=10)
+
+
+class ComparisonPropertyItem(BaseModel):
+    listing_id: str
+    property_id: str
+    title: str
+    city: str
+    country_code: str
+    state_province: Optional[str] = None
+    asking_price: float
+    currency: str
+    price_per_sqft: Optional[float] = None
+    property_type: Optional[str] = None
+    bedrooms: Optional[int] = None
+    bathrooms: Optional[int] = None
+    carpet_area_sqft: Optional[float] = None
+    status: str
+    notes: Optional[str] = None
+    is_saved: bool = False
+    checks_passed: int = 0
+    checks_filed: int = 0
+    checks_total: int = 7
+
+
+class ComparisonCheckDetail(BaseModel):
+    passed: Optional[bool] = None
+    filed: bool = False
+    source: Optional[str] = None
+    verified_at: Optional[str] = None
+
+
+class ComparisonCheckRow(BaseModel):
+    key: str
+    label: str
+    checks_by_listing: dict[str, ComparisonCheckDetail]
+
+
+class ComparisonAllInCostRow(BaseModel):
+    listing_id: str
+    currency: str
+    property_price: float
+    stamp_duty: float
+    registration_fee: float
+    gst: float
+    tds_withheld: float
+    total_cost: float
+    provenance: list[str]
+
+
+class ComparisonMetricsDelta(BaseModel):
+    lowest_price_listing_id: Optional[str] = None
+    lowest_price_per_sqft_listing_id: Optional[str] = None
+    largest_area_listing_id: Optional[str] = None
+    highest_checks_passed_listing_id: Optional[str] = None
+
+
+class SavedHomesComparisonResponse(BaseModel):
+    properties: list[ComparisonPropertyItem]
+    verification_matrix: list[ComparisonCheckRow]
+    all_in_costs: list[ComparisonAllInCostRow]
+    deltas: ComparisonMetricsDelta
+

@@ -27,6 +27,7 @@ import {
   ErasureResult,
   SavedListingStatus,
   SavedListingItem,
+  SavedHomesComparisonResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -779,6 +780,13 @@ class ApiClient {
       body: JSON.stringify({ notes }),
     });
   }
+
+  async compareSavedHomes(listingIds: string[], buyerNationality?: string): Promise<SavedHomesComparisonResponse> {
+    return await this.request<SavedHomesComparisonResponse>('/saved-homes/compare', {
+      method: 'POST',
+      body: JSON.stringify({ listing_ids: listingIds, buyer_nationality: buyerNationality || undefined }),
+    });
+  }
 }
 
 export const api = new ApiClient();
@@ -788,4 +796,6 @@ export const getSavedStatus = (listingId: string) => api.getSavedStatus(listingI
 export const saveListing = (listingId: string, notes?: string) => api.saveListing(listingId, notes);
 export const unsaveListing = (listingId: string) => api.unsaveListing(listingId);
 export const updateSavedNotes = (listingId: string, notes: string) => api.updateSavedNotes(listingId, notes);
+export const compareSavedHomes = (listingIds: string[], buyerNationality?: string) =>
+  api.compareSavedHomes(listingIds, buyerNationality);
 

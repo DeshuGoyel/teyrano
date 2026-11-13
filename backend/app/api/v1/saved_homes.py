@@ -14,14 +14,33 @@ from app.core.rbac import get_current_user, get_active_workspace, log_audit_even
 from app.models.models import User, Membership
 from app.models.property import Listing, Property, SavedListing
 from app.models.verification import VerificationRecord
+from app.services.country_packs import resolve_pack, build_all_in_cost
 from app.schemas.saved_listing import (
     SavedListingCreate,
     SavedListingUpdateNotes,
     SavedListingStatus,
     SavedListingItem,
+    SavedHomesComparisonRequest,
+    SavedHomesComparisonResponse,
+    ComparisonPropertyItem,
+    ComparisonCheckDetail,
+    ComparisonCheckRow,
+    ComparisonAllInCostRow,
+    ComparisonMetricsDelta,
 )
 
 router = APIRouter(prefix="/saved-homes", tags=["Saved Homes"])
+
+
+COMPARISON_CHECK_DEFINITIONS = [
+    ("check_1", "Title Deed Search"),
+    ("check_2", "Owner Identity & e-KYC"),
+    ("check_3", "No Dues & Encumbrance Certificate"),
+    ("check_4", "Municipal Approvals & Building Permit"),
+    ("check_5", "Agent / Broker Licence"),
+    ("check_6", "Price vs Government Registry"),
+    ("check_7", "Physical Site Verification Photos"),
+]
 
 
 def _to_saved_item(
@@ -95,6 +114,167 @@ async def get_saved_status(
     if not saved:
         return SavedListingStatus(is_saved=False)
     return SavedListingStatus(is_saved=True, saved_at=saved.created_at, notes=saved.notes)
+
+
+@router.post("/compare", response_model=SavedHomesComparisonResponse)
+async def compare_saved_homes(
+    payload: SavedHomesComparisonRequest,
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+) -> SavedHomesComparisonResponse:
+    """Compare 2 to 4 properties side-by-side across the 7 checks, specs, and all-in costs."""
+    unique_ids = list(dict.fromkeys(payload.listing_ids))
+    if len(unique_ids) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="At least 2 distinct listings are required to compare",
+        )
+    if len(unique_ids) > 4:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="At most 4 listings can be compared at once",
+        )
+
+    stmt = (
+        select(Listing, Property, VerificationRecord, SavedListing)
+        .join(Property, Listing.property_id == Property.id)
+        .outerjoin(VerificationRecord, Property.id == VerificationRecord.property_id)
+        .outerjoin(
+            SavedListing,
+            (Listing.id == SavedListing.listing_id)
+            & (SavedListing.workspace_id == membership.workspace_id)
+            & (SavedListing.user_id == current_user.id),
+        )
+        .where(Listing.id.in_(unique_ids))
+    )
+    rows = (await db.execute(stmt)).all()
+    found_map = {row[0].id: row for row in rows}
+
+    missing = [lid for lid in unique_ids if lid not in found_map]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Listing(s) not found: {', '.join(missing)}",
+        )
+
+    properties: list[ComparisonPropertyItem] = []
+    all_in_costs: list[ComparisonAllInCostRow] = []
+    checks_by_listing_map: dict[str, dict] = {}
+
+    for lid in unique_ids:
+        listing, prop, record, saved = found_map[lid]
+        checks = record.checks if record and record.checks else {}
+        checks_by_listing_map[lid] = checks
+
+        passed = sum(1 for c in checks.values() if isinstance(c, dict) and c.get("passed"))
+        filed = sum(1 for c in checks.values() if isinstance(c, dict) and c.get("filed", True))
+
+        sqft_price = listing.price_per_sqft
+        if sqft_price is None and prop.carpet_area_sqft and prop.carpet_area_sqft > 0:
+            sqft_price = round(listing.asking_price / prop.carpet_area_sqft, 2)
+
+        prop_type = prop.property_type.value if hasattr(prop.property_type, "value") else str(prop.property_type)
+        listing_status = listing.status.value if hasattr(listing.status, "value") else str(listing.status)
+
+        properties.append(
+            ComparisonPropertyItem(
+                listing_id=listing.id,
+                property_id=prop.id,
+                title=prop.title,
+                city=prop.city,
+                country_code=prop.country_code,
+                state_province=prop.state_province,
+                asking_price=listing.asking_price,
+                currency=listing.currency,
+                price_per_sqft=sqft_price,
+                property_type=prop_type,
+                bedrooms=prop.bedrooms,
+                bathrooms=prop.bathrooms,
+                carpet_area_sqft=prop.carpet_area_sqft,
+                status=listing_status,
+                notes=saved.notes if saved else None,
+                is_saved=saved is not None,
+                checks_passed=passed,
+                checks_filed=filed,
+                checks_total=7,
+            )
+        )
+
+        pack = resolve_pack(prop.country_code, prop.state_province)
+        cost = build_all_in_cost(price=listing.asking_price, pack=pack, stage="ready")
+
+        all_in_costs.append(
+            ComparisonAllInCostRow(
+                listing_id=listing.id,
+                currency=listing.currency,
+                property_price=listing.asking_price,
+                stamp_duty=float(cost.get("stamp_duty", 0.0)),
+                registration_fee=float(cost.get("registration_fee", 0.0)),
+                gst=float(cost.get("gst", 0.0)),
+                tds_withheld=float(cost.get("tds", 0.0)),
+                total_cost=float(cost.get("total_cost", listing.asking_price)),
+                provenance=pack.provenance or cost.get("breakdown_notes", []),
+            )
+        )
+
+    verification_matrix: list[ComparisonCheckRow] = []
+    for check_key, check_label in COMPARISON_CHECK_DEFINITIONS:
+        row_checks: dict[str, ComparisonCheckDetail] = {}
+        for lid in unique_ids:
+            c_dict = checks_by_listing_map.get(lid, {})
+            c_item = c_dict.get(check_key)
+            if isinstance(c_item, dict):
+                row_checks[lid] = ComparisonCheckDetail(
+                    passed=c_item.get("passed"),
+                    filed=c_item.get("filed", True),
+                    source=c_item.get("source"),
+                    verified_at=c_item.get("verified_at"),
+                )
+            else:
+                row_checks[lid] = ComparisonCheckDetail(
+                    passed=None,
+                    filed=False,
+                    source=None,
+                    verified_at=None,
+                )
+        verification_matrix.append(
+            ComparisonCheckRow(
+                key=check_key,
+                label=check_label,
+                checks_by_listing=row_checks,
+            )
+        )
+
+    # Compute metric deltas
+    lowest_price_id = min(properties, key=lambda p: p.asking_price).listing_id if properties else None
+    valid_sqft = [p for p in properties if p.price_per_sqft is not None]
+    lowest_sqft_id = min(valid_sqft, key=lambda p: p.price_per_sqft).listing_id if valid_sqft else None
+    valid_area = [p for p in properties if p.carpet_area_sqft is not None]
+    largest_area_id = max(valid_area, key=lambda p: p.carpet_area_sqft).listing_id if valid_area else None
+    highest_checks_id = max(properties, key=lambda p: p.checks_passed).listing_id if properties else None
+
+    deltas = ComparisonMetricsDelta(
+        lowest_price_listing_id=lowest_price_id,
+        lowest_price_per_sqft_listing_id=lowest_sqft_id,
+        largest_area_listing_id=largest_area_id,
+        highest_checks_passed_listing_id=highest_checks_id,
+    )
+
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="saved_home.compared",
+        entity="saved_listing",
+        metadata_info={"workspace_id": membership.workspace_id, "listing_ids": unique_ids},
+    )
+
+    return SavedHomesComparisonResponse(
+        properties=properties,
+        verification_matrix=verification_matrix,
+        all_in_costs=all_in_costs,
+        deltas=deltas,
+    )
 
 
 @router.post("/{listing_id}", response_model=SavedListingItem, status_code=status.HTTP_201_CREATED)
@@ -222,3 +402,5 @@ async def unsave_listing(
         entity=f"listing:{listing_id}",
         metadata_info={"workspace_id": membership.workspace_id, "listing_id": listing_id},
     )
+
+

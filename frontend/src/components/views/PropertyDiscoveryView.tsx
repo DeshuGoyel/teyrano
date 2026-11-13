@@ -19,10 +19,14 @@ import {
   Edit3,
   Loader2,
   X,
+  ArrowLeftRight,
+  CheckCircle2,
+  XCircle,
+  Minus,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
-import { SavedListingItem } from '../../types/api';
+import { SavedListingItem, SavedHomesComparisonResponse } from '../../types/api';
 
 interface ListingPropertyBrief {
   id: string;
@@ -161,6 +165,45 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [noteText, setNoteText] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+
+  // Comparison Matrix (S08)
+  const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
+  const [comparisonData, setComparisonData] = useState<SavedHomesComparisonResponse | null>(null);
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+
+  const handleToggleCompare = (listingId: string) => {
+    setSelectedForCompare((prev) => {
+      if (prev.includes(listingId)) {
+        return prev.filter((id) => id !== listingId);
+      }
+      if (prev.length >= 4) {
+        setComparisonError('You can select at most 4 properties to compare.');
+        return prev;
+      }
+      setComparisonError(null);
+      return [...prev, listingId];
+    });
+  };
+
+  const handleOpenComparison = async () => {
+    if (selectedForCompare.length < 2) {
+      setComparisonError('Select at least 2 properties to compare.');
+      return;
+    }
+    setCompareModalOpen(true);
+    setComparisonLoading(true);
+    setComparisonError(null);
+    try {
+      const res = await api.compareSavedHomes(selectedForCompare);
+      setComparisonData(res);
+    } catch (err) {
+      setComparisonError(errorMessage(err, 'Failed to load property comparison matrix.'));
+    } finally {
+      setComparisonLoading(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -423,6 +466,23 @@ export const PropertyDiscoveryView: React.FC = () => {
             <span>Saved {savedCount > 0 ? `(${savedCount})` : ''}</span>
           </button>
 
+          {/* Compare launcher button */}
+          {selectedForCompare.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenComparison}
+              disabled={selectedForCompare.length < 2}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                selectedForCompare.length >= 2
+                  ? 'bg-[#0E7A55] border-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10 hover:bg-[#0A6346]'
+                  : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D] cursor-not-allowed opacity-75'
+              }`}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>Compare ({selectedForCompare.length}/4)</span>
+            </button>
+          )}
+
           <div className="flex items-center space-x-1">
             <span className="text-xs text-[#5C615D] font-medium mr-1">Bedrooms:</span>
             {bedroomOptions.map((bhk) => (
@@ -442,6 +502,20 @@ export const PropertyDiscoveryView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {comparisonError && (
+        <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs flex items-center justify-between">
+          <span>{comparisonError}</span>
+          <button
+            type="button"
+            onClick={() => setComparisonError(null)}
+            className="p-1 hover:text-[#9A2D20] focus:ring-2 focus:ring-[#0E7A55]"
+            aria-label="Dismiss comparison alert"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {loading && <div className="text-xs text-[#5C615D]">Loading live listings…</div>}
 
@@ -516,6 +590,25 @@ export const PropertyDiscoveryView: React.FC = () => {
 
                 {/* Bookmark / Wishlist Action */}
                 <div className="absolute top-3 right-3 z-10 flex items-center space-x-1">
+                  {/* Compare Action */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleCompare(l.id);
+                    }}
+                    title={selectedForCompare.includes(l.id) ? 'Remove from comparison' : 'Add to comparison'}
+                    aria-label={selectedForCompare.includes(l.id) ? `Remove ${p?.title || 'property'} from comparison` : `Add ${p?.title || 'property'} to comparison`}
+                    aria-pressed={selectedForCompare.includes(l.id)}
+                    className={`p-1.5 rounded-lg border shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-1 ${
+                      selectedForCompare.includes(l.id)
+                        ? 'bg-[#0E7A55] border-[#0E7A55] text-white'
+                        : 'bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] border-[#E8E6E1] text-[#5C615D] hover:text-[#0E7A55]'
+                    }`}
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                  </button>
+
                   {isSaved && (
                     <button
                       type="button"
@@ -937,6 +1030,282 @@ export const PropertyDiscoveryView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Floating comparison action bar (S08) */}
+      {selectedForCompare.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#1D1F1E] text-white px-5 py-3 rounded-2xl shadow-2xl border border-[#3E4340] flex items-center space-x-4 animate-in slide-in-from-bottom-5 duration-200">
+          <div className="text-xs font-medium">
+            <span className="font-extrabold text-white underline">{selectedForCompare.length}</span> of 4 properties selected
+          </div>
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              onClick={handleOpenComparison}
+              disabled={selectedForCompare.length < 2}
+              className="px-3.5 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md shadow-[#0E7A55]/20 flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>Compare Properties</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedForCompare([])}
+              className="px-2.5 py-1.5 rounded-xl border border-[#5C615D] hover:bg-[#2A2E2C] text-white hover:text-[#E8E6E1] text-xs font-medium transition-all focus:ring-2 focus:ring-[#0E7A55]"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Comparison Matrix Modal (S08) */}
+      {compareModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="comparison-modal-title"
+          className="fixed inset-0 z-50 bg-[#1D1F1E]/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-6 border-b border-[#E8E6E1] flex items-center justify-between shrink-0">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <ArrowLeftRight className="w-5 h-5 text-[#0E7A55]" />
+                  <h3 id="comparison-modal-title" className="font-bold text-[#1D1F1E] text-lg">
+                    Property Comparison Matrix
+                  </h3>
+                </div>
+                <p className="text-xs text-[#5C615D]">
+                  Side-by-side analysis of the 7 sourced checks, specs, and estimated all-in acquisition cost.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCompareModalOpen(false)}
+                className="p-2 rounded-xl hover:bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close comparison dialog"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-6">
+              {comparisonLoading && (
+                <div className="py-16 text-center space-y-3">
+                  <Loader2 className="w-8 h-8 text-[#0E7A55] animate-spin mx-auto" />
+                  <p className="text-xs text-[#5C615D]">Loading comparison matrix...</p>
+                </div>
+              )}
+
+              {comparisonError && !comparisonLoading && (
+                <div role="alert" className="p-4 rounded-2xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                  {comparisonError}
+                </div>
+              )}
+
+              {comparisonData && !comparisonLoading && (
+                <div className="space-y-8">
+                  {/* Property Summary Cards Grid */}
+                  <div
+                    className="grid gap-4"
+                    style={{ gridTemplateColumns: `repeat(${comparisonData.properties.length}, minmax(0, 1fr))` }}
+                  >
+                    {comparisonData.properties.map((p) => {
+                      const isLowestPrice = comparisonData.deltas.lowest_price_listing_id === p.listing_id;
+                      const isLargestArea = comparisonData.deltas.largest_area_listing_id === p.listing_id;
+                      const isMostVerified = comparisonData.deltas.highest_checks_passed_listing_id === p.listing_id;
+
+                      return (
+                        <div key={p.listing_id} className="p-4 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-3 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap gap-1">
+                              {isLowestPrice && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                                  Lowest Price
+                                </span>
+                              )}
+                              {isLargestArea && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                                  Largest Area
+                                </span>
+                              )}
+                              {isMostVerified && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0E7A55] border border-[#AFD5C6]">
+                                  Most Verified
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="font-bold text-sm text-[#1D1F1E] line-clamp-2">{p.title}</h4>
+                            <p className="text-xs text-[#5C615D] flex items-center space-x-1">
+                              <MapPin className="w-3 h-3 text-[#5C615D]" />
+                              <span>{p.city}, {p.country_code}</span>
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-[#E8E6E1]/60 space-y-1">
+                            <div className="text-base font-extrabold text-[#1D1F1E]">
+                              {formatMoney(p.asking_price, p.currency)}
+                            </div>
+                            <div className="text-[11px] text-[#5C615D] flex items-center justify-between">
+                              <span>{p.bedrooms || 0} Beds · {p.bathrooms || 0} Baths</span>
+                              <span>{p.carpet_area_sqft ? `${p.carpet_area_sqft} sqft` : 'N/A'}</span>
+                            </div>
+                            {p.notes && (
+                              <div className="mt-2 p-2 rounded-lg bg-[#FFFFFF] border border-[#E8E6E1] text-[11px] text-[#4A4F4C] italic">
+                                &ldquo;{p.notes}&rdquo;
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* 1. Sourced Checks Comparison Matrix */}
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <ShieldCheck className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-sm text-[#1D1F1E]">The 7 Sourced Checks Matrix</h4>
+                    </div>
+                    <div className="border border-[#E8E6E1] rounded-2xl overflow-hidden bg-[#FFFFFF]">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-[#F7F6F3] border-b border-[#E8E6E1]">
+                            <th className="p-3 font-semibold text-[#4A4F4C] w-1/4">Check Primitive</th>
+                            {comparisonData.properties.map((p) => (
+                              <th key={p.listing_id} className="p-3 font-semibold text-[#4A4F4C] text-center">
+                                {p.title.slice(0, 20)}...
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E8E6E1]">
+                          {comparisonData.verification_matrix.map((row) => (
+                            <tr key={row.key} className="hover:bg-[#FBFBFA]">
+                              <td className="p-3 font-medium text-[#1D1F1E]">{row.label}</td>
+                              {comparisonData.properties.map((p) => {
+                                const check = row.checks_by_listing[p.listing_id];
+                                return (
+                                  <td key={p.listing_id} className="p-3 text-center">
+                                    {check?.passed === true ? (
+                                      <div className="inline-flex items-center space-x-1 text-[#0E7A55] font-semibold">
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        <span>Verified</span>
+                                      </div>
+                                    ) : check?.passed === false ? (
+                                      <div className="inline-flex items-center space-x-1 text-[#C03A2B] font-semibold">
+                                        <XCircle className="w-4 h-4" />
+                                        <span>Did not pass</span>
+                                      </div>
+                                    ) : (
+                                      <div className="inline-flex items-center space-x-1 text-[#5C615D]">
+                                        <Minus className="w-4 h-4" />
+                                        <span>Not checked yet</span>
+                                      </div>
+                                    )}
+                                    {check?.source && (
+                                      <div className="text-[10px] text-[#5C615D] mt-0.5 truncate max-w-[150px] mx-auto">
+                                        {check.source}
+                                      </div>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 2. All-in Cost Comparison */}
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Calculator className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-sm text-[#1D1F1E]">True All-In Acquisition Cost (Estimate)</h4>
+                    </div>
+                    <div className="border border-[#E8E6E1] rounded-2xl overflow-hidden bg-[#FFFFFF]">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-[#F7F6F3] border-b border-[#E8E6E1]">
+                            <th className="p-3 font-semibold text-[#4A4F4C] w-1/4">Cost Component</th>
+                            {comparisonData.all_in_costs.map((c, idx) => (
+                              <th key={c.listing_id} className="p-3 font-semibold text-[#4A4F4C] text-right">
+                                Property {idx + 1}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E8E6E1]">
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 text-[#4A4F4C]">Asking Price</td>
+                            {comparisonData.all_in_costs.map((c) => (
+                              <td key={c.listing_id} className="p-3 text-right font-medium text-[#1D1F1E]">
+                                {formatMoney(c.property_price, c.currency)}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 text-[#4A4F4C]">Stamp Duty</td>
+                            {comparisonData.all_in_costs.map((c) => (
+                              <td key={c.listing_id} className="p-3 text-right text-[#4A4F4C]">
+                                {formatMoney(c.stamp_duty, c.currency)}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 text-[#4A4F4C]">Registration Fee</td>
+                            {comparisonData.all_in_costs.map((c) => (
+                              <td key={c.listing_id} className="p-3 text-right text-[#4A4F4C]">
+                                {formatMoney(c.registration_fee, c.currency)}
+                              </td>
+                            ))}
+                          </tr>
+                          {comparisonData.all_in_costs.some((c) => c.gst > 0) && (
+                            <tr className="hover:bg-[#FBFBFA]">
+                              <td className="p-3 text-[#4A4F4C]">GST (Under-Construction)</td>
+                              {comparisonData.all_in_costs.map((c) => (
+                                <td key={c.listing_id} className="p-3 text-right text-[#4A4F4C]">
+                                  {formatMoney(c.gst, c.currency)}
+                                </td>
+                              ))}
+                            </tr>
+                          )}
+                          <tr className="bg-[#E5F3EC]/40 font-bold border-t-2 border-[#E8E6E1]">
+                            <td className="p-3 text-[#0A6346]">Estimated Total Cost</td>
+                            {comparisonData.all_in_costs.map((c) => (
+                              <td key={c.listing_id} className="p-3 text-right text-[#0A6346] text-sm font-extrabold">
+                                {formatMoney(c.total_cost, c.currency)}
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-[11px] text-[#5C615D] italic">
+                      Estimate — verify before paying. Sourced from jurisdiction statutory schedules (sub-registrar and budget schedules).
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-[#E8E6E1] flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setCompareModalOpen(false)}
+                className="px-5 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
+              >
+                Close Comparison
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+

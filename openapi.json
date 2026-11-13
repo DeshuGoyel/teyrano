@@ -8047,6 +8047,71 @@
         }
       }
     },
+    "/api/v1/saved-homes/compare": {
+      "post": {
+        "tags": [
+          "Saved Homes"
+        ],
+        "summary": "Compare Saved Homes",
+        "description": "Compare 2 to 4 properties side-by-side across the 7 checks, specs, and all-in costs.",
+        "operationId": "compare_saved_homes_api_v1_saved_homes_compare_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedHomesComparisonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedHomesComparisonResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/saved-homes/{listing_id}": {
       "post": {
         "tags": [
@@ -13082,6 +13147,327 @@
           "created_at"
         ],
         "title": "CommunicationLogResponse"
+      },
+      "ComparisonAllInCostRow": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "property_price": {
+            "type": "number",
+            "title": "Property Price"
+          },
+          "stamp_duty": {
+            "type": "number",
+            "title": "Stamp Duty"
+          },
+          "registration_fee": {
+            "type": "number",
+            "title": "Registration Fee"
+          },
+          "gst": {
+            "type": "number",
+            "title": "Gst"
+          },
+          "tds_withheld": {
+            "type": "number",
+            "title": "Tds Withheld"
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost"
+          },
+          "provenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "currency",
+          "property_price",
+          "stamp_duty",
+          "registration_fee",
+          "gst",
+          "tds_withheld",
+          "total_cost",
+          "provenance"
+        ],
+        "title": "ComparisonAllInCostRow"
+      },
+      "ComparisonCheckDetail": {
+        "properties": {
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "filed": {
+            "type": "boolean",
+            "title": "Filed",
+            "default": false
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "title": "ComparisonCheckDetail"
+      },
+      "ComparisonCheckRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "checks_by_listing": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ComparisonCheckDetail"
+            },
+            "type": "object",
+            "title": "Checks By Listing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "checks_by_listing"
+        ],
+        "title": "ComparisonCheckRow"
+      },
+      "ComparisonMetricsDelta": {
+        "properties": {
+          "lowest_price_listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Price Listing Id"
+          },
+          "lowest_price_per_sqft_listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Price Per Sqft Listing Id"
+          },
+          "largest_area_listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Area Listing Id"
+          },
+          "highest_checks_passed_listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Checks Passed Listing Id"
+          }
+        },
+        "type": "object",
+        "title": "ComparisonMetricsDelta"
+      },
+      "ComparisonPropertyItem": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "state_province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Province"
+          },
+          "asking_price": {
+            "type": "number",
+            "title": "Asking Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price_per_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Sqft"
+          },
+          "property_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Type"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms"
+          },
+          "carpet_area_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carpet Area Sqft"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "is_saved": {
+            "type": "boolean",
+            "title": "Is Saved",
+            "default": false
+          },
+          "checks_passed": {
+            "type": "integer",
+            "title": "Checks Passed",
+            "default": 0
+          },
+          "checks_filed": {
+            "type": "integer",
+            "title": "Checks Filed",
+            "default": 0
+          },
+          "checks_total": {
+            "type": "integer",
+            "title": "Checks Total",
+            "default": 7
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "property_id",
+          "title",
+          "city",
+          "country_code",
+          "asking_price",
+          "currency",
+          "status"
+        ],
+        "title": "ComparisonPropertyItem"
       },
       "ContactCreate": {
         "properties": {
@@ -22559,6 +22945,73 @@
           "viewer"
         ],
         "title": "RoleEnum"
+      },
+      "SavedHomesComparisonRequest": {
+        "properties": {
+          "listing_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Listing Ids",
+            "description": "2 to 4 listing IDs to compare"
+          },
+          "buyer_nationality": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Nationality"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_ids"
+        ],
+        "title": "SavedHomesComparisonRequest"
+      },
+      "SavedHomesComparisonResponse": {
+        "properties": {
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonPropertyItem"
+            },
+            "type": "array",
+            "title": "Properties"
+          },
+          "verification_matrix": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonCheckRow"
+            },
+            "type": "array",
+            "title": "Verification Matrix"
+          },
+          "all_in_costs": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonAllInCostRow"
+            },
+            "type": "array",
+            "title": "All In Costs"
+          },
+          "deltas": {
+            "$ref": "#/components/schemas/ComparisonMetricsDelta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "properties",
+          "verification_matrix",
+          "all_in_costs",
+          "deltas"
+        ],
+        "title": "SavedHomesComparisonResponse"
       },
       "SavedListingCreate": {
         "properties": {

@@ -354,3 +354,69 @@ export interface SavedListingItem {
   saved_at: string;
 }
 
+// -----------------------------
+// Shortlist Comparison Matrix (S08): POST /saved-homes/compare
+// -----------------------------
+
+export interface ComparisonPropertyItem {
+  listing_id: string;
+  property_id: string;
+  title: string;
+  city: string;
+  country_code: string;
+  state_province?: string | null;
+  asking_price: number;
+  currency: string;
+  price_per_sqft?: number | null;
+  property_type?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  carpet_area_sqft?: number | null;
+  status: string;
+  notes?: string | null;
+  is_saved: boolean;
+  checks_passed: number;
+  checks_filed: number;
+  checks_total: number;
+}
+
+export interface ComparisonCheckDetail {
+  passed: boolean | null;
+  filed: boolean;
+  source?: string | null;
+  verified_at?: string | null;
+}
+
+export interface ComparisonCheckRow {
+  key: string;
+  label: string;
+  checks_by_listing: Record<string, ComparisonCheckDetail>;
+}
+
+export interface ComparisonAllInCostRow {
+  listing_id: string;
+  currency: string;
+  property_price: number;
+  stamp_duty: number;
+  registration_fee: number;
+  gst: number;
+  tds_withheld: number;
+  total_cost: number;
+  provenance: string[];
+}
+
+export interface ComparisonMetricsDelta {
+  lowest_price_listing_id?: string | null;
+  lowest_price_per_sqft_listing_id?: string | null;
+  largest_area_listing_id?: string | null;
+  highest_checks_passed_listing_id?: string | null;
+}
+
+export interface SavedHomesComparisonResponse {
+  properties: ComparisonPropertyItem[];
+  verification_matrix: ComparisonCheckRow[];
+  all_in_costs: ComparisonAllInCostRow[];
+  deltas: ComparisonMetricsDelta;
+}
+
+
