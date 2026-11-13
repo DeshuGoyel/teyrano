@@ -4976,6 +4976,112 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{id}/escrow-tracker": {
+      "get": {
+        "tags": [
+          "Deal Room"
+        ],
+        "summary": "Get Escrow Tracker",
+        "description": "Authoritative tracker for the 5 licensed escrow milestones.\nParty-scoped under Hard Rule #1: Teyrano never holds customer funds;\ndisplays partner-attested status and statutory provenance only.",
+        "operationId": "get_escrow_tracker_api_v1_deals_rooms__id__escrow_tracker_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowTrackerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/escrow-tracker/attest": {
+      "post": {
+        "tags": [
+          "Deal Room"
+        ],
+        "summary": "Attest Escrow Milestone",
+        "description": "Attest or advance a licensed escrow milestone.\nEnforces authorization, prerequisite checks, and non-custodial audit trails.",
+        "operationId": "attest_escrow_milestone_api_v1_deals_rooms__id__escrow_tracker_attest_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscrowAttestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowTrackerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/agents/founding-apply": {
       "post": {
         "tags": [
@@ -15387,6 +15493,50 @@
         ],
         "title": "ErasureResultResponse"
       },
+      "EscrowAttestRequest": {
+        "properties": {
+          "milestone_key": {
+            "type": "string",
+            "title": "Milestone Key",
+            "description": "One of: deposit_initiated, partner_kyc_approved, funds_in_partner_vault, title_transfer_executed, disbursed"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Target status: in_progress, completed, blocked",
+            "default": "completed"
+          },
+          "partner_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Reference",
+            "description": "Partner reference or bank transaction ID"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Attestation notes or verification comments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "milestone_key"
+        ],
+        "title": "EscrowAttestRequest"
+      },
       "EscrowCreateOrderRequest": {
         "properties": {
           "gateway": {
@@ -15400,6 +15550,118 @@
           "gateway"
         ],
         "title": "EscrowCreateOrderRequest"
+      },
+      "EscrowMilestoneItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "milestone_key": {
+            "type": "string",
+            "title": "Milestone Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending, in_progress, completed, blocked"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "partner_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner License"
+          },
+          "partner_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Reference"
+          },
+          "attested_by_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attested By Role"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "completed_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed By User Id"
+          },
+          "order_index": {
+            "type": "integer",
+            "title": "Order Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "milestone_key",
+          "title",
+          "status",
+          "order_index"
+        ],
+        "title": "EscrowMilestoneItem"
       },
       "EscrowReleaseRequest": {
         "properties": {
@@ -15450,6 +15712,123 @@
           "token_amount"
         ],
         "title": "EscrowTokenHoldRequest"
+      },
+      "EscrowTrackerResponse": {
+        "properties": {
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "agreed_price": {
+            "type": "number",
+            "title": "Agreed Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "earnest_money_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnest Money Amount"
+          },
+          "earnest_money_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnest Money Status"
+          },
+          "escrow_partner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Partner"
+          },
+          "escrow_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow License"
+          },
+          "escrow_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Reference"
+          },
+          "custody_disclaimer": {
+            "type": "string",
+            "title": "Custody Disclaimer",
+            "description": "Statutory non-custodial disclosure required under Hard Rule #1.",
+            "default": "Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners."
+          },
+          "current_milestone_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Milestone Key"
+          },
+          "completed_count": {
+            "type": "integer",
+            "title": "Completed Count"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/EscrowMilestoneItem"
+            },
+            "type": "array",
+            "title": "Milestones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deal_room_id",
+          "listing_id",
+          "agreed_price",
+          "currency",
+          "completed_count",
+          "total_count"
+        ],
+        "title": "EscrowTrackerResponse"
       },
       "EscrowVerifyConditionRequest": {
         "properties": {

@@ -17,6 +17,7 @@ from sqlalchemy import (
     Float,
     Enum as SQLEnum,
     JSON,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 import enum
@@ -62,6 +63,14 @@ class MilestoneStatus(str, enum.Enum):
     COMPLETED = "completed"
     BLOCKED = "blocked"
     SKIPPED = "skipped"
+
+
+class EscrowMilestoneKey(str, enum.Enum):
+    DEPOSIT_INITIATED = "deposit_initiated"
+    PARTNER_KYC_APPROVED = "partner_kyc_approved"
+    FUNDS_IN_PARTNER_VAULT = "funds_in_partner_vault"
+    TITLE_TRANSFER_EXECUTED = "title_transfer_executed"
+    DISBURSED = "disbursed"
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +134,7 @@ class DealRoom(Base):
     seller = relationship("User", foreign_keys=[seller_id])
     participants = relationship("DealParticipant", back_populates="deal_room", cascade="all, delete-orphan")
     milestones = relationship("DealMilestone", back_populates="deal_room", cascade="all, delete-orphan", order_by="DealMilestone.sort_order")
+    escrow_milestones = relationship("DealEscrowMilestone", back_populates="deal_room", cascade="all, delete-orphan", order_by="DealEscrowMilestone.order_index")
     documents = relationship("DealDocument", back_populates="deal_room", cascade="all, delete-orphan")
     messages = relationship("DealMessage", back_populates="deal_room", cascade="all, delete-orphan", order_by="DealMessage.created_at")
 
@@ -207,3 +217,30 @@ class DealMessage(Base):
 
     deal_room = relationship("DealRoom", back_populates="messages")
     sender = relationship("User", foreign_keys=[sender_id])
+
+
+class DealEscrowMilestone(Base):
+    __tablename__ = "deal_escrow_milestones"
+    __table_args__ = (
+        UniqueConstraint("deal_room_id", "milestone_key", name="uq_deal_escrow_milestone"),
+    )
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    deal_room_id = Column(String(36), ForeignKey("deal_rooms.id", ondelete="CASCADE"), nullable=False, index=True)
+    milestone_key = Column(String(50), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    status = Column(String(30), default="pending", nullable=False)  # pending/in_progress/completed/blocked
+    partner_name = Column(String(255), nullable=True)
+    partner_license = Column(String(100), nullable=True)
+    partner_reference = Column(String(255), nullable=True)
+    attested_by_role = Column(String(100), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    completed_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    order_index = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    deal_room = relationship("DealRoom", back_populates="escrow_milestones")
+    completer = relationship("User", foreign_keys=[completed_by_user_id])
+

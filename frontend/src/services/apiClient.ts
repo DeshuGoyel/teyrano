@@ -28,6 +28,8 @@ import {
   SavedListingStatus,
   SavedListingItem,
   SavedHomesComparisonResponse,
+  EscrowTrackerResponse,
+  EscrowAttestRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -547,6 +549,24 @@ class ApiClient {
     payload: { document_type: string; file_url: string; file_name: string; requires_signature?: boolean },
   ): Promise<unknown> {
     return await this.request<unknown>(`/deals/rooms/${id}/documents`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Licensed Escrow Milestone Tracker (S09).
+   * Reads the 5 partner-attested milestones and non-custodial custody disclaimer.
+   */
+  async getEscrowTracker(dealRoomId: string): Promise<EscrowTrackerResponse> {
+    return await this.request<EscrowTrackerResponse>(`/deals/rooms/${dealRoomId}/escrow-tracker`);
+  }
+
+  /**
+   * Attests or advances a licensed escrow milestone (platform admin / escrow officer).
+   */
+  async attestEscrowMilestone(dealRoomId: string, payload: EscrowAttestRequest): Promise<EscrowTrackerResponse> {
+    return await this.request<EscrowTrackerResponse>(`/deals/rooms/${dealRoomId}/escrow-tracker/attest`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });

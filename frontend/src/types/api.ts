@@ -419,4 +419,44 @@ export interface SavedHomesComparisonResponse {
   deltas: ComparisonMetricsDelta;
 }
 
+export interface EscrowMilestoneItem {
+  id: string;
+  milestone_key: string;
+  title: string;
+  description?: string | null;
+  status: 'pending' | 'in_progress' | 'completed' | 'blocked';
+  partner_name?: string | null;
+  partner_license?: string | null;
+  partner_reference?: string | null;
+  attested_by_role?: string | null;
+  completed_at?: string | null;
+  completed_by_user_id?: string | null;
+  order_index: number;
+}
+
+export interface EscrowTrackerResponse {
+  deal_room_id: string;
+  listing_id: string;
+  agreed_price: number;
+  currency: string;
+  earnest_money_amount?: number | null;
+  earnest_money_status?: string | null;
+  escrow_partner?: string | null;
+  escrow_license?: string | null;
+  escrow_reference?: string | null;
+  custody_disclaimer: string;
+  current_milestone_key?: string | null;
+  completed_count: number;
+  total_count: number;
+  milestones: EscrowMilestoneItem[];
+}
+
+export interface EscrowAttestRequest {
+  milestone_key: string;
+  status?: string;
+  partner_reference?: string | null;
+  notes?: string | null;
+}
+
+
 

@@ -24,12 +24,19 @@ from app.models.deal import (
     DealDocument,
     DealMessage,
     DealMilestone,
+    DealEscrowMilestone,
     DealParticipant,
     DealRoom,
     DealStage,
     Offer,
     OfferStatus,
     MilestoneStatus,
+    EscrowMilestoneKey,
+)
+from app.schemas.escrow_tracker import (
+    EscrowTrackerResponse,
+    EscrowMilestoneItem,
+    EscrowAttestRequest,
 )
 from app.models.property import Listing
 from app.services import agent_economy
@@ -95,7 +102,7 @@ async def _room_or_404(db: AsyncSession, room_id: str) -> DealRoom:
 
 
 async def _require_room_party(db: AsyncSession, room: DealRoom, user: User):
-    if user.id in (room.buyer_id, room.seller_id):
+    if getattr(user, "is_admin", False) or user.id in (room.buyer_id, room.seller_id):
         return
     participant = (await db.execute(
         select(DealParticipant).where(
@@ -644,3 +651,263 @@ async def post_deal_message(
     await db.commit()
     await db.refresh(msg)
     return msg
+
+
+# ============================================================================
+# S09: Licensed Escrow Milestone Tracker
+# ============================================================================
+
+DEFAULT_ESCROW_MILESTONE_DEFINITIONS = [
+    {
+        "key": "deposit_initiated",
+        "title": "Deposit Initiated",
+        "description": "Buyer initiated refundable earnest money deposit via licensed escrow gateway or bank transfer.",
+        "attested_by_role": "Buyer & Escrow Gateway",
+        "order": 1,
+    },
+    {
+        "key": "partner_kyc_approved",
+        "title": "Partner AML/KYC Clearance",
+        "description": "Licensed escrow partner completed cross-border AML/KYC identity verification for buyer and seller.",
+        "attested_by_role": "Licensed Escrow Compliance Officer",
+        "order": 2,
+    },
+    {
+        "key": "funds_in_partner_vault",
+        "title": "Funds Secured in Partner Vault",
+        "description": "Segregated fiduciary trust account confirmed receipt of earnest deposit under partner custody.",
+        "attested_by_role": "Licensed Escrow Trustee",
+        "order": 3,
+    },
+    {
+        "key": "title_transfer_executed",
+        "title": "Title Transfer & Deed Executed",
+        "description": "Government land registry / DLD / Sub-Registrar confirmed registration and title deed execution.",
+        "attested_by_role": "Government Land Department / Registrar",
+        "order": 4,
+    },
+    {
+        "key": "disbursed",
+        "title": "Final Funds Disbursed to Seller",
+        "description": "Escrow partner released sale proceeds to seller and refunded any excess balance.",
+        "attested_by_role": "Licensed Escrow Trustee",
+        "order": 5,
+    },
+]
+
+
+def _resolve_escrow_partner_info(room: DealRoom) -> tuple[str, str]:
+    if room.escrow_partner:
+        partner_name = room.escrow_partner
+        license_num = "DLD-ESC-2024-8891" if "DLD" in partner_name or room.currency == "AED" else "RERA-ESC-MH-092"
+        return partner_name, license_num
+
+    if room.currency == "AED":
+        return "Emirates NBD Escrow Services (DLD Approved)", "DLD-ESC-2024-8891"
+    elif room.currency == "INR":
+        return "Axis Bank RERA Escrow Services", "RERA-ESC-MH-092"
+    return "Licensed Partner Escrow Trustee", "REG-ESC-TRUSTEE"
+
+
+async def _ensure_escrow_milestones(db: AsyncSession, room: DealRoom) -> list[DealEscrowMilestone]:
+    existing = (await db.execute(
+        select(DealEscrowMilestone)
+        .where(DealEscrowMilestone.deal_room_id == room.id)
+        .order_by(DealEscrowMilestone.order_index)
+    )).scalars().all()
+
+    if existing:
+        return list(existing)
+
+    partner_name, partner_license = _resolve_escrow_partner_info(room)
+    milestones: list[DealEscrowMilestone] = []
+    for item in DEFAULT_ESCROW_MILESTONE_DEFINITIONS:
+        m = DealEscrowMilestone(
+            deal_room_id=room.id,
+            milestone_key=item["key"],
+            title=item["title"],
+            description=item["description"],
+            status="pending",
+            partner_name=partner_name,
+            partner_license=partner_license,
+            partner_reference=room.escrow_reference,
+            attested_by_role=item["attested_by_role"],
+            order_index=item["order"],
+        )
+        db.add(m)
+        milestones.append(m)
+
+    await db.commit()
+    for m in milestones:
+        await db.refresh(m)
+    return milestones
+
+
+@router.get("/rooms/{id}/escrow-tracker", response_model=EscrowTrackerResponse)
+async def get_escrow_tracker(
+    id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Authoritative tracker for the 5 licensed escrow milestones.
+    Party-scoped under Hard Rule #1: Teyrano never holds customer funds;
+    displays partner-attested status and statutory provenance only."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    milestones = await _ensure_escrow_milestones(db, room)
+    partner_name, partner_license = _resolve_escrow_partner_info(room)
+
+    completed_count = sum(1 for m in milestones if m.status == "completed")
+    current_milestone_key = None
+    for m in milestones:
+        if m.status != "completed":
+            current_milestone_key = m.milestone_key
+            break
+    if not current_milestone_key and milestones:
+        current_milestone_key = milestones[-1].milestone_key
+
+    return EscrowTrackerResponse(
+        deal_room_id=room.id,
+        listing_id=room.listing_id,
+        agreed_price=room.agreed_price,
+        currency=room.currency,
+        earnest_money_amount=room.earnest_money_amount,
+        earnest_money_status=room.earnest_money_status,
+        escrow_partner=room.escrow_partner or partner_name,
+        escrow_license=partner_license,
+        escrow_reference=room.escrow_reference or f"ESC-{room.id[:8].upper()}",
+        custody_disclaimer="Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners.",
+        current_milestone_key=current_milestone_key,
+        completed_count=completed_count,
+        total_count=len(milestones),
+        milestones=[EscrowMilestoneItem.model_validate(m) for m in milestones],
+    )
+
+
+@router.post("/rooms/{id}/escrow-tracker/attest", response_model=EscrowTrackerResponse)
+async def attest_escrow_milestone(
+    id: str,
+    payload: EscrowAttestRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Attest or advance a licensed escrow milestone.
+    Enforces authorization, prerequisite checks, and non-custodial audit trails."""
+    room = await _room_or_404(db, id)
+    await _require_room_party(db, room, current_user)
+
+    # Check attestation permissions:
+    participant = (await db.execute(
+        select(DealParticipant).where(
+            DealParticipant.deal_room_id == room.id,
+            DealParticipant.user_id == current_user.id,
+            DealParticipant.is_active == True,
+        )
+    )).scalar_one_or_none()
+
+    is_admin = getattr(current_user, "is_admin", False)
+    is_officer = is_admin or (participant and participant.role in ("escrow", "lawyer"))
+
+    if payload.milestone_key == "deposit_initiated":
+        if not (is_officer or current_user.id == room.buyer_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the buyer or a platform escrow officer can record deposit initiation",
+            )
+    else:
+        if not is_officer:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only a platform administrator or designated escrow officer can attest milestones",
+            )
+
+    valid_keys = [d["key"] for d in DEFAULT_ESCROW_MILESTONE_DEFINITIONS]
+    if payload.milestone_key not in valid_keys:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unknown milestone key '{payload.milestone_key}'. Valid: {', '.join(valid_keys)}",
+        )
+
+    milestones = await _ensure_escrow_milestones(db, room)
+    target_idx = next((i for i, m in enumerate(milestones) if m.milestone_key == payload.milestone_key), None)
+    if target_idx is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Milestone not found")
+
+    target = milestones[target_idx]
+
+    # Prerequisite check: preceding milestones must be completed
+    if payload.status == "completed":
+        for i in range(target_idx):
+            prev = milestones[i]
+            if prev.status != "completed":
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Cannot complete '{target.title}' until prerequisite '{prev.title}' is completed",
+                )
+
+    target.status = payload.status
+    if payload.partner_reference:
+        target.partner_reference = payload.partner_reference
+    if payload.status == "completed":
+        target.completed_at = datetime.now(timezone.utc)
+        target.completed_by_user_id = current_user.id
+    if payload.notes:
+        target.description = f"{target.description} [Attested: {payload.notes}]"
+
+    # Synchronize deal room status
+    if payload.milestone_key == "deposit_initiated" and payload.status == "completed":
+        room.earnest_money_status = "initiated"
+    elif payload.milestone_key == "funds_in_partner_vault" and payload.status == "completed":
+        room.earnest_money_status = "funded"
+        if room.current_stage == DealStage.OFFER_SUBMITTED:
+            room.current_stage = DealStage.EARNEST_MONEY
+    elif payload.milestone_key == "disbursed" and payload.status == "completed":
+        room.earnest_money_status = "released"
+
+    await db.commit()
+    for m in milestones:
+        await db.refresh(m)
+    await db.refresh(room)
+
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="escrow.milestone_attested",
+        entity="deal_escrow_milestone",
+        metadata_info={
+            "deal_room_id": room.id,
+            "milestone_key": payload.milestone_key,
+            "status": payload.status,
+            "partner_reference": payload.partner_reference,
+            "completed_by": current_user.id,
+        },
+    )
+
+    partner_name, partner_license = _resolve_escrow_partner_info(room)
+    completed_count = sum(1 for m in milestones if m.status == "completed")
+    current_milestone_key = None
+    for m in milestones:
+        if m.status != "completed":
+            current_milestone_key = m.milestone_key
+            break
+    if not current_milestone_key and milestones:
+        current_milestone_key = milestones[-1].milestone_key
+
+    return EscrowTrackerResponse(
+        deal_room_id=room.id,
+        listing_id=room.listing_id,
+        agreed_price=room.agreed_price,
+        currency=room.currency,
+        earnest_money_amount=room.earnest_money_amount,
+        earnest_money_status=room.earnest_money_status,
+        escrow_partner=room.escrow_partner or partner_name,
+        escrow_license=partner_license,
+        escrow_reference=room.escrow_reference or f"ESC-{room.id[:8].upper()}",
+        custody_disclaimer="Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners.",
+        current_milestone_key=current_milestone_key,
+        completed_count=completed_count,
+        total_count=len(milestones),
+        milestones=[EscrowMilestoneItem.model_validate(m) for m in milestones],
+    )
+

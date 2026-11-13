@@ -58,11 +58,13 @@ from app.models.deal import (
     DealRoom,
     DealParticipant,
     DealMilestone,
+    DealEscrowMilestone,
     DealDocument,
     DealMessage,
     DealStage,
     OfferStatus,
     MilestoneStatus,
+    EscrowMilestoneKey,
 )
 
 from app.models.agent_profile import (
