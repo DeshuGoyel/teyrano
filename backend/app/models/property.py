@@ -17,6 +17,7 @@ from sqlalchemy import (
     Float,
     Enum as SQLEnum,
     JSON,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 import enum
@@ -335,3 +336,22 @@ class ResidentReview(Base):
 
     property = relationship("Property", back_populates="reviews")
     reviewer = relationship("User", foreign_keys=[reviewer_id])
+
+
+class SavedListing(Base):
+    __tablename__ = "saved_listings"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    listing_id = Column(String(36), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "user_id", "listing_id", name="uq_saved_listing_user_workspace"),
+    )
+
+    workspace = relationship("Workspace")
+    user = relationship("User")
+    listing = relationship("Listing")

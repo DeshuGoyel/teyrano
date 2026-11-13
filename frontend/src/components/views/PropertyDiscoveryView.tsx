@@ -15,9 +15,14 @@ import {
   Eye,
   MessageSquare,
   FileText,
+  Bookmark,
+  Edit3,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
+import { SavedListingItem } from '../../types/api';
 
 interface ListingPropertyBrief {
   id: string;
@@ -144,6 +149,19 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [costError, setCostError] = useState<string | null>(null);
   const [showCostModal, setShowCostModal] = useState(false);
 
+  // Saved homes / Wishlist (S07)
+  const [savedMap, setSavedMap] = useState<Record<string, SavedListingItem>>({});
+  const [savingListingIds, setSavingListingIds] = useState<Record<string, boolean>>({});
+  const [bookmarkError, setBookmarkError] = useState<string | null>(null);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+
+  // Private note editing modal
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [noteModalListingId, setNoteModalListingId] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -157,10 +175,78 @@ export const PropertyDiscoveryView: React.FC = () => {
         if (!cancelled) setLoading(false);
       }
     })();
+
+    // Load saved wishlist homes
+    (async () => {
+      try {
+        const saved = await api.getSavedHomes();
+        if (cancelled) return;
+        const map: Record<string, SavedListingItem> = {};
+        for (const item of saved) {
+          map[item.listing_id] = item;
+        }
+        setSavedMap(map);
+      } catch {
+        // If unauthenticated or no saved homes yet, keep wishlist empty
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const handleToggleSave = async (listingId: string) => {
+    const isCurrentlySaved = Boolean(savedMap[listingId]);
+    setSavingListingIds((prev) => ({ ...prev, [listingId]: true }));
+    setBookmarkError(null);
+    try {
+      if (isCurrentlySaved) {
+        await api.unsaveListing(listingId);
+        setSavedMap((prev) => {
+          const next = { ...prev };
+          delete next[listingId];
+          return next;
+        });
+      } else {
+        const savedItem = await api.saveListing(listingId);
+        setSavedMap((prev) => ({ ...prev, [listingId]: savedItem }));
+      }
+    } catch (e) {
+      setBookmarkError(errorMessage(e, `Failed to ${isCurrentlySaved ? 'remove' : 'save'} property.`));
+    } finally {
+      setSavingListingIds((prev) => ({ ...prev, [listingId]: false }));
+    }
+  };
+
+  const openNoteModal = (listingId: string) => {
+    const existing = savedMap[listingId];
+    setNoteModalListingId(listingId);
+    setNoteText(existing?.notes ?? '');
+    setNoteError(null);
+    setNoteModalOpen(true);
+  };
+
+  const handleSaveNote = async () => {
+    if (!noteModalListingId) return;
+    setNoteSaving(true);
+    setNoteError(null);
+    try {
+      const isCurrentlySaved = Boolean(savedMap[noteModalListingId]);
+      let updated: SavedListingItem;
+      if (isCurrentlySaved) {
+        updated = await api.updateSavedNotes(noteModalListingId, noteText);
+      } else {
+        updated = await api.saveListing(noteModalListingId, noteText);
+      }
+      setSavedMap((prev) => ({ ...prev, [noteModalListingId]: updated }));
+      setNoteModalOpen(false);
+    } catch (e) {
+      setNoteError(errorMessage(e, 'Could not save wishlist note.'));
+    } finally {
+      setNoteSaving(false);
+    }
+  };
 
   const cities = useMemo(() => {
     const set = new Set<string>();
@@ -178,9 +264,12 @@ export const PropertyDiscoveryView: React.FC = () => {
     return ['All', ...Array.from(set).sort((a, b) => a - b).map(String)];
   }, [listings]);
 
+  const savedCount = useMemo(() => Object.keys(savedMap).length, [savedMap]);
+
   const filtered = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return listings.filter((l) => {
+      if (showSavedOnly && !savedMap[l.id]) return false;
       const p = l.property;
       if (selectedCity !== 'All' && (p?.city ?? '') !== selectedCity) return false;
       if (selectedBhk !== 'All' && String(p?.bedrooms ?? '') !== selectedBhk) return false;
@@ -190,7 +279,7 @@ export const PropertyDiscoveryView: React.FC = () => {
       }
       return true;
     });
-  }, [listings, selectedCity, selectedBhk, searchTerm]);
+  }, [listings, selectedCity, selectedBhk, searchTerm, showSavedOnly, savedMap]);
 
   // Label by data, not by build: the marker keys off what the rows themselves say —
   // loaded inventory in which not one home carries an auditor-verified badge. It is not
@@ -254,8 +343,9 @@ export const PropertyDiscoveryView: React.FC = () => {
           {cities.map((city) => (
             <button
               key={city}
+              type="button"
               onClick={() => setSelectedCity(city)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55] ${
                 selectedCity === city
                   ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
                   : 'text-[#5C615D] hover:text-[#4A4F4C]'
@@ -271,6 +361,25 @@ export const PropertyDiscoveryView: React.FC = () => {
         <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error} — showing nothing rather than placeholder listings.</span>
+        </div>
+      )}
+
+      {bookmarkError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs"
+        >
+          <div className="flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{bookmarkError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBookmarkError(null)}
+            className="text-xs font-semibold underline ml-2 hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#C03A2B]"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -294,37 +403,75 @@ export const PropertyDiscoveryView: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
-            className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-zinc-500 w-full"
+            className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-[#5C615D] w-full"
           />
         </div>
 
-        <div className="flex items-center space-x-2">
-          <span className="text-xs text-[#5C615D] font-medium">Bedrooms:</span>
-          {bedroomOptions.map((bhk) => (
-            <button
-              key={bhk}
-              onClick={() => setSelectedBhk(bhk)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                selectedBhk === bhk
-                  ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
-                  : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
-              }`}
-            >
-              {bhk === 'All' ? 'Any BHK' : `${bhk} BHK`}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Wishlist filter toggle */}
+          <button
+            type="button"
+            onClick={() => setShowSavedOnly((prev) => !prev)}
+            aria-pressed={showSavedOnly}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+              showSavedOnly
+                ? 'bg-[#0E7A55] border-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D] hover:text-[#4A4F4C]'
+            }`}
+          >
+            <Bookmark className={`w-3.5 h-3.5 ${showSavedOnly ? 'fill-current text-white' : ''}`} />
+            <span>Saved {savedCount > 0 ? `(${savedCount})` : ''}</span>
+          </button>
+
+          <div className="flex items-center space-x-1">
+            <span className="text-xs text-[#5C615D] font-medium mr-1">Bedrooms:</span>
+            {bedroomOptions.map((bhk) => (
+              <button
+                key={bhk}
+                type="button"
+                onClick={() => setSelectedBhk(bhk)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border focus:ring-2 focus:ring-[#0E7A55] ${
+                  selectedBhk === bhk
+                    ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
+                }`}
+              >
+                {bhk === 'All' ? 'Any' : `${bhk} BHK`}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {loading && <div className="text-xs text-[#5C615D]">Loading live listings…</div>}
 
-      {!loading && !error && filtered.length === 0 && (
+      {!loading && !error && showSavedOnly && savedCount === 0 && (
+        <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-3 shadow-xl">
+          <Bookmark className="w-8 h-8 text-[#5C615D] mx-auto" />
+          <h3 className="text-sm font-bold text-[#4A4F4C]">No saved homes yet</h3>
+          <p className="text-xs text-[#5C615D] max-w-md mx-auto">
+            You have not bookmarked any properties yet. Click the bookmark icon on any home in the catalogue to save it to your wishlist.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowSavedOnly(false)}
+            className="px-4 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-semibold hover:bg-[#0A6346] transition-colors focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-2"
+          >
+            Browse All Homes
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && filtered.length === 0 && !(showSavedOnly && savedCount === 0) && (
         <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
           <Building className="w-6 h-6 text-[#5C615D] mx-auto" />
-          <h3 className="text-sm font-bold text-[#4A4F4C]">No active listings found</h3>
+          <h3 className="text-sm font-bold text-[#4A4F4C]">
+            {showSavedOnly ? 'No matching saved homes' : 'No active listings found'}
+          </h3>
           <p className="text-xs text-[#5C615D] max-w-md mx-auto">
-            There are no active listings matching these filters. Sellers publish listings from the listing API; the
-            catalogue only ever shows real, active inventory.
+            {showSavedOnly
+              ? 'None of your bookmarked homes match the current search or filters.'
+              : 'There are no active listings matching these filters. Sellers publish listings from the listing API; the catalogue only ever shows real, active inventory.'}
           </p>
         </div>
       )}
@@ -335,6 +482,9 @@ export const PropertyDiscoveryView: React.FC = () => {
           const p = l.property;
           const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
           const ppsf = l.price_per_sqft ?? (area ? l.asking_price / area : null);
+          const savedItem = savedMap[l.id];
+          const isSaved = Boolean(savedItem);
+          const isSaving = Boolean(savingListingIds[l.id]);
           return (
             <div
               key={l.id}
@@ -345,7 +495,7 @@ export const PropertyDiscoveryView: React.FC = () => {
               <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#F7F6F3] to-[#FFFFFF] flex flex-col items-center justify-center">
                 <Building className="w-10 h-10 text-[#5C615D]" />
                 <span className="mt-1 text-[10px] text-[#5C615D]">No photo in this result</span>
-                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[65%]">
                   <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#FFFFFF]/85 backdrop-blur-md text-[#0A6346] border border-[#AFD5C6] flex items-center space-x-1">
                     <ShieldCheck className="w-3 h-3" />
                     {/* A home with no verification has no trust measurement to show — its
@@ -362,6 +512,46 @@ export const PropertyDiscoveryView: React.FC = () => {
                       {l.is_promoted ? 'Promoted' : 'Featured'}
                     </span>
                   )}
+                </div>
+
+                {/* Bookmark / Wishlist Action */}
+                <div className="absolute top-3 right-3 z-10 flex items-center space-x-1">
+                  {isSaved && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openNoteModal(l.id);
+                      }}
+                      title={savedItem?.notes ? 'Edit wishlist note' : 'Add wishlist note'}
+                      aria-label={savedItem?.notes ? `Edit note for ${p?.title || 'property'}` : `Add note for ${p?.title || 'property'}`}
+                      className="p-1.5 rounded-lg bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#4A4F4C] hover:text-[#0E7A55] border border-[#E8E6E1] shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-1"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleSave(l.id);
+                    }}
+                    disabled={isSaving}
+                    title={isSaved ? 'Remove from saved homes' : 'Save to wishlist'}
+                    aria-label={isSaved ? `Remove ${p?.title || 'property'} from saved homes` : `Save ${p?.title || 'property'} to wishlist`}
+                    aria-pressed={isSaved}
+                    className={`p-1.5 rounded-lg border shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-1 ${
+                      isSaved
+                        ? 'bg-[#E5F3EC] border-[#AFD5C6] text-[#0E7A55]'
+                        : 'bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] border-[#E8E6E1] text-[#5C615D] hover:text-[#0E7A55]'
+                    } ${isSaving ? 'opacity-60 cursor-not-allowed' : 'active:scale-95'}`}
+                  >
+                    {isSaving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0E7A55]" />
+                    ) : (
+                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current text-[#0E7A55]' : ''}`} />
+                    )}
+                  </button>
                 </div>
 
                 {p?.facing && (
@@ -422,21 +612,34 @@ export const PropertyDiscoveryView: React.FC = () => {
                       <span>Health {Math.round(l.listing_health_score)}</span>
                     </div>
                   </div>
+
+                  {/* Saved Wishlist Note Preview */}
+                  {savedItem?.notes && (
+                    <div className="mt-3 p-2 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-start space-x-1.5">
+                      <Bookmark className="w-3 h-3 mt-0.5 shrink-0 fill-current text-[#0E7A55]" />
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold text-[10px] uppercase tracking-wider block text-[#0A6346]">Wishlist Note</span>
+                        <p className="line-clamp-2 italic text-[#1D1F1E]">{savedItem.notes}</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Action Buttons */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E8E6E1]">
                   <button
+                    type="button"
                     onClick={() => openPassport(l)}
-                    className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform"
+                    className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
                   >
                     <QrCode className="w-3.5 h-3.5 text-[#0E7A55]" />
                     <span>Passport</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => openCost(l)}
-                    className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform"
+                    className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
                   >
                     <Calculator className="w-3.5 h-3.5" />
                     <span>All-In Cost</span>
@@ -656,6 +859,81 @@ export const PropertyDiscoveryView: React.FC = () => {
                 </p>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Wishlist Note Modal */}
+      {noteModalOpen && noteModalListingId && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wishlist-note-modal-title"
+          className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-lg animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Bookmark className="w-5 h-5 text-[#0E7A55] fill-current" />
+                <h3 id="wishlist-note-modal-title" className="font-bold text-[#1D1F1E] text-base">
+                  Private Wishlist Note
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNoteModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close note dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-[#5C615D]">
+              Attach private notes to this property (e.g. renovation estimates, agent impressions, financing notes). Only visible to your account.
+            </p>
+
+            {noteError && (
+              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {noteError}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label htmlFor="wishlist-note-input" className="block text-xs font-semibold text-[#4A4F4C]">
+                Notes (max 2000 characters)
+              </label>
+              <textarea
+                id="wishlist-note-input"
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value.slice(0, 2000))}
+                rows={4}
+                placeholder="Write your private notes here..."
+                className="w-full p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#1D1F1E] placeholder-[#5C615D] focus:ring-2 focus:ring-[#0E7A55] focus:border-transparent transition-all resize-none"
+              />
+              <div className="text-right text-[11px] text-[#5C615D]">
+                {noteText.length} / 2000
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#E8E6E1]">
+              <button
+                type="button"
+                onClick={() => setNoteModalOpen(false)}
+                className="px-3 py-1.5 rounded-xl border border-[#E8E6E1] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3] focus:ring-2 focus:ring-[#0E7A55]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveNote}
+                disabled={noteSaving}
+                className="px-4 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-md shadow-[#0E7A55]/10 flex items-center space-x-1.5 disabled:opacity-60 focus:ring-2 focus:ring-[#0E7A55]"
+              >
+                {noteSaving && <Loader2 className="w-3 h-3 animate-spin" />}
+                <span>Save Note</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

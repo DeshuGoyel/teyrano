@@ -321,3 +321,36 @@ export interface ErasureResult {
   scope: Record<string, unknown>;
   message: string;
 }
+
+// -----------------------------
+// Saved Homes / Wishlist (S07): GET /saved-homes
+// -----------------------------
+
+export interface SavedListingStatus {
+  is_saved: boolean;
+  saved_at?: string | null;
+  notes?: string | null;
+}
+
+export interface SavedListingItem {
+  id: string;
+  listing_id: string;
+  property_id: string;
+  title: string;
+  city: string;
+  country_code: string;
+  asking_price: number;
+  currency: string;
+  property_type?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  carpet_area_sqft?: number | null;
+  status: string;
+  notes?: string | null;
+  checks_passed: number;
+  checks_filed: number;
+  checks_total: number;
+  listed_on?: string | null;
+  saved_at: string;
+}
+

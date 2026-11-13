@@ -26,6 +26,7 @@ from app.api.v1 import (
     fx_rates,
     imports,
     markets,
+    saved_homes,
 )
 
 api_router = APIRouter()
@@ -66,6 +67,8 @@ api_router.include_router(fx_rates.router)
 api_router.include_router(imports.router)
 # Public market map: aggregate ACTIVE inventory per market at a curated city center (S04)
 api_router.include_router(markets.router)
+# Buyer saved listings / wishlist (S07)
+api_router.include_router(saved_homes.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

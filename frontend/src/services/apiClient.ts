@@ -25,6 +25,8 @@ import {
   DeletionRequest,
   DeletionStatus,
   ErasureResult,
+  SavedListingStatus,
+  SavedListingItem,
 } from '../types/api';
 import {
   ReindexResult,
@@ -138,6 +140,10 @@ class ApiClient {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.detail || `Request failed with status ${response.status}`);
+      }
+
+      if (response.status === 204) {
+        return undefined as unknown as T;
       }
 
       return (await response.json()) as T;
@@ -741,6 +747,45 @@ class ApiClient {
       method: 'POST',
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // Saved Homes / Wishlist (S07): `/saved-homes/*`
+  // ---------------------------------------------------------------------------
+
+  async getSavedHomes(): Promise<SavedListingItem[]> {
+    return await this.request<SavedListingItem[]>('/saved-homes');
+  }
+
+  async getSavedStatus(listingId: string): Promise<SavedListingStatus> {
+    return await this.request<SavedListingStatus>(`/saved-homes/${listingId}/status`);
+  }
+
+  async saveListing(listingId: string, notes?: string): Promise<SavedListingItem> {
+    return await this.request<SavedListingItem>(`/saved-homes/${listingId}`, {
+      method: 'POST',
+      body: JSON.stringify({ notes: notes || undefined }),
+    });
+  }
+
+  async unsaveListing(listingId: string): Promise<void> {
+    await this.request<void>(`/saved-homes/${listingId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async updateSavedNotes(listingId: string, notes: string): Promise<SavedListingItem> {
+    return await this.request<SavedListingItem>(`/saved-homes/${listingId}/notes`, {
+      method: 'PATCH',
+      body: JSON.stringify({ notes }),
+    });
+  }
 }
 
 export const api = new ApiClient();
+
+export const getSavedHomes = () => api.getSavedHomes();
+export const getSavedStatus = (listingId: string) => api.getSavedStatus(listingId);
+export const saveListing = (listingId: string, notes?: string) => api.saveListing(listingId, notes);
+export const unsaveListing = (listingId: string) => api.unsaveListing(listingId);
+export const updateSavedNotes = (listingId: string, notes: string) => api.updateSavedNotes(listingId, notes);
+
