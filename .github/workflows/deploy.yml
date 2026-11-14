@@ -1,0 +1,58 @@
+name: Production Deploy
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Schema Drift, Honesty & Gate Tests
+        working-directory: backend
+        env:
+          ENVIRONMENT: development
+          SECRET_KEY: "ci-test-secret-key-minimum-32-bytes-long-12345"
+          DATABASE_URL: "sqlite+aiosqlite:///./test.db"
+        run: |
+          python -m pytest tests/test_migrations_match_models.py \
+                           tests/test_schema_drift_guard.py \
+                           tests/test_config_guards.py \
+                           tests/test_ai_honesty.py \
+                           tests/test_route_auth_policy.py
+
+      - name: Authenticate to Google Cloud
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Execute Cloud Run Deployment
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ secrets.GCP_REGION }}
+        run: |
+          chmod +x deploy/cloud_run_deploy.sh
+          ./deploy/cloud_run_deploy.sh
+
