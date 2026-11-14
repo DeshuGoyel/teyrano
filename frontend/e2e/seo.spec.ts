@@ -10,13 +10,14 @@ import { expect, test } from '@playwright/test';
  * covers the other half - that the generated files are served and say the right thing.
  */
 test.describe('crawl contract', () => {
-  test('robots.txt keeps the console and the API out and points at the sitemap', async ({ request }) => {
+  test('robots.txt allows the noindex console to be crawled, keeps the API out and points at the sitemap', async ({ request }) => {
     const res = await request.get('/robots.txt');
     expect(res.status()).toBe(200);
 
     const body = await res.text();
-    expect(body).toContain('Disallow: /app.html');
+    expect(body).not.toContain('Disallow: /app.html');
     expect(body).toContain('Disallow: /api/');
+    expect(body).toContain('Allow: /');
     expect(body).toContain('Sitemap: https://teyrano.com/sitemap.xml');
   });
 
@@ -44,6 +45,19 @@ test.describe('crawl contract', () => {
     // The description is in the static HTML, so a crawler gets it before any script runs.
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', '');
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://teyrano.com/');
+  });
+
+  test('Labs copy and Map social metadata are present in the initial HTML', async ({ request }) => {
+    const labs = await request.get('/labs.html');
+    expect(labs.status()).toBe(200);
+    const labsHtml = await labs.text();
+    expect(labsHtml).toContain('Teyrano Labs is a design preview of product ideas before they ship.');
+
+    const marketMap = await request.get('/map.html');
+    expect(marketMap.status()).toBe(200);
+    const mapHtml = await marketMap.text();
+    expect(mapHtml).toContain('<meta name="twitter:title" content="Teyrano Live Market Map">');
+    expect(mapHtml).toContain('<meta name="twitter:description" content="A world map of the markets where Teyrano holds live listing inventory, read straight from the ledger and refreshed as it changes.">');
   });
 
   test('a mistyped path is not answered with the homepage', async ({ page, request }) => {

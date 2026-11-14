@@ -72,6 +72,16 @@ export function inventoryPages(inventory, siteUrl) {
       });
     }
   }
+  // A repeated city slug can otherwise make two markets publish to one canonical URL.
+  // Fail the build rather than silently overwriting a page or changing an established URL.
+  const urls = new Set();
+  const fileNames = new Set();
+  for (const page of pages) {
+    if (urls.has(page.url)) throw new Error(`Duplicate inventory URL: ${page.url}`);
+    if (fileNames.has(page.fileName)) throw new Error(`Duplicate inventory output path: ${page.fileName}`);
+    urls.add(page.url);
+    fileNames.add(page.fileName);
+  }
   return pages;
 }
 
@@ -97,11 +107,11 @@ function head({ title, description, canonical, siteUrl, noindex, jsonLd }) {
     `<meta name="robots" content="${robots}" />`,
     `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
     `<meta name="theme-color" content="${PAGE.paper}" />`,
-    '<meta name="og:type" content="website" />',
-    '<meta name="og:site_name" content="Teyrano" />',
-    `<meta name="og:title" content="${escapeHtml(pageTitle)}" />`,
-    `<meta name="og:description" content="${escapeHtml(pageDescription)}" />`,
-    `<meta name="og:url" content="${escapeHtml(canonical)}" />`,
+    '<meta property="og:type" content="website" />',
+    '<meta property="og:site_name" content="Teyrano" />',
+    `<meta property="og:title" content="${escapeHtml(pageTitle)}" />`,
+    `<meta property="og:description" content="${escapeHtml(pageDescription)}" />`,
+    `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
     '<meta name="twitter:card" content="summary" />',
     '<meta name="twitter:title" content="' + escapeHtml(pageTitle) + '" />',
     `<meta name="twitter:description" content="${escapeHtml(pageDescription)}" />`,
@@ -397,7 +407,6 @@ export function renderListingPage(listing, city, inventory, siteUrl) {
     url: canonical,
     price: listing.price,
     priceCurrency: listing.currency,
-    availability: 'https://schema.org/InStock',
     itemOffered: {
       '@type': 'Residence',
       name: listing.title,

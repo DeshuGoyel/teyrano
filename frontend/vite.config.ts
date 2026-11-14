@@ -96,9 +96,8 @@ function seoAssets(): Plugin {
       ].join('\n');
 
       const robots = [
-        '# Public pages are content; the console and the API are not.',
+        '# The console must be crawlable so search engines can read its noindex directive.',
         'User-agent: *',
-        'Disallow: /app.html',
         'Disallow: /api/',
         'Allow: /',
         '',

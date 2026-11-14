@@ -100,6 +100,12 @@ describe('prerender inventory pages', () => {
     expect(pages.every((page) => page.html.includes('<h1>'))).toBe(true);
   });
 
+  it('fails instead of overwriting city pages when two markets share a slug', () => {
+    const india = city({ city: 'Springfield', country_code: 'IN', slug: 'springfield', listings: [] });
+    const uae = city({ city: 'Springfield', country_code: 'AE', slug: 'springfield', listings: [] });
+    expect(() => inventoryPages(snapshot([india, uae]), SITE)).toThrow('Duplicate inventory URL: /buy/springfield/');
+  });
+
   it('says nothing is checked when nothing is checked, and never claims a verification', () => {
     const html = renderCityPage(city(), snapshot([city()]), SITE);
     expect(plain(html)).toContain('No registry check has been recorded');
@@ -204,7 +210,10 @@ describe('prerender inventory pages', () => {
     for (const page of inventoryPages(snapshot([city()], false), SITE)) {
       const canonical = `${SITE}${page.url}`;
       expect(page.html).toContain(`<link rel="canonical" href="${canonical}" />`);
-      expect(page.html).toContain('<meta name="og:url" content="' + canonical + '" />');
+      expect(page.html).toContain('<meta property="og:url" content="' + canonical + '" />');
+      expect(page.html).toContain('<meta property="og:type" content="website" />');
+      expect(page.html).toContain('<meta property="og:site_name" content="Teyrano" />');
+      expect(page.html).not.toMatch(/<meta name="og:/);
       expect(page.html).toContain('<meta name="twitter:card" content="summary" />');
       expect(page.html).toContain('application/ld+json');
       const title = page.html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '';
@@ -216,6 +225,13 @@ describe('prerender inventory pages', () => {
       expect(description.length).toBeGreaterThanOrEqual(50);
       expect(description.length).toBeLessThanOrEqual(200);
     }
+  });
+
+  it('does not claim a listing is in stock without an availability source', () => {
+    const page = inventoryPages(snapshot([city()]), SITE).find((item) => item.fileName === 'homes/home-1.html');
+    const jsonLd = page.html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    expect(jsonLd).toBeTruthy();
+    expect(JSON.parse(jsonLd).availability).toBeUndefined();
   });
 
   it('clamps a database-long title rather than overflowing the tag', () => {

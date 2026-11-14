@@ -41,6 +41,8 @@ the production database:
 cd backend && alembic upgrade head && python dump_inventory.py && cd ../frontend && npm run build
 ```
 
+**Vercel snapshot limitation:** `frontend/vercel.json` currently runs only `npm run build`; it does not run `backend/dump_inventory.py` or connect to the database. Unless an authorized pre-build process supplies the generated, gitignored snapshot at `frontend/prerender/inventory.json` (or the path selected by `INVENTORY_SNAPSHOT`), that Vercel build will ship the static pages without market or listing pages. The repo has no Vercel/CI step that creates this snapshot. Configure a trusted build input separately before expecting inventory URLs in the deployed sitemap; do not commit the snapshot or expose production database credentials in frontend files.
+
 `inventory.json` is a generated build input and is gitignored — commit it and the next
 checkout publishes whatever dev database happened to be on the laptop. If the file is
 missing, or lists no ACTIVE listing, the build publishes no market pages and the
