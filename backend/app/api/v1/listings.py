@@ -10,9 +10,10 @@ from app.core.rbac import get_current_user, get_optional_user, log_audit_event, 
 from app.models.models import User, Membership
 from app.models.property import Property, Listing, ListingStatus, ListingType, VerificationLevel
 from app.services.inquiry import create_listing_inquiry
-from app.services.fx import to_usd_sql, usd_multiplier_live
+from app.services.fx import to_usd_sql, to_usd, usd_multiplier, usd_multiplier_live
 from app.services import wallet as wallet_service
 from app.services.wallet import InsufficientCredits
+from app.services.email import send_email
 from app.schemas.property_os import (
     ListingCreate,
     ListingUpdate,
@@ -21,6 +22,8 @@ from app.schemas.property_os import (
     ListingSearchItem,
     ListingSearchResults,
     ListingPromoteRequest,
+    ListingPromotionStatusResponse,
+    PromotionBenchmarkResponse,
 )
 
 router = APIRouter(prefix="/listings", tags=["Listings"])
@@ -202,6 +205,53 @@ async def get_my_listings(
     return result.scalars().all()
 
 
+@router.get("/promotion-benchmark", response_model=PromotionBenchmarkResponse)
+async def get_promotion_benchmark(
+    city: str = Query(..., description="Target city to benchmark (e.g. Dubai, Mumbai, Bengaluru)"),
+    db: AsyncSession = Depends(get_db),
+):
+    """City/market level benchmark for agents to see the leading bid to beat."""
+    now = datetime.now(timezone.utc)
+    city_stmt = (
+        select(Listing)
+        .join(Property, Listing.property_id == Property.id)
+        .where(
+            Listing.status == ListingStatus.ACTIVE,
+            Listing.promotion_bid > 0,
+            Listing.promotion_expires_at > now,
+            func.lower(Property.city) == city.strip().lower(),
+        )
+    )
+    active_promotions = (await db.execute(city_stmt)).scalars().all()
+    if not active_promotions:
+        return PromotionBenchmarkResponse(
+            city=city,
+            total_active_promotions=0,
+            top_bid_amount=None,
+            top_bid_currency=None,
+            top_bid_usd_approx=None,
+            minimum_bid_to_rank_first=10.0,
+        )
+
+    promotions_sorted = sorted(
+        active_promotions,
+        key=lambda item: to_usd(item.promotion_bid, item.promotion_currency),
+        reverse=True,
+    )
+    leader = promotions_sorted[0]
+    leader_usd = round(to_usd(leader.promotion_bid, leader.promotion_currency), 2)
+    min_bid = round(leader.promotion_bid + 1.0, 2)
+
+    return PromotionBenchmarkResponse(
+        city=city,
+        total_active_promotions=len(active_promotions),
+        top_bid_amount=leader.promotion_bid,
+        top_bid_currency=leader.promotion_currency,
+        top_bid_usd_approx=leader_usd,
+        minimum_bid_to_rank_first=min_bid,
+    )
+
+
 def _party_can_see(listing: Listing, viewer: Optional[User]) -> bool:
     """Whether a not-yet-public listing may be shown to this caller.
 
@@ -381,7 +431,13 @@ async def get_listing_analytics(
 # ============================================================================
 
 async def _owned_listing(db: AsyncSession, listing_id: str, current_user: User) -> Listing:
-    listing = (await db.execute(select(Listing).where(Listing.id == listing_id))).scalar_one_or_none()
+    listing = (
+        await db.execute(
+            select(Listing)
+            .options(selectinload(Listing.property), selectinload(Listing.seller))
+            .where(Listing.id == listing_id)
+        )
+    ).scalar_one_or_none()
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
     if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
@@ -438,6 +494,66 @@ async def promote_listing(
     await db.commit()
     await db.refresh(listing)
 
+    # Check for competitors in the same city that were outbid by this new bid
+    now = datetime.now(timezone.utc)
+    new_bid_usd = round(to_usd(listing.promotion_bid, listing.promotion_currency), 2)
+    city = listing.property.city if listing.property else None
+    if city:
+        comp_stmt = (
+            select(Listing)
+            .join(Property, Listing.property_id == Property.id)
+            .options(selectinload(Listing.seller), selectinload(Listing.property))
+            .where(
+                Listing.id != listing.id,
+                Listing.status == ListingStatus.ACTIVE,
+                Listing.promotion_bid > 0,
+                Listing.promotion_expires_at > now,
+                func.lower(Property.city) == city.strip().lower(),
+            )
+        )
+        competitors = (await db.execute(comp_stmt)).scalars().all()
+        for comp in competitors:
+            comp_bid_usd = round(to_usd(comp.promotion_bid, comp.promotion_currency), 2)
+            if new_bid_usd > comp_bid_usd:
+                await log_audit_event(
+                    db=db,
+                    user_id=current_user.id,
+                    action="listing.outbid",
+                    entity="listing",
+                    metadata_info={
+                        "listing_id": comp.id,
+                        "outbid_by_listing_id": listing.id,
+                        "city": city,
+                        "previous_bid": comp.promotion_bid,
+                        "previous_bid_currency": comp.promotion_currency,
+                        "previous_bid_usd": comp_bid_usd,
+                        "new_leader_bid": listing.promotion_bid,
+                        "new_leader_currency": listing.promotion_currency,
+                        "new_leader_bid_usd": new_bid_usd,
+                    },
+                )
+                recipient_email = comp.seller.email if comp.seller else None
+                if recipient_email:
+                    send_email(
+                        to_email=recipient_email,
+                        subject=f"Your listing in {city} was outbid on Teyrano",
+                        text_content=(
+                            f"Hello,\n\n"
+                            f"Another listing in {city} has placed a higher sponsorship bid "
+                            f"({listing.promotion_bid} {listing.promotion_currency}) and claimed the top spot.\n\n"
+                            f"Your current bid is {comp.promotion_bid} {comp.promotion_currency}.\n"
+                            f"To reclaim rank #1, visit your Teyrano dashboard and raise your promotion bid.\n\n"
+                            f"— Teyrano Team"
+                        ),
+                        html_content=(
+                            f"<p>Hello,</p>"
+                            f"<p>Another listing in <strong>{city}</strong> has placed a higher sponsorship bid "
+                            f"(<strong>{listing.promotion_bid} {listing.promotion_currency}</strong>) and claimed the top spot.</p>"
+                            f"<p>Your current bid is {comp.promotion_bid} {comp.promotion_currency}.</p>"
+                            f"<p><a href='https://teyrano.com/console'>Reclaim Rank #1 on Teyrano</a></p>"
+                        ),
+                    )
+
     await log_audit_event(
         db=db, user_id=current_user.id, action="listing.promoted", entity="listing",
         metadata_info={
@@ -469,18 +585,76 @@ async def cancel_listing_promotion(
     return listing
 
 
-@router.get("/{listing_id}/promote")
+@router.get("/{listing_id}/promote", response_model=ListingPromotionStatusResponse)
 async def get_listing_promotion(
     listing_id: str,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Owner/agent view of the current promotion, including the bid amount."""
+    """Owner/agent view of the current promotion, including competitive outbid rank."""
     listing = await _owned_listing(db, listing_id, current_user)
+    city = listing.property.city if listing.property else None
+    now = datetime.now(timezone.utc)
+
+    promotions_in_city = []
+    if city:
+        city_stmt = (
+            select(Listing)
+            .join(Property, Listing.property_id == Property.id)
+            .where(
+                Listing.status == ListingStatus.ACTIVE,
+                Listing.promotion_bid > 0,
+                Listing.promotion_expires_at > now,
+                func.lower(Property.city) == city.strip().lower(),
+            )
+        )
+        active_promotions = (await db.execute(city_stmt)).scalars().all()
+        promotions_in_city = sorted(
+            active_promotions,
+            key=lambda item: (
+                to_usd(item.promotion_bid, item.promotion_currency),
+                -item.created_at.timestamp() if item.created_at else 0,
+            ),
+            reverse=True,
+        )
+
+    total_promoted = len(promotions_in_city)
+    leader = promotions_in_city[0] if promotions_in_city else None
+    leader_bid = leader.promotion_bid if leader else None
+    leader_curr = leader.promotion_currency if leader else None
+    leader_usd = to_usd(leader.promotion_bid, leader.promotion_currency) if leader else 0.0
+
+    market_rank = None
+    is_outbid = False
+    if listing.is_promoted:
+        for idx, item in enumerate(promotions_in_city):
+            if item.id == listing.id:
+                market_rank = idx + 1
+                break
+        if market_rank is None:
+            market_rank = total_promoted + 1
+        is_outbid = (market_rank > 1)
+
+    if not leader or (listing.is_promoted and market_rank == 1):
+        min_to_lead = listing.promotion_bid if listing.promotion_bid > 0 else 10.0
+    else:
+        mult = usd_multiplier(listing.currency or "USD")
+        if mult > 0:
+            target_amount = (leader_usd / mult) + 1.0
+        else:
+            target_amount = leader_usd + 1.0
+        min_to_lead = round(target_amount, 2)
+
     return {
         "listing_id": listing.id,
         "bid": listing.promotion_bid,
         "currency": listing.promotion_currency,
         "expires_at": listing.promotion_expires_at.isoformat() if listing.promotion_expires_at else None,
         "is_promoted": listing.is_promoted,
+        "is_outbid": is_outbid,
+        "market_rank": market_rank,
+        "total_promoted_in_market": total_promoted,
+        "leading_bid_in_market": leader_bid,
+        "leading_bid_currency": leader_curr,
+        "minimum_bid_to_lead": min_to_lead,
     }
