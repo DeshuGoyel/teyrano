@@ -30,6 +30,8 @@ import {
   SavedHomesComparisonResponse,
   EscrowTrackerResponse,
   EscrowAttestRequest,
+  ListingPromotionStatus,
+  PromotionBenchmark,
 } from '../types/api';
 import {
   ReindexResult,
@@ -806,6 +808,35 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify({ listing_ids: listingIds, buyer_nationality: buyerNationality || undefined }),
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sponsored Ranking & Outbid Auction: `/listings/*`
+  // ---------------------------------------------------------------------------
+
+  async getMyListings(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/listings/my');
+  }
+
+  async getListingPromotion(listingId: string): Promise<ListingPromotionStatus> {
+    return await this.request<ListingPromotionStatus>(`/listings/${listingId}/promote`);
+  }
+
+  async promoteListing(listingId: string, payload: { bid_amount: number; days: number }): Promise<unknown> {
+    return await this.request<unknown>(`/listings/${listingId}/promote`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async cancelListingPromotion(listingId: string): Promise<unknown> {
+    return await this.request<unknown>(`/listings/${listingId}/promote`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getPromotionBenchmark(city: string): Promise<PromotionBenchmark> {
+    return await this.request<PromotionBenchmark>(`/listings/promotion-benchmark?city=${encodeURIComponent(city)}`);
   }
 }
 

@@ -82,6 +82,33 @@ HOMES = [
                 "fixture, so it is left NULL rather than made up.",
     },
     {
+        "key": "dev-mumbai-2",
+        "title": "Bandra West sea-facing 2BHK with balcony",
+        "city": "Mumbai", "country_code": "IN",
+        "property_type": PropertyType.APARTMENT,
+        "bedrooms": 2, "bathrooms": 2, "carpet_area_sqft": 920,
+        "price": 48000000, "currency": "INR",
+        "note": "Two-bedroom apartment in Bandra West residential corridor.",
+    },
+    {
+        "key": "dev-dubai-3",
+        "title": "Downtown Dubai luxury 3BHK overlooking Burj Khalifa",
+        "city": "Dubai", "country_code": "AE",
+        "property_type": PropertyType.APARTMENT,
+        "bedrooms": 3, "bathrooms": 3, "carpet_area_sqft": 1850,
+        "price": 5400000, "currency": "AED",
+        "note": "Luxury high-rise residence in Downtown Dubai corridor.",
+    },
+    {
+        "key": "dev-bengaluru-1",
+        "title": "Indiranagar quiet residential 3BHK with terrace",
+        "city": "Bengaluru", "country_code": "IN",
+        "property_type": PropertyType.APARTMENT,
+        "bedrooms": 3, "bathrooms": 3, "carpet_area_sqft": 1650,
+        "price": 24000000, "currency": "INR",
+        "note": "Three-bedroom apartment in Indiranagar tech and residential hub.",
+    },
+    {
         # Deliberately a market with no curated centroid, to show the honest
         # "listed but not mapped" branch instead of a guessed pin.
         "key": "dev-austin-1",
