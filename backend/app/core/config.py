@@ -192,6 +192,16 @@ class Settings(BaseSettings):
     # tracking is off, and the /health endpoint says so instead of guessing.
     SENTRY_DSN: str = ""
 
+    # Email transport (SMTP / Amazon SES / SendGrid)
+    # Blank means not configured: dev logs the reset token, production logs an error.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_TLS: bool = True
+    EMAILS_FROM_EMAIL: str = "noreply@teyrano.com"
+    EMAILS_FROM_NAME: str = "Teyrano"
+
     # Public map basemap (S04). The map draws one marker per market from curated
     # centroids; the tiles underneath are supplied by an operator-chosen source so no
     # API key has to live in the repo. Default is OpenStreetMap raster tiles - free, no
@@ -352,6 +362,9 @@ class Settings(BaseSettings):
             ("TWILIO_ACCOUNT_SID", self.TWILIO_ACCOUNT_SID),
             ("TWILIO_AUTH_TOKEN", self.TWILIO_AUTH_TOKEN),
             ("GUPSHUP_API_KEY", self.GUPSHUP_API_KEY),
+            ("SMTP_HOST", self.SMTP_HOST),
+            ("SMTP_USER", self.SMTP_USER),
+            ("SMTP_PASSWORD", self.SMTP_PASSWORD),
         ):
             if _is_placeholder(value):
                 raise ValueError(

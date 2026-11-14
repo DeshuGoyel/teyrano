@@ -97,18 +97,17 @@ that changes from designed-state to live-state once supplied.
 - **Env:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`,
   `GUPSHUP_API_KEY`, `GUPSHUP_APP_NAME` — `app/core/config.py`.
 - **Connector files:** `backend/app/services/communications.py` (WhatsApp/SMS
-  dispatch), `backend/app/services/email.py` (password-reset delivery — **no SMTP
-  transport is implemented**; `SMTP_HOST` is not even a declared setting yet, only
-  an env-read check — so a deploy that sets it and expects mail fails visibly with a
-  loud "NOT sent" warning instead of pretending).
+  dispatch), `backend/app/services/email.py` (password-reset and transactional email
+  delivery via SMTP/SES with TLS, authentication, and error containment; unconfigured
+  dev logs the token, unconfigured prod logs an error without leaking the secret).
 - **Until then:** absent creds are a refusal with a reason — `success: false`,
   `delivered: false` — never a "simulation mode" pass (honesty pitfall on record).
-  The CRM shows the dispatch as not attempted. Production refuses Twilio's test SID
-  and the `+14155238886` sandbox sender at boot, so a "works in debugger" config
-  cannot ship.
+  The CRM shows the dispatch as not attempted. Production refuses Twilio's test SID,
+  the `+14155238886` sandbox sender, and placeholder SMTP values at boot, so a
+  "works in debugger" config cannot ship.
 - **Flips:** live creds + a provisioned sender → agent-notification and reset-mail
-  paths deliver for real; email needs a transport implemented (SES/SMTP), which is
-  named as missing in `services/email.py` rather than hidden.
+  paths deliver for real. With `SMTP_HOST` set to a live provider (SES / SendGrid / Postmark),
+  deliveries are sent via authenticated SMTP.
 
 ### 7. Legal counsel review (nationality + cost rules)
 - **Env:** none. This is a human sign-off, not a key.
