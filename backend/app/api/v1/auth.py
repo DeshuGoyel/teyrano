@@ -82,11 +82,16 @@ async def register(payload: UserRegister, request: Request, db: AsyncSession = D
             detail="A user with this email already exists",
         )
 
+    environment = (settings.ENVIRONMENT or "development").lower()
+    # Public registration does not verify mailbox ownership in this build. The
+    # bootstrap allowlist is therefore development-only; production operators
+    # promote an already-created account through the audited CLI utility.
+    may_bootstrap_admin = environment not in ("production", "prod")
     user = User(
         email=payload.email,
         name=payload.name,
         password_hash=get_password_hash(payload.password),
-        is_admin=payload.email.lower() in settings.BOOTSTRAP_ADMIN_EMAILS,
+        is_admin=may_bootstrap_admin and payload.email.lower() in settings.BOOTSTRAP_ADMIN_EMAILS,
     )
     db.add(user)
     await db.flush()

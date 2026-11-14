@@ -160,19 +160,38 @@ async def test_verify_condition_is_admin_only_and_whitelisted(async_client: Asyn
         settings.BOOTSTRAP_ADMIN_EMAILS = original
 
 
-async def test_verify_deposit_requires_verifiable_reference(async_client: AsyncClient):
+async def test_verify_deposit_requires_operator_or_provider_webhook(async_client: AsyncClient, monkeypatch):
     buyer = await _register(async_client, "escrow.verify@secmail.io")
     await _mk_hold(async_client, buyer, "deal-verify")
 
-    # Razorpay without a signature can no longer self-attest as verified.
-    bad = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=buyer, json={
+    # Buyers cannot assert any payment method themselves.
+    denied = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=buyer, json={
         "deal_id": "deal-verify", "gateway": "razorpay", "payment_id": "pay_1",
     })
-    assert bad.status_code == 400
+    assert denied.status_code == 403
 
-    # A bank/stripe reference is recorded and flips payment_verified honestly.
-    ok = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=buyer, json={
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "BOOTSTRAP_ADMIN_EMAILS", ["escrow.verify.admin@secmail.io"])
+    admin = await _register(async_client, "escrow.verify.admin@secmail.io")
+
+    # Card-gateway settlement is only accepted through the signed webhook path.
+    for gateway in ("razorpay", "stripe"):
+        rejected = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=admin, json={
+            "deal_id": "deal-verify", "gateway": gateway, "payment_id": "pay_1", "order_id": "order_1",
+        })
+        assert rejected.status_code == 400
+
+    # A platform operator may record a partner-confirmed bank escrow reference.
+    missing_reference = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=admin, json={
+        "deal_id": "deal-verify", "gateway": "bank_escrow",
+    })
+    assert missing_reference.status_code == 400
+    ok = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=admin, json={
         "deal_id": "deal-verify", "gateway": "bank_escrow", "payment_id": "UTR-99887",
     })
     assert ok.status_code == 200, ok.text
     assert ok.json()["payment_verified"] is True
+    replay = await async_client.post(f"{PAY}/escrow/verify-deposit", headers=admin, json={
+        "deal_id": "deal-verify", "gateway": "bank_escrow", "payment_id": "UTR-99887",
+    })
+    assert replay.status_code == 409

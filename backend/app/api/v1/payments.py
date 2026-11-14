@@ -23,11 +23,14 @@ import hashlib
 import hmac
 import json
 import logging
+import time
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, Field
 import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -60,6 +63,16 @@ class SubscriptionCheckoutRequest(BaseModel):
     success_url: Optional[str] = "http://localhost:3000/#/pro"
     cancel_url: Optional[str] = "http://localhost:3000/#/pro/plan"
 
+    @field_validator("currency")
+    @classmethod
+    def validate_currency(cls, value: str) -> str:
+        return _valid_currency(value, {"INR", "AED", "USD"})
+
+    @field_validator("amount")
+    @classmethod
+    def validate_amount_precision(cls, value: float) -> float:
+        return _has_at_most_two_decimal_places(value)
+
 
 class EscrowTokenHoldRequest(BaseModel):
     deal_id: str = Field(..., min_length=1, max_length=120)
@@ -67,13 +80,21 @@ class EscrowTokenHoldRequest(BaseModel):
     token_amount: float = Field(..., gt=0, description="1% refundable token deposit")
     currency: str = Field("INR", description="INR or AED")
 
+    @field_validator("currency")
+    @classmethod
+    def validate_currency(cls, value: str) -> str:
+        return _valid_currency(value, {"INR", "AED"})
+
+    @field_validator("token_amount")
+    @classmethod
+    def validate_amount_precision(cls, value: float) -> float:
+        return _has_at_most_two_decimal_places(value)
+
 
 class EscrowVerifyDepositRequest(BaseModel):
     deal_id: str
     gateway: str
     payment_id: Optional[str] = None
-    order_id: Optional[str] = None
-    signature: Optional[str] = None
 
 
 class EscrowCreateOrderRequest(BaseModel):
@@ -99,6 +120,47 @@ class EscrowVerifyConditionRequest(BaseModel):
 # an escrow hold may be released. Derived once from the model so the checklist
 # and the release gate can never drift apart.
 RELEASE_CONDITION_KEYS = tuple(unverified_conditions().keys())
+
+
+STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300
+
+
+def _amount_minor_units(amount: float) -> int:
+    """Convert an accepted two-decimal currency amount to the gateway unit."""
+    return int((Decimal(str(amount)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def _valid_currency(value: str, allowed: set[str]) -> str:
+    currency = (value or "").strip().upper()
+    if currency not in allowed:
+        raise ValueError(f"Currency must be one of: {', '.join(sorted(allowed))}.")
+    return currency
+
+
+def _has_at_most_two_decimal_places(value: float) -> float:
+    amount = Decimal(str(value))
+    if amount != amount.quantize(Decimal("0.01")):
+        raise ValueError("Payment amounts must have no more than two decimal places.")
+    return value
+
+
+def _settlement_matches_hold(
+    hold: EscrowHold,
+    gateway: str,
+    order_id: Optional[str],
+    amount_minor: object,
+    currency: Optional[str],
+) -> bool:
+    """Accept only a captured amount for this hold's exact gateway order."""
+    if not order_id or order_id != hold.gateway_order_id or gateway != hold.gateway:
+        return False
+    if isinstance(amount_minor, bool) or not isinstance(amount_minor, int):
+        return False
+    return (
+        amount_minor == _amount_minor_units(hold.amount)
+        and isinstance(currency, str)
+        and currency.strip().upper() == hold.currency.strip().upper()
+    )
 
 
 async def _hold_or_404(db: AsyncSession, deal_id: str) -> EscrowHold:
@@ -175,6 +237,8 @@ async def create_subscription(
     if req.gateway.lower() == "stripe":
         stripe_key = getattr(settings, "STRIPE_API_KEY", "")
         if not stripe_key:
+            if not settings.DEMO_MODE:
+                raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Stripe payments are not configured; checkout is unavailable.")
             return {
                 "gateway": "stripe", "mode": "simulated",
                 "session_id": f"cs_test_teyrano_f50_{int(req.amount)}",
@@ -190,7 +254,7 @@ async def create_subscription(
                         "payment_method_types[]": "card", "mode": "subscription",
                         "customer_email": req.agent_email,
                         "line_items[0][price_data][currency]": req.currency.lower(),
-                        "line_items[0][price_data][unit_amount]": int(req.amount * 100),
+                        "line_items[0][price_data][unit_amount]": _amount_minor_units(req.amount),
                         "line_items[0][price_data][recurring][interval]": "month",
                         "line_items[0][price_data][product_data][name]": f"Teyrano Founding 50 — {req.tier.upper()} Tier",
                         "success_url": req.success_url, "cancel_url": req.cancel_url,
@@ -206,8 +270,10 @@ async def create_subscription(
     elif req.gateway.lower() == "razorpay":
         rp_key = getattr(settings, "RAZORPAY_KEY_ID", "")
         rp_secret = getattr(settings, "RAZORPAY_KEY_SECRET", "")
-        amount_paise = int(req.amount * 100)
+        amount_paise = _amount_minor_units(req.amount)
         if not (rp_key and rp_secret):
+            if not settings.DEMO_MODE:
+                raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Razorpay payments are not configured; checkout is unavailable.")
             return {
                 "gateway": "razorpay", "mode": "simulated",
                 "order_id": f"order_mock_{amount_paise}", "key_id": "rzp_test_mock_key",
@@ -276,40 +342,35 @@ async def hold_escrow_token(
 @router.post("/escrow/verify-deposit")
 async def verify_escrow_deposit(
     req: EscrowVerifyDepositRequest,
-    current_user: User = Depends(get_current_user),
+    admin: User = Depends(require_platform_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Verify/record the deposit for an existing hold. A Razorpay deposit is
-    accepted only with a valid HMAC signature; stripe/bank deposits record the
-    partner payment reference. Non-custodial: we confirm, we never move money."""
-    hold = await _hold_or_404(db, req.deal_id)
-    await _assert_hold_access(db, hold, current_user)
+    """Record an operator-attested bank escrow deposit.
 
+    Stripe and Razorpay settlement is confirmed only from signed provider
+    webhooks, which carry the authoritative amount and currency. A client-supplied
+    payment id/signature is not sufficient proof for a financial state change.
+    """
+    hold = await _hold_or_404(db, req.deal_id)
     gw = req.gateway.lower()
-    if gw == "razorpay":
-        rp_secret = getattr(settings, "RAZORPAY_KEY_SECRET", "")
-        if not (rp_secret and req.order_id and req.signature):
-            raise HTTPException(status_code=400, detail="Razorpay escrow deposit requires a verifiable payment signature")
-        msg = f"{req.order_id}|{req.payment_id}"
-        expected_sig = hmac.new(rp_secret.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected_sig, req.signature or ""):
-            raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature")
-    elif gw in ("stripe", "bank_escrow"):
-        if not req.payment_id:
-            raise HTTPException(status_code=400, detail="A payment_id reference is required to record this deposit")
-    else:
-        raise HTTPException(status_code=400, detail="Unsupported gateway")
+    if gw != "bank_escrow":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Stripe and Razorpay deposits must be confirmed by their signed webhook.",
+        )
+    if not req.payment_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A partner payment reference is required")
+    if hold.status != EscrowStatus.LOCKED or hold.payment_verified:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Deposit is already verified or the escrow is closed")
 
     hold.payment_verified = True
     hold.payment_id = req.payment_id
     hold.gateway = gw
-    if req.order_id:
-        hold.gateway_order_id = req.order_id
     await db.commit()
     await db.refresh(hold)
 
     await log_audit_event(
-        db=db, user_id=current_user.id, action="escrow.deposit_verified", entity="escrow_hold",
+        db=db, user_id=admin.id, action="escrow.deposit_verified", entity="escrow_hold",
         metadata_info={"escrow_id": hold.id, "gateway": gw, "payment_id": req.payment_id},
     )
     return _serialize(hold)
@@ -429,43 +490,46 @@ def _razorpay_webhook_secret() -> str:
     return getattr(settings, "RAZORPAY_WEBHOOK_SECRET", "") or getattr(settings, "RAZORPAY_KEY_SECRET", "")
 
 
-async def _find_hold_for_webhook(
-    db: AsyncSession, deal_id: Optional[str], order_id: Optional[str]
-) -> Optional[EscrowHold]:
-    """Map a gateway event back to a hold. Order id is the precise key; the
-    deal_id echoed in signed notes/metadata is the fallback. Never guesses."""
-    if order_id:
-        hold = (await db.execute(
-            select(EscrowHold).where(EscrowHold.gateway_order_id == order_id)
-        )).scalar_one_or_none()
-        if hold:
-            return hold
-    if deal_id:
-        hold = (await db.execute(
-            select(EscrowHold).where(EscrowHold.deal_id == deal_id)
-        )).scalar_one_or_none()
-        if hold:
-            return hold
-    return None
+async def _find_hold_for_webhook(db: AsyncSession, order_id: Optional[str]) -> Optional[EscrowHold]:
+    """Resolve a webhook only through the exact order id persisted at creation."""
+    if not order_id:
+        return None
+    return (await db.execute(
+        select(EscrowHold).where(EscrowHold.gateway_order_id == order_id)
+    )).scalar_one_or_none()
 
 
 async def _apply_deposit(
-    db: AsyncSession, hold: EscrowHold, gateway: str, payment_id: Optional[str], order_id: Optional[str]
+    db: AsyncSession,
+    hold: EscrowHold,
+    gateway: str,
+    payment_id: Optional[str],
+    order_id: Optional[str],
+    amount_minor: object,
+    currency: Optional[str],
 ) -> dict:
-    """Idempotently mark a hold's deposit verified. Re-applying the same event is
-    a no-op, so provider retries can never double-count or resurrect a refund."""
+    """Atomically mark a locked hold paid; exact order/amount/currency is checked first."""
     if hold.payment_verified:
         return {"status": "already_reconciled", "deal_id": hold.deal_id, "payment_id": hold.payment_id}
     if hold.status != EscrowStatus.LOCKED:
         return {"status": "ignored_status", "deal_id": hold.deal_id, "escrow_status": hold.status.value}
+    if not payment_id or not _settlement_matches_hold(hold, gateway, order_id, amount_minor, currency):
+        return {"status": "mismatch", "deal_id": hold.deal_id}
 
-    hold.payment_verified = True
-    if payment_id:
-        hold.payment_id = payment_id
-    if gateway:
-        hold.gateway = gateway
-    if order_id and not hold.gateway_order_id:
-        hold.gateway_order_id = order_id
+    result = await db.execute(
+        update(EscrowHold)
+        .where(
+            EscrowHold.id == hold.id,
+            EscrowHold.payment_verified.is_(False),
+            EscrowHold.status == EscrowStatus.LOCKED,
+        )
+        .values(payment_verified=True, payment_id=payment_id, gateway=gateway)
+    )
+    if result.rowcount != 1:
+        await db.refresh(hold)
+        if hold.payment_verified:
+            return {"status": "already_reconciled", "deal_id": hold.deal_id, "payment_id": hold.payment_id}
+        return {"status": "ignored_status", "deal_id": hold.deal_id, "escrow_status": hold.status.value}
     await db.commit()
     await db.refresh(hold)
     return {"status": "reconciled", "deal_id": hold.deal_id, "payment_id": hold.payment_id}
@@ -478,10 +542,11 @@ async def create_escrow_order(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create (or return) a gateway order for a hold's token deposit and persist
-    its id so the webhook can reconcile it. Without gateway keys this returns an
-    explicit ``simulated`` order and persists NOTHING — dev must never pretend a
-    live charge exists."""
+    """Create (or return) a gateway order and persist its exact id for reconciliation.
+
+    Missing gateway credentials produce a simulated order only when DEMO_MODE is
+    explicitly enabled; otherwise checkout is unavailable rather than simulated.
+    """
     hold = await _hold_or_404(db, deal_id)
     await _assert_hold_access(db, hold, current_user)
     if hold.status != EscrowStatus.LOCKED:
@@ -493,14 +558,18 @@ async def create_escrow_order(
     if gw not in ("stripe", "razorpay"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid gateway. Supported: stripe, razorpay")
 
-    if hold.gateway_order_id and hold.gateway == gw:
-        return {"gateway": gw, "mode": "existing", "order_id": hold.gateway_order_id, "status": "created"}
+    if hold.gateway_order_id:
+        if hold.gateway == gw:
+            return {"gateway": gw, "mode": "existing", "order_id": hold.gateway_order_id, "status": "created"}
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A checkout order already exists for this escrow")
 
-    amount_minor = int(round(hold.amount * 100))
+    amount_minor = _amount_minor_units(hold.amount)
     if gw == "razorpay":
         rp_key = getattr(settings, "RAZORPAY_KEY_ID", "")
         rp_secret = getattr(settings, "RAZORPAY_KEY_SECRET", "")
         if not (rp_key and rp_secret):
+            if not settings.DEMO_MODE:
+                raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Razorpay payments are not configured; checkout is unavailable.")
             return {"gateway": "razorpay", "mode": "simulated",
                     "note": "Configure RAZORPAY_KEY_ID/KEY_SECRET to create a live order.",
                     "amount": amount_minor, "currency": hold.currency, "status": "ready"}
@@ -520,6 +589,12 @@ async def create_escrow_order(
             except Exception as e:
                 logger.error(f"Razorpay escrow order error: {e}")
                 raise HTTPException(status_code=500, detail="Razorpay order failed")
+        if (
+            not data.get("id")
+            or data.get("amount") != amount_minor
+            or str(data.get("currency", "")).upper() != hold.currency.upper()
+        ):
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Razorpay returned an order that does not match the escrow amount and currency")
         hold.gateway = "razorpay"
         hold.gateway_order_id = data.get("id")
         await db.commit()
@@ -532,6 +607,8 @@ async def create_escrow_order(
     # stripe
     stripe_key = getattr(settings, "STRIPE_API_KEY", "")
     if not stripe_key:
+        if not settings.DEMO_MODE:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Stripe payments are not configured; checkout is unavailable.")
         return {"gateway": "stripe", "mode": "simulated",
                 "note": "Configure STRIPE_API_KEY to create a live checkout session.",
                 "amount": amount_minor, "currency": hold.currency, "status": "ready"}
@@ -557,6 +634,8 @@ async def create_escrow_order(
         except Exception as e:
             logger.error(f"Stripe escrow session error: {e}")
             raise HTTPException(status_code=500, detail="Stripe session failed")
+    if not data.get("id"):
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Stripe returned no checkout session id")
     hold.gateway = "stripe"
     hold.gateway_order_id = data.get("id")
     await db.commit()
@@ -596,10 +675,16 @@ async def payment_webhook(gateway: str, request: Request, db: AsyncSession = Dep
         if event != "payment.captured" or payment.get("status") != "captured":
             return {"status": "ignored", "event": event}
         notes = payment.get("notes") or {}
-        hold = await _find_hold_for_webhook(db, notes.get("deal_id"), payment.get("order_id"))
-        if not hold:
+        order_id = payment.get("order_id")
+        hold = await _find_hold_for_webhook(db, order_id)
+        if not hold or (notes.get("deal_id") and notes.get("deal_id") != hold.deal_id):
             return {"status": "no_match", "event": event}
-        result = await _apply_deposit(db, hold, "razorpay", payment.get("id"), payment.get("order_id"))
+        result = await _apply_deposit(
+            db, hold, "razorpay", payment.get("id"), order_id,
+            payment.get("amount"), payment.get("currency"),
+        )
+        if result["status"] == "mismatch":
+            logger.warning("Rejected signed Razorpay settlement with mismatched hold terms (hold_id=%s)", hold.id)
         await log_audit_event(db=db, user_id=hold.buyer_id, action="payments.webhook_reconciled", entity="escrow_hold",
                               metadata_info={"escrow_id": hold.id, "gateway": "razorpay", "result": result["status"]})
         return result
@@ -620,6 +705,12 @@ async def payment_webhook(gateway: str, request: Request, db: AsyncSession = Dep
                 signatures.append(value)
         if not timestamp or not signatures:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing Stripe signature")
+        try:
+            timestamp_seconds = int(timestamp)
+        except ValueError:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Stripe signature timestamp")
+        if abs(time.time() - timestamp_seconds) > STRIPE_WEBHOOK_TOLERANCE_SECONDS:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Stripe webhook signature timestamp is outside the allowed tolerance")
         signed_payload = timestamp.encode("utf-8") + b"." + raw
         expected = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
         if not any(hmac.compare_digest(expected, sig) for sig in signatures):
@@ -630,14 +721,22 @@ async def payment_webhook(gateway: str, request: Request, db: AsyncSession = Dep
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed webhook payload")
         event = payload.get("type", "")
         obj = (payload.get("data") or {}).get("object", {}) or {}
-        if event not in ("checkout.session.completed", "payment_intent.succeeded"):
+        if event not in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+            return {"status": "ignored", "event": event}
+        if obj.get("payment_status") != "paid":
             return {"status": "ignored", "event": event}
         metadata = obj.get("metadata") or {}
-        hold = await _find_hold_for_webhook(db, metadata.get("deal_id"), obj.get("id"))
-        if not hold:
+        order_id = obj.get("id")
+        hold = await _find_hold_for_webhook(db, order_id)
+        if not hold or metadata.get("deal_id") != hold.deal_id:
             return {"status": "no_match", "event": event}
         payment_id = obj.get("payment_intent") or obj.get("id")
-        result = await _apply_deposit(db, hold, "stripe", payment_id, obj.get("id"))
+        result = await _apply_deposit(
+            db, hold, "stripe", payment_id, order_id,
+            obj.get("amount_total"), obj.get("currency"),
+        )
+        if result["status"] == "mismatch":
+            logger.warning("Rejected signed Stripe settlement with mismatched hold terms (hold_id=%s)", hold.id)
         await log_audit_event(db=db, user_id=hold.buyer_id, action="payments.webhook_reconciled", entity="escrow_hold",
                               metadata_info={"escrow_id": hold.id, "gateway": "stripe", "result": result["status"]})
         return result

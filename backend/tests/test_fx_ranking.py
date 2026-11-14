@@ -14,6 +14,13 @@ from app.models.property import Property, Listing, ListingType, ListingStatus, P
 
 pytestmark = pytest.mark.asyncio
 
+
+@pytest.fixture(autouse=True)
+def _enable_demo_wallet(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "DEMO_MODE", True)
+
 AUTH = "/api/v1/auth"
 LIS = "/api/v1/listings"
 DEALS = "/api/v1/deals"

@@ -14,11 +14,12 @@ captured. Real settlement is a gateway webhook concern layered on later.
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.rbac import (
     get_current_user,
@@ -69,6 +70,11 @@ async def top_up_wallet(
     db: AsyncSession = Depends(get_db),
 ):
     """Grant credits to the workspace wallet (simulated — no live charge)."""
+    if getattr(settings, "DEMO_MODE", False) is not True:
+        raise HTTPException(
+            status_code=403,
+            detail="Simulated wallet top-ups are available only when demo mode is enabled.",
+        )
     txn = await wallet_service.credit(
         db,
         workspace_id=membership.workspace_id,

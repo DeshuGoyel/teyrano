@@ -31,6 +31,17 @@ async def test_health_is_honest(async_client: AsyncClient):
     assert body["database"] == "connected"
     # Redis is not wired in this build; claiming "connected" would be a lie.
     assert body["redis"] == "not_configured"
+    assert body["storage"] == "local"
+
+
+async def test_health_does_not_claim_unimplemented_s3_is_available(async_client: AsyncClient, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "STORAGE_BACKEND", "s3")
+    res = await async_client.get(HEALTH)
+    assert res.status_code == 503, res.text
+    assert res.json()["status"] == "degraded"
+    assert res.json()["storage"] == "unsupported:s3"
 
 
 async def test_owner_cannot_self_escalate_plan(async_client: AsyncClient):

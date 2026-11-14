@@ -14,6 +14,8 @@ Proven here (money-adjacent surface, so the bar is high):
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import settings
+
 pytestmark = pytest.mark.asyncio
 
 AUTH = "/api/v1/auth"
@@ -21,6 +23,11 @@ PROPERTIES = "/api/v1/properties"
 LISTINGS = "/api/v1/listings"
 WALLET = "/api/v1/wallet"
 PW = "StrongPass123!"
+
+
+@pytest.fixture(autouse=True)
+def enable_demo_wallet_topups(monkeypatch):
+    monkeypatch.setattr(settings, "DEMO_MODE", True, raising=False)
 
 
 async def _register(client: AsyncClient, email: str):
@@ -55,7 +62,8 @@ async def _mk_listing(client, seller_hdr):
     return res.json()["id"]
 
 
-async def test_topup_grants_credit_and_records_ledger(async_client: AsyncClient):
+async def test_topup_grants_credit_and_records_ledger(async_client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     hdr = await _register(async_client, "wallet.topup@secmail.io")
     granted = await _topup(async_client, hdr, 100)
     assert granted["granted"] == 100
@@ -68,6 +76,21 @@ async def test_topup_grants_credit_and_records_ledger(async_client: AsyncClient)
     assert body["credits_unit"] == "promotion_credits"
     credit_txns = [t for t in body["transactions"] if t["kind"] == "credit"]
     assert credit_txns and credit_txns[0]["amount"] == 100
+
+
+async def test_topup_refused_outside_demo_mode_without_ledger_credit(async_client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "DEMO_MODE", False, raising=False)
+    # Environment is not a substitute for the explicit demo-mode setting.
+    monkeypatch.setattr(settings, "ENVIRONMENT", "development")
+    hdr = await _register(async_client, "wallet.topup.disabled@secmail.io")
+
+    res = await async_client.post(f"{WALLET}/topup", headers=hdr, json={"credits": 100})
+    assert res.status_code == 403
+    assert "demo mode" in res.json()["detail"].lower()
+
+    body = await _balance(async_client, hdr)
+    assert body["balance"] == 0
+    assert not [t for t in body["transactions"] if t["kind"] == "credit"]
 
 
 async def test_promote_debits_days_and_writes_ledger(async_client: AsyncClient):

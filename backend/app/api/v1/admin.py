@@ -50,14 +50,15 @@ async def health_check(request: Request, db: AsyncSession = Depends(get_db)):
     if sentry_state is None:
         sentry_state = "on" if settings.SENTRY_DSN else "off"
 
-    healthy = db_state == "connected"
+    healthy = db_state == "connected" and settings.STORAGE_BACKEND == "local"
     redis_state = await check_redis_health()
+    storage_state = "local" if settings.STORAGE_BACKEND == "local" else "unsupported:s3"
     payload = HealthResponse(
         status="healthy" if healthy else "degraded",
         environment=settings.ENVIRONMENT,
         database=db_state,
         redis=redis_state,
-        storage=settings.STORAGE_BACKEND,
+        storage=storage_state,
         sentry=sentry_state,
         timestamp=datetime.now(timezone.utc),
     )

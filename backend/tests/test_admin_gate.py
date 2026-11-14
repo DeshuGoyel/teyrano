@@ -63,3 +63,32 @@ async def test_non_bootstrap_user_is_not_admin(async_client: AsyncClient):
     me = await _register(async_client, "gate.plain@secmail.io")
     res = await async_client.get(f"{AUTH}/me", headers=me)
     assert res.json()["is_admin"] is False
+
+
+async def test_production_registration_cannot_bootstrap_admin(async_client: AsyncClient, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "BOOTSTRAP_ADMIN_EMAILS", ["gate.prod-admin@secmail.io"])
+    headers = await _register(async_client, "gate.prod-admin@secmail.io")
+
+    me = await async_client.get(f"{AUTH}/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["is_admin"] is False
+    denied = await async_client.get(f"{ADMIN}/usage", headers=headers)
+    assert denied.status_code == 403
+
+
+async def test_operator_bootstrap_promotes_existing_user_and_audits(async_client: AsyncClient):
+    headers = await _register(async_client, "gate.operator@secmail.io")
+    from app.core.database import AsyncSessionLocal
+    from bootstrap_admin import bootstrap_admin_user
+
+    async with AsyncSessionLocal() as db:
+        user = await bootstrap_admin_user(db, " GATE.OPERATOR@SECMAIL.IO ")
+        assert user.is_admin is True
+
+    me = await async_client.get(f"{AUTH}/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["is_admin"] is True
+    assert (await async_client.get(f"{ADMIN}/usage", headers=headers)).status_code == 200

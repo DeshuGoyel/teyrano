@@ -16,7 +16,7 @@ Use **best-of-breed managed services, one per concern**, and keep your own backe
 | Concern | Recommended | Why |
 |---|---|---|
 | Relational DB (+ embeddings) | **Neon** (Postgres 15) or AWS RDS | Same `asyncpg` driver the app already uses; HA, PITR backups. Embeddings ride along as JSON, so no vector-specific service is required |
-| Object/file storage | **Cloudflare R2** (or any S3) | Already behind `STORAGE_BACKEND=s3`; zero egress fees |
+| Object/file storage | **Cloudflare R2** (or any S3) | Intended target, but the S3 client is not implemented yet. Selecting `STORAGE_BACKEND=s3` fails closed on storage operations; it never writes to local disk instead |
 | Cache / queue / rate-limits | **Upstash Redis** | `rediss://` TLS; matches `REDIS_URL` |
 | Compute (API) | **Fly.io / Railway / Render** | Runs the existing `backend/Dockerfile` unchanged |
 | Frontend | **Vercel** | already configured (`frontend/vercel.json`) |
@@ -91,10 +91,11 @@ the basemap at a keyed provider without a code change; no home location ever dep
    ```
    Use Neon's **direct** connection for the migration run if the pooler rejects
    DDL; the app itself can use the `-pooler` URL on port 6543.
-4. **Bootstrap one admin**, then lock it down: temporarily set
-   `BOOTSTRAP_ADMIN_EMAILS=["you@company.com"]`, register that user, confirm
-   `/auth/me` shows `is_admin: true`, then **remove the variable** so no later
-   signup is silently privileged.
+4. **Bootstrap one admin** using the operator CLI. Register the account normally,
+   then run `cd backend && python bootstrap_admin.py --email you@company.com` with
+   the production environment loaded. It promotes only an existing account and
+   appends an audit event. Production refuses `BOOTSTRAP_ADMIN_EMAILS` because
+   public registration does not verify mailbox ownership.
 5. **Labs modules ship on by default (R1b).** `LABS_MODULES` (backend, comma or
    JSON list) and `VITE_LABS_MODULES` (frontend build) gate the youtube / knowledge /
    memory / tasks / reports / automations routers and views. Their default is the full
@@ -142,7 +143,7 @@ queries it yet: embeddings are JSON arrays compared in Python.
 - [x] **`.gitignore` added** — ensures `backend/.env`, `venv/`, `*.db`, `storage_data/`
       are never committed. If a real `.env` was already committed, purge it:
       `git rm --cached backend/.env` and **rotate every secret in it**.
-- [ ] **`ENVIRONMENT=production` and `DEBUG=False`.** The config refuses to boot in
+- [ ] **`ENVIRONMENT=production`, `DEBUG=False`, and `DEMO_MODE=False`.** The config refuses to boot in
       production with the development `SECRET_KEY`, with a `SECRET_KEY` under 32
       characters, with an un-edited template placeholder, or with
       `LLM_PROVIDER`/`EMBEDDING_PROVIDER=mock`. A deployment that cannot answer a

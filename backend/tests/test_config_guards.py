@@ -28,6 +28,8 @@ def _settings(**kwargs) -> Settings:
 def _prod(**overrides):
     base = {
         "ENVIRONMENT": "production",
+        "DEBUG": False,
+        "DEMO_MODE": False,
         "SECRET_KEY": _STRONG_SECRET,
         "LLM_PROVIDER": "openai",
         "EMBEDDING_PROVIDER": "openai",
@@ -37,6 +39,7 @@ def _prod(**overrides):
         "DATABASE_URL": "postgresql+asyncpg://teyrano:real-pw@ep-x-pooler.neon.tech:5432/teyrano?sslmode=require",
         "POSTGRES_PASSWORD": "real-pw",
         "N8N_WEBHOOK_SECRET": "random-webhook-key-value",
+        "CORS_ORIGINS": ["https://app.example.com"],
         # The OSM raster default is development-only (its usage policy forbids
         # production traffic), so a valid production base names a provider.
         "MAP_TILES_URL": "https://tiles.example-provider.com/{z}/{x}/{y}.png",
@@ -68,6 +71,28 @@ def test_production_refuses_a_short_secret():
 
 def test_production_accepts_a_real_secret():
     assert _prod().SECRET_KEY == _STRONG_SECRET
+
+
+def test_prod_alias_enforces_the_same_secret_and_provider_guards():
+    with pytest.raises(ValidationError, match="SECRET_KEY"):
+        _prod(ENVIRONMENT="prod", SECRET_KEY="teyrano-development-secret-key-change-in-production-min-32-chars-long")
+    with pytest.raises(ValidationError, match="LLM_PROVIDER=mock"):
+        _prod(ENVIRONMENT="prod", LLM_PROVIDER="mock")
+
+
+def test_production_refuses_debug_demo_and_registration_admin_bootstrap():
+    with pytest.raises(ValidationError, match="DEBUG must be false"):
+        _prod(DEBUG=True)
+    with pytest.raises(ValidationError, match="DEMO_MODE"):
+        _prod(DEMO_MODE=True)
+    with pytest.raises(ValidationError, match="BOOTSTRAP_ADMIN_EMAILS"):
+        _prod(BOOTSTRAP_ADMIN_EMAILS=["ops@example.com"])
+
+
+def test_production_rejects_wildcard_and_local_cors_origins():
+    for origins in (["*"], ["http://localhost:5173"], ["http://127.0.0.1:8000"]):
+        with pytest.raises(ValidationError, match="CORS_ORIGINS"):
+            _prod(CORS_ORIGINS=origins)
 
 
 def test_production_refuses_mock_providers():
@@ -180,10 +205,23 @@ def test_production_allows_blank_payments_and_comms():
 def test_production_accepts_a_fully_configured_stack():
     s = _prod(
         STRIPE_API_KEY="sk_live_realinstancekey",
+        STRIPE_WEBHOOK_SECRET="whsec_realsecretvalue",
         TWILIO_ACCOUNT_SID="AC12realaccountsid",
         SENTRY_DSN="https://public@sentry.example.com/1",
     )
     assert s.ENVIRONMENT == "production"
+
+
+def test_production_requires_gateway_credentials_to_be_configured_in_pairs():
+    with pytest.raises(ValidationError, match="STRIPE_API_KEY and STRIPE_WEBHOOK_SECRET"):
+        _prod(STRIPE_API_KEY="sk_live_realinstancekey")
+    with pytest.raises(ValidationError, match="RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET"):
+        _prod(RAZORPAY_KEY_ID="rzp_live_realkey")
+
+
+def test_storage_backend_rejects_unknown_values():
+    with pytest.raises(ValidationError, match="STORAGE_BACKEND must be either"):
+        _settings(STORAGE_BACKEND="local_with_s3_fallback")
 
 
 def test_sentry_dsn_defaults_off_without_breaking_the_boot():

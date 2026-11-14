@@ -11,15 +11,23 @@ Production boot is fail-fast: `app/core/config.py` refuses, at boot, the
 development default `SECRET_KEY`, template placeholders (`REPLACE`, `your-…`,
 `sk-proj-…`, `whsec_…`, `…_live_...`, `AC...`, any value ending in `...`), the baked
 dev DB password, the baked webhook key, `minioadmin` S3 credentials when
-`STORAGE_BACKEND=s3`, a `sqlite://` `DATABASE_URL`, mock providers, the Twilio
-documented test SID / sandbox sender pair, and the public OpenStreetMap raster tile
-default (OSM's usage policy prohibits production traffic). Blanks are legal wherever
-"not configured" is an honest operating mode — payments and comms then refuse rather
-than pretend. These are asserted by `backend/tests/test_config_guards.py`.
+`STORAGE_BACKEND=s3`, a `sqlite://` `DATABASE_URL`, mock providers, debug/demo mode,
+registration-based admin bootstrap, wildcard/local CORS origins, incomplete gateway
+credential pairs, the Twilio documented test SID / sandbox sender pair, and the public
+OpenStreetMap raster tile default (OSM's usage policy prohibits production traffic).
+Blanks remain legal where "not configured" is honest: production checkout returns 503,
+not a simulated order. Simulated checkout and wallet credits require explicit `DEMO_MODE`.
+These are asserted by `backend/tests/test_config_guards.py`.
 
-`GET /api/v1/health` reports what this boot actually has: a real DB ping (503 when
-it fails, so a load balancer pulls the instance), `redis: "not_configured"` until a
-client is genuinely wired, `storage` as configured, and `sentry` as the boot computed
+S3-compatible storage is not implemented in this code yet. `STORAGE_BACKEND=s3` now
+fails closed when a storage operation is attempted; it never falls back to local disk.
+Do not promise evidence-vault uploads until an S3 client is wired and tested.
+
+`GET /api/v1/health` performs a real DB ping and returns 503 if it fails or if S3
+is selected but unsupported, so a load balancer pulls the instance. It reports
+`redis: "not_configured"` until a client is genuinely wired, `storage: "local"` or
+`"unsupported:s3"` (S3 operations fail closed until a client is implemented), and
+`sentry` as the boot computed
 (`on` / `off` / `dsn_set_but_sdk_missing`) — never an assumption.
 
 ---
@@ -34,9 +42,10 @@ that changes from designed-state to live-state once supplied.
   `RAZORPAY_KEY_SECRET` (+ optional `RAZORPAY_WEBHOOK_SECRET`) — `app/core/config.py`.
 - **Connector file:** `backend/app/api/v1/payments.py` (checkout creation and the
   public `/webhooks/{gateway}` signature verification).
-- **Until then:** checkout returns an explicitly `"mode": "simulated"` order and the
-  UI says so; nothing claims a live charge. Template values copied from
-  `.env.production.example` abort the boot.
+- **Until then:** production checkout returns HTTP 503; explicitly simulated orders are
+  available only with `DEMO_MODE=True`. Stripe API and webhook keys must be configured
+  together, and Razorpay API credentials must be configured as a pair. Template values
+  copied from `.env.production.example` abort the boot.
 - **Flips:** keys set + webhook endpoints registered at the provider → orders become
   real; the simulated label disappears from responses on its own (it is derived from
   key presence, not hardcoded prose).

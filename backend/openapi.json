@@ -7139,7 +7139,7 @@
           "Payments & Smart Escrow"
         ],
         "summary": "Verify Escrow Deposit",
-        "description": "Verify/record the deposit for an existing hold. A Razorpay deposit is\naccepted only with a valid HMAC signature; stripe/bank deposits record the\npartner payment reference. Non-custodial: we confirm, we never move money.",
+        "description": "Record an operator-attested bank escrow deposit.\n\nStripe and Razorpay settlement is confirmed only from signed provider\nwebhooks, which carry the authoritative amount and currency. A client-supplied\npayment id/signature is not sufficient proof for a financial state change.",
         "operationId": "verify_escrow_deposit_api_v1_payments_escrow_verify_deposit_post",
         "requestBody": {
           "content": {
@@ -7398,7 +7398,7 @@
           "Payments & Smart Escrow"
         ],
         "summary": "Create Escrow Order",
-        "description": "Create (or return) a gateway order for a hold's token deposit and persist\nits id so the webhook can reconcile it. Without gateway keys this returns an\nexplicit ``simulated`` order and persists NOTHING \u2014 dev must never pretend a\nlive charge exists.",
+        "description": "Create (or return) a gateway order and persist its exact id for reconciliation.\n\nMissing gateway credentials produce a simulated order only when DEMO_MODE is\nexplicitly enabled; otherwise checkout is unavailable rather than simulated.",
         "operationId": "create_escrow_order_api_v1_payments_escrow__deal_id__create_order_post",
         "security": [
           {
@@ -15873,28 +15873,6 @@
               }
             ],
             "title": "Payment Id"
-          },
-          "order_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Order Id"
-          },
-          "signature": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Signature"
           }
         },
         "type": "object",

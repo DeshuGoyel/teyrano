@@ -1,5 +1,6 @@
 import json
 from typing import Annotated, List, Optional, Union
+from urllib.parse import urlsplit
 from pydantic import AnyHttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -62,6 +63,9 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Teyrano"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
+    # Simulated payment-adjacent actions (including wallet credit grants) are
+    # available only when an operator explicitly marks this instance as a demo.
+    DEMO_MODE: bool = False
     API_V1_STR: str = "/api/v1"
 
     # Security
@@ -95,7 +99,7 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_URL: Optional[str] = None
 
-    # Storage Backend
+    # Local is implemented. S3 is an explicit, fail-closed selection until its adapter ships.
     STORAGE_BACKEND: str = "local"  # "local" or "s3"
     LOCAL_STORAGE_DIR: str = "./storage_data"
     S3_ENDPOINT_URL: str = "http://localhost:9000"
@@ -165,9 +169,8 @@ class Settings(BaseSettings):
     # assemble_labs_modules as the raw string it documents as valid.
     LABS_MODULES: Annotated[List[str], NoDecode] = list(LABS_MODULE_VALUES)
 
-    # Platform operators. Emails listed here are granted the cross-tenant
-    # is_admin flag at registration; empty by default so no one is privileged
-    # unless an operator explicitly opts in via environment config.
+    # Development-only bootstrap allowlist. Production rejects it because public
+    # registration does not verify mailbox ownership; operators use bootstrap_admin.py.
     BOOTSTRAP_ADMIN_EMAILS: List[str] = []
 
     # Payment Gateways (Stripe & Razorpay)
@@ -220,6 +223,14 @@ class Settings(BaseSettings):
             return [i.strip().lower() for i in v.split(",") if i.strip()]
         return [str(e).strip().lower() for e in (v or [])]
 
+    @field_validator("STORAGE_BACKEND")
+    @classmethod
+    def normalize_storage_backend(cls, v: str) -> str:
+        backend = (v or "").strip().lower()
+        if backend not in {"local", "s3"}:
+            raise ValueError("STORAGE_BACKEND must be either 'local' or 's3'.")
+        return backend
+
     @field_validator("LABS_MODULES", mode="before")
     @classmethod
     def assemble_labs_modules(cls, v: Union[str, List[str]]) -> List[str]:
@@ -249,7 +260,7 @@ class Settings(BaseSettings):
         # un-edited template placeholder or a weak key; this is the classic JWT
         # forgery footgun.
         env = (info.data.get("ENVIRONMENT") or "development").lower()
-        if env == "production":
+        if env in ("production", "prod"):
             placeholder = v.startswith(_PLACEHOLDER_SECRET_PREFIXES)
             if _DEV_SECRET_MARKER in v or placeholder or len(v) < 32:
                 raise ValueError(
@@ -286,7 +297,7 @@ class Settings(BaseSettings):
         # silently corrupts retrieval while documents still report INDEXED. Refuse to
         # boot a production instance on it rather than ship fake output to customers.
         env = (info.data.get("ENVIRONMENT") or "development").lower()
-        if env == "production" and v == "mock":
+        if env in ("production", "prod") and v == "mock":
             raise ValueError(
                 f"{info.field_name}=mock is not allowed in production. Configure a real "
                 "provider (openai, anthropic or ollama) with its key."
@@ -303,6 +314,26 @@ class Settings(BaseSettings):
         env = (self.ENVIRONMENT or "development").lower()
         if env not in ("production", "prod"):
             return self
+
+        if self.DEBUG:
+            raise ValueError("DEBUG must be false in production.")
+        if self.DEMO_MODE:
+            raise ValueError("DEMO_MODE must be false in production; simulated actions are not permitted.")
+        if self.BOOTSTRAP_ADMIN_EMAILS:
+            raise ValueError(
+                "BOOTSTRAP_ADMIN_EMAILS cannot be used in production because public signup does not verify email. "
+                "Create the account normally, then run `python bootstrap_admin.py --email <account>` from backend/."
+            )
+        for origin in self.CORS_ORIGINS:
+            value = str(origin).strip()
+            try:
+                hostname = urlsplit(value).hostname
+            except ValueError:
+                hostname = None
+            if "*" in value or hostname in {"localhost", "127.0.0.1", "::1"}:
+                raise ValueError(
+                    "CORS_ORIGINS cannot contain wildcards or local development hosts in production."
+                )
 
         if "sqlite" in self.DATABASE_URL.lower():
             raise ValueError(
@@ -359,6 +390,15 @@ class Settings(BaseSettings):
                     "Leave it blank to honestly run with the integration not configured, "
                     "or put the real key - production refuses a public placeholder."
                 )
+        if bool(self.STRIPE_API_KEY) != bool(self.STRIPE_WEBHOOK_SECRET):
+            raise ValueError(
+                "STRIPE_API_KEY and STRIPE_WEBHOOK_SECRET must both be configured, or both left blank. "
+                "A live checkout without a signed reconciliation webhook cannot be verified."
+            )
+        if bool(self.RAZORPAY_KEY_ID) != bool(self.RAZORPAY_KEY_SECRET):
+            raise ValueError(
+                "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must both be configured, or both left blank."
+            )
         # Credentials that *look* real but are the documented sandbox pair would
         # send a live deploy's messages to Twilio's public test number.
         if self.TWILIO_ACCOUNT_SID.startswith(_TWILIO_TEST_SID_PREFIX):
