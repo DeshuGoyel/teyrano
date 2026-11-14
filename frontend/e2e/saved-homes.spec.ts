@@ -75,7 +75,7 @@ async function stubSavedHomesApi(page: Page) {
   await page.route('**/api/v1/workspaces', (r) => json(r, [WS]));
 
   await page.route('**/api/v1/listings/**', (r) =>
-    json(r, { results: [LISTING], total: 1, page: 1, page_size: 60, has_more: false }));
+    json(r, { results: [LISTING], total: 1, page: 1, page_size: 20, has_more: false }));
 
   // Saved homes routes
   await page.route('**/api/v1/saved-homes', (route) => {

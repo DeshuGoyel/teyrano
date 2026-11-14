@@ -134,13 +134,19 @@ function formatDate(value?: string | null): string {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
 }
 
+const LISTINGS_PAGE_SIZE = 20;
+const BEDROOM_FILTERS = ['All', '1', '2', '3', '4', '5'] as const;
+
 export const PropertyDiscoveryView: React.FC = () => {
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('All');
+  const [selectedCity, setSelectedCity] = useState('');
   const [selectedBhk, setSelectedBhk] = useState('All');
+  const [page, setPage] = useState(1);
+  const [totalListings, setTotalListings] = useState(0);
+  const [debouncedFilters, setDebouncedFilters] = useState({ search: '', city: '' });
 
   const [activeListing, setActiveListing] = useState<ListingItem | null>(null);
   const [detail, setDetail] = useState<PropertyDetail | null>(null);
@@ -206,12 +212,40 @@ export const PropertyDiscoveryView: React.FC = () => {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = { search: searchTerm.trim(), city: selectedCity.trim() };
+      setDebouncedFilters((current) =>
+        current.search === next.search && current.city === next.city ? current : next,
+      );
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, selectedCity]);
+
+  useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setListings([]);
+    setTotalListings(0);
+
     (async () => {
       try {
-        const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
+        const res = await api.getListings({
+          search: debouncedFilters.search || undefined,
+          city: debouncedFilters.city || undefined,
+          bedrooms: selectedBhk === 'All' ? undefined : Number(selectedBhk),
+          page,
+          page_size: LISTINGS_PAGE_SIZE,
+          sort_by: 'newest',
+        });
         if (cancelled) return;
+        const maxPage = Math.max(1, Math.ceil((res?.total ?? 0) / LISTINGS_PAGE_SIZE));
+        if (page > maxPage) {
+          setPage(maxPage);
+          return;
+        }
         setListings((res?.results ?? []) as ListingItem[]);
+        setTotalListings(res?.total ?? 0);
       } catch (e) {
         if (!cancelled) setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
       } finally {
@@ -219,18 +253,22 @@ export const PropertyDiscoveryView: React.FC = () => {
       }
     })();
 
-    // Load saved wishlist homes
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedFilters, selectedBhk, page]);
+
+  useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const saved = await api.getSavedHomes();
         if (cancelled) return;
         const map: Record<string, SavedListingItem> = {};
-        for (const item of saved) {
-          map[item.listing_id] = item;
-        }
+        for (const item of saved) map[item.listing_id] = item;
         setSavedMap(map);
       } catch {
-        // If unauthenticated or no saved homes yet, keep wishlist empty
+        // If unauthenticated or no saved homes yet, keep wishlist empty.
       }
     })();
 
@@ -291,42 +329,21 @@ export const PropertyDiscoveryView: React.FC = () => {
     }
   };
 
-  const cities = useMemo(() => {
-    const set = new Set<string>();
-    listings.forEach((l) => {
-      if (l.property?.city) set.add(l.property.city);
-    });
-    return ['All', ...Array.from(set).sort()];
-  }, [listings]);
-
-  const bedroomOptions = useMemo(() => {
-    const set = new Set<number>();
-    listings.forEach((l) => {
-      if (typeof l.property?.bedrooms === 'number') set.add(l.property.bedrooms);
-    });
-    return ['All', ...Array.from(set).sort((a, b) => a - b).map(String)];
-  }, [listings]);
-
   const savedCount = useMemo(() => Object.keys(savedMap).length, [savedMap]);
 
-  const filtered = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
+  const visibleListings = useMemo(() => {
     return listings.filter((l) => {
       if (showSavedOnly && !savedMap[l.id]) return false;
-      const p = l.property;
-      if (selectedCity !== 'All' && (p?.city ?? '') !== selectedCity) return false;
-      if (selectedBhk !== 'All' && String(p?.bedrooms ?? '') !== selectedBhk) return false;
-      if (term) {
-        const hay = `${p?.title ?? ''} ${p?.city ?? ''} ${p?.society_name ?? ''}`.toLowerCase();
-        if (!hay.includes(term)) return false;
-      }
       return true;
     });
-  }, [listings, selectedCity, selectedBhk, searchTerm, showSavedOnly, savedMap]);
+  }, [listings, showSavedOnly, savedMap]);
 
-  // Label by data, not by build: the marker keys off what the rows themselves say —
-  // loaded inventory in which not one home carries an auditor-verified badge. It is not
-  // a hardcoded demo flag: the first verified record clears it on its own.
+  const totalPages = Math.max(1, Math.ceil(totalListings / LISTINGS_PAGE_SIZE));
+  const firstResult = totalListings === 0 ? 0 : ((page - 1) * LISTINGS_PAGE_SIZE) + 1;
+  const lastResult = Math.min(page * LISTINGS_PAGE_SIZE, totalListings);
+
+  // This reflects only the stored flag on the currently loaded page; it does not
+  // establish an external registry check or independent verification.
   const noEvidenceYet = listings.length > 0 && listings.every((l) => !l.property?.is_verified);
 
   const openPassport = async (listing: ListingItem) => {
@@ -369,9 +386,9 @@ export const PropertyDiscoveryView: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2">
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
-              Global Property OS
+              Property Workspace
             </span>
-            <span className="text-xs text-[#5C615D]">Live active listings • Verification level on every card</span>
+            <span className="text-xs text-[#5C615D]">Active database records • Stored evidence status on each card</span>
           </div>
           <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Property Catalogue & Passport</h2>
           <p className="text-sm text-[#5C615D]">
@@ -381,23 +398,19 @@ export const PropertyDiscoveryView: React.FC = () => {
           </p>
         </div>
 
-        {/* City Filter */}
-        <div className="flex flex-wrap items-center gap-2 bg-[#F7F6F3] p-1.5 rounded-xl border border-[#E8E6E1]">
-          {cities.map((city) => (
-            <button
-              key={city}
-              type="button"
-              onClick={() => setSelectedCity(city)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55] ${
-                selectedCity === city
-                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
-                  : 'text-[#5C615D] hover:text-[#4A4F4C]'
-              }`}
-            >
-              {city}
-            </button>
-          ))}
-        </div>
+        <label className="flex items-center gap-2 bg-[#F7F6F3] px-3 py-2 rounded-xl border border-[#E8E6E1] text-xs text-[#5C615D]">
+          <MapPin className="w-4 h-4 shrink-0" />
+          <span>City</span>
+          <input
+            id="catalogue-city-filter"
+            type="search"
+            value={selectedCity}
+            onChange={(e) => { setSelectedCity(e.target.value); setPage(1); }}
+            placeholder="Any city"
+            aria-label="Filter listings by city"
+            className="min-w-0 w-32 bg-transparent text-xs text-[#1D1F1E] placeholder-[#5C615D]"
+          />
+        </label>
       </div>
 
       {error && (
@@ -430,9 +443,8 @@ export const PropertyDiscoveryView: React.FC = () => {
         <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[#8A5200] text-xs">
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            Sample inventory — no listing here has been verified yet, and the verification
-            ledger for this workspace holds no records. Badges below show each home&apos;s
-            stored verification level; a dash means nothing has been measured or signed off.
+            No listing on this page has a stored verified flag. No external registry feed is
+            connected, and a stored flag alone is not proof of an independent check.
           </span>
         </div>
       )}
@@ -440,13 +452,14 @@ export const PropertyDiscoveryView: React.FC = () => {
       {/* Filter Bar */}
       <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center space-x-2 flex-1 min-w-[240px] bg-[#F7F6F3] px-3.5 py-2 rounded-xl border border-[#E8E6E1]">
-          <Search className="w-4 h-4 text-[#5C615D]" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
-            className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-[#5C615D] w-full"
+            <Search className="w-4 h-4 text-[#5C615D]" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              aria-label="Search listings by title, city, or society"
+              placeholder="Search title, city, or society..."
+              className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-[#5C615D] w-full"
           />
         </div>
 
@@ -485,18 +498,19 @@ export const PropertyDiscoveryView: React.FC = () => {
 
           <div className="flex items-center space-x-1">
             <span className="text-xs text-[#5C615D] font-medium mr-1">Bedrooms:</span>
-            {bedroomOptions.map((bhk) => (
+            {BEDROOM_FILTERS.map((bhk) => (
               <button
                 key={bhk}
                 type="button"
-                onClick={() => setSelectedBhk(bhk)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border focus:ring-2 focus:ring-[#0E7A55] ${
+                onClick={() => { setSelectedBhk(bhk); setPage(1); }}
+                aria-pressed={selectedBhk === bhk}
+                  className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-medium border focus:ring-2 focus:ring-[#0E7A55] ${
                   selectedBhk === bhk
                     ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
                     : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
                 }`}
               >
-                {bhk === 'All' ? 'Any' : `${bhk} BHK`}
+                {bhk === 'All' ? 'Any' : `${bhk}+ BHK`}
               </button>
             ))}
           </div>
@@ -517,7 +531,13 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {loading && <div className="text-xs text-[#5C615D]">Loading live listings…</div>}
+      {loading && <div className="text-xs text-[#5C615D]" role="status">Loading active catalogue records…</div>}
+
+      {showSavedOnly && savedCount > 0 && (
+        <p className="text-xs text-[#5C615D]">
+          Saved-only checks the current results page. Use the page controls to find saved homes on other pages.
+        </p>
+      )}
 
       {!loading && !error && showSavedOnly && savedCount === 0 && (
         <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-3 shadow-xl">
@@ -536,7 +556,7 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {!loading && !error && filtered.length === 0 && !(showSavedOnly && savedCount === 0) && (
+      {!loading && !error && visibleListings.length === 0 && !(showSavedOnly && savedCount === 0) && (
         <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
           <Building className="w-6 h-6 text-[#5C615D] mx-auto" />
           <h3 className="text-sm font-bold text-[#4A4F4C]">
@@ -545,14 +565,43 @@ export const PropertyDiscoveryView: React.FC = () => {
           <p className="text-xs text-[#5C615D] max-w-md mx-auto">
             {showSavedOnly
               ? 'None of your bookmarked homes match the current search or filters.'
-              : 'There are no active listings matching these filters. Sellers publish listings from the listing API; the catalogue only ever shows real, active inventory.'}
+              : 'There are no active database listings matching these filters. This catalogue does not establish that external inventory is connected or current.'}
           </p>
         </div>
       )}
 
+      {!loading && !error && totalListings > 0 && (
+        <nav className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" aria-label="Catalogue pagination">
+          <p className="text-xs text-[#5C615D]" aria-live="polite">
+            Showing {firstResult}–{lastResult} of {totalListings} active database listings
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page <= 1}
+              aria-label="Previous listings page"
+              className="min-h-[44px] px-3 rounded-lg border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-[#0E7A55]"
+            >
+              Previous
+            </button>
+            <span className="text-xs text-[#4A4F4C]" aria-current="page">Page {page} of {totalPages}</span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              disabled={page >= totalPages}
+              aria-label="Next listings page"
+              className="min-h-[44px] px-3 rounded-lg border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-[#0E7A55]"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      )}
+
       {/* Property Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((l) => {
+        {visibleListings.map((l) => {
           const p = l.property;
           const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
           const ppsf = l.price_per_sqft ?? (area ? l.asking_price / area : null);
@@ -1308,4 +1357,3 @@ export const PropertyDiscoveryView: React.FC = () => {
     </div>
   );
 };
-

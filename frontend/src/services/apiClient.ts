@@ -574,6 +574,7 @@ class ApiClient {
 
   // Public catalogue — each search result embeds a property brief
   async getListings(params?: {
+    search?: string;
     city?: string;
     country_code?: string;
     listing_type?: string;
@@ -818,4 +819,3 @@ export const unsaveListing = (listingId: string) => api.unsaveListing(listingId)
 export const updateSavedNotes = (listingId: string, notes: string) => api.updateSavedNotes(listingId, notes);
 export const compareSavedHomes = (listingIds: string[], buyerNationality?: string) =>
   api.compareSavedHomes(listingIds, buyerNationality);
-

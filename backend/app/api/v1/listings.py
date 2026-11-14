@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-from sqlalchemy import func, case, and_
+from sqlalchemy import func, case, and_, or_
 from app.core.database import get_db
 from app.core.rbac import get_current_user, get_optional_user, log_audit_event, require_ws_editor
 from app.models.models import User, Membership
@@ -24,6 +24,12 @@ from app.schemas.property_os import (
 )
 
 router = APIRouter(prefix="/listings", tags=["Listings"])
+
+
+def _contains_pattern(value: str) -> str:
+    """Build a literal, case-insensitive substring pattern for a SQL LIKE query."""
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 
 # Any evidence level above "self declared" is enough to publish; a plain owner
 # assertion is not. Admins may override deliberately (audited).
@@ -99,6 +105,7 @@ async def create_listing(
 @router.get("/", response_model=ListingSearchResults)
 async def search_listings(
     city: Optional[str] = None,
+    search: Optional[str] = Query(None, min_length=1, max_length=120),
     country_code: Optional[str] = None,
     listing_type: Optional[ListingType] = None,
     min_price: Optional[float] = None,
@@ -109,13 +116,22 @@ async def search_listings(
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    """Global fast listing search across all countries and currencies."""
+    """Search active database listings; market coverage depends on records present."""
     stmt = select(Listing).join(Property).where(Listing.status == ListingStatus.ACTIVE)
 
     if country_code:
         stmt = stmt.where(Property.country_code == country_code.upper())
-    if city:
-        stmt = stmt.where(Property.city.ilike(f"%{city}%"))
+    if city and city.strip():
+        stmt = stmt.where(Property.city.ilike(_contains_pattern(city.strip()), escape="\\"))
+    if search and search.strip():
+        pattern = _contains_pattern(search.strip())
+        stmt = stmt.where(
+            or_(
+                Property.title.ilike(pattern, escape="\\"),
+                Property.city.ilike(pattern, escape="\\"),
+                Property.society_name.ilike(pattern, escape="\\"),
+            )
+        )
     if listing_type:
         stmt = stmt.where(Listing.listing_type == listing_type)
     if min_price is not None:

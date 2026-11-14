@@ -91,6 +91,27 @@ describe('mock flag', () => {
   });
 });
 
+describe('public listing search', () => {
+  it('serializes discovery filters and pagination for the server', async () => {
+    const { api } = await loadClient();
+    const { calls } = stubFetch(() => json({ results: [], total: 0, page: 3, page_size: 20, has_more: false }));
+
+    await api.getListings({
+      search: 'Dubai Creek', city: 'Dubai', bedrooms: 2,
+      sort_by: 'newest', page: 3, page_size: 20,
+    });
+
+    const url = new URL(onlyCall(calls).url, ORIGIN);
+    expect(url.pathname).toBe('/api/v1/listings/');
+    expect(url.searchParams.get('search')).toBe('Dubai Creek');
+    expect(url.searchParams.get('city')).toBe('Dubai');
+    expect(url.searchParams.get('bedrooms')).toBe('2');
+    expect(url.searchParams.get('sort_by')).toBe('newest');
+    expect(url.searchParams.get('page')).toBe('3');
+    expect(url.searchParams.get('page_size')).toBe('20');
+  });
+});
+
 describe('privacy self-service (S21)', () => {
   it('posts the export request to the API with the session bearer token', async () => {
     const { api } = await loadClient();

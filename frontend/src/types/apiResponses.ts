@@ -38,9 +38,9 @@ export interface VerificationCertificate {
   issued_at: string;
 }
 
-/** `GET /listings/` -> `ListingSearchResults`. `results` is left opaque: each
- *  consumer narrows it to its own card type (see the `as ListingItem[]` casts), so
- *  re-declaring the item here would duplicate those view contracts. */
+/** `GET /listings/` -> `ListingSearchResults`. Search, city, bedroom, and price
+ *  filters are applied before pagination on the server. `results` is left opaque:
+ *  each consumer narrows it to its own card type, avoiding duplicate view contracts. */
 export interface ListingSearchResults {
   results: unknown[];
   total: number;
