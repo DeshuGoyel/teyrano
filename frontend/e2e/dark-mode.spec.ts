@@ -48,6 +48,20 @@ async function seriousViolations(page: import('@playwright/test').Page) {
     .map((v) => ({ id: v.id, impact: v.impact, count: v.nodes.length }));
 }
 
+function contrastRatio(foreground: string, background: string) {
+  const luminance = (color: string) => {
+    const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+    if (!channels || channels.length !== 3) throw new Error(`Unexpected CSS color: ${color}`);
+    const linear = channels.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  };
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (lighter! + 0.05) / (darker! + 0.05);
+}
+
 const clearTheme = () => {
   try { localStorage.removeItem('teyrano_theme'); } catch { /* ignore */ }
 };
@@ -117,6 +131,43 @@ test.describe('public homepage dark toggle', () => {
     await expect(documentLocator(page)).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('body')).toHaveCSS('background-color', LIGHT_BG);
     expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe('light');
+  });
+
+  test('map attribution links are underlined and AA-contrasting in both themes', async ({ page }) => {
+    await stubFeeds(page);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    await expect(documentLocator(page)).toHaveAttribute('data-theme', 'light');
+
+    // Exercise the Leaflet attribution selector without making this check depend on the CDN.
+    await page.locator('#map').evaluate((map) => {
+      const attribution = document.createElement('div');
+      attribution.id = 'attribution-regression-fixture';
+      attribution.className = 'leaflet-control-attribution';
+      attribution.innerHTML = '<a href="https://leafletjs.com">Leaflet</a> | map credits';
+      map.append(attribution);
+    });
+
+    const readStyle = () => page.locator('#attribution-regression-fixture').evaluate((element) => {
+      const link = element.querySelector('a');
+      if (!link) throw new Error('Attribution link fixture is missing');
+      return {
+        foreground: getComputedStyle(link).color,
+        background: getComputedStyle(element).backgroundColor,
+        decoration: getComputedStyle(link).textDecorationLine,
+      };
+    });
+    const assertAccessible = async () => {
+      const style = await readStyle();
+      expect(style.background).toMatch(/^rgb\(/);
+      expect(style.decoration.split(/\s+/)).toContain('underline');
+      expect(contrastRatio(style.foreground, style.background)).toBeGreaterThanOrEqual(4.5);
+    };
+
+    await assertAccessible();
+    await page.locator('#themeBtn').click();
+    await expect(documentLocator(page)).toHaveAttribute('data-theme', 'dark');
+    await assertAccessible();
   });
 
   test('clears axe in dark', async ({ page }) => {
