@@ -118,7 +118,7 @@ def test_development_may_run_on_mock_providers():
 
 def test_production_refuses_sqlite_database_url():
     with pytest.raises(ValidationError, match="SQLite"):
-        _prod(DATABASE_URL="sqlite+aiosqlite:///./nexus_dev.db")
+        _prod(DATABASE_URL="sqlite+aiosqlite:///./teyrano_dev.db")
 
 
 def test_production_refuses_the_baked_development_db_password():

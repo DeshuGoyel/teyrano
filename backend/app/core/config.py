@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     # Brute-force protection
     LOGIN_MAX_FAILED_ATTEMPTS: int = 5
     LOGIN_LOCKOUT_MINUTES: int = 15
+    # Optional Google OpenID Connect. All four values are required before the
+    # provider is advertised; secrets remain server-side and blank is disabled.
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    GOOGLE_REDIRECT_URI: str = ""
+    GOOGLE_FRONTEND_URL: str = ""
 
     # Privacy lifecycle (S21). Erasure is only *scheduled* until the grace period
     # ends, so a hijacked session cannot wipe an account on the spot. Export
@@ -303,6 +309,52 @@ class Settings(BaseSettings):
                 "provider (openai, anthropic or ollama) with its key."
             )
         return v
+
+    @property
+    def google_oauth_enabled(self) -> bool:
+        """Google login is an honest disabled mode until every value is real."""
+        return all((
+            (self.GOOGLE_CLIENT_ID or "").strip(),
+            (self.GOOGLE_CLIENT_SECRET or "").strip(),
+            (self.GOOGLE_REDIRECT_URI or "").strip(),
+            (self.GOOGLE_FRONTEND_URL or "").strip(),
+        )) and not any(_is_placeholder(value) for value in (
+            self.GOOGLE_CLIENT_ID,
+            self.GOOGLE_CLIENT_SECRET,
+            self.GOOGLE_REDIRECT_URI,
+            self.GOOGLE_FRONTEND_URL,
+        ))
+
+    @model_validator(mode="after")
+    def validate_google_oauth_urls(self) -> "Settings":
+        env = (self.ENVIRONMENT or "development").lower()
+        for field, value in (
+            ("GOOGLE_REDIRECT_URI", self.GOOGLE_REDIRECT_URI),
+            ("GOOGLE_FRONTEND_URL", self.GOOGLE_FRONTEND_URL),
+        ):
+            if not (value or "").strip():
+                continue
+            try:
+                parsed = urlsplit(value.strip())
+                host = parsed.hostname
+                _ = parsed.port
+            except ValueError as exc:
+                raise ValueError(f"{field} must be an absolute HTTPS URL (HTTP is allowed only on localhost in development).") from exc
+            local_hosts = {"localhost", "127.0.0.1", "::1"}
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.netloc
+                or not host
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+                or (parsed.scheme != "https" and (env in {"production", "prod"} or host not in local_hosts))
+            ):
+                raise ValueError(
+                    f"{field} must be HTTPS (or HTTP on localhost in development), without credentials, query, or fragment."
+                )
+        return self
 
     @model_validator(mode="after")
     def guard_production_external_config(self) -> "Settings":

@@ -179,13 +179,25 @@ jobs:
 
       # 30 screenshots and six one-off scripts sat tracked at the root and were referenced
       # by nothing. The audits are executable now, so re-running one does not need a saved
-      # PNG, and a committed image cannot be reviewed in a diff. Real shipped assets live
-      # under frontend/ (favicon/og:image), which this rule leaves alone.
+      # PNG. Real shipped assets live under frontend/ (favicon/og:image); the only docs
+      # exception is a screenshot explicitly referenced by the D1/D2 slice documentation.
       - name: No scratch binaries outside frontend/
         run: |
-          hits=$(git ls-files -- '*.png' '*.jpg' '*.jpeg' '*.gif' '*.webp' '*.mp4' '*.zip' | grep -v '^frontend/' || true)
+          documented_screenshots=$(grep -hoE 'docs/slices/assets/[^`[:space:]"),>]+\.(png|jpe?g|gif|webp)' docs/slices/D1.md docs/slices/D2.md | sort -u || true)
+          hits=$(git ls-files -- '*.png' '*.jpg' '*.jpeg' '*.gif' '*.webp' '*.mp4' '*.zip' \
+            | grep -v '^frontend/' \
+            | while IFS= read -r path; do
+                case "$path" in
+                  docs/slices/assets/*)
+                    if ! printf '%s\n' "$documented_screenshots" | grep -Fxq "$path"; then
+                      printf '%s\n' "$path"
+                    fi
+                    ;;
+                  *) printf '%s\n' "$path" ;;
+                esac
+              done || true)
           if [ -n "$hits" ]; then
-            echo "::error::Binary scratch artifacts are tracked. Delete them, or put a real asset under frontend/."
+            echo "::error::Binary scratch artifacts are tracked. Delete them, put a real asset under frontend/, or reference a D1/D2 review screenshot under docs/slices/assets/."
             echo "$hits"
             exit 1
           fi

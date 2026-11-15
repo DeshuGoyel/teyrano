@@ -1,4 +1,4 @@
-﻿// The listing card. Mirrors design/home_v3.html: photo carousel, ProofBar over the
+// The sample listing card. Mirrors design/home_v3.html: illustration carousel, ProofBar over the
 // image, a SAMPLE chip (never removed - no real listing stands behind it), the green
 // ALL-IN figure, an eligibility chip, and label-only icon controls (AC4).
 import { useState } from 'react';
@@ -7,10 +7,20 @@ import { useBuyer } from '../../browse/store';
 import { canBuy } from '../../browse/lib/eligibility';
 import { AllInPrice, EligibilityChip, ProofBar } from './primitives';
 
+// Generic demo artwork, never listing photography. This card only renders SampleListing data.
+const SAMPLE_CARD_ILLUSTRATIONS = [
+  '/sample-imagery/sample-home-garden.webp',
+  '/sample-imagery/sample-home-city.webp',
+  '/sample-imagery/sample-home-courtyard.webp',
+] as const;
+
 export function ListingCard({ listing, onOpen }: { listing: SampleListing; onOpen: (id: string) => void }) {
   const { passport, currency, saved, compare, toggleSaved, toggleCompare, toast } = useBuyer();
   const [idx, setIdx] = useState(0);
-  const n = listing.photos.length;
+  const n = SAMPLE_CARD_ILLUSTRATIONS.length;
+  const illustrationOffset = listing.categories.includes('villa')
+    ? (listing.title.toLowerCase().includes('pool') ? 2 : 0)
+    : 1;
   const isSaved = saved.includes(listing.id);
   const isCmp = compare.includes(listing.id);
   const dim = canBuy(passport, listing).verdict === 'not-allowed';
@@ -21,9 +31,9 @@ export function ListingCard({ listing, onOpen }: { listing: SampleListing; onOpe
     <article className={`card${dim ? ' dim' : ''}`} onClick={() => onOpen(listing.id)} style={{ cursor: 'pointer' }}>
       <div className="media">
         <div className="slides" style={{ transform: `translateX(-${idx * 100}%)` }}>
-          {listing.photos.map((p, i) => (
+          {SAMPLE_CARD_ILLUSTRATIONS.map((_, i) => (
             <div className="slide" key={i}>
-              <PhotoSlide alt={p.alt} tone={i + 1} />
+              <PhotoSlide imageIndex={illustrationOffset + i} />
             </div>
           ))}
         </div>
@@ -49,17 +59,23 @@ export function ListingCard({ listing, onOpen }: { listing: SampleListing; onOpe
         </button>
         {n > 1 && (
           <>
-            <button className="arr l" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); step(-1); }}>‹</button>
-            <button className="arr r" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); step(1); }}>›</button>
+            <button className="arr l" aria-label="Previous illustration" onClick={(e) => { e.stopPropagation(); step(-1); }}>‹</button>
+            <button className="arr r" aria-label="Next illustration" onClick={(e) => { e.stopPropagation(); step(1); }}>›</button>
             <div className="dots" aria-hidden="true">
-              {listing.photos.map((_, i) => (<i key={i} className={i === idx ? 'on' : ''} />))}
+              {SAMPLE_CARD_ILLUSTRATIONS.map((_, i) => (<i key={i} className={i === idx ? 'on' : ''} />))}
             </div>
           </>
         )}
-        <span className="sampl">SAMPLE</span>
+        <span className="sampl">SAMPLE · ILLUSTRATION</span>
       </div>
       <div className="info">
-        <div className="r1"><span>{listing.title}</span></div>
+          <div className="r1">
+            <a className="listing-detail-link" href={`#/home/${listing.id}`} onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onOpen(listing.id);
+            }}>{listing.title}</a>
+          </div>
         <div className="loc">{listing.beds} bed · {listing.areaSqft.toLocaleString('en-US')} sq ft</div>
         <AllInPrice listing={listing} currency={currency} />
         <div className="crow">
@@ -81,10 +97,10 @@ export function ListingCard({ listing, onOpen }: { listing: SampleListing; onOpe
   );
 }
 
-function PhotoSlide({ alt, tone }: { alt: string; tone: number }) {
+function PhotoSlide({ imageIndex }: { imageIndex: number }) {
   return (
-    <div className={`ph t${((tone - 1) % 3) + 1}`} style={{ position: 'relative', width: '100%', height: '100%' }} role="img" aria-label={alt}>
-      <span>{alt}</span>
-    </div>
+    <img className="ph" src={SAMPLE_CARD_ILLUSTRATIONS[imageIndex % SAMPLE_CARD_ILLUSTRATIONS.length]}
+      alt="AI-generated sample architecture illustration; not a photograph of this listed home"
+      loading="lazy" decoding="async" style={{ position: 'relative', display: 'block', width: '100%', height: '100%', objectFit: 'cover', padding: 0 }} />
   );
 }

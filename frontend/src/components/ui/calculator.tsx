@@ -61,8 +61,9 @@ export function Calculator({ showCityButtons = true }: { showCityButtons?: boole
         </div>
       </div>
       <p className="note">
-        Sample estimate from a simplified rule set (rules {b.rulesVersion}, reviewed {b.reviewedOn}), for this
-        preview only. The real app uses lawyer-reviewed, versioned rules. Always confirm before you pay.
+        Sample estimate from a simplified rule set ({b.rulesVersion}; example data date {b.reviewedOn}), for this
+        preview only. It is not a live registry figure or a licensed-counsel-reviewed rule. Confirm current
+        charges with qualified local professionals before paying.
       </p>
       <div className={`elig ${elig.verdict === 'allowed' ? 'y' : elig.verdict === 'not-allowed' ? 'n' : 'm'}`}>
         {elig.verdict === 'allowed' ? '✓ ' : elig.verdict === 'not-allowed' ? '✗ ' : '⚠ '}

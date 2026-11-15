@@ -112,9 +112,12 @@ class CatalogueCard(BaseModel):
     path: str
     title: str
     city: str
+    photo_url: Optional[str] = None
     country_code: Optional[str] = None
     price: float
     currency: str
+    listing_type: Optional[str] = None
+    rent_frequency: Optional[str] = None
     price_per_sqft: Optional[float] = None
     is_negotiable: bool = False
     property_type: Optional[str] = None
@@ -161,3 +164,15 @@ class CatalogueResponse(BaseModel):
     note: str
     totals: dict
     markets: List[CatalogueMarket] = []
+
+
+class CatalogueSearchResponse(BaseModel):
+    """A bounded page of public catalogue results, filtered from active ledger rows."""
+    snapshot_at: str
+    demo: bool
+    note: str
+    total: int
+    page: int
+    page_size: int
+    has_more: bool
+    results: List[CatalogueCard] = []

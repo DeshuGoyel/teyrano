@@ -103,10 +103,10 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     description=(
         "Teyrano: cross-border home buying (India \u2194 UAE, launch corridor). "
-        "Verified listings with sourced checks (title, owner identity, dues, "
-        "approvals, agent licence, price-vs-registry, photos-on-site), all-in "
+        "Listing records with stored checks (title, owner identity, dues, approvals, "
+        "agent licence, price-vs-registry, photos-on-site) where evidence is recorded, all-in "
         "cost estimates labelled \"Estimate \u2014 verify before paying\", and a "
-        "deal room that tracks the licensed escrow partner's status. Teyrano is a "
+        "deal room with locally recorded milestones; no escrow provider is connected. Teyrano is a "
         "technology platform, not a broker: it never holds customer funds. A CRM "
         "surface for licensed agents with tenant isolation and audit trails.\n\n"
         "Optional labs modules (YouTube research, document RAG knowledge base, "
@@ -138,6 +138,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 
 # API Routers

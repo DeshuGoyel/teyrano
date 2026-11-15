@@ -104,7 +104,7 @@ export function Footer({ navigate }: { navigate: (to: string) => void }) {
       <div className="w">
         <div>
           <span className="logo">{LOGO}teyrano</span>
-          <p style={{ marginTop: 10, maxWidth: 300 }}>Buy a home anywhere. Know everything before you pay.</p>
+          <p style={{ marginTop: 10, maxWidth: 300 }}>Explore cross-border homes with clearer estimates and recorded check details.</p>
         </div>
         <div>
           <h4>Buy</h4>

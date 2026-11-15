@@ -3,23 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teyrano — Buy a home anywhere. Know everything before you pay.</title>
+<title>Teyrano — Explore homes in the current catalogue</title>
 <!-- Crawlers must never have to guess what a page is about. The catalogue below is read
-     live from the ledger, but the promise, the canonical and the two true structured-data
-     entities are written here in the static head so a bot that runs no script still gets
-     them. There is deliberately no og:image: the repo ships no share image, and a tag that
-     points at a 404 is worse than no tag. -->
-<meta name="description" content="Buy a home in another country with Teyrano. See the registry checks a reviewer has actually filed on each listing, the all-in cost for its jurisdiction, and exactly what is not verified yet.">
+    live from the ledger, but the promise, the canonical and the two true structured-data
+    entities are written here in the static head so a bot that runs no script still gets
+    them. The shared social image is bundled under /share/ and has a matching production
+    asset in the public build. -->
+<meta name="description" content="Explore Teyrano’s current catalogue. Check results and sources appear only where recorded. Cost estimates use reference rates; coverage is limited and records are not independent verification.">
 <link rel="canonical" href="https://teyrano.com/">
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Teyrano">
-<meta property="og:title" content="Teyrano - buy a home anywhere. Know everything before you pay.">
-<meta property="og:description" content="The checks a reviewer has filed on every home, their source and date, the all-in cost for the jurisdiction, and what is still not checked.">
+<meta property="og:title" content="Teyrano — Explore homes in the current catalogue">
+<meta property="og:description" content="Explore homes in Teyrano’s current catalogue. Check results appear only where recorded, with sources and dates when provided. Estimates use reference rates; catalogue records are not independent verification.">
 <meta property="og:url" content="https://teyrano.com/">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Teyrano - buy a home anywhere">
-<meta name="twitter:description" content="Sourced checks on every home, the real all-in cost for the jurisdiction, and what is not verified yet.">
+<meta property="og:image" content="https://teyrano.com/share/teyrano-social-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teyrano — Property decisions, with clarity.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Teyrano — Explore homes in the current catalogue">
+<meta name="twitter:description" content="Explore the current Teyrano catalogue. Check results appear only where recorded; estimates use reference rates and are not independent verification.">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Teyrano","url":"https://teyrano.com/"},{"@type":"WebSite","name":"Teyrano","url":"https://teyrano.com/"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,8 +72,10 @@ header .wrap{height:76px;display:flex;align-items:center;justify-content:space-b
 .nav{display:flex;gap:4px}
 .nav a{padding:9px 14px;border-radius:99px;font-weight:600;font-size:14.5px;color:var(--ink2)}
 .nav a:hover{background:var(--s2);color:var(--ink)}
+.mobile-nav-toggle{display:none}
 .hr{display:flex;gap:8px;align-items:center}
 .sel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;background:var(--surface);color:var(--ink)}
+.sel.mobile-nav-toggle{display:none}
 .sel:hover{box-shadow:var(--sh)}
 /* A native select does not lay out inside `inline-flex`, so the chip drops back to
    inline-block for the one control that is genuinely a dropdown. */
@@ -92,7 +99,7 @@ select.sel{display:inline-block;max-width:240px;cursor:pointer}
 
 /* notice (data-driven: rendered only when the snapshot is a demo one) */
 .notice{background:var(--as);border-bottom:1px solid #e6cf9f;color:var(--amber);font-size:13.5px;line-height:1.55;padding:11px 16px;text-align:center}
-.notice.err{background:var(--rs);border-bottom-color:#e2b3ab;color:var(--red)}
+.notice.err{background:var(--s2);border-top:1px solid var(--line);border-bottom-color:var(--line);color:var(--ink2);box-shadow:inset 4px 0 var(--g)}
 
 /* hero */
 .hero{padding:20px 0 0}
@@ -119,6 +126,8 @@ main.wrap{padding-top:8px}
 .media{position:relative;aspect-ratio:1/0.72;border-radius:18px;overflow:hidden;background:var(--s3);border:1px solid var(--line);display:grid;place-items:center}
 .ph{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);font-size:13px;font-weight:600;text-align:center;padding:12px}
 .ph b{font-size:22px;color:var(--ink2);letter-spacing:-.02em}
+.listing-photo{width:100%;height:100%;object-fit:cover;display:block}
+.photo-note{position:absolute;bottom:10px;left:10px;background:rgba(20,24,22,.72);color:#fff;padding:4px 7px;border-radius:6px;font-size:10px;font-weight:700}
 .badge{position:absolute;top:12px;left:12px;background:var(--surface);border-radius:99px;padding:5px 10px;font-size:12.5px;font-weight:800;color:var(--ink);display:flex;gap:6px;align-items:center;box-shadow:var(--sh)}
 .heart{position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%}
 .heart svg{filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));transition:transform .2s}
@@ -160,6 +169,10 @@ main.wrap{padding-top:8px}
    compare modals (measured, not read: the modal is z-index 100). Containing the map here
    beats raising the modal, because no number wins an arms race with a library's own. */
 #map{position:relative;z-index:0;border-radius:20px;overflow:hidden;border:1px solid var(--line);height:100%;background:var(--s3)}
+#map .map-tile-status{position:absolute;left:10px;right:10px;bottom:10px;z-index:1200;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e2b3ab;border-radius:12px;background:var(--surface);color:var(--red);font-size:13px;box-shadow:var(--sh)}
+#map .map-tile-status[hidden]{display:none}
+#map .map-tile-status button{min-height:40px;flex:none;padding:7px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+#map .map-tile-status button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .pin{background:var(--surface);color:var(--ink);font-weight:800;font-size:13px;padding:5px 10px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.22);white-space:nowrap;border:1.5px solid #fff;display:inline-flex;gap:5px;align-items:center}
 .pin i{width:7px;height:7px;border-radius:50%;background:var(--g)}
 .leaflet-div-icon{background:none;border:0}
@@ -259,12 +272,15 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:860px){
   .wrap{padding:0 16px}.nav{display:none}
+  .sel.mobile-nav-toggle{display:inline-flex;min-height:44px;margin-left:auto}
+  .nav.is-open{display:flex;flex:0 0 100%;width:100%;flex-direction:column;align-items:stretch;gap:2px;padding-top:6px;border-top:1px solid var(--line)}
+  .nav.is-open a{display:flex;align-items:center;min-height:44px;padding:10px 12px}
   /* The header row is three items on a space-between line: at phone width the passport
      select pushed Sign in 38px past the edge, so the row wraps and takes its own bottom
      padding when it does. The lens bar already scrolls - its overflow lives inside
      .lens .wrap, which has its own overflow-x:auto - so it needs nothing here. */
   header .wrap{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;gap:10px}
-  .hr{margin-left:auto}
+  .hr{margin-left:0;width:100%;justify-content:flex-end}
   .hbox{min-height:460px;border-radius:22px}.hin{padding:0 20px 64px}
   .grid{grid-template-columns:1fr 1fr;gap:20px 12px}
   .split{grid-template-columns:1fr;height:auto}#map{height:340px}
@@ -336,7 +352,8 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 
 <header><div class="wrap">
   <a class="logo" href="/"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0e7a55"/><path d="M7.5 12.8 Q16 7.2 24.5 12.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 25.5v-8.2a3 3 0 0 1 6 0v8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>teyrano</a>
-  <nav class="nav" aria-label="Primary">
+  <button class="sel mobile-nav-toggle" id="mobileNavToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Open menu">Menu</button>
+  <nav class="nav" id="primaryNav" aria-label="Primary">
     <a href="#homes">Buy</a><a href="#map-sec">Map</a><a href="#trust">How we verify</a><a href="#cost">Costs</a><a href="#agents">For agents</a>
   </nav>
   <div class="hr">
@@ -361,23 +378,23 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   <div class="hbox">
     <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=2000&q=75&auto=format&fit=crop" alt="Modern villa with a pool at dusk - a decorative marketing image, not a listed home" fetchpriority="high">
     <div class="hin">
-      <span class="kick">🛡️ Every home read straight from the ledger</span>
-      <h1>Find a home abroad you can actually trust.</h1>
-      <p>Every home carries the registry checks a reviewer has actually filed, with their source and date. No invented badges.</p>
+      <span class="kick">Current Teyrano catalogue · recorded details only</span>
+      <h1>Explore homes in Teyrano’s current catalogue.</h1>
+      <p>Check records, sources and dates appear only where available. Unfiled checks remain not checked; a recorded result is not independent verification.</p>
     </div>
   </div>
 </div></section>
 
 <main class="wrap">
-  <div class="sh" id="homes"><div><h2 id="gTitle">Homes</h2><p id="gSub">Reading the live catalogue…</p></div>
+  <div class="sh" id="homes"><div><h2 id="gTitle">Homes</h2><p id="gSub">Reading the current catalogue snapshot…</p></div>
     <div class="ctabs" id="ctabs"></div></div>
   <div class="grid" id="grid" aria-live="polite"></div>
 
   <!-- MAP -->
-  <div class="sh" id="map-sec"><div><h2>Explore the markets</h2><p>Each marker is a market with live inventory, placed at an approximate city centre. It is never a home's address.</p></div></div>
+  <div class="sh" id="map-sec"><div><h2>Explore catalogue markets</h2><p>Markers summarize active listings in Teyrano’s catalogue snapshot at approximate city centres, never at a home’s address. This is not a complete market inventory or a real-time feed.</p></div></div>
   <div class="split">
     <div class="mlist" id="mlist"></div>
-    <div id="map" role="region" aria-label="Map of markets with live inventory"></div>
+    <div id="map" role="region" aria-label="Map of markets represented in the current catalogue snapshot"></div>
   </div>
   <p class="mapnote mute" id="mapnote"></p>
 
@@ -385,8 +402,8 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   <section class="trust" id="trust">
     <div>
       <span class="kick2">The Teyrano check</span>
-      <h2>Photos show you the home. We show you the paperwork behind it.</h2>
-      <p class="l">Every home carries the same seven registry checks. A check only shows as passed when a reviewer has filed a passed result against a named source; anything not run is shown as not checked, never as verified.</p>
+      <h2>See recorded check results where they are available.</h2>
+      <p class="l">The catalogue can show up to seven check categories. Only results actually recorded for a listing are displayed, with source and date when provided. Missing or unfiled checks remain not checked; a recorded result is not independent registry verification.</p>
     </div>
     <div class="clist" id="trustList">
       <div class="ci"><span>📜 Seller identity &amp; ownership</span><span>Land registry / sub-registrar</span></div>
@@ -402,9 +419,9 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   <!-- COST CALCULATOR -->
   <section class="costs" id="cost">
     <div>
-      <span class="kick2">No surprises at signing</span>
-      <h2>What will it really cost you?</h2>
-      <p class="l">Pick a market, type any budget, and the total is computed on the server from the same jurisdiction pack that prices every card: state-wise stamp duty and registration, under-construction GST, buyer TDS and typical legal, agency and society charges.</p>
+      <span class="kick2">Reference-rate estimate</span>
+      <h2>Estimate the purchase-side costs</h2>
+      <p class="l">Choose a market and price to see the fee lines returned by Teyrano’s calculation service. This is an estimate based on published reference rates, not a quote or complete fee schedule; confirm local charges before paying.</p>
       <div class="warnbox" id="eligNote"></div>
     </div>
     <div class="cpanel">
@@ -419,14 +436,14 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   </section>
 
   <!-- CITIES -->
-  <div class="sh"><div><h2>Where we have inventory</h2><p>Markets that currently have active listings on the ledger. Zero listings means no market is shown.</p></div></div>
+  <div class="sh"><div><h2>Where the current catalogue has listings</h2><p>These are active rows in Teyrano’s database snapshot, not a comprehensive inventory of any wider housing market.</p></div></div>
   <div class="cities" id="cities"></div>
 
   <!-- STEPS -->
   <div class="sh"><div><h2>Buying from another country, made simple</h2></div></div>
   <div class="steps">
-    <div class="st"><span class="n">1</span><h3>Shortlist from the ledger</h3><p>Filter by market, budget and passport. The grid is the ledger itself - nothing is inserted to fill a page.</p></div>
-    <div class="st"><span class="n">2</span><h3>Read what is behind each tick</h3><p>Open a check to see who filed it, against which source, on what date.</p></div>
+    <div class="st"><span class="n">1</span><h3>Shortlist from the current catalogue</h3><p>Filter the active Teyrano listings by market, budget and passport. No example homes are inserted to fill a page.</p></div>
+    <div class="st"><span class="n">2</span><h3>Read any recorded check result</h3><p>Where a check has been filed, see the source and date recorded with it.</p></div>
     <div class="st"><span class="n">3</span><h3>Bring your own lawyer</h3><p>A ✓ is a dated record, not a legal opinion or a title guarantee. Keep your own lawyer; the money never sits with us.</p></div>
   </div>
 
@@ -435,7 +452,7 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     <div class="tx">
       <span class="seat"><b>50 seats</b> Founding agents · Mumbai · Bengaluru · Dubai</span>
       <h2>Agents: be the one buyers trust first.</h2>
-      <p>Your verified listings reach buyers abroad who already know their budget, the jurisdiction's rules and their timeline.</p>
+      <p>Listing visibility depends on the markets represented in Teyrano’s current catalogue. Check status is shown only where a result is recorded; no global coverage or independent registry verification is implied.</p>
       <ul><li>Founding badge on every listing</li><li>Your first listings reviewed with our check standard</li><li>₹4,999 / AED 220, counted toward Pro and refundable</li></ul>
       <a class="btn p" href="/founding50.html#apply">Apply for a Founding seat</a> <a class="btn o" href="mailto:digitaldeshu2@gmail.com?subject=Teyrano%20Founding%20agent">Or email us</a>
     </div>
@@ -445,12 +462,12 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 
 <footer>
   <div class="wrap">
-    <div><a class="logo" href="/">teyrano</a><p style="margin-top:10px;max-width:320px">Buy a home anywhere. Know everything before you pay.</p></div>
+    <div><a class="logo" href="/">teyrano</a><p style="margin-top:10px;max-width:320px">Browse homes abroad. See what is recorded before you move forward.</p></div>
     <div><h4>Buy</h4><a href="#homes">Browse homes</a><a href="#map-sec">Markets</a><a href="#cost">All-in cost</a></div>
     <div><h4>Teyrano</h4><a href="#trust">How we verify</a><a href="#agents">For agents</a><a href="/app.html">Console sign-in</a></div>
     <div><h4>Legal</h4><p style="font-size:13.5px;line-height:1.5">Teyrano is a technology platform, not a broker, and never holds customer funds. Data export and deletion are self-service under Privacy &amp; Consent in the signed-in console. No terms page is published yet, so a question or a complaint reaches the founder by <a style="display:inline;padding:0" href="mailto:digitaldeshu2@gmail.com?subject=Teyrano">email</a>.</p></div>
   </div>
-  <div class="fine"><span id="fineSnapshot">Catalogue read from the live ledger.</span><span>Figures are estimates off published reference rates.</span></div>
+  <div class="fine"><span id="fineSnapshot">Reading Teyrano’s catalogue snapshot.</span><span>Figures are estimates off published reference rates.</span></div>
 </footer>
 
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="md" role="dialog" aria-modal="true" aria-label="Home detail" id="md"></div></div>
@@ -577,7 +594,7 @@ function iconFor(c){ return ICON[c.property_type] || '🏠'; }
 function card(c){
   var e=eligible(c.country_code, S.pass), dim=e[0]==='n', ic=S.cmp.indexOf(c.id)>-1, sv=!!S.saved[c.id];
   return '<article class="card'+(dim?' dim':'')+'" data-id="'+esc(c.id)+'" onclick="openM(\''+esc(c.id)+'\')">'
-    +'<div class="media"><div class="ph"><b>'+iconFor(c)+'</b>'+esc(c.property_type||'Home')+' · '+esc(c.city)+'</div>'
+    +'<div class="media">'+(c.photo_url?'<img class="listing-photo" src="'+esc(c.photo_url)+'" alt="'+esc(c.title)+' listing photo" loading="lazy"><span class="photo-note">Display-adjusted preview</span>':'<div class="ph"><b>'+iconFor(c)+'</b>'+esc(c.property_type||'Home')+' · '+esc(c.city)+'</div>')
     +'<span class="badge">'+(c.checks_passed||0)+'/'+(c.checks_total||7)+' ✓</span>'
     +'<button class="heart'+(sv?' on':'')+'" aria-label="'+(sv?'Remove from saved':'Save this home')+'" onclick="event.stopPropagation();save(\''+esc(c.id)+'\',this)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.1C1 8.4 3.2 5 6.7 5c2.1 0 3.6 1.2 5.3 3.1C13.7 6.2 15.2 5 17.3 5 20.8 5 23 8.4 21.5 11.9 19.5 16.4 12 21 12 21z" fill="rgba(0,0,0,.35)" stroke="#fff" stroke-width="2"/></svg></button>'
     +(S.demo?'<span class="sampl">SAMPLE</span>':'')
@@ -594,20 +611,20 @@ function card(c){
 function renderGrid(){
   var title=byId('gTitle'), sub=byId('gSub'), grid=byId('grid');
   if(S.status==='loading'){
-    title.textContent='Homes'; sub.textContent='Reading the live catalogue…';
+    title.textContent='Homes'; sub.textContent='Reading the current catalogue snapshot…';
     grid.innerHTML='<div class="skeletons" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:28px 22px">'
       +[0,1,2,3].map(function(){return '<div><div class="skel" style="height:180px;border-radius:18px"></div><div class="skel" style="height:14px;margin-top:12px"></div><div class="skel" style="height:14px;margin-top:8px;width:70%"></div></div>';}).join('')+'</div>';
     return;
   }
   if(S.status==='error'){
     title.textContent='Homes'; sub.textContent='';
-    grid.innerHTML='<div class="empty"><b>The catalogue is not reachable</b><br>No homes are shown because the live feed failed. Nothing here has been invented to fill the gap. <button class="btn o sm" style="margin-top:14px" onclick="load()">Try again</button></div>';
+    grid.innerHTML='<div class="empty"><b>The catalogue is not reachable</b><br>No homes are shown because the catalogue request failed. Nothing here has been invented to fill the gap. <button class="btn o sm" style="margin-top:14px" onclick="load()">Try again</button></div>';
     return;
   }
   var f=filtered();
   byId('ctabs').innerHTML=S.markets.map(function(m){return '<button class="ctab'+(m.city===S.city?' on':'')+'" onclick="setCity(\''+esc(m.city)+'\')">'+esc(m.city)+'</button>';}).join('');
   title.textContent=(S.demo?'Sample homes in ':'Homes in ')+(S.city||'');
-  sub.textContent = f.length ? (f.length+' active listing'+(f.length>1?'s':'')+' · checks read from the verification ledger') : '';
+  sub.textContent = f.length ? (f.length+' active catalogue listing'+(f.length>1?'s':'')+' · filed check results shown where available') : '';
   if(!S.cards.length){
     grid.innerHTML='<div class="empty"><b>No homes on the ledger yet</b><br>There are no active listings to show. This is an honest empty state, not a hidden catalogue.</div>';
     return;
@@ -621,11 +638,11 @@ function renderMap(){
   var mlist=byId('mlist'), note=byId('mapnote');
   if(S.status!=='ready'){ mlist.innerHTML=''; note.textContent=''; return; }
   var mk = (S.map && S.map.markets) || [];
-  note.textContent = (S.map && S.map.note) ? S.map.note : 'Markers show markets with live inventory, placed at an approximate city centre. They never show a home\'s location or address.';
+  note.textContent = (S.map && S.map.note) ? S.map.note : 'Markers summarize active listings in Teyrano’s catalogue snapshot at approximate city centres. They never show a home\'s location or address; this is not a complete or real-time market feed.';
   if(S.map && S.map.unplaced && S.map.unplaced.length){
     note.textContent += ' Not yet mapped (no curated centre): '+S.map.unplaced.map(function(u){return esc(u.city)+' ('+u.homes+')';}).join(', ')+'.';
   }
-  if(!mk.length){ mlist.innerHTML='<div class="empty" style="padding:32px"><b>No market has live inventory</b></div>'; initMap([]); return; }
+  if(!mk.length){ mlist.innerHTML='<div class="empty" style="padding:32px"><b>No market has active listings in this catalogue snapshot</b></div>'; initMap([]); return; }
   mlist.innerHTML = mk.map(function(m){
     var band=(m.price_range||[]).map(function(b){return money(b.min,b.currency)+'–'+money(b.max,b.currency);}).join(' · ')||'Prices not available';
     return '<div class="mrow"><b>'+esc(m.city)+'</b>'
@@ -634,14 +651,42 @@ function renderMap(){
   initMap(mk);
 }
 
-var map=null, layer=null;
+var map=null, layer=null, tileLayer=null, tileFailed=false, tileStatus=null, tileMessage=null, tileRetry=null;
 function initMap(mk){
   var el=byId('map');
   if(typeof L==='undefined'){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:var(--mute)">Map unavailable offline</div>'; return; }
   if(!map){
     map=L.map('map',{scrollWheelZoom:false});
     var tiles=(S.map&&S.map.tiles_url)||'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-    L.tileLayer(tiles,{maxZoom:18,attribution:(S.map&&S.map.attribution)||'Tiles © Esri'}).addTo(map);
+    tileStatus=document.createElement('div');
+    tileStatus.className='map-tile-status';
+    tileStatus.setAttribute('role','alert');
+    tileStatus.hidden=true;
+    tileMessage=document.createElement('span');
+    tileMessage.textContent='Map tiles could not be loaded. The market list remains available.';
+    tileRetry=document.createElement('button');
+    tileRetry.type='button';
+    tileRetry.textContent='Retry map tiles';
+    tileRetry.addEventListener('click',function(){
+      tileFailed=false;
+      tileMessage.textContent='Retrying map tiles…';
+      tileRetry.disabled=true;
+      tileLayer.redraw();
+    });
+    tileStatus.appendChild(tileMessage);
+    tileStatus.appendChild(tileRetry);
+    map.getContainer().appendChild(tileStatus);
+    tileLayer=L.tileLayer(tiles,{maxZoom:18,attribution:(S.map&&S.map.attribution)||'Tiles © Esri'});
+    tileLayer.on('tileerror',function(){
+      tileFailed=true;
+      tileMessage.textContent='Map tiles could not be loaded. The market list remains available.';
+      tileRetry.disabled=false;
+      tileStatus.hidden=false;
+    });
+    tileLayer.on('load',function(){
+      if(!tileFailed){ tileStatus.hidden=true; tileRetry.disabled=false; }
+    });
+    tileLayer.addTo(map);
     layer=L.layerGroup().addTo(map);
   }
   layer.clearLayers();
@@ -656,9 +701,9 @@ function initMap(mk){
 function renderCities(){
   var box=byId('cities');
   if(S.status!=='ready'){ box.innerHTML=''; return; }
-  if(!S.markets.length){ box.innerHTML='<div class="empty" style="grid-column:1/-1"><b>No markets with live inventory</b></div>'; return; }
+  if(!S.markets.length){ box.innerHTML='<div class="empty" style="grid-column:1/-1"><b>No markets with active listings in this catalogue snapshot</b></div>'; return; }
   box.innerHTML=S.markets.map(function(m){
-    return '<div class="city" onclick="setCity(\''+esc(m.city)+'\')"><div class="cx"><b>'+esc(m.city)+'</b><span>'+m.homes+' home'+(m.homes>1?'s':'')+' on the ledger · '+(m.fully_verified||0)+' fully verified</span></div></div>';
+    return '<div class="city" onclick="setCity(\''+esc(m.city)+'\')"><div class="cx"><b>'+esc(m.city)+'</b><span>'+m.homes+' active catalogue listing'+(m.homes>1?'s':'')+' · '+m.checks_filed+' check records filed, '+m.checks_passed+' passed</span></div></div>';
   }).join('');
 }
 
@@ -879,9 +924,30 @@ function render(){
   renderNotice(); renderGrid(); renderMap(); renderCities(); renderCost(); tray();
   var fin=byId('fineSnapshot');
   if(S.status==='ready'){
-    fin.textContent='Catalogue snapshot '+fmtDate((S.map&&S.map.snapshot_at)||'')+' · '+(S.demo?'sample inventory':'live ledger')+'.';
+    fin.textContent='Catalogue snapshot '+fmtDate((S.map&&S.map.snapshot_at)||'')+' · '+(S.demo?'sample data':'Teyrano database data')+'.';
   } else if(S.status==='error'){ fin.textContent='Catalogue not reachable — no homes shown.'; }
 }
+
+var primaryNav=byId('primaryNav'), mobileNavToggle=byId('mobileNavToggle');
+function setPrimaryNavOpen(open, restoreFocus){
+  primaryNav.classList.toggle('is-open',open);
+  mobileNavToggle.setAttribute('aria-expanded',String(open));
+  mobileNavToggle.setAttribute('aria-label',open?'Close menu':'Open menu');
+  mobileNavToggle.textContent=open?'Close':'Menu';
+  if(!open&&restoreFocus) mobileNavToggle.focus();
+}
+mobileNavToggle.addEventListener('click',function(){
+  setPrimaryNavOpen(mobileNavToggle.getAttribute('aria-expanded')!=='true',false);
+});
+primaryNav.addEventListener('click',function(event){
+  if(event.target instanceof Element && event.target.closest('a')) setPrimaryNavOpen(false,false);
+});
+document.addEventListener('keydown',function(event){
+  if(event.key==='Escape'&&mobileNavToggle.getAttribute('aria-expanded')==='true'){
+    event.preventDefault();
+    setPrimaryNavOpen(false,true);
+  }
+});
 
 syncPass();
 load();

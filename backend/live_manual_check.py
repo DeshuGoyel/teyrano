@@ -58,18 +58,18 @@ def main():
     c = httpx.Client(timeout=30)
 
     # ---------------------------------------------------------------- auth
-    r = c.post(f"{API}/auth/login", json={"email": "owner@nexus.ai", "password": "Password123!"})
+    r = c.post(f"{API}/auth/login", json={"email": "owner@teyrano.example", "password": "Password123!"})
     verdict("auth.login (seeded owner)", r.status_code == 200, f"HTTP {r.status_code}")
     if r.status_code != 200:
         print("\n".join(lines)); print(f"cannot continue: {r.text[:200]}"); sys.exit(1)
     token = r.json()["access_token"]
     H = {"Authorization": f"Bearer {token}"}
 
-    r = c.post(f"{API}/auth/login", json={"email": "owner@nexus.ai", "password": "wrong-pass"})
+    r = c.post(f"{API}/auth/login", json={"email": "owner@teyrano.example", "password": "wrong-pass"})
     verdict("auth.login rejects bad password", r.status_code in (401, 422), f"HTTP {r.status_code}")
 
     r = c.get(f"{API}/auth/me", headers=H)
-    verdict("auth.me", r.status_code == 200 and r.json()["email"] == "owner@nexus.ai")
+    verdict("auth.me", r.status_code == 200 and r.json()["email"] == "owner@teyrano.example")
 
     # ----------------------------------------------------------- workspace
     r = c.get(f"{API}/workspaces", headers=H)
@@ -252,7 +252,7 @@ def main():
     verdict("webhook without secret is refused with 401", r.status_code == 401, f"HTTP {r.status_code} {r.text[:80]}")
 
     # ------------------------------------------------ tenancy negatives
-    r2 = c.post(f"{API}/auth/login", json={"email": "viewer@nexus.ai", "password": "Password123!"})
+    r2 = c.post(f"{API}/auth/login", json={"email": "viewer@teyrano.example", "password": "Password123!"})
     if r2.status_code == 200:
         VH = {"Authorization": f"Bearer {r2.json()['access_token']}", "X-Workspace-Id": ws}
         r = c.post(f"{API}/workspaces/{ws}/tasks", headers=VH, json={"title": "viewer should not create"})

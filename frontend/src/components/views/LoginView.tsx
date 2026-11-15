@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Building2, ShieldCheck, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { IS_MOCK } from '../../services/apiClient';
+import { API_BASE_URL, api, IS_MOCK } from '../../services/apiClient';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import { errorMessage } from '../../lib/errors';
 
@@ -35,13 +35,15 @@ const PROMISES: { icon: React.ComponentType<{ className?: string }>; title: stri
 ];
 
 export const LoginView: React.FC = () => {
-  const { login, register } = useApp();
+  const { login, register, completeGoogleLogin } = useApp();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleStatus, setGoogleStatus] = useState<'checking' | 'enabled' | 'disabled' | 'unknown'>('checking');
+  const googleCallbackHandled = useRef(false);
 
   // Paint the document as well as the page, so overscroll shows this screen's
   // background instead of whatever the signed-in route last set on <body>.
@@ -52,6 +54,39 @@ export const LoginView: React.FC = () => {
       document.body.style.backgroundColor = previous;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void api.getGoogleProviderStatus()
+      .then(({ google_enabled }) => {
+        if (active) setGoogleStatus(google_enabled ? 'enabled' : 'disabled');
+      })
+      .catch(() => {
+        if (active) setGoogleStatus('unknown');
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (googleCallbackHandled.current) return;
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const code = fragment.get('google_auth_code');
+    const callbackError = fragment.get('google_auth_error');
+    if (!code && !callbackError) return;
+    googleCallbackHandled.current = true;
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/properties`);
+    if (!code) {
+      setError(callbackError === 'account_conflict'
+        ? 'This Google identity was not linked to an existing Teyrano account. Sign in using that account’s current method; accounts are never linked automatically.'
+        : 'Google sign-in could not be completed. Try again or use email and password.');
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    void completeGoogleLogin(code)
+      .catch((err) => setError(errorMessage(err, 'Google sign-in could not be completed. Try again or use email and password.')))
+      .finally(() => setLoading(false));
+  }, [completeGoogleLogin]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,6 +103,12 @@ export const LoginView: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSignIn = () => {
+    if (googleStatus !== 'enabled' || loading) return;
+    setError(null);
+    window.location.assign(`${API_BASE_URL}/auth/google/start`);
   };
 
   const fieldClass =
@@ -209,6 +250,26 @@ export const LoginView: React.FC = () => {
                 </span>
                 {!loading && <ArrowRight className="h-4 w-4" />}
               </button>
+
+              <div className="relative py-1 text-center text-[11px] text-[#5C615D]" aria-hidden="true">
+                <span className="bg-white px-2">or</span>
+                <span className="absolute left-0 right-0 top-1/2 -z-10 border-t border-[#E8E6E1]" />
+              </div>
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={googleStatus !== 'enabled' || loading}
+                aria-describedby="google-signin-availability"
+                className="flex w-full items-center justify-center rounded-xl border border-[#D4D0C7] bg-white py-3 text-sm font-bold text-[#1D1F1E] transition hover:bg-[#F7F6F3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E7A55] disabled:cursor-not-allowed disabled:bg-[#F7F6F3] disabled:text-[#5C615D] disabled:opacity-80"
+              >
+                {googleStatus === 'enabled' ? 'Continue with Google' : 'Google sign-in unavailable'}
+              </button>
+              <p id="google-signin-availability" role="status" className="text-center text-[11px] leading-relaxed text-[#5C615D]">
+                {googleStatus === 'checking' && 'Checking whether Google sign-in is configured…'}
+                {googleStatus === 'disabled' && 'Unavailable until the server is configured with Google OAuth credentials.'}
+                {googleStatus === 'unknown' && 'Google sign-in status could not be confirmed; this option remains disabled.'}
+                {googleStatus === 'enabled' && 'New Google identities can create an account. Existing accounts are never linked automatically.'}
+              </p>
 
               <button
                 type="button"

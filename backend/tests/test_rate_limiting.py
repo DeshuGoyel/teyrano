@@ -123,3 +123,21 @@ async def test_health_reports_redis_unavailable_when_ping_fails(async_client: As
             res = await async_client.get("/api/v1/health")
             assert res.status_code == 200
             assert res.json()["redis"] == "unavailable"
+
+
+async def test_cors_exposes_retry_after_on_rate_limited_responses(async_client: AsyncClient):
+    """A browser can read Retry-After if the API supplies it, including on 429s."""
+    from app.core.middleware import client_request_counts
+
+    client_request_counts.clear()
+    origin = settings.CORS_ORIGINS[0]
+    headers = {"Origin": origin}
+    with patch.object(settings, "RATE_LIMIT_PER_MINUTE", 1):
+        first = await async_client.get("/api/v1/cors-rate-limit-probe", headers=headers)
+        limited = await async_client.get("/api/v1/cors-rate-limit-probe", headers=headers)
+
+    assert first.status_code == 404
+    assert limited.status_code == 429
+    assert limited.headers.get("access-control-allow-origin") == origin
+    exposed = {header.strip().lower() for header in limited.headers.get("access-control-expose-headers", "").split(",")}
+    assert "retry-after" in exposed

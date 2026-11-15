@@ -18,10 +18,10 @@ export function Costs() {
     <main className="w" style={{ paddingTop: 24 }}>
       <div className="sh">
         <div>
-          <h1 style={{ fontSize: 30, letterSpacing: '-.03em', fontWeight: 800 }}>What it really costs</h1>
+          <h1 style={{ fontSize: 30, letterSpacing: '-.03em', fontWeight: 800 }}>Estimate purchase costs</h1>
           <p>
-            Sample estimates for {currency}. Move the price to see every purchase-side fee before the
-            headline number — no surprises at signing. These are illustrative rules, not a quote.
+            Explore sample fee lines for {currency}. Adjust the price to see how this simplified
+            calculation changes. It is an illustration, not a complete quote.
           </p>
         </div>
       </div>
@@ -58,7 +58,7 @@ export function Costs() {
             <div className="ci" key={m.country}>
               <span><b>{m.name}</b><br /><span style={{ color: 'var(--b-muted)' }}>{m.note}</span></span>
               <span style={{ textAlign: 'right' }}>
-                rules {b.rulesVersion}<br />reviewed {b.reviewedOn}
+              sample rules {b.rulesVersion}<br />example data date {b.reviewedOn}
               </span>
             </div>
           );
@@ -66,8 +66,9 @@ export function Costs() {
       </div>
 
       <p className="note" style={{ maxWidth: 760 }}>
-        Estimate · simplified sample rules, FX {FX.date}. The real app uses lawyer-reviewed, versioned
-        rules and live registry figures. Always verify before you pay. Not legal or tax advice.
+        Estimate · simplified sample rules and sample FX table dated {FX.date}. No licensed-counsel
+        review or live registry data is connected to this preview. Verify jurisdiction-specific charges
+        with qualified local professionals; this is not legal or tax advice.
       </p>
     </main>
   );

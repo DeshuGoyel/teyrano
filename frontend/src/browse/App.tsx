@@ -16,8 +16,9 @@ import { CanIBuy } from './pages/CanIBuy';
 import { TrustPage, TRUST_PAGES } from './pages/Trust';
 import { NotFound } from './pages/NotFound';
 import { DevUi } from './DevUi';
+import { LiveCatalogueApp } from './LiveCatalogue';
 
-function Routes() {
+function SamplePreviewRoutes() {
   const { path, navigate } = useHashRoute();
   const qIndex = path.indexOf('?');
   const route = qIndex === -1 ? path : path.slice(0, qIndex);
@@ -43,6 +44,9 @@ function Routes() {
   return (
     <div className="buyer">
       <Header navigate={navigate} />
+      <div className="live-sample-notice" role="note">
+        You are viewing the labelled sample design preview. <a href="/browse.html#/">Open the active catalogue</a>.
+      </div>
       {page}
       <Footer navigate={navigate} />
       <MobileTabBar navigate={navigate} />
@@ -53,9 +57,11 @@ function Routes() {
 }
 
 export function BrowseApp() {
+  const samplePreview = new URLSearchParams(window.location.search).get('preview') === 'sample';
+  if (!samplePreview) return <LiveCatalogueApp />;
   return (
     <BuyerProvider>
-      <Routes />
+      <SamplePreviewRoutes />
     </BuyerProvider>
   );
 }

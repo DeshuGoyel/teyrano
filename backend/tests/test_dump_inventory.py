@@ -210,3 +210,23 @@ async def test_slugify_is_url_safe():
     # Diacritics are not [a-z0-9], so they collapse to separators rather than percent
     # noise in a URL a crawler has to read.
     assert slugify("São Paulo") == "s-o-paulo"
+
+
+async def test_market_routes_are_unique_for_same_city_and_normalized_name_collisions(session):
+    owner_id, workspace_id = await _owner_and_workspace(session)
+    await _home(session, owner_id=owner_id, workspace_id=workspace_id, city="Springfield", country_code="US")
+    await _home(session, owner_id=owner_id, workspace_id=workspace_id, city="Springfield", country_code="CA")
+    await _home(session, owner_id=owner_id, workspace_id=workspace_id, city="Oak-Ridge", country_code="US")
+    await _home(session, owner_id=owner_id, workspace_id=workspace_id, city="Oak Ridge", country_code="US")
+    # This unique city slug collides with the country-qualified slug generated for
+    # the two Oak Ridge spellings; all three routes still need distinct canonicals.
+    await _home(session, owner_id=owner_id, workspace_id=workspace_id, city="Oak Ridge US", country_code="US")
+
+    markets = await collect_inventory(session)
+    by_identity = {(market["city"], market["country_code"]): market["slug"] for market in markets["cities"]}
+
+    assert by_identity[("Springfield", "US")] == "springfield-us"
+    assert by_identity[("Springfield", "CA")] == "springfield-ca"
+    assert len(by_identity.values()) == len(set(by_identity.values()))
+    oak_ridge_routes = [by_identity[(name, "US")] for name in ("Oak-Ridge", "Oak Ridge", "Oak Ridge US")]
+    assert len(set(oak_ridge_routes)) == 3

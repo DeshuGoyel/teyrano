@@ -6,13 +6,20 @@ task in this repo. Read it, then `docs/ARCHITECTURE.md`, `docs/DESIGN.md`,
 
 ## Product (one paragraph)
 
-Teyrano is a cross-border home-buying platform. Launch corridor: India ↔ UAE
-(Mumbai, Bengaluru, Dubai), London later. Promise: "Buy a home anywhere. Know
-everything before you pay." Every listing is meant to show seven sourced checks
-(title, owner identity, no dues/encumbrance, approvals/permit, agent licence,
-price-vs-registry, photos-on-site), the true all-in cost for the buyer's
-nationality, and a deposit that goes only to a licensed escrow partner after
-checks pass.
+Teyrano is a global-first, buyer-first cross-border home-buying platform. Product
+positioning and coverage planning are for buyers comparing property across markets;
+no single corridor (including India ↔ UAE) defines the product or launch scope. The
+trust promise is: "See what is known, what is estimated, and what still needs
+checking before your next step." The intended buyer journey should bring together seven sourced checks (title, owner
+identity, no dues/encumbrance, approvals/permit, agent licence, price-vs-registry,
+photos-on-site), an all-in cost estimate for the buyer's nationality, and transaction
+coordination. In any market where a deposit flow is lawfully offered, funds must go
+only to a licensed escrow partner after the required checks pass; Teyrano never holds
+customer funds. These are product requirements—not proof that any check, calculator,
+service, partner, or integration is live. Show actual listings and legal, financial,
+verification, partner, and integration services only for the specific market and
+capability where they are genuinely ready. Never describe the product as having
+global live coverage unless that coverage is independently evidenced.
 
 ## Hard rules (never break)
 

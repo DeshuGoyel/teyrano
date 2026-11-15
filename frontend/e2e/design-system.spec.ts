@@ -13,11 +13,11 @@ import { expect, test } from '@playwright/test';
  *   - it is usable (AC3/AC4): axe reports 0 serious/critical issues and there is no
  *     horizontal scroll at 375px.
  *
- * The app is fully sample-data and makes no backend calls, so nothing is intercepted.
+ * The component showcase is preserved in explicit sample-preview mode.
  * Screenshots are written to test-results/ (git-ignored) as review evidence at 1280 + 375.
  */
 
-const SHOWCASE = '/browse.html#/dev/ui';
+const SHOWCASE = '/browse.html?preview=sample#/dev/ui';
 
 // Every component section /dev/ui is meant to mount. If one stops rendering, the
 // corresponding heading disappears and the desktop journey fails — the mutation-proven

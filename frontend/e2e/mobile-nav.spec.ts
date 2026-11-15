@@ -63,7 +63,7 @@ const NAV_LABELS = [
   'Property Catalogue',
   'Agent Console',
   'Broker OS & CRM',
-  'Deal Room & Escrow',
+  'Deal Room & Milestones',
   'Wallet & Plans',
   'Cross-Border Desk',
   'Family Decision Room',
@@ -88,14 +88,17 @@ const LABS_NAV_LABELS = [
   'Memory & Consent',
 ];
 
-async function openConsole(page: Page) {
+async function openConsole(page: Page, path = '/app.html', workspaces: unknown[] = [WORKSPACE], failDashboard = false) {
   await page.addInitScript(() => localStorage.setItem('teyrano_token', 'e2e-session-token'));
   await page.route('**/api/v1/**', (route: Route) => {
     const url = new URL(route.request().url());
     const key = `${route.request().method()} ${url.pathname.replace(/^\/api\/v1/, '')}`;
+    if (failDashboard && (url.pathname.includes('/documents') || url.pathname.includes('/tasks'))) {
+      return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'Workspace metrics unavailable' }) });
+    }
     const table: Record<string, unknown> = {
       'GET /auth/me': MEMBER,
-      'GET /workspaces': [WORKSPACE],
+      'GET /workspaces': workspaces,
       [`GET /workspaces/${WORKSPACE.id}/stats`]: STATS,
       'GET /verifications/queue': { queue_length: 0, items: [] },
       'GET /documents': [],
@@ -108,7 +111,7 @@ async function openConsole(page: Page) {
       body: JSON.stringify(table[key] ?? []),
     });
   });
-  await page.goto('/app.html');
+  await page.goto(path);
   await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible();
 }
 
@@ -164,10 +167,56 @@ test.describe('console navigation at 360px', () => {
   test('a drawer entry opens its view and dismisses the drawer', async ({ page }) => {
     await openConsole(page);
     await page.getByRole('button', { name: 'Open navigation' }).click();
-    await drawer(page).getByRole('button', { name: /Deal Room & Escrow/ }).click();
+    await drawer(page).getByRole('button', { name: /Deal Room & Milestones/ }).click();
 
     await expect(drawer(page)).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Deal Room & Escrow' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deal Room & Milestones' })).toBeVisible();
+  });
+
+  test('workspace tabs stay in sync with reload and browser Back/Forward without duplicate entries', async ({ page }) => {
+    await openConsole(page, '/app.html#/dashboard');
+    await expect(page).toHaveURL(/#\/dashboard$/);
+    await expect(page.getByText('Knowledge Assets', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await drawer(page).getByRole('button', { name: /Profile & Account/ }).click();
+    await expect(page).toHaveURL(/#\/profile$/);
+    await expect(page.getByRole('heading', { name: 'Profile & Account' })).toBeVisible();
+    const entriesAfterNavigation = await page.evaluate(() => history.length);
+
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await drawer(page).getByRole('button', { name: /Profile & Account/ }).click();
+    expect(await page.evaluate(() => history.length)).toBe(entriesAfterNavigation);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/dashboard$/);
+    await expect(page.getByText('Knowledge Assets', { exact: true })).toBeVisible();
+    await page.goForward();
+    await expect(page).toHaveURL(/#\/profile$/);
+    await expect(page.getByRole('heading', { name: 'Profile & Account' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Profile & Account' })).toBeVisible();
+  });
+
+  test('dashboard hides its isolation badge and counts without an attached workspace', async ({ page }) => {
+    await openConsole(page, '/app.html#/dashboard', []);
+
+    await expect(page.getByText('Workspace Isolation Enforced')).toHaveCount(0);
+    await expect(page.getByText('Attach a workspace to view recent documents.')).toBeVisible();
+    const metrics = page.locator('div.grid').filter({ has: page.getByText('Knowledge Assets', { exact: true }) });
+    await expect(metrics.getByText('—', { exact: true })).toHaveCount(3);
+    await expect(metrics).toContainText('— Failed');
+  });
+
+  test('dashboard hides the isolation badge and stale workspace data after a load error', async ({ page }) => {
+    await openConsole(page, '/app.html#/dashboard', [WORKSPACE], true);
+
+    await expect(page.getByText(/showing blanks rather than placeholder numbers/)).toBeVisible();
+    await expect(page.getByText('Workspace Isolation Enforced')).toHaveCount(0);
+    await expect(page.getByText('Workspace documents are unavailable.')).toBeVisible();
+    const metrics = page.locator('div.grid').filter({ has: page.getByText('Knowledge Assets', { exact: true }) });
+    await expect(metrics.getByText('—', { exact: true })).toHaveCount(3);
+    await expect(metrics).toContainText('— Failed');
   });
 
   test('Escape closes the drawer and focus returns to the button that opened it', async ({ page }) => {

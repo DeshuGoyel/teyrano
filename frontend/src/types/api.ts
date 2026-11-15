@@ -197,6 +197,36 @@ export interface FoundingApplication {
   created_at: string;
 }
 
+/** Private platform-admin queue item; contains only submitted license review fields. */
+export interface AgentLicenseReviewQueueItem {
+  agent_id: string;
+  display_name: string;
+  license_number: string;
+  license_country: string;
+  license_state: string | null;
+}
+
+export type AgentLicenseReviewDecision = 'approve' | 'revoke';
+
+export interface AgentLicenseReviewRequest {
+  decision: AgentLicenseReviewDecision;
+  evidence_reference: string;
+  reason: string;
+}
+
+export interface AgentLicenseReviewResponse {
+  agent_id: string;
+  decision: AgentLicenseReviewDecision;
+  license_verified: boolean;
+  verified_at: string | null;
+  actor_user_id: string;
+  evidence_reference: string;
+  reason: string;
+  audit_event_id: string;
+  recorded_at: string;
+  evidence_note: string;
+}
+
 /**
  * Tenant-scoped counters from GET /workspaces/{id}/stats. These are this
  * workspace's own rows — unlike UsageStats, which spans every tenant and is
@@ -457,6 +487,5 @@ export interface EscrowAttestRequest {
   partner_reference?: string | null;
   notes?: string | null;
 }
-
 
 

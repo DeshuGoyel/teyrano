@@ -27,6 +27,8 @@ import {
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
 import { SavedListingItem, SavedHomesComparisonResponse } from '../../types/api';
+import { useApp } from '../../context/AppContext';
+import { ListingPhotoPicker } from './ListingPhotoPicker';
 
 interface ListingPropertyBrief {
   id: string;
@@ -138,6 +140,7 @@ const LISTINGS_PAGE_SIZE = 20;
 const BEDROOM_FILTERS = ['All', '1', '2', '3', '4', '5'] as const;
 
 export const PropertyDiscoveryView: React.FC = () => {
+  const { user } = useApp();
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -412,6 +415,8 @@ export const PropertyDiscoveryView: React.FC = () => {
           />
         </label>
       </div>
+
+      <ListingPhotoPicker userId={user?.id ?? null} />
 
       {error && (
         <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">

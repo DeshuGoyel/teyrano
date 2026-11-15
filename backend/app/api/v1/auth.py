@@ -15,7 +15,14 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
-from app.models.models import RefreshToken, RoleEnum, User, Workspace, Membership
+from app.models.models import (
+    RefreshToken,
+    RoleEnum,
+    User,
+    Workspace,
+    Membership,
+    generate_uuid,
+)
 from app.services.email import deliver_password_reset
 from app.schemas.schemas import (
     LogoutRequest,
@@ -52,23 +59,34 @@ def _lockout_response(minutes_left: int) -> HTTPException:
     )
 
 
-async def _issue_session(
-    db: AsyncSession, user: User, user_agent: str | None
-) -> TokenResponse:
-    """Create an access/refresh pair and persist only the refresh hash."""
+def _new_refresh_record(user: User, user_agent: str | None) -> tuple[RefreshToken, str]:
+    """Create a refresh session row and raw token; only the hash is persisted."""
     raw_refresh = create_refresh_token()
     record = RefreshToken(
+        id=generate_uuid(),
         user_id=user.id,
         token_hash=hash_refresh_token(raw_refresh),
         expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
         user_agent=(user_agent or "")[:255] or None,
     )
-    db.add(record)
+    return record, raw_refresh
+
+
+def _token_response(user: User, raw_refresh: str) -> TokenResponse:
     return TokenResponse(
         access_token=create_access_token(user.id),
         refresh_token=raw_refresh,
         expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
+
+
+async def _issue_session(
+    db: AsyncSession, user: User, user_agent: str | None
+) -> TokenResponse:
+    """Create an access/refresh pair and persist only the refresh hash."""
+    record, raw_refresh = _new_refresh_record(user, user_agent)
+    db.add(record)
+    return _token_response(user, raw_refresh)
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -187,7 +205,12 @@ async def refresh(payload: RefreshRequest, request: Request, db: AsyncSession = 
 
     now = datetime.now(timezone.utc)
     if stored.revoked_at is not None:
-        # Reuse of a rotated/revoked token: nuke all of this user's sessions.
+        # Only a token marked as replaced was replayed after rotation. A token
+        # revoked by logout/password change is simply invalid, not a signal to
+        # terminate sessions created independently afterwards.
+        if stored.replaced_by_id is None:
+            raise invalid
+        # Reuse of a rotated token: revoke every active session for the user.
         await db.execute(
             update(RefreshToken)
             .where(RefreshToken.user_id == stored.user_id, RefreshToken.revoked_at.is_(None))
@@ -201,12 +224,45 @@ async def refresh(payload: RefreshRequest, request: Request, db: AsyncSession = 
 
     user_row = await db.execute(select(User).where(User.id == stored.user_id))
     user = user_row.scalar_one_or_none()
-    if not user:
+    if not user or user.erased_at is not None:
         raise invalid
 
-    stored.revoked_at = now
-    token = await _issue_session(db, user, request.headers.get("user-agent") or stored.user_agent)
-    await db.flush()
+    replacement, raw_refresh = _new_refresh_record(
+        user, request.headers.get("user-agent") or stored.user_agent
+    )
+    # Compare-and-set makes rotation single-use under concurrent requests. A
+    # second request that read the old active row cannot mint a parallel token.
+    claimed = await db.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.id == stored.id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > now,
+        )
+        .values(revoked_at=now, replaced_by_id=replacement.id)
+        .execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        # A racing request may have completed the rotation after our initial
+        # read. Refresh the identity-map row before deciding whether this was
+        # replay of a rotated token or an unrelated expiry/revocation.
+        latest = await db.execute(
+            select(RefreshToken)
+            .where(RefreshToken.id == stored.id)
+            .execution_options(populate_existing=True)
+        )
+        latest_stored = latest.scalar_one_or_none()
+        if latest_stored and latest_stored.revoked_at is not None and latest_stored.replaced_by_id:
+            await db.execute(
+                update(RefreshToken)
+                .where(RefreshToken.user_id == latest_stored.user_id, RefreshToken.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+            await log_audit_event(db, latest_stored.user_id, "auth.refresh_token_reuse", "user")
+        raise invalid
+
+    db.add(replacement)
+    token = _token_response(user, raw_refresh)
     await log_audit_event(db, user.id, "auth.refresh", "user")
     await db.commit()
     return token

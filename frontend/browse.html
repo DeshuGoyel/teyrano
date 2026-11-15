@@ -7,12 +7,12 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Teyrano buyer app design preview - browse homes, see which checks are verified, and estimate your true all-in cost. Sample data; not connected to live listings."
+      content="Explore active home listings with recorded check results and server-calculated cost estimates. Market coverage depends on inventory in the catalogue."
     />
-    <!-- This is a design preview built from sample data and is not content yet: no
-         real catalogue stands behind it, so it must not be indexed as if it were. -->
+    <!-- This interactive catalogue is not a crawlable market page; /buy/* is the
+         search surface generated only from the public inventory snapshot. -->
     <meta name="robots" content="noindex, nofollow" />
-    <title>Teyrano - Buy a home anywhere (design preview)</title>
+    <title>Teyrano - Public home catalogue</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,9 +22,9 @@
   </head>
   <body>
     <!--
-      Vite entry for the public BUYER app (served at /browse.html). It is a separate
-      surface from /index.html (the hand-authored marketing/preview site) and
-      /app.html (the signed-in workspace console). Every listing here is sample data.
+      Vite entry for the public BUYER app (served at /browse.html). The default route
+      reads the public active catalogue API; the old 13-home sample experience is
+      available only with ?preview=sample. /app.html is the signed-in workspace console.
     -->
     <div id="root" class="buyer"></div>
     <script type="module" src="/src/browse/main.tsx"></script>

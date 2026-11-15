@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import String, or_, select
+from sqlalchemy import String, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -54,6 +54,8 @@ from app.schemas.property_os import (
     AgentApplicationAdminResponse,
     AgentApplicationCreate,
     AgentApplicationReceived,
+    AgentLicenseVerificationReview,
+    AgentLicenseReviewQueueItem,
     AgentProfileCreate,
     AgentProfileResponse,
     AgentProfileUpdate,
@@ -193,6 +195,115 @@ async def list_founding_applications(
     return list(rows)
 
 
+@router.get("/admin/license-verification-queue", response_model=List[AgentLicenseReviewQueueItem])
+async def list_agent_license_review_queue(
+    current_admin: User = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return only unverified profiles with a submitted license number/country.
+
+    This is a private review queue, not public discovery or the unrelated
+    founding-seat application list. Project only the fields an administrator
+    needs to identify the submitted license and omit their own profile.
+    """
+    rows = await db.execute(
+        select(
+            AgentProfile.id.label("agent_id"),
+            AgentProfile.display_name,
+            AgentProfile.license_number,
+            AgentProfile.license_country,
+            AgentProfile.license_state,
+        )
+        .where(
+            AgentProfile.user_id != current_admin.id,
+            AgentProfile.license_verified.is_(False),
+            AgentProfile.verified_at.is_(None),
+            func.trim(AgentProfile.license_number) != "",
+            func.trim(AgentProfile.license_country) != "",
+        )
+        .order_by(AgentProfile.created_at.asc(), AgentProfile.id.asc())
+    )
+    return [AgentLicenseReviewQueueItem.model_validate(row) for row in rows.mappings().all()]
+
+
+@router.post("/admin/profiles/{agent_id}/license-verification")
+async def review_agent_license(
+    agent_id: str,
+    payload: AgentLicenseVerificationReview,
+    request: Request,
+    current_admin: User = Depends(require_platform_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Record a human platform-admin decision; never auto-approve an agent.
+
+    ``evidence_reference`` is a human-supplied pointer, not proof validated by this
+    API. This route is deliberately separate from public agent/profile operations,
+    and an administrator cannot review their own agent profile.
+    """
+    profile = (await db.execute(
+        select(AgentProfile).where(AgentProfile.id == agent_id).with_for_update()
+    )).scalar_one_or_none()
+    if not profile:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+    if profile.user_id == current_admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A platform administrator cannot review their own agent profile",
+        )
+
+    if payload.decision == "approve":
+        if profile.license_verified or profile.verified_at is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This license is already verified; revoke it before another approval",
+            )
+        if not (profile.license_number or "").strip() or not (profile.license_country or "").strip():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A license number and country are required before review",
+            )
+        profile.license_verified = True
+        profile.verified_at = _now()
+        action = "agent.license_verification.approved"
+    else:
+        if not profile.license_verified:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This license is not currently verified",
+            )
+        profile.license_verified = False
+        profile.verified_at = None
+        action = "agent.license_verification.revoked"
+
+    audit = await log_audit_event(
+        db,
+        current_admin.id,
+        action,
+        "agent_profile",
+        {
+            "agent_id": profile.id,
+            "target_user_id": profile.user_id,
+            "decision": payload.decision,
+            "evidence_reference": payload.evidence_reference,
+            "reason": payload.reason,
+        },
+        ip=request.client.host if request.client else None,
+    )
+    await db.refresh(profile)
+    return {
+        "agent_id": profile.id,
+        "decision": payload.decision,
+        "license_verified": profile.license_verified,
+        "verified_at": profile.verified_at,
+        "actor_user_id": current_admin.id,
+        "evidence_reference": payload.evidence_reference,
+        "reason": payload.reason,
+        "audit_event_id": audit.id,
+        "recorded_at": audit.created_at,
+        "evidence_note": "The evidence reference was supplied by the reviewer and was not independently validated by this API.",
+    }
+
+
 # ============================================================================
 # Agent Profile & Discovery
 # ============================================================================
@@ -251,7 +362,18 @@ async def update_my_agent_profile(
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent profile not found")
 
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    license_fields = ("license_number", "license_country", "license_state")
+    if profile.license_verified and any(
+        field in changes and changes[field] != getattr(profile, field)
+        for field in license_fields
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A verified license cannot be changed until a platform administrator revokes its verification",
+        )
+
+    for key, value in changes.items():
         setattr(profile, key, value)
     await db.commit()
     await db.refresh(profile)

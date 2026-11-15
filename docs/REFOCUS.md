@@ -3,6 +3,8 @@
 Written 4 Nov 2026 after reading the repo at commit `148e80d` (master):
 README, AGENTS.md, docs/BACKLOG.md, docs/DESIGN.md, backend/app/main.py, api/router.py, models/models.py, the 21 frontend views, `.env.example`, and the last 40 commits.
 
+> **Scope update (14 Nov 2026):** This dated pack contains India ↔ UAE-specific rationale and examples. Those are historical examples, not current product or launch scope. Teyrano is now global-first; use `AGENTS.md`, the newest entry in `docs/DECISIONS.md`, and the current product/launch roadmaps for scope. Keep all market and service availability claims evidence-gated; do not infer live global coverage or change factual code-status findings.
+
 > **Tests were NOT run by me.** The repo is private, and this sandbox has no git credentials, so `git clone` failed. Every number below comes from the repo's own commit messages and docs (e.g. "backend 328 passed"). **Prompt T0** makes Qoder run every gate and paste the real output. Do that first.
 
 ---

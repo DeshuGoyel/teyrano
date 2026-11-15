@@ -31,6 +31,14 @@ PUBLIC_ALLOWLIST = {
     ("auth.py", "/register"),
     ("auth.py", "/login"),
     ("auth.py", "/refresh"),
+    # Google OIDC entry points are intentionally public: start is rate-limited
+    # and config-gated; callback binds one-time state to an HttpOnly SameSite
+    # cookie and validates nonce/PKCE/ID-token claims; exchange redeems a short-
+    # lived one-time grant. No route accepts a client-supplied user identity.
+    ("google_auth.py", "/providers"),
+    ("google_auth.py", "/google/start"),
+    ("google_auth.py", "/google/callback"),
+    ("google_auth.py", "/google/exchange"),
     # Recovery endpoints are public by design: they are protected by a
     # single-use token / generic response, not an existing session.
     ("auth.py", "/forgot-password"),
@@ -47,6 +55,9 @@ PUBLIC_ALLOWLIST = {
     ("properties.py", "/{property_id}"),
     ("properties.py", "/{property_id}/media"),
     ("properties.py", "/{property_id}/reviews"),
+    # Public derivative only; the handler checks the property visibility state and
+    # never serves the owner-only original through this route.
+    ("property_photos.py", "/{property_id}/photos/{media_id}/display"),
     ("agent_profiles.py", "/search"),
     ("agent_profiles.py", "/{agent_id}"),
     ("agent_profiles.py", "/{agent_id}/listings"),
@@ -80,6 +91,8 @@ PUBLIC_ALLOWLIST = {
     # cards restricted to the public whitelist (no address, no geo, no society, no
     # seller id), plus a server-computed all-in figure (no DB mutation, no PII).
     ("markets.py", "/catalogue"),
+    # Filtered and paginated variant of the same public whitelist; no private data or writes.
+    ("markets.py", "/catalogue/search"),
 }
 
 

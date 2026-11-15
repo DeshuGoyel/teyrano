@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from app.core.config import settings
 from app.api.v1 import (
     auth,
+    google_auth,
     workspaces,
     documents,
     youtube,
@@ -14,6 +15,7 @@ from app.api.v1 import (
     privacy,
     # Property OS Routers
     properties,
+    property_photos,
     listings,
     crm,
     deals,
@@ -46,6 +48,7 @@ _enabled_labs = set(settings.LABS_MODULES)
 
 # Register core Teyrano sub-routers
 api_router.include_router(auth.router)
+api_router.include_router(google_auth.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(admin.router)
 # Privacy self-service: data export + account deletion (S21)
@@ -53,6 +56,7 @@ api_router.include_router(privacy.router)
 
 # Register Property OS Real Estate Operating System sub-routers
 api_router.include_router(properties.router)
+api_router.include_router(property_photos.router)
 api_router.include_router(listings.router)
 api_router.include_router(crm.router)
 api_router.include_router(deals.router)

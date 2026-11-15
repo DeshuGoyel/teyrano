@@ -75,7 +75,7 @@ function market(city: string, cc: string, listings: Array<Record<string, unknown
 const MAP = {
   snapshot_at: '2026-10-31T10:00:00+00:00', demo: false,
   tiles_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '\u00a9 OpenStreetMap',
-  note: 'Markers show markets with live inventory, placed at an approximate city centre. They never show a home\u2019s location or address.',
+  note: 'Markers aggregate ACTIVE catalogue listings for a city and use a curated approximate city-center coordinate. They never show a home\u2019s location or address, and this is not a real-time availability feed.',
   totals: { active_listings: 0, cities: 0 }, markets: [], unplaced: [],
 };
 
@@ -121,8 +121,76 @@ async function seriousViolations(page: import('@playwright/test').Page) {
     .map((v) => ({ id: v.id, impact: v.impact, count: v.nodes.length }));
 }
 
+function contrastRatio(foreground: string, background: string) {
+  const luminance = (cssColor: string) => {
+    const channels = cssColor.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+    if (!channels || channels.length !== 3) throw new Error(`Unrecognized CSS color: ${cssColor}`);
+    const [red, green, blue] = channels as [number, number, number];
+    const linear = [red, green, blue].map((channel) => {
+      const srgb = channel / 255;
+      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    });
+    const [linearRed, linearGreen, linearBlue] = linear as [number, number, number];
+    return 0.2126 * linearRed + 0.7152 * linearGreen + 0.0722 * linearBlue;
+  };
+  const foregroundLuminance = luminance(foreground);
+  const backgroundLuminance = luminance(background);
+  return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+    / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+}
+
 const clickCity = (page: import('@playwright/test').Page, city: string) =>
   page.getByRole('button', { name: city, exact: true }).first().click();
+
+test('homepage metadata and visible claims stay limited to the current catalogue and recorded results', async ({ page }) => {
+  await stub(page, { catalogue: twoMarketsSnapshot(false) });
+  await page.goto('/');
+
+  await expect(page).toHaveTitle('Teyrano — Explore homes in the current catalogue');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /current catalogue/);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /recorded/);
+  await expect(page.getByRole('heading', { name: 'Explore homes in Teyrano’s current catalogue.' })).toBeVisible();
+  await expect(page.locator('#trust')).toContainText('Only results actually recorded for a listing are displayed');
+  await expect(page.locator('#map-sec')).toContainText('not a complete market inventory or a real-time feed');
+  await expect(page.locator('body')).not.toContainText(/buy a home anywhere|every home carries|live inventory/i);
+});
+
+test('homepage map tile failures keep market facts visible and can be retried', async ({ page }) => {
+  let blockTiles = true;
+  let tileRequests = 0;
+  await page.route('https://tiles.test/**', async (route) => {
+    tileRequests += 1;
+    if (blockTiles) return route.abort();
+    return route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+k3eYAAAAASUVORK5CYII=', 'base64'),
+    });
+  });
+  await stub(page, {
+    catalogue: twoMarketsSnapshot(false),
+    map: {
+      ...MAP,
+      tiles_url: 'https://tiles.test/{z}/{x}/{y}.png',
+      markets: [{
+        city: 'Dubai', country_code: 'AE', lat: 25.2048, lng: 55.2708,
+        homes: 2, checks_passed: 12, checks_possible: 14,
+        price_range: [{ currency: 'AED', min: 980000, max: 2400000 }],
+      }],
+    },
+  });
+  await page.goto('/');
+
+  const warning = page.getByRole('alert');
+  await expect(warning).toContainText('Map tiles could not be loaded');
+  await expect(page.locator('#mlist')).toContainText('Dubai');
+  const requestsBeforeRetry = tileRequests;
+
+  blockTiles = false;
+  await page.getByRole('button', { name: 'Retry map tiles' }).click();
+  await expect.poll(() => tileRequests).toBeGreaterThan(requestsBeforeRetry);
+  await expect(warning).toBeHidden();
+});
 
 test.describe('public catalogue @1280px', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
@@ -286,7 +354,24 @@ test.describe('public catalogue @1280px', () => {
   test('an unreachable catalogue is surfaced, not softened into an empty market', async ({ page }) => {
     await stub(page, { catalogueStatus: 500 });
     await page.goto('/');
-    await expect(page.locator('#noticeSlot .notice.err')).toContainText('not reachable');
+    const alert = page.getByRole('alert');
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText('The catalogue is not reachable right now');
+    await expect(alert).toContainText('(catalogue 500)');
+    const retry = alert.getByRole('button', { name: 'Try again' });
+    await expect(retry).toBeVisible();
+    const colors = await alert.evaluate((element) => {
+      const foreground = getComputedStyle(element).color;
+      const background = getComputedStyle(element).backgroundColor;
+      const button = element.querySelector('button');
+      return {
+        foreground,
+        background,
+        actionForeground: button ? getComputedStyle(button).color : foreground,
+      };
+    });
+    expect(contrastRatio(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.actionForeground, colors.background)).toBeGreaterThanOrEqual(4.5);
     await expect(page.locator('#grid .empty')).toContainText('not reachable');
   });
 

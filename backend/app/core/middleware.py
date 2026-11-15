@@ -6,6 +6,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from app.core.config import settings
 from app.core.redis import consume_redis_rate_limit, get_redis_client
+from app.services.property_photos import MAX_PROPERTY_PHOTO_BYTES
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ _AUTH_SENSITIVE_PATHS = (
     "/api/v1/auth/refresh",
     "/api/v1/auth/change-password",
 )
+_MAX_PROPERTY_PHOTO_REQUEST_BYTES = MAX_PROPERTY_PHOTO_BYTES + 64 * 1024
 
 
 def sweep_stale(store: Dict[str, Tuple[int, float]], now: float, window: float = _WINDOW_SECONDS) -> int:
@@ -99,6 +101,24 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
                     status_code=429,
                     content={"detail": "Too many authentication attempts. Please wait a minute."},
                 )
+
+        # Reject oversized photo bodies before FastAPI parses multipart data to disk.
+        if (
+            request.method == "POST"
+            and path.startswith(f"{settings.API_V1_STR}/properties/")
+            and path.endswith("/photos")
+        ):
+            declared_size = request.headers.get("content-length")
+            if declared_size is None:
+                return JSONResponse(status_code=411, content={"detail": "Photo uploads require a Content-Length header."})
+            try:
+                request_size = int(declared_size)
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+            if request_size < 0:
+                return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+            if request_size > _MAX_PROPERTY_PHOTO_REQUEST_BYTES:
+                return JSONResponse(status_code=413, content={"detail": "Photo upload request exceeds the maximum allowed size."})
 
         # 2. Process request & timing
         start_time = time.time()

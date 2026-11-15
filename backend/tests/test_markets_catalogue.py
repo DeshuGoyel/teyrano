@@ -49,7 +49,8 @@ def _passed_checks(n):
 
 async def _home(
     session, *, owner_id, workspace_id, city="Mumbai", country_code="IN", state="MH",
-    price=31_000_000.0, currency="INR", bedrooms=3, passed=0, with_record=True,
+    price=31_000_000.0, currency="INR", listing_type=ListingType.SALE,
+    bedrooms=3, passed=0, with_record=True,
 ):
     prop = Property(
         owner_id=owner_id, title=f"{city} Home", city=city, country_code=country_code,
@@ -60,7 +61,7 @@ async def _home(
     session.add(prop)
     await session.flush()
     listing = Listing(
-        property_id=prop.id, seller_id=owner_id, listing_type=ListingType.SALE,
+        property_id=prop.id, seller_id=owner_id, listing_type=listing_type,
         asking_price=price, currency=currency, price_per_sqft=1_600.0, status=ListingStatus.ACTIVE,
         created_at=datetime(2026, 9, 12, tzinfo=timezone.utc),
     )

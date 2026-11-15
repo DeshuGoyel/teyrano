@@ -5,7 +5,7 @@ agent profiles, AI conversations, valuations, and analytics dashboards.
 """
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 
@@ -120,6 +120,11 @@ class PropertyMediaResponse(ORMModel):
     ai_quality_score: Optional[float] = None
     geo_tagged: bool
     created_at: datetime
+
+
+class PropertyPhotoUploadResponse(PropertyMediaResponse):
+    """Photo metadata plus the owner-only route for its unchanged source bytes."""
+    original_url: str
 
 
 # ---- Property Document ----------------------------------------------------
@@ -529,6 +534,11 @@ class ListingResponse(ORMModel):
     duplicate_flagged: bool
     created_at: datetime
     updated_at: datetime
+
+
+class ListingOwnerItem(ListingResponse):
+    """Owner/agent list row with the deliberately public-safe property brief."""
+    property: Optional[ListingPropertyBrief] = None
 
 
 # Forward-declared brief agent response (used before full AgentProfile schemas)
@@ -1219,6 +1229,35 @@ class AgentProfileResponse(ORMModel):
     created_at: datetime
     updated_at: datetime
 
+
+class AgentLicenseVerificationReview(BaseModel):
+    """Human platform-admin decision; evidence is recorded, not independently checked."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["approve", "revoke"]
+    evidence_reference: str = Field(..., min_length=1, max_length=500)
+    reason: str = Field(..., min_length=1, max_length=1000)
+
+    @field_validator("evidence_reference", "reason")
+    @classmethod
+    def require_nonblank_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must contain non-whitespace text")
+        return value
+
+
+class AgentLicenseReviewQueueItem(BaseModel):
+    """Minimal private review fields; no account contact or profile extras."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    agent_id: str
+    display_name: str
+    license_number: str
+    license_country: str
+    license_state: Optional[str] = None
 
 class AgentSearchRequest(BaseModel):
     country: Optional[str] = Field(None, min_length=2, max_length=2)

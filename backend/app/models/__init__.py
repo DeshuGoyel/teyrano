@@ -111,6 +111,8 @@ from app.models.listing_import import (
     ImportSourceType,
 )
 
+from app.models.oauth import OAuthIdentity, OAuthLoginTransaction
+
 __all__ = [
     # Core
     "User",
@@ -203,4 +205,6 @@ __all__ = [
     # Consent-only listing intake (S25)
     "ListingImport",
     "ImportSourceType",
+    "OAuthIdentity",
+    "OAuthLoginTransaction",
 ]

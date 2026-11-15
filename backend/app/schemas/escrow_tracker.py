@@ -1,9 +1,7 @@
-"""Schemas for the Licensed Escrow Milestone Tracker (S09).
+"""Schemas for the workspace-scoped transaction milestone record.
 
-Non-custodial milestone tracking under Hard Rule #1:
-Teyrano is a technology platform and NEVER holds customer funds.
-Escrow is managed solely by licensed partners; this surface presents
-partner-attested statuses and audit provenance only.
+This record-only surface is not connected to a payment gateway, escrow provider,
+or government registry, and does not independently verify user-entered statements.
 """
 
 from datetime import datetime
@@ -19,10 +17,10 @@ class EscrowMilestoneItem(BaseModel):
     title: str
     description: Optional[str] = None
     status: str = Field(..., description="pending, in_progress, completed, blocked")
-    partner_name: Optional[str] = None
-    partner_license: Optional[str] = None
-    partner_reference: Optional[str] = None
-    attested_by_role: Optional[str] = None
+    partner_name: Optional[str] = Field(default=None, description="User-entered partner name; not verified by Teyrano.")
+    partner_license: Optional[str] = Field(default=None, description="No provider licence is verified or inferred.")
+    partner_reference: Optional[str] = Field(default=None, description="Optional user-entered reference; not checked with a provider.")
+    attested_by_role: Optional[str] = Field(default=None, description="Role of the user who recorded the statement, not an external provider attestation.")
     completed_at: Optional[datetime] = None
     completed_by_user_id: Optional[str] = None
     order_index: int
@@ -37,12 +35,16 @@ class EscrowTrackerResponse(BaseModel):
     currency: str
     earnest_money_amount: Optional[float] = None
     earnest_money_status: Optional[str] = None
-    escrow_partner: Optional[str] = None
-    escrow_license: Optional[str] = None
-    escrow_reference: Optional[str] = None
+    escrow_partner: Optional[str] = Field(default=None, description="Optional name stored on the deal; not verified by Teyrano.")
+    escrow_license: Optional[str] = Field(default=None, description="No provider licence is verified or inferred.")
+    escrow_reference: Optional[str] = Field(default=None, description="Optional user-entered reference; not checked with a provider.")
     custody_disclaimer: str = Field(
-        default="Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners.",
-        description="Statutory non-custodial disclosure required under Hard Rule #1.",
+        default=(
+            "Teyrano does not hold or move customer funds. No payment gateway or escrow provider is connected. "
+            "This workspace stores manually recorded milestone statements; they are not payment confirmation, "
+            "proof of custody, or independent registry verification."
+        ),
+        description="Clarifies that these are local records, not proof of payment, custody, or registry activity.",
     )
     current_milestone_key: Optional[str] = None
     completed_count: int
@@ -57,13 +59,13 @@ class EscrowAttestRequest(BaseModel):
     )
     status: str = Field(
         default="completed",
-        description="Target status: in_progress, completed, blocked",
+        description="Record state: in_progress, completed, or blocked; it does not confirm an external event.",
     )
     partner_reference: Optional[str] = Field(
         default=None,
-        description="Partner reference or bank transaction ID",
+        description="Optional user-entered reference; Teyrano does not verify it with a provider.",
     )
     notes: Optional[str] = Field(
         default=None,
-        description="Attestation notes or verification comments",
+        description="User-entered statement notes; Teyrano does not independently verify them.",
     )

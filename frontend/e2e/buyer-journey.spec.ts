@@ -11,10 +11,10 @@ import { expect, test } from '@playwright/test';
  *   - AC4  no icon-only control ships unnamed, axe reports 0 serious/critical, and 375px
  *     has no horizontal scroll with the mobile tab bar visible (<=860 rule).
  *
- * Sample data only - the app never calls the backend, so nothing is intercepted.
+ * Explicit sample preview - the default buyer entry is API-backed and covered separately.
  */
 
-const HOME = '/browse.html#/';
+const HOME = '/browse.html?preview=sample#/';
 
 // "Mumbai" also names a calculator market button and a city tile, so scope to the
 // grid's city tab strip (role=group, aria-label="Cities") to stay under strict mode.
@@ -76,13 +76,50 @@ test.describe('buyer journey @1280px (AC1, AC3)', () => {
     await cityTab(page, 'Mumbai').click();
     const card = page.locator('.card').first();
     const allIn = (await card.locator('.allin b').textContent())!.trim();
-    const title = (await card.locator('.r1 span').first().textContent())!.trim();
+    const title = (await card.locator('.r1 .listing-detail-link').textContent())!.trim();
 
-    // The whole card is the open affordance; click its title (not a stopPropagation
-    // child button) so the click routes to /home/:id.
+    // Click the title link so the route opens through the same keyboard-focusable action.
     await card.locator('.r1').click();
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await expect(page.locator('.box .big')).toHaveText(allIn);
+  });
+
+  test('sample listing details open from a visible-focus keyboard link', async ({ page }) => {
+    await openHome(page);
+    const detailLink = page.locator('.card').first().getByRole('link');
+    const title = (await detailLink.textContent())!.trim();
+    await expect(detailLink).toBeVisible();
+    await detailLink.focus();
+    await expect(detailLink).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  });
+
+  test('sample gallery opens with Enter and Space without scrolling on Space', async ({ page }) => {
+    await page.goto('/browse.html?preview=sample#/home/dxb-1');
+    const trigger = page.getByRole('button', { name: 'Open photo gallery' });
+    await trigger.focus();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('Space');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+  });
+
+  test('sample Costs and Trust pages do not present counsel review or live registry data as current', async ({ page }) => {
+    await page.goto('/browse.html?preview=sample#/costs');
+    await expect(page.getByRole('heading', { name: 'Estimate purchase costs' })).toBeVisible();
+    await expect(page.locator('body')).toContainText('No licensed-counsel review or live registry data is connected to this preview.');
+    await expect(page.locator('body')).not.toContainText('lawyer-reviewed');
+
+    await page.goto('/browse.html?preview=sample#/how-we-verify');
+    await expect(page.locator('body')).toContainText('Qualified local-counsel review is planned, not connected here.');
+    await expect(page.locator('body')).toContainText('No live registry figures are connected.');
   });
 
   test('every icon-only control carries an accessible name', async ({ page }) => {
@@ -112,7 +149,7 @@ test.describe('buyer journey @375px (AC3, AC4)', () => {
 
     // And it actually navigates: Costs is one tap away.
     await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: /Costs/ }).click();
-    await expect(page.getByRole('heading', { name: 'What it really costs' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Estimate purchase costs' })).toBeVisible();
 
     await page.goto(HOME);
     await page.screenshot({ path: 'test-results/home-375.png', fullPage: true });

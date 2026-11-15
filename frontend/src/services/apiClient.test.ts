@@ -91,6 +91,83 @@ describe('mock flag', () => {
   });
 });
 
+describe('auth sessions', () => {
+  it('keeps the refresh token out of persistent browser storage', async () => {
+    const { api } = await loadClient();
+    stubFetch(() => json({
+      access_token: 'short-lived-access',
+      refresh_token: 'long-lived-refresh-secret',
+      token_type: 'bearer',
+      expires_in: 1800,
+    }));
+
+    await api.login('member@example.com', 'StrongPass123!');
+
+    expect(localStorage.getItem('teyrano_token')).toBe('short-lived-access');
+    expect(localStorage.getItem('teyrano_refresh_token')).toBeNull();
+  });
+
+  it('rotates the refresh token after an expired access response and retries once', async () => {
+    const { api } = await loadClient();
+    const { calls } = stubFetch((call) => {
+      if (call.url.endsWith('/auth/login')) return json({
+        access_token: 'access-old', refresh_token: 'refresh-old', token_type: 'bearer', expires_in: 1800,
+      });
+      if (call.url.endsWith('/auth/refresh')) return json({
+        access_token: 'access-new', refresh_token: 'refresh-new', token_type: 'bearer', expires_in: 1800,
+      });
+      if (call.url.endsWith('/privacy/exports') && call.headers.Authorization === 'Bearer access-old') {
+        return json({ detail: 'expired' }, 401);
+      }
+      return json({ id: 'export-1' }, 201);
+    });
+
+    await api.login('member@example.com', 'StrongPass123!');
+    await expect(api.createExport()).resolves.toEqual({ id: 'export-1' });
+
+    expect(calls).toHaveLength(4);
+    expect(calls[1]?.headers.Authorization).toBe('Bearer access-old');
+    expect(calls[2]?.url).toBe('/api/v1/auth/refresh');
+    expect(JSON.parse(String(calls[2]?.body))).toEqual({ refresh_token: 'refresh-old' });
+    expect(calls[3]?.headers.Authorization).toBe('Bearer access-new');
+    expect(localStorage.getItem('teyrano_token')).toBe('access-new');
+    expect(localStorage.getItem('teyrano_refresh_token')).toBeNull();
+  });
+
+  it('revokes the server session on logout and clears local credentials', async () => {
+    const { api } = await loadClient();
+    const { calls } = stubFetch((call) => call.url.endsWith('/auth/login')
+      ? json({ access_token: 'access-live', refresh_token: 'refresh-live', token_type: 'bearer', expires_in: 1800 })
+      : json({ message: 'Successfully logged out' }));
+
+    await api.login('member@example.com', 'StrongPass123!');
+    await expect(api.logout()).resolves.toBe(true);
+
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.url).toBe('/api/v1/auth/logout');
+    expect(calls[1]?.method).toBe('POST');
+    expect(calls[1]?.headers.Authorization).toBe('Bearer access-live');
+    expect(JSON.parse(String(calls[1]?.body))).toEqual({ refresh_token: 'refresh-live' });
+    expect(localStorage.getItem('teyrano_token')).toBeNull();
+    expect(localStorage.getItem('nexus_token')).toBeNull();
+  });
+
+  it('still signs out locally when the server cannot confirm revocation', async () => {
+    const { api } = await loadClient();
+    const { calls } = stubFetch((call) => call.url.endsWith('/auth/login')
+      ? json({ access_token: 'access-live', refresh_token: 'refresh-live', token_type: 'bearer', expires_in: 1800 })
+      : json({ detail: 'temporarily unavailable' }, 503));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await api.login('member@example.com', 'StrongPass123!');
+    await expect(api.logout()).resolves.toBe(false);
+
+    expect(calls).toHaveLength(2);
+    expect(localStorage.getItem('teyrano_token')).toBeNull();
+    error.mockRestore();
+  });
+});
+
 describe('public listing search', () => {
   it('serializes discovery filters and pagination for the server', async () => {
     const { api } = await loadClient();
@@ -199,5 +276,49 @@ describe('privacy self-service (S21)', () => {
 
     expect(revoke).toHaveBeenCalledWith('blob:teyrano/export');
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
+  });
+});
+
+
+describe('platform-admin agent license review API', () => {
+  it('loads the dedicated private queue with the session bearer token', async () => {
+    const { api } = await loadClient();
+    const queue = [{
+      agent_id: 'agent-1',
+      display_name: 'Agent One',
+      license_number: 'LIC-1',
+      license_country: 'IN',
+      license_state: null,
+    }];
+    const { calls } = stubFetch(() => json(queue));
+    api.setToken('admin-session');
+
+    await expect(api.getAgentLicenseReviewQueue()).resolves.toEqual(queue);
+
+    expect(onlyCall(calls).url).toBe('/api/v1/agents/admin/license-verification-queue');
+    expect(onlyCall(calls).method).toBe('GET');
+    expect(onlyCall(calls).headers.Authorization).toBe('Bearer admin-session');
+  });
+
+  it.each(['approve', 'revoke'] as const)('submits an explicit %s decision and its evidence', async (decision) => {
+    const { api } = await loadClient();
+    const { calls } = stubFetch(() => json({ agent_id: 'agent-1', decision }));
+    api.setToken('admin-session');
+
+    await api.reviewAgentLicense('agent-1', {
+      decision,
+      evidence_reference: 'regulator-record-1',
+      reason: 'Checked against the regulator record',
+    });
+
+    const call = onlyCall(calls);
+    expect(call.url).toBe('/api/v1/agents/admin/profiles/agent-1/license-verification');
+    expect(call.method).toBe('POST');
+    expect(call.headers.Authorization).toBe('Bearer admin-session');
+    expect(JSON.parse(String(call.body))).toEqual({
+      decision,
+      evidence_reference: 'regulator-record-1',
+      reason: 'Checked against the regulator record',
+    });
   });
 });

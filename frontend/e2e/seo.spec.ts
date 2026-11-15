@@ -56,8 +56,28 @@ test.describe('crawl contract', () => {
     const marketMap = await request.get('/map.html');
     expect(marketMap.status()).toBe(200);
     const mapHtml = await marketMap.text();
-    expect(mapHtml).toContain('<meta name="twitter:title" content="Teyrano Live Market Map">');
-    expect(mapHtml).toContain('<meta name="twitter:description" content="A world map of the markets where Teyrano holds live listing inventory, read straight from the ledger and refreshed as it changes.">');
+    expect(mapHtml).toContain('<meta name="twitter:title" content="Teyrano Catalogue Map">');
+    expect(mapHtml).toContain('<meta name="twitter:description" content="Approximate city-centre locations for markets represented in a Teyrano catalogue snapshot. Not a complete inventory or real-time availability.">');
+  });
+
+  test('public pages reference the bundled 1200x630 social image', async ({ request }) => {
+    for (const path of ['/', '/founding50.html', '/labs.html', '/map.html']) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      const html = await response.text();
+      expect(html, path).toContain('<meta property="og:image" content="https://teyrano.com/share/teyrano-social-card.png">');
+      expect(html, path).toContain('<meta property="og:image:width" content="1200">');
+      expect(html, path).toContain('<meta property="og:image:height" content="630">');
+      expect(html, path).toContain('<meta name="twitter:card" content="summary_large_image">');
+    }
+
+    const image = await request.get('/share/teyrano-social-card.png');
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toContain('image/png');
+    const png = await image.body();
+    expect(png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true);
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
   });
 
   test('a mistyped path is not answered with the homepage', async ({ page, request }) => {

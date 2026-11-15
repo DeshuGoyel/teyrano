@@ -2,17 +2,10 @@ import { expect, Page, Route, test } from '@playwright/test';
 import { EscrowTrackerResponse } from '../src/types/api';
 
 /**
- * Slice S09: Licensed Escrow Milestone Tracker E2E Journey
+ * Slice S09: workspace-scoped, record-only milestone tracker E2E journey
  *
- * Verifies the Deal Room Licensed Escrow Tracker:
- * 1. Navigate to Deal Room & Escrow in console.
- * 2. Select Deal Room and switch to the "Licensed Escrow Tracker" tab.
- * 3. Verify Hard Rule #1 Non-Custodial disclosure banner is prominently rendered:
- *    "Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds."
- * 4. Verify Licensed Escrow Partner trust card (partner name, license, reference, progress counter).
- * 5. Verify the 5 sequential milestones rendered in order with titles, descriptions, and statuses.
- * 6. Verify buyer can trigger "Record Deposit Initiation" and the UI updates progress to 1 / 5 Verified.
- * 7. Zero page errors throughout the entire journey.
+ * Verifies the Deal Room milestone log clearly states that no provider is connected,
+ * shows no fabricated partner/license/reference data, and records buyer statements only.
  */
 
 const WS = { id: 'ws-00000000-0000-0000-0000-000000000001', name: 'Buyer Workspace', role: 'viewer' };
@@ -27,9 +20,9 @@ const DEAL_ROOM = {
   agreed_price: 2500000,
   currency: 'AED',
   earnest_money_amount: 25000,
-  earnest_money_status: 'initiated',
-  escrow_partner: 'Emirates NBD Escrow Services (DLD Approved)',
-  escrow_reference: 'ESC-AE-908172',
+  earnest_money_status: 'reported',
+  escrow_partner: null,
+  escrow_reference: null,
   is_active: true,
   created_at: '2026-11-13T10:00:00Z',
   updated_at: '2026-11-13T10:00:00Z',
@@ -67,10 +60,10 @@ let escrowTrackerState: EscrowTrackerResponse = {
   currency: 'AED',
   earnest_money_amount: 25000,
   earnest_money_status: 'pending',
-  escrow_partner: 'Emirates NBD Escrow Services (DLD Approved)',
-  escrow_license: 'DLD-ESC-2024-8891',
-  escrow_reference: 'ESC-AE-908172',
-  custody_disclaimer: 'Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners.',
+  escrow_partner: null,
+  escrow_license: null,
+  escrow_reference: null,
+  custody_disclaimer: 'Teyrano does not hold or move customer funds. No payment gateway or escrow provider is connected. This workspace stores manually recorded milestone statements; they are not payment confirmation, proof of custody, or independent registry verification.',
   current_milestone_key: 'deposit_initiated',
   completed_count: 0,
   total_count: 5,
@@ -78,65 +71,65 @@ let escrowTrackerState: EscrowTrackerResponse = {
     {
       id: 'esc-m-1',
       milestone_key: 'deposit_initiated',
-      title: 'Deposit Initiated',
-      description: 'Buyer initiated refundable earnest money deposit via licensed escrow gateway or bank transfer.',
+      title: 'Deposit initiation reported',
+      description: 'This record stores a user report only; it does not initiate or verify a payment.',
       status: 'pending',
-      partner_name: 'Emirates NBD Escrow Services (DLD Approved)',
-      partner_license: 'DLD-ESC-2024-8891',
-      partner_reference: 'ESC-AE-908172',
-      attested_by_role: 'Buyer & Escrow Gateway',
+      partner_name: null,
+      partner_license: null,
+      partner_reference: null,
+      attested_by_role: null,
       completed_at: null,
       order_index: 1,
     },
     {
       id: 'esc-m-2',
       milestone_key: 'partner_kyc_approved',
-      title: 'Partner AML/KYC Clearance',
-      description: 'Licensed escrow partner completed cross-border AML/KYC identity verification for buyer and seller.',
+      title: 'Partner AML/KYC status recorded',
+      description: 'Record externally confirmed status only; Teyrano does not perform identity checks.',
       status: 'pending',
-      partner_name: 'Emirates NBD Escrow Services (DLD Approved)',
-      partner_license: 'DLD-ESC-2024-8891',
-      partner_reference: 'ESC-AE-908172',
-      attested_by_role: 'Licensed Escrow Compliance Officer',
+      partner_name: null,
+      partner_license: null,
+      partner_reference: null,
+      attested_by_role: null,
       completed_at: null,
       order_index: 2,
     },
     {
       id: 'esc-m-3',
       milestone_key: 'funds_in_partner_vault',
-      title: 'Funds Secured in Partner Vault',
-      description: 'Segregated fiduciary trust account confirmed receipt of earnest deposit under partner custody.',
+      title: 'Funds-custody status recorded',
+      description: 'Record externally confirmed custody status only; Teyrano does not receive or confirm funds.',
       status: 'pending',
-      partner_name: 'Emirates NBD Escrow Services (DLD Approved)',
-      partner_license: 'DLD-ESC-2024-8891',
-      partner_reference: 'ESC-AE-908172',
-      attested_by_role: 'Licensed Escrow Trustee',
+      partner_name: null,
+      partner_license: null,
+      partner_reference: null,
+      attested_by_role: null,
       completed_at: null,
       order_index: 3,
     },
     {
       id: 'esc-m-4',
       milestone_key: 'title_transfer_executed',
-      title: 'Title Transfer & Deed Executed',
-      description: 'Government land registry / DLD / Sub-Registrar confirmed registration and title deed execution.',
+      title: 'Title-transfer status recorded',
+      description: 'Record an externally confirmed transfer event only; no registry integration is connected.',
       status: 'pending',
-      partner_name: 'Emirates NBD Escrow Services (DLD Approved)',
-      partner_license: 'DLD-ESC-2024-8891',
-      partner_reference: 'ESC-AE-908172',
-      attested_by_role: 'Government Land Department / Registrar',
+      partner_name: null,
+      partner_license: null,
+      partner_reference: null,
+      attested_by_role: null,
       completed_at: null,
       order_index: 4,
     },
     {
       id: 'esc-m-5',
       milestone_key: 'disbursed',
-      title: 'Final Funds Disbursed to Seller',
-      description: 'Escrow partner released sale proceeds to seller and refunded any excess balance.',
+      title: 'Disbursement status recorded',
+      description: 'Record externally confirmed disbursement status only; Teyrano does not move funds.',
       status: 'pending',
-      partner_name: 'Emirates NBD Escrow Services (DLD Approved)',
-      partner_license: 'DLD-ESC-2024-8891',
-      partner_reference: 'ESC-AE-908172',
-      attested_by_role: 'Licensed Escrow Trustee',
+      partner_name: null,
+      partner_license: null,
+      partner_reference: null,
+      attested_by_role: null,
       completed_at: null,
       order_index: 5,
     },
@@ -158,11 +151,11 @@ async function interceptEscrowApis(page: Page) {
       escrowTrackerState = {
         ...escrowTrackerState,
         completed_count: 1,
-        earnest_money_status: 'initiated',
+        earnest_money_status: 'reported',
         current_milestone_key: 'partner_kyc_approved',
         milestones: escrowTrackerState.milestones.map((m) =>
           m.milestone_key === 'deposit_initiated'
-            ? { ...m, status: 'completed', completed_at: '2026-11-13T12:00:00Z', partner_reference: 'DEP-TXN-123456' }
+            ? { ...m, status: 'completed', completed_at: '2026-11-13T12:00:00Z', attested_by_role: 'Buyer' }
             : m,
         ),
       };
@@ -198,7 +191,7 @@ async function interceptEscrowApis(page: Page) {
   });
 }
 
-test('S09: Licensed Escrow Milestone Tracker displays partner status and progresses deposit initiation without page errors', async ({
+test('S09: milestone tracker stays provider-free and records buyer reports without page errors', async ({
   page,
 }) => {
   const pageErrors: string[] = [];
@@ -216,41 +209,38 @@ test('S09: Licensed Escrow Milestone Tracker displays partner status and progres
   await page.goto('/app.html#/deal-room');
 
   // Verify view title
-  await expect(page.locator('h2:has-text("Deal Room & Escrow")')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('h2:has-text("Deal Room & Milestones")')).toBeVisible({ timeout: 10000 });
 
-  // Verify the Licensed Escrow Tracker tab is present and selected
-  const escrowTab = page.locator('button:has-text("Licensed Escrow Tracker")');
+  // Verify the local milestone tracker tab is present and selected
+  const escrowTab = page.locator('button:has-text("Milestone Tracker")');
   await expect(escrowTab).toBeVisible();
 
-  // Verify Hard Rule #1 Non-Custodial Disclaimer is present on screen
-  await expect(
-    page.locator('text=Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds.'),
-  ).toBeVisible();
+  // The limitation is prominent and no fake provider identity or licence is shown.
+  await expect(page.getByText(/No payment gateway or escrow provider is connected/)).toBeVisible();
+  await expect(page.getByText('No partner name recorded')).toBeVisible();
+  await expect(page.getByText('DLD-ESC-2024-8891')).toHaveCount(0);
+  await expect(page.getByText('ESC-AE-908172')).toHaveCount(0);
 
-  // Verify Partner Certificate card
-  await expect(page.locator('text=Emirates NBD Escrow Services (DLD Approved)').first()).toBeVisible();
-  await expect(page.locator('text=DLD-ESC-2024-8891')).toBeVisible();
-  await expect(page.locator('text=ESC-AE-908172').first()).toBeVisible();
-
-  // Verify initial milestone count: 0 / 5 Verified
-  await expect(page.locator('text=0 / 5 Verified')).toBeVisible();
+  // All counts describe records, not independently verified events.
+  await expect(page.locator('text=0 / 5 recorded')).toBeVisible();
 
   // Verify the 5 milestone titles are rendered
-  await expect(page.locator('span:text-is("Deposit Initiated")')).toBeVisible();
-  await expect(page.locator('span:text-is("Partner AML/KYC Clearance")')).toBeVisible();
-  await expect(page.locator('span:text-is("Funds Secured in Partner Vault")')).toBeVisible();
-  await expect(page.locator('span:text-is("Title Transfer & Deed Executed")')).toBeVisible();
-  await expect(page.locator('span:text-is("Final Funds Disbursed to Seller")')).toBeVisible();
+  await expect(page.locator('span:text-is("Deposit initiation reported")')).toBeVisible();
+  await expect(page.locator('span:text-is("Partner AML/KYC status recorded")')).toBeVisible();
+  await expect(page.locator('span:text-is("Funds-custody status recorded")')).toBeVisible();
+  await expect(page.locator('span:text-is("Title-transfer status recorded")')).toBeVisible();
+  await expect(page.locator('span:text-is("Disbursement status recorded")')).toBeVisible();
 
-  // Verify "Record Deposit Initiation" button is visible for step 1
-  const initiateBtn = page.locator('button:has-text("Record Deposit Initiation")');
+  // The available action records a report; it does not start a payment.
+  const initiateBtn = page.locator('button:has-text("Record deposit report")');
   await expect(initiateBtn).toBeVisible();
 
   // Click "Record Deposit Initiation"
   await initiateBtn.click();
 
-  // Verify updated status: 1 / 5 Verified
-  await expect(page.locator('text=1 / 5 Verified')).toBeVisible({ timeout: 5000 });
+  // Verify updated status remains a record count and no synthetic transaction ID appears.
+  await expect(page.locator('text=1 / 5 recorded')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('DEP-TXN-123456')).toHaveCount(0);
 
   // Verify zero page errors
   expect(pageErrors).toEqual([]);

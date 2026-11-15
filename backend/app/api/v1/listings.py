@@ -17,6 +17,7 @@ from app.schemas.property_os import (
     ListingCreate,
     ListingUpdate,
     ListingResponse,
+    ListingOwnerItem,
     ListingDetailResponse,
     ListingSearchItem,
     ListingSearchResults,
@@ -202,12 +203,16 @@ async def get_featured_listings(
     return result.scalars().all()
 
 
-@router.get("/my", response_model=List[ListingResponse])
+@router.get("/my", response_model=List[ListingOwnerItem])
 async def get_my_listings(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch current user's active/draft listings as seller or agent."""
+    """Fetch current user's active/draft listings as seller or agent.
+
+    The embedded property fields are the same privacy-safe brief used by the public
+    catalogue; the owner's exact address and coordinates are not added here.
+    """
     stmt = (
         select(Listing)
         .where((Listing.seller_id == current_user.id) | (Listing.agent_id == current_user.id))

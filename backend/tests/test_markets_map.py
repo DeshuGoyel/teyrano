@@ -81,6 +81,8 @@ async def test_empty_ledger_draws_nothing(async_client):
     # page still renders an honest empty map rather than a blank error.
     assert body["tiles_url"] and body["attribution"]
     assert "never show a home" in body["note"].lower()
+    assert "approximate city-center coordinate" in body["note"].lower()
+    assert "not a real-time availability feed" in body["note"].lower()
 
 
 async def test_known_market_is_placed_at_its_curated_center(async_client):

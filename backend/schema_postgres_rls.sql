@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS escrow_transactions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     deal_id UUID NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
     workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-    escrow_partner VARCHAR(100) NOT NULL DEFAULT 'Licensed Bank Escrow (ICICI/Emirates NBD)',
+    escrow_partner VARCHAR(100), -- User-supplied name only; no provider is inferred or verified
     amount NUMERIC(15, 2) NOT NULL,
     currency VARCHAR(10) NOT NULL DEFAULT 'INR',
     status VARCHAR(50) NOT NULL DEFAULT 'initiated', -- initiated, locked, condition_satisfied, released, disputed, refunded

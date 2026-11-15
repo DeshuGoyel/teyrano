@@ -25,6 +25,7 @@ export function Gallery({ listing }: { listing: SampleListing }) {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
   const photos = listing.photos;
+  const openGallery = () => { setI(0); setOpen(true); };
 
   useEffect(() => {
     if (!open) return;
@@ -38,9 +39,9 @@ export function Gallery({ listing }: { listing: SampleListing }) {
 
   return (
     <>
-      <div className="mg" style={{ cursor: 'zoom-in' }} onClick={() => { setI(0); setOpen(true); }}
+      <div className="mg" style={{ cursor: 'zoom-in' }} onClick={openGallery}
         role="button" tabIndex={0} aria-label="Open photo gallery"
-        onKeyDown={(e) => { if (e.key === 'Enter') { setI(0); setOpen(true); } }}>
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); openGallery(); } }}>
         {photos.slice(0, 3).map((p, idx) => <Frame key={idx} alt={p.alt} tone={idx + 1} decorative />)}
       </div>
       <Modal open={open} onClose={() => setOpen(false)} label={`${listing.title} photo gallery`}>

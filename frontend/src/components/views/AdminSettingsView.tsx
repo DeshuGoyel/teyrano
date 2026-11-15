@@ -27,6 +27,7 @@ import {
   Users,
 } from 'lucide-react';
 import { errorMessage } from '../../lib/errors';
+import { AgentLicenseReviewPanel } from './AgentLicenseReviewPanel';
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'owner', label: 'Owner' },
@@ -564,6 +565,8 @@ export const AdminSettingsView: React.FC = () => {
             </div>
           </>
         )}
+
+        {isPlatformAdmin && <AgentLicenseReviewPanel />}
       </div>
 
       {/* Founding-seat applications - the public funnel, admin-only, real rows */}

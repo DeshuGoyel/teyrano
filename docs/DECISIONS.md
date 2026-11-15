@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date · decision · reason · rejected alternative.
 
+## 2026-11-14 · Global-first product scope; market and service coverage are readiness-gated
+- **Decision:** Teyrano’s product positioning and coverage planning are global-first, not limited to India ↔ UAE or any single corridor. A pilot may begin with one or more selected market cohorts, but that operational sequence does not narrow the product scope. Maintain explicit market- and service-level readiness states.
+- **Reason:** the product owner explicitly rejected an India ↔ UAE-only direction and chose global scope. Global-first describes whom the product is designed to serve and how coverage is planned; it does not claim a global live marketplace.
+- **Guardrails:** show actual listings, legal/financial/verification services, partners and integrations only for the specific market/capability where permission, data, local review, contracts, operational ownership and end-to-end behavior are genuinely ready. Preserve the repository’s factual implementation status; code, examples, or a country pack do not prove deployed or live coverage.
+- **Rejected:** (a) treating India ↔ UAE as the defining or only launch corridor; (b) treating global product scope as proof of worldwide availability; (c) implying a service is ready in a market merely because a related code path or partner candidate exists.
+
 ## 2026-11-04 · R1b: labs modules ship ON by default (supersedes R1's empty default)
 - **Decision:** the `LABS_MODULES` flag R1 introduced stays, but its default flips
   from empty to the full set (`youtube, knowledge, memory, tasks, reports,

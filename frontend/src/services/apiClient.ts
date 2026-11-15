@@ -18,6 +18,9 @@ import {
   FoundingApplication,
   HealthStatus,
   AuditLogResponse,
+  AgentLicenseReviewQueueItem,
+  AgentLicenseReviewRequest,
+  AgentLicenseReviewResponse,
   WalletInfo,
   VerificationQueue,
   FxRates,
@@ -41,6 +44,7 @@ import {
   AgentActionResponse,
 } from '../types/apiResponses';
 import { mockApi } from '../mocks/mockApi';
+import type { ListingPhotoTarget, UploadedPropertyPhoto } from '../types/propertyPhotos';
 
 // Relative by default so a built bundle works wherever it is served: the Vite dev
 // server proxies /api to :8000 and the production host rewrites /api to the API, so
@@ -63,6 +67,10 @@ export const IS_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 class ApiClient {
   private token: string | null = null;
+  // Refresh credentials are deliberately memory-only. They never enter either
+  // localStorage key; a full reload may require sign-in once the access token expires.
+  private refreshToken: string | null = null;
+  private refreshPromise: Promise<boolean> | null = null;
   private workspaceId: string | null = null;
 
   // R1 rename nexus_token -> teyrano_token, migrate-on-read: an existing session
@@ -90,15 +98,59 @@ class ApiClient {
     if (token) {
       localStorage.setItem(ApiClient.TOKEN_KEY, token);
     } else {
-      localStorage.removeItem(ApiClient.TOKEN_KEY);
-      // A sign-out clears both names: a stale legacy token must not resurrect a
-      // session on the next load through the migration path.
-      localStorage.removeItem(ApiClient.LEGACY_TOKEN_KEY);
+      this.refreshToken = null;
+      this.clearStoredAccessToken();
     }
+  }
+
+  private clearStoredAccessToken() {
+    this.token = null;
+    localStorage.removeItem(ApiClient.TOKEN_KEY);
+    // A sign-out clears both names: a stale legacy token must not resurrect a
+    // session on the next load through the migration path.
+    localStorage.removeItem(ApiClient.LEGACY_TOKEN_KEY);
   }
 
   getToken(): string | null {
     return this.token || localStorage.getItem(ApiClient.TOKEN_KEY);
+  }
+
+  private setSessionTokens(accessToken: string, refreshToken: string | null) {
+    this.refreshToken = refreshToken || null;
+    this.setToken(accessToken);
+  }
+
+  private async refreshSession(): Promise<boolean> {
+    if (!this.refreshToken) return false;
+    if (this.refreshPromise) return this.refreshPromise;
+
+    const refreshToken = this.refreshToken;
+    this.refreshPromise = (async () => {
+      try {
+        const response = await fetch(`${BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+        if (!response.ok) {
+          this.setToken(null);
+          return false;
+        }
+        const pair = await response.json() as { access_token?: string; refresh_token?: string };
+        if (!pair.access_token || !pair.refresh_token) {
+          this.setToken(null);
+          return false;
+        }
+        this.setSessionTokens(pair.access_token, pair.refresh_token);
+        return true;
+      } catch {
+        this.setToken(null);
+        return false;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+    return this.refreshPromise;
   }
 
   /**
@@ -131,7 +183,8 @@ class ApiClient {
     return headers;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private async request<T>(endpoint: string, options: RequestInit = {}, allowRefreshRetry = true): Promise<T> {
+    const tokenUsed = this.getToken();
     const headers = this.buildHeaders(options);
 
     try {
@@ -139,6 +192,20 @@ class ApiClient {
         ...options,
         headers,
       });
+
+      const isCredentialExchange = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/google/exchange'].includes(endpoint);
+      if (response.status === 401 && allowRefreshRetry && !isCredentialExchange && this.refreshToken) {
+        const currentToken = this.getToken();
+        const refreshed = currentToken !== tokenUsed && currentToken
+          ? true
+          : await this.refreshSession();
+        if (refreshed) {
+          const retryOptions = endpoint === '/auth/logout' && this.refreshToken
+            ? { ...options, body: JSON.stringify({ refresh_token: this.refreshToken }) }
+            : options;
+          return await this.request<T>(endpoint, retryOptions, false);
+        }
+      }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -171,30 +238,65 @@ class ApiClient {
   }
 
   // Auth
+  async getGoogleProviderStatus(): Promise<{ google_enabled: boolean }> {
+    return this.request<{ google_enabled: boolean }>('/auth/providers');
+  }
+
+  async completeGoogleLogin(code: string): Promise<void> {
+    const pair = await this.request<{ access_token: string; refresh_token: string; token_type: string }>(
+      '/auth/google/exchange',
+      { method: 'POST', body: JSON.stringify({ code }) },
+    );
+    this.setSessionTokens(pair.access_token, pair.refresh_token);
+  }
+
   async login(email: string, password: string): Promise<{ access_token: string; token_type: string }> {
     try {
-      const res = await this.request<{ access_token: string; token_type: string }>('/auth/login', {
+      const res = await this.request<{ access_token: string; refresh_token: string; token_type: string }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      this.setToken(res.access_token);
-      return res;
+      this.setSessionTokens(res.access_token, res.refresh_token);
+      return { access_token: res.access_token, token_type: res.token_type };
     } catch (err) {
       return this.mockOnly(err, async () => {
         const mock = await mockApi.login(email, password);
-        this.setToken(mock.access_token);
+        this.setSessionTokens(mock.access_token, null);
         return { access_token: mock.access_token, token_type: 'bearer' };
       });
     }
   }
 
   async register(email: string, name: string, password: string): Promise<{ access_token: string; token_type: string }> {
-    const res = await this.request<{ access_token: string; token_type: string }>('/auth/register', {
+    const res = await this.request<{ access_token: string; refresh_token: string; token_type: string }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ email, name, password }),
     });
-    this.setToken(res.access_token);
-    return res;
+    this.setSessionTokens(res.access_token, res.refresh_token);
+    return { access_token: res.access_token, token_type: res.token_type };
+  }
+
+  async logout(): Promise<boolean> {
+    const refreshToken = this.refreshToken;
+    if (!this.getToken()) {
+      this.setToken(null);
+      return false;
+    }
+    const serverLogout = this.request<void>('/auth/logout', {
+        method: 'POST',
+        body: refreshToken ? JSON.stringify({ refresh_token: refreshToken }) : undefined,
+      });
+    // The request has already captured its bearer header and refresh body; clear
+    // the persistent credential immediately while the server confirms revocation.
+    this.clearStoredAccessToken();
+    try {
+      await serverLogout;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.setToken(null);
+    }
   }
 
   async getMe(): Promise<User> {
@@ -451,6 +553,22 @@ class ApiClient {
     return await this.request<FoundingApplication[]>('/agents/applications');
   }
 
+  /** Platform-admin-only queue; deliberately separate from public discovery and Founding applications. */
+  async getAgentLicenseReviewQueue(): Promise<AgentLicenseReviewQueueItem[]> {
+    return await this.request<AgentLicenseReviewQueueItem[]>('/agents/admin/license-verification-queue');
+  }
+
+  /** Human platform-admin decision, with evidence and reason recorded by the server. */
+  async reviewAgentLicense(
+    agentId: string,
+    payload: AgentLicenseReviewRequest,
+  ): Promise<AgentLicenseReviewResponse> {
+    return await this.request<AgentLicenseReviewResponse>(
+      `/agents/admin/profiles/${encodeURIComponent(agentId)}/license-verification`,
+      { method: 'POST', body: JSON.stringify(payload) },
+    );
+  }
+
   async getHealth(): Promise<HealthStatus> {
     return await this.request<HealthStatus>('/health');
   }
@@ -555,15 +673,15 @@ class ApiClient {
   }
 
   /**
-   * Licensed Escrow Milestone Tracker (S09).
-   * Reads the 5 partner-attested milestones and non-custodial custody disclaimer.
+   * Workspace-scoped milestone log. It is not connected to a payment or escrow provider.
+   * Partner names/references, when present, are user-entered and not independently verified.
    */
   async getEscrowTracker(dealRoomId: string): Promise<EscrowTrackerResponse> {
     return await this.request<EscrowTrackerResponse>(`/deals/rooms/${dealRoomId}/escrow-tracker`);
   }
 
   /**
-   * Attests or advances a licensed escrow milestone (platform admin / escrow officer).
+   * Records a milestone statement. This does not initiate, move, or verify funds.
    */
   async attestEscrowMilestone(dealRoomId: string, payload: EscrowAttestRequest): Promise<EscrowTrackerResponse> {
     return await this.request<EscrowTrackerResponse>(`/deals/rooms/${dealRoomId}/escrow-tracker/attest`, {
@@ -595,6 +713,44 @@ class ApiClient {
     return await this.request<ListingSearchResults>(`/listings/${qs ? `?${qs}` : ''}`);
   }
 
+  async getMyListings(): Promise<ListingPhotoTarget[]> {
+    return await this.request<ListingPhotoTarget[]>('/listings/my');
+  }
+  async uploadPropertyPhoto(propertyId: string, file: File): Promise<UploadedPropertyPhoto> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return await this.request<UploadedPropertyPhoto>(`/properties/${encodeURIComponent(propertyId)}/photos`, {
+      method: 'POST',
+      body,
+    });
+  }
+  async downloadPropertyPhotoOriginal(propertyId: string, mediaId: string): Promise<{ blob: Blob; filename: string }> {
+    const endpoint = `/properties/${encodeURIComponent(propertyId)}/photos/${encodeURIComponent(mediaId)}/original`;
+    const fetchBlob = async (allowRefresh: boolean): Promise<{ blob: Blob; filename: string }> => {
+      const tokenUsed = this.getToken();
+      const response = await fetch(`${BASE_URL}${endpoint}`, {
+        headers: this.buildHeaders({ headers: { Accept: 'image/*' } }),
+      });
+      if (response.status === 401 && allowRefresh && this.refreshToken) {
+        const currentToken = this.getToken();
+        const refreshed = currentToken !== tokenUsed && currentToken
+          ? true
+          : await this.refreshSession();
+        if (refreshed) return fetchBlob(false);
+      }
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Request failed with status ${response.status}`);
+      }
+      const blob = await response.blob();
+      const contentType = response.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase();
+      const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+      const filename = /filename="([A-Za-z0-9._-]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1]
+        ?? `property-photo-original.${extension}`;
+      return { blob, filename };
+    };
+    return fetchBlob(true);
+  }
   async getPropertyDetail(propertyId: string): Promise<unknown> {
     return await this.request<unknown>(`/properties/${propertyId}`);
   }

@@ -310,9 +310,8 @@ async def hold_escrow_token(
     membership: Membership = Depends(get_active_workspace),
     db: AsyncSession = Depends(get_db),
 ):
-    """Record a token-deposit hold routed through a licensed escrow partner.
-    The registry checks start unverified — nothing is guaranteed until a real
-    verification workflow flips them."""
+    """Create a workspace-scoped record only; this endpoint does not route funds or connect a provider.
+    Verification conditions remain false until supported external evidence is actually reviewed."""
     existing = (await db.execute(select(EscrowHold).where(EscrowHold.deal_id == req.deal_id))).scalar_one_or_none()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An escrow hold already exists for this deal")
@@ -345,7 +344,7 @@ async def verify_escrow_deposit(
     admin: User = Depends(require_platform_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Record an operator-attested bank escrow deposit.
+    """Record an operator-entered bank-deposit statement; this endpoint does not contact a bank.
 
     Stripe and Razorpay settlement is confirmed only from signed provider
     webhooks, which carry the authoritative amount and currency. A client-supplied

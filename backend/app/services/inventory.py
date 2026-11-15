@@ -13,10 +13,12 @@ stored currency and never averaged or compared across currencies, because 4,000,
 is not 4,000,000 INR.
 """
 
+import hashlib
 import os
 import re
+from collections import Counter
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from sqlalchemy import select
 
@@ -34,6 +36,44 @@ BADGE_LABELS = {key: f"Registry check {key.split('_')[1]}" for key in BADGE_KEYS
 def slugify(value: str) -> str:
     """URL path segment for a city. Lowercase, non-alphanumerics collapsed to '-'."""
     return re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9]+", "-", value.lower())).strip("-")
+
+
+def assign_market_slugs(cities: Iterable[Dict[str, Any]]) -> None:
+    """Assign stable unique route slugs without changing already-unique city URLs.
+
+    Same-name cities get their country code appended. If normalization still creates
+    a collision (or a market has no country code), a stable digest of its public city
+    identity disambiguates the path. A final guard keeps a malformed identity from
+    silently publishing one market over another.
+    """
+    markets = list(cities)
+    bases = []
+    for market in markets:
+        base = slugify(market["city"])
+        if not base:
+            identity = f"{market['city'].strip()}|{(market['country_code'] or '').strip().upper()}"
+            base = f"market-{hashlib.sha256(identity.encode('utf-8')).hexdigest()[:8]}"
+        bases.append(base)
+
+    base_counts = Counter(bases)
+    for market, base in zip(markets, bases):
+        if base_counts[base] == 1:
+            market["slug"] = base
+            continue
+        country = slugify(market["country_code"] or "")
+        market["slug"] = f"{base}-{country}" if country else f"{base}-market"
+
+    candidate_counts = Counter(market["slug"] for market in markets)
+    for market in markets:
+        if candidate_counts[market["slug"]] <= 1:
+            continue
+        identity = f"{market['city'].strip()}|{(market['country_code'] or '').strip().upper()}"
+        suffix = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:8]
+        market["slug"] = f"{market['slug']}-{suffix}"
+
+    slugs = [market["slug"] for market in markets]
+    if len(slugs) != len(set(slugs)):
+        raise ValueError("Could not assign unique market slugs from city and country identities")
 
 
 def _date(value: Any) -> Optional[str]:
@@ -216,6 +256,8 @@ async def collect_inventory(session) -> Dict[str, Any]:
                 "path": f"/homes/{listing.id}.html",
                 "title": prop.title,
                 "listing_type": listing.listing_type.value if listing.listing_type else None,
+                # No rent period is inferred from the price or other monthly fields.
+                "rent_frequency": getattr(listing, "rent_frequency", None),
                 "price": listing.asking_price,
                 "currency": listing.currency,
                 "price_per_sqft": listing.price_per_sqft,
@@ -243,6 +285,7 @@ async def collect_inventory(session) -> Dict[str, Any]:
             }
         )
 
+    assign_market_slugs(cities.values())
     ordered = sorted(cities.values(), key=lambda c: (-c["homes"], c["city"].lower()))
     for city in ordered:
         city["price_range"] = [city["price_range"][key] for key in sorted(city["price_range"])]

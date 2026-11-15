@@ -1,4 +1,4 @@
-﻿// P01 Home (docs/PAGES_BUYER.md). Faithful to design/home_v3.html: hero + search pill +
+// P01 Home (docs/PAGES_BUYER.md). Faithful to design/home_v3.html: hero + search pill +
 // category row + a city-tabbed grid + map teaser + trust + cost + cities + steps + agents.
 import { useState } from 'react';
 import { LISTINGS, CITIES, cityName } from '../data/sample';
@@ -27,7 +27,7 @@ export function Home({ navigate }: { navigate: (to: string) => void }) {
             <div className="hph b-hero-anim" aria-hidden="true" />
             <div className="hin">
               <span className="kick">🛡️ Design preview · sample homes · checks shown as illustration</span>
-              <h1>Find a home abroad you can actually trust.</h1>
+              <h1>Explore sample homes across borders.</h1>
               <p>Sample homes in Dubai, Mumbai and Bengaluru, with an estimated all-in price for your passport. This is a design preview built from sample data.</p>
             </div>
           </div>

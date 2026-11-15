@@ -57,7 +57,7 @@ const HUBS: { id: GlobalHub; label: string; code: string; currency: CurrencyCode
 const SHORTCUTS: { id: NavTab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'properties', label: 'Property Catalogue', hint: 'Browse and match homes', icon: Building2 },
   { id: 'crm', label: 'Broker OS & CRM', hint: 'Leads and pipeline', icon: Kanban },
-  { id: 'deal-room', label: 'Deal Room & Escrow', hint: 'Transactions in motion', icon: Handshake },
+  { id: 'deal-room', label: 'Deal Room & Milestones', hint: 'Workspace records and documents', icon: Handshake },
   { id: 'monetization', label: 'Wallet & Plans', hint: 'Balance and credits', icon: DollarSign },
   { id: 'safety-desk', label: 'Trust & Safety Desk', hint: 'Verification and evidence', icon: ShieldCheck },
   { id: 'family-room', label: 'Family Decision Room', hint: 'Shared shortlists', icon: Users2 },

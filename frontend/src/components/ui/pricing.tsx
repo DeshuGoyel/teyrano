@@ -92,8 +92,8 @@ export function PriceBox({
         {saved ? '♥ Saved' : '♡ Save'}
       </button>
       <p style={{ fontSize: 12.5, color: 'var(--b-muted)', marginTop: 12, textAlign: 'center' }}>
-        In the real app a deposit is designed to sit with a licensed escrow partner rather than
-        with Teyrano. Neither payments nor escrow are wired in this sample preview.
+        This sample preview does not collect deposits or provide payments or escrow. Any future transaction flow
+        needs a separately approved, licensed provider; Teyrano does not hold funds.
       </p>
     </div>
   );

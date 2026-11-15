@@ -601,6 +601,15 @@ async def test_the_sample_fixture_is_the_clis_own_output():
     assert sample()["listings"][0]["source"]["consent"]["basis"] == "site_owner_confirmed"
 
 
+async def test_anonymous_caller_cannot_submit_an_import(async_client):
+    before = await _counts()
+
+    res = await async_client.post(f"{IMPORTS}/", json=sample())
+
+    assert res.status_code == 401, res.text
+    assert await _counts() == before, "an unauthenticated write must not reach persistence"
+
+
 async def test_the_guard_is_reachable_only_through_an_authenticated_route():
     api_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "api", "v1")
     source = open(os.path.join(api_dir, "imports.py"), encoding="utf-8").read()

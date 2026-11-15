@@ -96,6 +96,8 @@
 .buyer .sampl { position: absolute; bottom: 10px; left: 10px; font-size: 10.5px; font-weight: 700; background: rgba(0,0,0,.45); color: #fff; padding: 2px 7px; border-radius: 6px; letter-spacing: .04em; }
 .buyer .info { padding-top: 11px; }
 .buyer .info .r1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 15px; }
+.buyer .info .r1 .listing-detail-link { color: inherit; text-decoration: none; border-radius: 3px; }
+.buyer .info .r1 .listing-detail-link:focus-visible { outline: 3px solid var(--b-brand); outline-offset: 3px; }
 .buyer .info .loc { color: var(--b-muted); font-size: 14px; }
 .buyer .cb { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 7px; }
 .buyer .cb.y { background: var(--b-brand-soft); color: var(--b-brand); }

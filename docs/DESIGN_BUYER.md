@@ -7,10 +7,13 @@ now carry the same v3 brand green `#0e7a55` (task R2 moved the console onto it);
 token files stay separate, so a change to one cannot silently restyle the other.
 
 Honesty overlay (from `.qoder/rules/ai-honesty.md` + `.qoder/rules/design-audit.md`):
-no escrow, registry, eligibility or verification backend exists, so every listing in
-this app is `is_sample: true` and MUST show a `SAMPLE` chip; every non-official number
-says `Estimate`; the escrow/7-checks/can-I-buy UI is illustrative and never asserts a
-live capability. `design_audit.py` enforces this on the buyer bundle.
+the default `/browse.html` catalogue reads active listing rows, recorded check results,
+and server-generated cost estimates from the public API. Those records are not proof of
+independent verification; there is still no connected registry, passport-eligibility,
+viewing, escrow or payment service. The former 13-home experience remains at
+`/browse.html?preview=sample`; every fixture there is `is_sample: true` and MUST show a
+`SAMPLE` chip, and every non-official number says `Estimate`. `design_audit.py` enforces
+the preview labels and buyer copy guard.
 
 ## Feel
 Warm, photo-first, calm. Big real photography; white space; one green accent.

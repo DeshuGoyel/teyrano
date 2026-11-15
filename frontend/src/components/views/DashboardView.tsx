@@ -19,39 +19,47 @@ import { errorMessage } from '../../lib/errors';
 
 export const DashboardView: React.FC = () => {
   const { currentWorkspace, setActiveTab } = useApp();
+  const currentWorkspaceId = currentWorkspace?.id ?? null;
   const [documents, setDocuments] = useState<Document[]>([]);
   const [activeTasks, setActiveTasks] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!currentWorkspace) {
+    let cancelled = false;
+    setDocuments([]);
+    setActiveTasks(null);
+    setLoadError(null);
+    const workspaceId = currentWorkspaceId;
+    if (!workspaceId) {
       setLoading(false);
-      return;
+      return () => { cancelled = true; };
     }
     const loadDashboard = async () => {
       setLoading(true);
       setLoadError(null);
       try {
         const [docs, tasks] = await Promise.all([
-          api.getDocuments(currentWorkspace.id),
-          api.getTasks(currentWorkspace.id),
+          api.getDocuments(workspaceId),
+          api.getTasks(workspaceId),
         ]);
+        if (cancelled) return;
         setDocuments(docs);
         setActiveTasks(tasks.filter((t) => t.status !== 'done').length);
       } catch (err) {
-        setLoadError(errorMessage(err, 'Could not load dashboard data from the server.'));
+        if (!cancelled) setLoadError(errorMessage(err, 'Could not load dashboard data from the server.'));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     loadDashboard();
-  }, [currentWorkspace]);
+    return () => { cancelled = true; };
+  }, [currentWorkspaceId]);
 
-  const hasData = !loading && !loadError && !!currentWorkspace;
+  const hasData = !loading && !loadError && !!currentWorkspaceId;
   const indexedCount = documents.filter((d) => d.status === 'indexed').length;
   const failedCount = documents.filter((d) => d.status === 'failed').length;
-  const recentDocs = documents.slice(0, 5);
+  const recentDocs = hasData ? documents.slice(0, 5) : [];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -69,7 +77,7 @@ export const DashboardView: React.FC = () => {
       {loading && <div className="text-xs text-[#5C615D]">Loading live metrics…</div>}
 
       {/* Top Banner / Privacy Guarantee */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#E5F3EC] via-[#F7F6F3] to-[#FFFFFF] border border-[#AFD5C6] shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {hasData && <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#E5F3EC] via-[#F7F6F3] to-[#FFFFFF] border border-[#AFD5C6] shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center space-x-3.5">
           <div className="w-10 h-10 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5 text-[#0E7A55]" />
@@ -88,7 +96,7 @@ export const DashboardView: React.FC = () => {
             </p>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Metrics Row (2x2 on mobile, 4 columns on desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -123,7 +131,7 @@ export const DashboardView: React.FC = () => {
             <CheckSquare className="w-4 h-4 text-[#0F766E]" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[#1D1F1E] tracking-tight">
-            {activeTasks != null ? activeTasks : '—'}
+            {hasData && activeTasks != null ? activeTasks : '—'}
           </div>
           <span className="text-[11px] text-[#5C615D] mt-1 block">Open tasks (todo + in progress)</span>
         </div>
@@ -227,7 +235,11 @@ export const DashboardView: React.FC = () => {
           </button>
         </div>
 
-        {recentDocs.length === 0 ? (
+        {!hasData ? (
+          <div className="text-center py-8 text-[#5C615D] text-xs">
+            {loading ? 'Loading workspace documents…' : loadError ? 'Workspace documents are unavailable.' : 'Attach a workspace to view recent documents.'}
+          </div>
+        ) : recentDocs.length === 0 ? (
           <div className="text-center py-8 text-[#5C615D] text-xs">No documents indexed yet. Tap 'Upload Docs' above to begin.</div>
         ) : (
           <div className="space-y-2.5">

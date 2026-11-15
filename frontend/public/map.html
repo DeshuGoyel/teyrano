@@ -3,19 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teyrano Live Market Map — Where Housing Is Actually Listed</title>
-<meta name="description" content="A world map of the markets where Teyrano holds live, verified listing inventory. Every marker is read from the ledger and refreshed as it changes — no fabricated homes, no invented prices.">
+<title>Teyrano Catalogue Map — Markets with Active Listings</title>
+<meta name="description" content="An approximate city-level view of active listing records in the Teyrano catalogue snapshot. Not a complete market inventory or a real-time availability feed.">
 <link rel="canonical" href="https://teyrano.com/map.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Teyrano Live Market Map">
-<meta property="og:description" content="A world map of the markets where Teyrano holds live listing inventory, read straight from the ledger and refreshed as it changes.">
+<meta property="og:title" content="Teyrano Catalogue Map">
+<meta property="og:description" content="Approximate city-centre locations for markets represented in a Teyrano catalogue snapshot. Not a complete inventory or real-time availability.">
 <meta property="og:url" content="https://teyrano.com/map.html">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Teyrano Live Market Map">
-<meta name="twitter:description" content="A world map of the markets where Teyrano holds live listing inventory, read straight from the ledger and refreshed as it changes.">
+<meta property="og:image" content="https://teyrano.com/share/teyrano-social-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teyrano — Property decisions, with clarity.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Teyrano Catalogue Map">
+<meta name="twitter:description" content="Approximate city-centre locations for markets represented in a Teyrano catalogue snapshot. Not a complete inventory or real-time availability.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5igTRWCkP0=" crossorigin="anonymous">
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <style>
   :root{
     --bg:#ffffff;--surface:#ffffff;--surface2:#f7f6f3;--ink:#1d1f1e;--ink2:#4a4f4c;
@@ -51,13 +56,20 @@
   .dot.stale{background:#9a5b00}
   .dot.err{background:#c03a2b}
   .demo{background:#fdf2e2;color:#9a5b00;border-radius:999px;padding:3px 12px;font-weight:700;font-size:12px}
-  #map{height:62vh;min-height:380px;border-radius:16px;border:1px solid var(--line);background:var(--surface2)}
+  #map{position:relative;height:62vh;min-height:380px;border-radius:16px;border:1px solid var(--line);background:var(--surface2)}
   .fallback{padding:26px;color:var(--mute);background:var(--surface);border:1px dashed var(--line2);border-radius:16px}
+  .tile-fallback{position:absolute;z-index:1000;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e2b3ab;border-radius:12px;background:var(--surface);color:#8e2a21;box-shadow:0 2px 12px rgba(0,0,0,.15);font-size:13px}
+  .tile-fallback[hidden]{display:none}
+  .tile-fallback button{flex:none;min-height:40px;padding:7px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+  .tile-fallback button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:18px 0}
   .card h2{font-size:18px;margin:0 0 8px}
   .markets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .mk{background:var(--surface2);border:1px solid var(--line);border-radius:999px;
     padding:5px 13px;font-size:13px;color:var(--ink)}
+  a.mk{text-decoration:none;font-weight:600}
+  a.mk:hover{border-color:var(--line2);background:var(--surface)}
+  a.mk:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
   .empty{padding:26px;text-align:center;color:var(--mute)}
   .note{font-size:12.5px;color:var(--mute);margin-top:10px}
   footer.top{color:var(--mute);font-size:12.5px;margin:26px 0 40px}
@@ -108,51 +120,48 @@
     <a class="logo" href="/">Teyrano</a>
     <nav>
       <a href="/">Home</a>
-      <a href="/#homes">Buy</a>
+      <a href="/browse.html">Browse homes</a>
       <a href="/#map-sec">Market map</a>
       <a href="/app.html">Workspace</a>
       <button type="button" id="themeBtn" class="theme-btn" aria-pressed="false" aria-label="Switch to dark theme">☽ Dark</button>
     </nav>
   </header>
 
-  <h1>Live market map</h1>
-  <p class="sub">This map shows the markets where Teyrano currently holds live listing
-    inventory. It is read directly from our ledger and refreshed in the background as the
-    ledger changes, so what you see is what is actually listed — not a demonstration set.
-    Each marker stands for a whole market, placed at an approximate city centre; a market
-    is never pinned to an exact address, and no home's precise location is ever published.
-    If a region has homes we have not mapped yet, it is listed below as unmapped rather
-    than given a guessed coordinate.</p>
+  <main>
+  <h1>Markets in the catalogue</h1>
+  <p class="sub">This page reads a catalogue snapshot from Teyrano's database. Each marker
+    represents a city with ACTIVE catalogue listings and uses a curated approximate city
+    centre. A marker never identifies a home or its exact location. This catalogue is not
+    a complete inventory of any country's housing market, and the map is not a real-time
+    availability feed. Cities without a curated centre stay in the list below without a pin.</p>
 
-  <div class="status" id="status"><span class="dot" id="dot"></span><span id="statustext">Connecting to the ledger…</span></div>
+  <div class="status" id="status"><span class="dot" id="dot"></span><span id="statustext">Connecting to the catalogue…</span></div>
 
   <div id="map"></div>
 
   <div class="card">
-    <h2 id="listhead">Markets with live inventory</h2>
-    <div class="markets" id="mlist"><span class="empty">Loading…</span></div>
+    <h2 id="listhead">Cities in this catalogue snapshot</h2>
+    <div class="markets" id="mlist"><span class="empty">Loading catalogue markets…</span></div>
     <p class="note" id="unplaced"></p>
-    <p class="note">Markers are placed at a city's approximate centre from a curated list of
-      public geography. They are not the location of any property, and a city centre is the
-      most that can honestly be said about a whole market.</p>
+    <p class="note" id="mapnote">Markers use approximate city-centre coordinates, not home locations. A snapshot read time is not an availability guarantee.</p>
+    <p class="note">Select a city to open catalogue results filtered by its city and country/region code. Counts represent ACTIVE rows returned by this database snapshot, not all homes available in that wider market. Listing details are on the catalogue page; this map summarizes cities only.</p>
   </div>
 
   <div class="card">
     <h2>Why this page can look empty</h2>
-    <p class="sub" style="margin:0">An empty map here is the truth, not a fault. Teyrano only
-      draws a marker where a real, published listing exists in the database behind this
-      deployment. Inventory arrives when owners push their own listings through our consent-
-      guarded intake and a reviewer publishes them — nothing is seeded, and no market page or
-      marker is ever generated from a sample. Until a market has live inventory, it simply
-      does not appear. The market map on the home page reads this same live feed; this page
-      is its full-screen version.</p>
+    <p class="sub" style="margin:0">An empty map means this database snapshot has no ACTIVE
+      catalogue listings in a city with a curated centre. It does not mean that a housing
+      market is empty or unavailable. Teyrano does not claim comprehensive global inventory
+      here. A city without a curated centre remains listed as unmapped rather than receiving
+      a guessed point.</p>
   </div>
+  </main>
 
-  <footer class="top" id="foot">Teyrano — a market map drawn only from what the ledger holds.</footer>
+  <footer class="top" id="foot">Approximate city-level locations from a catalogue snapshot; not a complete market map or real-time availability service.</footer>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-I1nTg78tSrZev3kjvfdM5A5Ak/blglGzlaZANLPDl3I=" crossorigin="anonymous"></script>
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 (function () {
   'use strict';
@@ -166,8 +175,17 @@
   var unplacedEl = document.getElementById('unplaced');
   var listhead = document.getElementById('listhead');
 
+  function catalogueCityHref(city, countryCode) {
+    return '/browse.html#/search?city=' + encodeURIComponent(city)
+      + (countryCode ? '&country_code=' + encodeURIComponent(countryCode) : '');
+  }
+
   var map = null;
   var tileLayer = null;
+  var tileFailed = false;
+  var tileStatus = null;
+  var tileMessage = null;
+  var tileRetry = null;
   var markers = [];
   var lastGood = null;
 
@@ -203,59 +221,105 @@
     if (typeof L === 'undefined') return false;
     if (map) return true;
     map = L.map('map', { worldCopyJump: true, scrollWheelZoom: false }).setView([24, 45], 3);
+    tileStatus = document.createElement('div');
+    tileStatus.className = 'tile-fallback';
+    tileStatus.setAttribute('role', 'alert');
+    tileStatus.hidden = true;
+    tileMessage = document.createElement('span');
+    tileMessage.textContent = 'Map tiles could not be loaded. The city list remains available.';
+    tileRetry = document.createElement('button');
+    tileRetry.type = 'button';
+    tileRetry.textContent = 'Retry map tiles';
+    tileRetry.addEventListener('click', function () {
+      tileFailed = false;
+      tileMessage.textContent = 'Retrying map tiles…';
+      tileRetry.disabled = true;
+      tileLayer.redraw();
+    });
+    tileStatus.appendChild(tileMessage);
+    tileStatus.appendChild(tileRetry);
+    map.getContainer().appendChild(tileStatus);
+
     tileLayer = L.tileLayer(tilesUrl, {
       attribution: attribution,
       maxZoom: 19
-    }).addTo(map);
+    });
+    tileLayer.on('tileerror', function () {
+      tileFailed = true;
+      tileMessage.textContent = 'Map tiles could not be loaded. The city list remains available.';
+      tileRetry.disabled = false;
+      tileStatus.hidden = false;
+    });
+    tileLayer.on('load', function () {
+      if (!tileFailed) {
+        tileStatus.hidden = true;
+        tileRetry.disabled = false;
+      }
+    });
+    tileLayer.addTo(map);
     return true;
   }
 
   function draw(data) {
     lastGood = data;
 
-    // The crawlable list is refreshed from live data whenever it arrives.
+    // Keep the market list in sync with the catalogue snapshot; no home coordinates are used.
     var markets = data.markets || [];
     if (markets.length) {
-      listhead.textContent = 'Markets with live inventory (' + markets.length + ')';
+      listhead.textContent = 'Cities in this catalogue snapshot (' + markets.length + ')';
       mlist.textContent = '';
       markets.forEach(function (m) {
-        var span = document.createElement('span');
-        span.className = 'mk';
-        span.textContent = m.city + (m.country_code ? ', ' + m.country_code : '') + ' — ' + m.homes + ' home' + (m.homes === 1 ? '' : 's');
-        mlist.appendChild(span);
+        var link = document.createElement('a');
+        link.className = 'mk';
+        link.href = catalogueCityHref(m.city, m.country_code);
+        link.textContent = m.city + (m.country_code ? ', ' + m.country_code : '') + ' — ' + m.homes + ' active listing' + (m.homes === 1 ? '' : 's');
+        mlist.appendChild(link);
       });
     } else {
-      listhead.textContent = 'Markets with live inventory';
-      mlist.innerHTML = '<div class="empty">No market has live inventory on this deployment yet.</div>';
+      listhead.textContent = 'Cities in this catalogue snapshot';
+      mlist.innerHTML = '<div class="empty">No city has active listings in this catalogue snapshot yet.</div>';
     }
+
+    if (data.note) document.getElementById('mapnote').textContent = data.note;
 
     var unplaced = data.unplaced || [];
     if (unplaced.length) {
-      var names = unplaced.map(function (u) {
-        return u.city + ' (' + u.homes + ')';
-      }).join(', ');
-      unplacedEl.textContent = 'Listed but not mapped (no curated city centre yet): ' + names + '.';
+      unplacedEl.textContent = '';
+      var unplacedLabel = document.createElement('span');
+      unplacedLabel.textContent = 'Active catalogue cities not mapped (no curated city centre): ';
+      unplacedEl.appendChild(unplacedLabel);
+      unplaced.forEach(function (u, index) {
+        if (index) unplacedEl.appendChild(document.createTextNode(', '));
+        var link = document.createElement('a');
+        link.href = catalogueCityHref(u.city, u.country_code);
+        link.textContent = u.city + (u.country_code ? ', ' + u.country_code : '') + ' (' + u.homes + ')';
+        unplacedEl.appendChild(link);
+      });
+      unplacedEl.appendChild(document.createTextNode('.'));
     } else {
       unplacedEl.textContent = '';
     }
 
+    var badge = document.getElementById('demobadge');
     if (data.demo) {
-      setStatus('stale', 'Sample inventory — this is not live data.');
-      var badge = document.createElement('span');
-      badge.className = 'demo';
-      badge.textContent = 'Sample data';
-      if (!document.getElementById('demobadge')) {
+      setStatus('stale', 'Sample catalogue snapshot — not current listing availability; refresh check every ' + (POLL_MS / 1000) + 's.');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'demo';
+        badge.textContent = 'Sample snapshot';
         badge.id = 'demobadge';
         statustext.parentNode.insertBefore(badge, statustext.nextSibling);
       }
+    } else if (badge) {
+      badge.remove();
     }
 
     if (!ensureMap(data.tiles_url, data.attribution)) {
       var el = document.getElementById('map');
       el.className = '';
-      el.innerHTML = '<div class="fallback">The interactive map needs the Leaflet library and '
-        + 'map tiles from a CDN, and that request did not complete — offline, or blocked by the '
-        + 'network. The list above is still real and was read from the ledger.</div>';
+      el.innerHTML = '<div class="fallback">The interactive map is unavailable in this browser. '
+        + 'The market list above still shows the '
+        + 'catalogue data that was read.</div>';
       return;
     }
 
@@ -269,9 +333,11 @@
         fillOpacity: 0.55
       }).addTo(map);
       var lines = '<b>' + esc(m.city) + (m.country_code ? ', ' + esc(m.country_code) : '') + '</b><br>'
-        + m.homes + ' live home' + (m.homes === 1 ? '' : 's') + '<br>'
+        + m.homes + ' active catalogue listing' + (m.homes === 1 ? '' : 's') + '<br>'
         + esc(priceSummary(m.price_range)) + '<br>'
-        + m.checks_passed + ' of ' + m.checks_possible + ' registry checks passed';
+        + m.checks_passed + ' of ' + m.checks_possible + ' recorded check results marked passed<br>'
+        + 'Approximate city centre; not a home location.<br>'
+        + '<a href="' + esc(catalogueCityHref(m.city, m.country_code)) + '">Browse this city in the catalogue</a>';
       marker.bindPopup(lines);
       markers.push(marker);
     });
@@ -293,18 +359,20 @@
         var asOf = data.snapshot_at ? new Date(data.snapshot_at) : null;
         var stamp = asOf && !isNaN(asOf) ? asOf.toUTCString() : 'unknown time';
         if (!data.demo) {
-          setStatus('live', 'Live — data as of ' + stamp + ' (refreshes every ' + (POLL_MS / 1000) + 's).');
+          setStatus('live', 'Catalogue snapshot read at ' + stamp + '. Not real-time availability; refresh check every ' + (POLL_MS / 1000) + 's.');
         }
         draw(data);
       })
       .catch(function () {
         if (lastGood) {
-          setStatus('err', 'Could not refresh. Showing the last data received.');
+          setStatus('err', 'Could not refresh. Showing the last catalogue snapshot received.');
         } else {
-          setStatus('err', 'The live feed is not reachable right now, so nothing is shown rather than a guess.');
+          setStatus('err', 'The catalogue map is not reachable right now, so nothing is shown rather than a guess.');
+          listhead.textContent = 'Catalogue snapshot unavailable';
+          mlist.innerHTML = '<span class="empty">No cities are shown because the catalogue snapshot could not be read.</span>';
           if (!map && typeof L !== 'undefined') {
             var el = document.getElementById('map');
-            el.innerHTML = '<div class="fallback">No live inventory could be read. Nothing is drawn instead of fabricated.</div>';
+            el.innerHTML = '<div class="fallback">No catalogue snapshot could be read. Nothing is drawn instead of fabricated.</div>';
           }
         }
       });

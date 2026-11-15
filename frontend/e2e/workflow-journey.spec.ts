@@ -261,7 +261,7 @@ test.describe('console workflow journey', () => {
     //    through the reloaded room detail, never an optimistic echo.
     await page.goto('/app.html#/deal-room');
     await page.reload(); // fragment-only goto is same-document; reload re-boots on the deep link
-    await expect(page.getByRole('heading', { name: 'Deal Room & Escrow' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deal Room & Milestones' })).toBeVisible();
     // The thread renders in the audit-feed sub-view; switch to it first.
     await page.getByRole('button', { name: 'Deal Room Audit Feed' }).click();
     await expect(page.getByText('Offer accepted; moving to legal verification.')).toBeVisible();

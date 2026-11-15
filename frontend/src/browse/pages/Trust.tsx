@@ -5,9 +5,9 @@ const PAGES: Record<string, { title: string; secs: [string, string][] }> = {
   'how-we-verify': {
     title: 'How we verify',
     secs: [
-      ['The seven checks', 'The real product runs a named checklist per home (title, encumbrance, RERA/DLD status, approvals, developer history, litigation, utility dues) and shows each check with its source and date. In this design preview the checks are sample illustrations only — nothing is verified yet, and a card never claims otherwise.'],
-      ['What "verified" will require', 'A check is only shown as verified when it carries a retrievable source and a review date. Sample rows deliberately show "in progress" and "exception" states so the UI for bad news is built now, not bolted on later.'],
-      ['Who reviews the rules', 'Fee and eligibility rules are planned to be reviewed by licensed local counsel and version-published. The rules in this build are simplified illustrative sets, labelled with a version and review date.'],
+      ['The seven checks', 'The intended checklist has up to seven categories: title, encumbrance, RERA/DLD status, approvals, developer history, litigation and utility dues. These preview rows are illustrations, not registry results. The current catalogue shows only check records actually filed, with a source and date when provided; a filed entry does not prove an independent third-party check.'],
+      ['What "verified" will require', 'A future independently verified check needs a retrievable source, reviewer and date, plus a defined review process. This preview does not supply that proof; its sample rows only demonstrate status designs.'],
+      ['Who reviews the rules', 'Qualified local-counsel review is planned, not connected here. The rule sets are simplified, version-labelled illustrations; displayed dates identify sample data, not legal approval. No live registry figures are connected.'],
     ],
   },
   about: {

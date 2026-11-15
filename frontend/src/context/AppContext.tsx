@@ -31,9 +31,9 @@ const KNOWN_TABS: readonly NavTab[] = [
 ];
 
 /**
- * R1: minimal `#/<tab>` initial read - deep links and bookmarks land on the view
- * they name (or the honest "not enabled" panel when its labs module is off).
- * This is an initial value, not a router: in-app navigation stays state-driven.
+ * Minimal `#/<tab>` routing: deep links and bookmarks land on the view they name
+ * (or the honest "not enabled" panel when its labs module is off). The hash only
+ * selects a view; it never changes authentication or workspace authorization.
  */
 export function initialTabFromHash(hash: string): NavTab {
   const match = /^#\/?([a-z-]+)$/.exec(hash || '');
@@ -59,10 +59,11 @@ interface AppContextType {
   setCurrentWorkspace: (ws: Workspace | null) => void;
   setRole: (role: Role) => void;
   login: (email: string, password: string) => Promise<void>;
+  completeGoogleLogin: (code: string) => Promise<void>;
   register: (email: string, name: string, password: string) => Promise<void>;
   loginAs: (role: Role) => Promise<void>;
   updateProfile: (patch: { name?: string; phone?: string }) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   toast: { message: string; type: 'success' | 'error' | 'info' } | null;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -79,9 +80,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWorkspace, setCurrentWorkspaceState] = useState<Workspace | null>(null);
-  const [activeTab, setActiveTab] = useState<NavTab>(() => initialTabFromHash(window.location.hash));
+  const [activeTab, setActiveTabState] = useState<NavTab>(() => initialTabFromHash(window.location.hash));
   const [initialized, setInitialized] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+
+  const setActiveTab = useCallback((tab: NavTab) => {
+    if (tab === activeTab) return;
+    const nextHash = `#/${tab}`;
+    if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
+    setActiveTabState(tab);
+  }, [activeTab]);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToast({ message, type });
@@ -100,6 +108,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentWorkspaceState(ws);
     setRole(ws?.role ?? 'viewer');
     api.setActiveWorkspace(ws?.id ?? null);
+  }, []);
+
+  useEffect(() => {
+    const restoreTabFromUrl = () => setActiveTabState(initialTabFromHash(window.location.hash));
+    window.addEventListener('popstate', restoreTabFromUrl);
+    window.addEventListener('hashchange', restoreTabFromUrl);
+    return () => {
+      window.removeEventListener('popstate', restoreTabFromUrl);
+      window.removeEventListener('hashchange', restoreTabFromUrl);
+    };
   }, []);
 
   const applySession = useCallback((profile: User, wsList: Workspace[]) => {
@@ -133,6 +151,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const login = async (email: string, password: string) => {
     await api.login(email, password);
+    const [profile, wsList] = await Promise.all([api.getMe(), api.getWorkspaces()]);
+    applySession(profile, wsList);
+  };
+
+  const completeGoogleLogin = async (code: string) => {
+    await api.completeGoogleLogin(code);
     const [profile, wsList] = await Promise.all([api.getMe(), api.getWorkspaces()]);
     applySession(profile, wsList);
   };
@@ -172,12 +196,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const logout = () => {
-    api.setToken(null);
+  const logout = async () => {
+    const serverLogout = api.logout();
     setUser(null);
     setWorkspaces([]);
     setCurrentWorkspace(null);
-    showToast('Signed out', 'info');
+    const serverRevoked = await serverLogout;
+    showToast(
+      serverRevoked ? 'Signed out' : 'Signed out here; server session revocation could not be confirmed',
+      serverRevoked ? 'info' : 'error',
+    );
   };
 
   const updateProfile = async (patch: { name?: string; phone?: string }) => {
@@ -206,6 +234,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentWorkspace,
         setRole,
         login,
+        completeGoogleLogin,
         register,
         loginAs,
         updateProfile,

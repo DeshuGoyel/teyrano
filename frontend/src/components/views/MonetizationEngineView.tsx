@@ -169,13 +169,12 @@ export const MonetizationEngineView: React.FC = () => {
             </div>
           </div>
           <p className="text-[11px] text-[#5C615D]">
-            The platform is non-custodial. Token deposits are verified against the payment gateway (Razorpay with an
-            HMAC signature, Stripe by event), and a hold can only be released once every registry condition is
-            verified and a platform escrow officer signs the release.
+            No escrow partner account is connected yet. Teyrano does not hold or route funds; a hold or manually
+            entered bank reference is a workspace record, not proof of payment, custody, or registry verification.
           </p>
           <p className="text-[11px] text-[#5C615D]">
-            No platform fee is charged on escrow today; the facilitation line in the model below is an assumption, not
-            an invoice.
+            Provider-backed deposit verification and release are unavailable until an approved provider is connected.
+            No platform fee is charged on escrow today; the facilitation line below is an assumption, not an invoice.
           </p>
         </div>
       </div>

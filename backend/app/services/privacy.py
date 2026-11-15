@@ -97,6 +97,7 @@ from app.models.models import (
     User,
     Workspace,
 )
+from app.models.oauth import OAuthIdentity, OAuthLoginTransaction
 from app.models.privacy import DeletionRequest, ExportJob
 from app.models.property import (
     Listing,
@@ -159,6 +160,7 @@ def _serialize(obj: Any, fields: Iterable[str]) -> dict:
 # refresh_tokens.token_hash, integrations.config_encrypted, chunks.embedding.
 _USER_FIELDS = ("id", "email", "name", "phone", "is_admin", "created_at", "password_changed_at", "erased_at")
 _SESSION_FIELDS = ("id", "created_at", "expires_at", "revoked_at", "user_agent")
+_OAUTH_IDENTITY_FIELDS = ("issuer", "subject", "created_at")
 _WORKSPACE_FIELDS = ("id", "name", "plan", "created_at")
 _MEMBERSHIP_FIELDS = ("id", "workspace_id", "role", "created_at")
 _DOCUMENT_FIELDS = ("id", "workspace_id", "title", "type", "source_url", "status", "checksum", "file_size", "created_at", "updated_at")
@@ -275,6 +277,7 @@ async def build_export_payload(db: AsyncSession, user: User) -> tuple[dict, dict
     sections["profile"] = [_serialize(user, _USER_FIELDS)]
     counts["profile"] = 1
     await collect("sessions", select(RefreshToken).where(RefreshToken.user_id == uid), _SESSION_FIELDS)
+    await collect("oauth_identities", select(OAuthIdentity).where(OAuthIdentity.user_id == uid), _OAUTH_IDENTITY_FIELDS)
     await collect("audit_log", select(AuditLog).where(AuditLog.user_id == uid).order_by(AuditLog.created_at), _AUDIT_FIELDS)
     await collect("deletion_requests", select(DeletionRequest).where(DeletionRequest.user_id == uid).order_by(DeletionRequest.requested_at), _DELETION_REQUEST_FIELDS)
 
@@ -563,6 +566,14 @@ async def erase_account(db: AsyncSession, user: User) -> dict:
         db, select(func.count(RefreshToken.id)).where(RefreshToken.user_id == uid)
     )
     await db.execute(delete(RefreshToken).where(RefreshToken.user_id == uid))
+
+    # External provider subjects and unredeemed login grants are identifying
+    # credentials too; erase them instead of relying only on the tombstone gate.
+    scope["oauth_identities_removed"] = await _count(
+        db, select(func.count(OAuthIdentity.id)).where(OAuthIdentity.user_id == uid)
+    )
+    await db.execute(delete(OAuthIdentity).where(OAuthIdentity.user_id == uid))
+    await db.execute(delete(OAuthLoginTransaction).where(OAuthLoginTransaction.user_id == uid))
 
     # Memberships are removed after the ownership handbacks above have read them.
     scope["memberships_removed"] = await _count(

@@ -120,4 +120,40 @@ test.describe('public site', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('the primary destinations are available through a keyboard-operable mobile menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubFeeds(page);
+    await page.goto('/');
+
+    const navigation = page.getByRole('navigation', { name: 'Primary' });
+    const menu = page.locator('#mobileNavToggle');
+    await expect(navigation).toBeHidden();
+    await expect(menu).toBeVisible();
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(navigation).toBeVisible();
+    for (const name of ['Buy', 'Map', 'How we verify', 'Costs', 'For agents']) {
+      await expect(navigation.getByRole('link', { name, exact: true })).toBeVisible();
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(navigation).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused();
+  });
+
+  test('a mobile menu link closes after activation while desktop navigation stays visible', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubFeeds(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Buy' }).click();
+    await expect(page).toHaveURL(/#homes$/);
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
+  });
 });

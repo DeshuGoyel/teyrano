@@ -1,8 +1,7 @@
-"""Licensed Escrow Milestone Tracker test suite (Slice S09).
+"""Workspace-scoped milestone record test suite (Slice S09).
 
-Enforces Hard Rule #1:
-- Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds.
-- Milestone tracking is non-custodial and displays partner-attested progress only.
+The tracker stores user-entered milestone statements only; no payment or escrow
+provider is connected, and Teyrano never holds customer funds.
 - Strict authorization and sequential prerequisite checks protect milestone progression.
 - Full audit event logging on every attestation.
 """
@@ -124,7 +123,7 @@ async def test_escrow_tracker_isolation_and_unauthorized_party(async_client: Asy
 
 
 async def test_escrow_tracker_defaults_and_disclaimer(async_client: AsyncClient):
-    """Both buyer and seller can view the escrow tracker with all 5 milestones and statutory custody disclaimer."""
+    """Both parties see a provider-free local milestone log and its explicit limitations."""
     _, seller_hdr = await _register(async_client, "seller.escrow2@secmail.io")
     _, buyer_hdr = await _register(async_client, "buyer.escrow2@secmail.io")
 
@@ -138,9 +137,11 @@ async def test_escrow_tracker_defaults_and_disclaimer(async_client: AsyncClient)
     assert data["total_count"] == 5
     assert data["completed_count"] == 0
     assert data["current_milestone_key"] == "deposit_initiated"
-    assert "never holds customer funds" in data["custody_disclaimer"].lower()
-    assert "Emirates NBD" in data["escrow_partner"] or "DLD" in data["escrow_partner"]
-    assert data["escrow_license"] == "DLD-ESC-2024-8891"
+    assert "does not hold or move customer funds" in data["custody_disclaimer"].lower()
+    assert "no payment gateway or escrow provider is connected" in data["custody_disclaimer"].lower()
+    assert data["escrow_partner"] is None
+    assert data["escrow_license"] is None
+    assert data["escrow_reference"] is None
 
     # Verify all 5 canonical milestones are present in order
     milestones = data["milestones"]
@@ -156,6 +157,9 @@ async def test_escrow_tracker_defaults_and_disclaimer(async_client: AsyncClient)
         assert milestones[i]["milestone_key"] == expected_key
         assert milestones[i]["order_index"] == i + 1
         assert milestones[i]["status"] == "pending"
+        assert milestones[i]["partner_name"] is None
+        assert milestones[i]["partner_license"] is None
+        assert milestones[i]["attested_by_role"] is None
 
 
 async def test_escrow_tracker_cannot_skip_prerequisite_milestones(async_client: AsyncClient):
@@ -196,7 +200,7 @@ async def test_escrow_tracker_full_progression_and_audit(async_client: AsyncClie
 
     room_id = await _open_deal_room(async_client, seller_hdr, buyer_hdr)
 
-    # Step 1: Buyer initiates deposit
+    # Step 1: Buyer records a report; no payment is initiated by this endpoint.
     res1 = await async_client.post(
         f"{DEALS}/rooms/{room_id}/escrow-tracker/attest",
         headers=buyer_hdr,
@@ -211,7 +215,8 @@ async def test_escrow_tracker_full_progression_and_audit(async_client: AsyncClie
     data1 = res1.json()
     assert data1["completed_count"] == 1
     assert data1["current_milestone_key"] == "partner_kyc_approved"
-    assert data1["earnest_money_status"] == "initiated"
+    assert data1["earnest_money_status"] == "reported"
+    assert data1["milestones"][0]["attested_by_role"] == "Buyer"
 
     # Step 2: Escrow Officer attests partner KYC approval
     res2 = await async_client.post(
@@ -227,7 +232,7 @@ async def test_escrow_tracker_full_progression_and_audit(async_client: AsyncClie
     assert res2.status_code == 200, res2.text
     assert res2.json()["completed_count"] == 2
 
-    # Step 3: Partner confirms funds locked in fiduciary vault
+    # Step 3: An administrator records a claimed custody status; this is not a provider confirmation.
     res3 = await async_client.post(
         f"{DEALS}/rooms/{room_id}/escrow-tracker/attest",
         headers=admin_hdr,
@@ -241,9 +246,9 @@ async def test_escrow_tracker_full_progression_and_audit(async_client: AsyncClie
     assert res3.status_code == 200, res3.text
     data3 = res3.json()
     assert data3["completed_count"] == 3
-    assert data3["earnest_money_status"] == "funded"
+    assert data3["earnest_money_status"] == "funding_reported"
 
-    # Step 4: Title transfer executed by registrar
+    # Step 4: Record a title-transfer statement.
     res4 = await async_client.post(
         f"{DEALS}/rooms/{room_id}/escrow-tracker/attest",
         headers=admin_hdr,
@@ -257,7 +262,7 @@ async def test_escrow_tracker_full_progression_and_audit(async_client: AsyncClie
     assert res4.status_code == 200, res4.text
     assert res4.json()["completed_count"] == 4
 
-    # Step 5: Final disbursement
+    # Step 5: Record a disbursement statement.
     res5 = await async_client.post(
         f"{DEALS}/rooms/{room_id}/escrow-tracker/attest",
         headers=admin_hdr,
@@ -271,7 +276,7 @@ async def test_escrow_tracker_full_progression_and_audit(async_client: AsyncClie
     assert res5.status_code == 200, res5.text
     data5 = res5.json()
     assert data5["completed_count"] == 5
-    assert data5["earnest_money_status"] == "released"
+    assert data5["earnest_money_status"] == "release_reported"
     assert data5["milestones"][4]["status"] == "completed"
 
     # Verify audit logs in database

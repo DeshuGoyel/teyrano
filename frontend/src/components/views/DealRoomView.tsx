@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   FileText,
-  ShieldCheck,
   CheckCircle2,
   Clock,
   AlertCircle,
@@ -142,7 +141,7 @@ export const DealRoomView: React.FC = () => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
 
-  // Licensed Escrow Tracker state (S09)
+  // Workspace-scoped milestone records; no payment or escrow provider is connected.
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
   const [escrowLoading, setEscrowLoading] = useState(false);
   const [escrowError, setEscrowError] = useState<string | null>(null);
@@ -241,7 +240,6 @@ export const DealRoomView: React.FC = () => {
       const updated = await api.attestEscrowMilestone(selectedId, {
         milestone_key: milestoneKey,
         status: 'completed',
-        partner_reference: `DEP-TXN-${Date.now().toString().slice(-6)}`,
       });
       setEscrowTracker(updated);
       await reloadDetail(selectedId);
@@ -304,13 +302,13 @@ export const DealRoomView: React.FC = () => {
       <div>
         <div className="flex items-center space-x-2">
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
-            Escrow &amp; Transactions
+            Deal-room workflow
           </span>
           <span className="text-xs text-[#5C615D]">Milestones • documents • participants</span>
         </div>
-        <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Deal Room &amp; Escrow</h2>
+        <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Deal Room &amp; Milestones</h2>
         <p className="text-sm text-[#5C615D]">
-          Every step of a transaction in one room, visible only to its buyer, seller and invited participants.
+          Workspace-scoped records for milestones, documents and participants. Teyrano is not an escrow or payment service.
         </p>
       </div>
 
@@ -328,8 +326,8 @@ export const DealRoomView: React.FC = () => {
           <Lock className="w-6 h-6 text-[#5C615D] mx-auto" />
           <h3 className="text-sm font-bold text-[#4A4F4C]">No deal rooms yet</h3>
           <p className="text-xs text-[#5C615D] max-w-md mx-auto">
-            A deal room is created when an offer is accepted and both parties enter transaction mode. Rooms are
-            visible only to their buyer, seller and invited participants.
+            Deal rooms are workspace records for authorized transaction workflows; this screen does not submit offers
+            or payments. Rooms are visible only to their buyer, seller and invited participants.
           </p>
         </div>
       )}
@@ -388,7 +386,7 @@ export const DealRoomView: React.FC = () => {
                   </span>
                 </div>
                 <div className="border-l border-[#E8E6E1] pl-4">
-                  <span className="text-[10px] uppercase font-bold text-[#0E7A55] block">Earnest Money</span>
+                  <span className="text-[10px] uppercase font-bold text-[#0E7A55] block">Deposit amount (recorded)</span>
                   <span className="text-sm font-bold text-[#0A6346]">
                     {formatMoney(detail.earnest_money_amount, detail.currency)}
                   </span>
@@ -399,7 +397,7 @@ export const DealRoomView: React.FC = () => {
                     onClick={() => setActiveTab('escrow')}
                     className="mt-1 text-[11px] font-bold text-[#0E7A55] hover:text-[#0A6346] underline flex items-center space-x-1"
                   >
-                    <span>View Escrow Tracker</span>
+                    <span>View milestone records</span>
                   </button>
                 </div>
               </div>
@@ -461,10 +459,9 @@ export const DealRoomView: React.FC = () => {
                 </div>
               ))}
               {detail.escrow_partner && (
-                <div className="px-2.5 py-1 rounded-xl border border-[#AFD5C6] bg-[#E5F3EC] text-xs font-medium flex items-center space-x-1.5 text-[#0A6346]">
-                  <ShieldCheck className="w-3 h-3" />
+                <div className="px-2.5 py-1 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-xs font-medium flex items-center space-x-1.5 text-[#4A4F4C]">
                   <span>
-                    <strong>Escrow:</strong> {detail.escrow_partner}
+                    <strong>Partner name recorded (unverified):</strong> {detail.escrow_partner}
                   </span>
                 </div>
               )}
@@ -484,7 +481,7 @@ export const DealRoomView: React.FC = () => {
                 }`}
               >
                 {t === 'escrow'
-                  ? 'Licensed Escrow Tracker'
+                  ? 'Milestone Tracker'
                   : t === 'milestones'
                   ? 'Transaction Milestones'
                   : t === 'documents'
@@ -497,16 +494,16 @@ export const DealRoomView: React.FC = () => {
           {/* View Content */}
           {activeTab === 'escrow' && (
             <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-xl space-y-6">
-              {/* Hard Rule #1 Non-Custodial Disclaimer Banner */}
-              <div className="p-4 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-3">
-                <ShieldCheck className="w-5 h-5 text-[#0A6346] shrink-0 mt-0.5" />
+              {/* Provider status: this surface records user statements only. */}
+              <div className="p-4 rounded-2xl bg-[#FDF2E2] border border-[#E8D4AE] flex items-start space-x-3">
+                <AlertCircle className="w-5 h-5 text-[#9A5B00] shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <h4 className="text-xs font-bold text-[#0A6346] uppercase tracking-wider">
-                    Licensed Escrow Partner · Non-Custodial Guarantee
+                  <h4 className="text-xs font-bold text-[#9A5B00] uppercase tracking-wider">
+                    Record-only tracker · no payment or escrow provider connected
                   </h4>
                   <p className="text-xs text-[#1D1F1E]">
                     {escrowTracker?.custody_disclaimer ||
-                      'Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners.'}
+                      'Teyrano does not hold or move customer funds. No payment gateway or escrow provider is connected. This workspace stores manually recorded milestone statements; they are not payment confirmation, proof of custody, or independent registry verification.'}
                   </p>
                 </div>
               </div>
@@ -526,42 +523,40 @@ export const DealRoomView: React.FC = () => {
               )}
 
               {escrowLoading && !escrowTracker && (
-                <div className="text-xs text-[#5C615D] py-6 text-center">Loading licensed escrow tracker…</div>
+                <div className="text-xs text-[#5C615D] py-6 text-center">Loading milestone records…</div>
               )}
 
               {escrowTracker && (
                 <>
-                  {/* Partner Trust Certificate Card */}
+                  {/* Partner fields are only user-supplied records, never a trust certificate. */}
                   <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
-                          Licensed Trustee
-                        </span>
-                        <span className="text-xs font-semibold text-[#1D1F1E]">
-                          {escrowTracker.escrow_partner || 'Licensed Escrow Partner'}
-                        </span>
-                      </div>
+                      <span className="text-[10px] uppercase font-bold text-[#5C615D]">Partner information</span>
+                      <p className="text-xs font-semibold text-[#1D1F1E]">
+                        {escrowTracker.escrow_partner
+                          ? `Name entered for this deal: ${escrowTracker.escrow_partner}`
+                          : 'No partner name recorded'}
+                      </p>
                       <p className="text-[11px] text-[#5C615D]">
-                        License: <span className="font-mono text-[#1D1F1E] font-semibold">{escrowTracker.escrow_license || 'REG-ESC-TRUSTEE'}</span> • Reference:{' '}
-                        <span className="font-mono text-[#1D1F1E] font-semibold">{escrowTracker.escrow_reference || 'ESC-REF'}</span>
+                        Partner identity, licence and any supplied reference are not verified by Teyrano.
+                        {escrowTracker.escrow_reference ? ` Reference entered: ${escrowTracker.escrow_reference}` : ''}
                       </p>
                     </div>
 
                     <div className="flex items-center space-x-4 border-t md:border-t-0 md:border-l border-[#E8E6E1] pt-3 md:pt-0 md:pl-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Milestones Completed</span>
-                        <span className="text-base font-extrabold text-[#0A6346]">
-                          {escrowTracker.completed_count} / {escrowTracker.total_count} Verified
+                          <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Milestone records</span>
+                          <span className="text-base font-extrabold text-[#0A6346]">
+                          {escrowTracker.completed_count} / {escrowTracker.total_count} recorded
                         </span>
                       </div>
                       <div className="border-l border-[#E8E6E1] pl-4">
-                        <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Earnest Deposit</span>
+                        <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Deposit amount (recorded)</span>
                         <span className="text-base font-extrabold text-[#1D1F1E]">
                           {formatMoney(escrowTracker.earnest_money_amount, escrowTracker.currency)}
                         </span>
                         <span className="text-[10px] text-[#5C615D] block">
-                          {escrowTracker.earnest_money_status ? humanize(escrowTracker.earnest_money_status) : 'Pending'}
+                          Status: {escrowTracker.earnest_money_status ? humanize(escrowTracker.earnest_money_status) : 'Not recorded'}
                         </span>
                       </div>
                     </div>
@@ -570,7 +565,7 @@ export const DealRoomView: React.FC = () => {
                   {/* 5-Step Stepper */}
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-[#5C615D]">
-                      Attested Escrow Lifecycle (Sequential Gates)
+                      Milestone record sequence · statements are not independently verified
                     </h4>
 
                     {escrowTracker.milestones.map((m, idx) => {
@@ -611,41 +606,46 @@ export const DealRoomView: React.FC = () => {
                                         : 'bg-[#FFFFFF] text-[#5C615D] border border-[#E8E6E1]'
                                     }`}
                                   >
-                                    {humanize(m.status)}
+                                    {isDone ? 'Recorded' : humanize(m.status)}
                                   </span>
                                 </div>
                                 <p className="text-xs text-[#5C615D]">{m.description}</p>
                                 <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#5C615D]">
                                   {m.attested_by_role && (
                                     <span>
-                                      Attested by: <strong className="text-[#4A4F4C]">{m.attested_by_role}</strong>
+                                      Recorded by role: <strong className="text-[#4A4F4C]">{m.attested_by_role}</strong>
                                     </span>
                                   )}
                                   {m.partner_reference && (
                                     <span>
-                                      Ref: <span className="font-mono text-[#4A4F4C]">{m.partner_reference}</span>
+                                      Reference entered (not checked): <span className="font-mono text-[#4A4F4C]">{m.partner_reference}</span>
                                     </span>
                                   )}
                                   {m.completed_at && (
                                     <span>
-                                      Completed: <span className="text-[#4A4F4C]">{formatDateTime(m.completed_at)}</span>
+                                      Recorded: <span className="text-[#4A4F4C]">{formatDateTime(m.completed_at)}</span>
                                     </span>
                                   )}
                                 </div>
                               </div>
                             </div>
 
-                            {/* Attestation Action Button for Step 1 if pending */}
+                            {/* Buyer can record a statement; it does not initiate a payment. */}
                             {m.milestone_key === 'deposit_initiated' && isPending && (
                               <button
                                 onClick={() => handleAttestMilestone('deposit_initiated')}
                                 disabled={attestBusy}
                                 className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0"
                               >
-                                {attestBusy ? 'Recording…' : 'Record Deposit Initiation'}
+                                {attestBusy ? 'Recording…' : 'Record deposit report'}
                               </button>
                             )}
                           </div>
+                          {m.milestone_key === 'deposit_initiated' && isPending && (
+                            <p className="mt-2 ml-8 text-[11px] text-[#5C615D]">
+                              This records your statement only; it does not initiate or verify a payment.
+                            </p>
+                          )}
                         </div>
                       );
                     })}

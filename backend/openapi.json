@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Teyrano",
-    "description": "Teyrano: cross-border home buying (India \u2194 UAE, launch corridor). Verified listings with sourced checks (title, owner identity, dues, approvals, agent licence, price-vs-registry, photos-on-site), all-in cost estimates labelled \"Estimate \u2014 verify before paying\", and a deal room that tracks the licensed escrow partner's status. Teyrano is a technology platform, not a broker: it never holds customer funds. A CRM surface for licensed agents with tenant isolation and audit trails.\n\nOptional labs modules (YouTube research, document RAG knowledge base, assistant memory, tasks, report generation, n8n automations) are disabled by default; an operator enables them via LABS_MODULES.\n\nAnswer provenance: every assistant message reports `ai_generated` and `model_provider`. When no model could answer, the message says so and carries no citations - retrieved sources are never attached to text that was not generated from them. Report and task generation return 503 instead of storing fabricated output, and a document whose embeddings failed is marked `failed`.\n\nPrivacy: this application never trains on your content. Prompts and documents are still transmitted to whichever AI provider you configure, so that provider's retention terms apply to your data.",
+    "description": "Teyrano: cross-border home buying (India \u2194 UAE, launch corridor). Listing records with stored checks (title, owner identity, dues, approvals, agent licence, price-vs-registry, photos-on-site) where evidence is recorded, all-in cost estimates labelled \"Estimate \u2014 verify before paying\", and a deal room with locally recorded milestones; no escrow provider is connected. Teyrano is a technology platform, not a broker: it never holds customer funds. A CRM surface for licensed agents with tenant isolation and audit trails.\n\nOptional labs modules (YouTube research, document RAG knowledge base, assistant memory, tasks, report generation, n8n automations) are disabled by default; an operator enables them via LABS_MODULES.\n\nAnswer provenance: every assistant message reports `ai_generated` and `model_provider`. When no model could answer, the message says so and carries no citations - retrieved sources are never attached to text that was not generated from them. Report and task generation return 503 instead of storing fabricated output, and a document whose embeddings failed is marked `failed`.\n\nPrivacy: this application never trains on your content. Prompts and documents are still transmitted to whichever AI provider you configure, so that provider's retention terms apply to your data.",
     "version": "1.0.0"
   },
   "paths": {
@@ -396,6 +396,167 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/providers": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Provider Status",
+        "description": "Report which sign-in providers are actually configured, without secrets.",
+        "operationId": "provider_status_api_v1_auth_providers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthProviderStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/start": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Start",
+        "operationId": "google_start_api_v1_auth_google_start_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Callback",
+        "operationId": "google_callback_api_v1_auth_google_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/exchange": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Exchange",
+        "operationId": "google_exchange_api_v1_auth_google_exchange_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
               }
             }
           },
@@ -2172,6 +2333,178 @@
         }
       }
     },
+    "/api/v1/properties/{property_id}/photos": {
+      "post": {
+        "tags": [
+          "Property Photos"
+        ],
+        "summary": "Upload a listing photo and create a display-only derivative",
+        "description": "Accept an image only from the property owner (or platform admin).\n\nThe upload is stored in local-only photo storage, never in the evidence vault.\nThe original is preserved byte-for-byte; a separate derivative is returned for\ndisplay. This does not publish or verify a listing.",
+        "operationId": "upload_property_photo_api_v1_properties__property_id__photos_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Property Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_property_photo_api_v1_properties__property_id__photos_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyPhotoUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/properties/{property_id}/photos/{media_id}/display": {
+      "get": {
+        "tags": [
+          "Property Photos"
+        ],
+        "summary": "Read the display derivative for a visible property photo",
+        "description": "Public buyers may read only a home's derivative after it is published.",
+        "operationId": "get_property_photo_display_api_v1_properties__property_id__photos__media_id__display_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Property Id"
+            }
+          },
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "image/jpeg": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/properties/{property_id}/photos/{media_id}/original": {
+      "get": {
+        "tags": [
+          "Property Photos"
+        ],
+        "summary": "Download a property's unchanged original photo (owner/admin only)",
+        "description": "Download the byte-identical original; publication never makes it public.",
+        "operationId": "get_property_photo_original_api_v1_properties__property_id__photos__media_id__original_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Property Id"
+            }
+          },
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/listings/": {
       "post": {
         "tags": [
@@ -2455,7 +2788,7 @@
           "Listings"
         ],
         "summary": "Get My Listings",
-        "description": "Fetch current user's active/draft listings as seller or agent.",
+        "description": "Fetch current user's active/draft listings as seller or agent.\n\nThe embedded property fields are the same privacy-safe brief used by the public\ncatalogue; the owner's exact address and coordinates are not added here.",
         "operationId": "get_my_listings_api_v1_listings_my_get",
         "responses": {
           "200": {
@@ -2464,7 +2797,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ListingResponse"
+                    "$ref": "#/components/schemas/ListingOwnerItem"
                   },
                   "type": "array",
                   "title": "Response Get My Listings Api V1 Listings My Get"
@@ -5000,7 +5333,7 @@
           "Deal Room"
         ],
         "summary": "Get Escrow Tracker",
-        "description": "Authoritative tracker for the 5 licensed escrow milestones.\nParty-scoped under Hard Rule #1: Teyrano never holds customer funds;\ndisplays partner-attested status and statutory provenance only.",
+        "description": "Return a party-scoped local milestone log, not an escrow-provider integration.",
         "operationId": "get_escrow_tracker_api_v1_deals_rooms__id__escrow_tracker_get",
         "security": [
           {
@@ -5048,7 +5381,7 @@
           "Deal Room"
         ],
         "summary": "Attest Escrow Milestone",
-        "description": "Attest or advance a licensed escrow milestone.\nEnforces authorization, prerequisite checks, and non-custodial audit trails.",
+        "description": "Record a party's milestone statement; this does not initiate or verify external payment.",
         "operationId": "attest_escrow_milestone_api_v1_deals_rooms__id__escrow_tracker_attest_post",
         "security": [
           {
@@ -5171,6 +5504,93 @@
             "OAuth2PasswordBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/agents/admin/license-verification-queue": {
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "List Agent License Review Queue",
+        "description": "Return only unverified profiles with a submitted license number/country.\n\nThis is a private review queue, not public discovery or the unrelated\nfounding-seat application list. Project only the fields an administrator\nneeds to identify the submitted license and omit their own profile.",
+        "operationId": "list_agent_license_review_queue_api_v1_agents_admin_license_verification_queue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentLicenseReviewQueueItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Agent License Review Queue Api V1 Agents Admin License Verification Queue Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agents/admin/profiles/{agent_id}/license-verification": {
+      "post": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Review Agent License",
+        "description": "Record a human platform-admin decision; never auto-approve an agent.\n\n``evidence_reference`` is a human-supplied pointer, not proof validated by this\nAPI. This route is deliberately separate from public agent/profile operations,\nand an administrator cannot review their own agent profile.",
+        "operationId": "review_agent_license_api_v1_agents_admin_profiles__agent_id__license_verification_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentLicenseVerificationReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/agents/profile": {
@@ -7094,7 +7514,7 @@
           "Payments & Smart Escrow"
         ],
         "summary": "Hold Escrow Token",
-        "description": "Record a token-deposit hold routed through a licensed escrow partner.\nThe registry checks start unverified \u2014 nothing is guaranteed until a real\nverification workflow flips them.",
+        "description": "Create a workspace-scoped record only; this endpoint does not route funds or connect a provider.\nVerification conditions remain false until supported external evidence is actually reviewed.",
         "operationId": "hold_escrow_token_api_v1_payments_escrow_create_token_hold_post",
         "security": [
           {
@@ -7157,7 +7577,7 @@
           "Payments & Smart Escrow"
         ],
         "summary": "Verify Escrow Deposit",
-        "description": "Record an operator-attested bank escrow deposit.\n\nStripe and Razorpay settlement is confirmed only from signed provider\nwebhooks, which carry the authoritative amount and currency. A client-supplied\npayment id/signature is not sufficient proof for a financial state change.",
+        "description": "Record an operator-entered bank-deposit statement; this endpoint does not contact a bank.\n\nStripe and Razorpay settlement is confirmed only from signed provider\nwebhooks, which carry the authoritative amount and currency. A client-supplied\npayment id/signature is not sufficient proof for a financial state change.",
         "operationId": "verify_escrow_deposit_api_v1_payments_escrow_verify_deposit_post",
         "requestBody": {
           "content": {
@@ -8041,6 +8461,164 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CatalogueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/markets/catalogue/search": {
+      "get": {
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Search Buyer Catalogue",
+        "description": "Search public ACTIVE inventory and return a bounded page of whitelisted cards.\n\nThis endpoint intentionally reuses the same aggregation and card constructor as\n`/catalogue`, keeping checks and cost estimates consistent. Filtering and response\npagination happen server-side; exact home coordinates and private owner fields are\nnever included. It does not claim independent verification or passport eligibility.",
+        "operationId": "search_buyer_catalogue_api_v1_markets_catalogue_search_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          },
+          {
+            "name": "country_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country Code"
+            }
+          },
+          {
+            "name": "bedrooms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bedrooms"
+            }
+          },
+          {
+            "name": "listing_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(newest|checks)$",
+              "default": "newest",
+              "title": "Sort By"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 12,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -10937,6 +11515,80 @@
         "title": "AgentApplicationReceived",
         "description": "What the public form gets back. Says only what is now true: the row was\nwritten (``received``) and the promised human follow-up window. It makes no\nclaim that a seat has been reserved."
       },
+      "AgentLicenseReviewQueueItem": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "license_number": {
+            "type": "string",
+            "title": "License Number"
+          },
+          "license_country": {
+            "type": "string",
+            "title": "License Country"
+          },
+          "license_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "agent_id",
+          "display_name",
+          "license_number",
+          "license_country"
+        ],
+        "title": "AgentLicenseReviewQueueItem",
+        "description": "Minimal private review fields; no account contact or profile extras."
+      },
+      "AgentLicenseVerificationReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "revoke"
+            ],
+            "title": "Decision"
+          },
+          "evidence_reference": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Evidence Reference"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "evidence_reference",
+          "reason"
+        ],
+        "title": "AgentLicenseVerificationReview",
+        "description": "Human platform-admin decision; evidence is recorded, not independently checked."
+      },
       "AgentProfileBriefResponse": {
         "properties": {
           "id": {
@@ -12078,6 +12730,20 @@
         ],
         "title": "Body_upload_document_api_v1_workspaces__id__documents_upload_post"
       },
+      "Body_upload_property_photo_api_v1_properties__property_id__photos_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_property_photo_api_v1_properties__property_id__photos_post"
+      },
       "CampaignCreate": {
         "properties": {
           "name": {
@@ -12412,6 +13078,17 @@
             "type": "string",
             "title": "City"
           },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
           "country_code": {
             "anyOf": [
               {
@@ -12430,6 +13107,28 @@
           "currency": {
             "type": "string",
             "title": "Currency"
+          },
+          "listing_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Type"
+          },
+          "rent_frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Frequency"
           },
           "price_per_sqft": {
             "anyOf": [
@@ -12755,6 +13454,58 @@
         ],
         "title": "CatalogueResponse",
         "description": "Payload for `GET /markets/catalogue` - the real buyer catalogue feed.\n\n``demo`` is the label-by-data signal: when true the front end shows the sample\nbanner and per-card Sample chip; when false it shows neither. ``note`` says out\nloud what a marker and a badge count are, so a reader never mistakes an estimate\nor an unrun check for a verified fact."
+      },
+      "CatalogueSearchResponse": {
+        "properties": {
+          "snapshot_at": {
+            "type": "string",
+            "title": "Snapshot At"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueCard"
+            },
+            "type": "array",
+            "title": "Results",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_at",
+          "demo",
+          "note",
+          "total",
+          "page",
+          "page_size",
+          "has_more"
+        ],
+        "title": "CatalogueSearchResponse",
+        "description": "A bounded page of public catalogue results, filtered from active ledger rows."
       },
       "ChatSessionCreate": {
         "properties": {
@@ -15521,7 +16272,7 @@
           "status": {
             "type": "string",
             "title": "Status",
-            "description": "Target status: in_progress, completed, blocked",
+            "description": "Record state: in_progress, completed, or blocked; it does not confirm an external event.",
             "default": "completed"
           },
           "partner_reference": {
@@ -15534,7 +16285,7 @@
               }
             ],
             "title": "Partner Reference",
-            "description": "Partner reference or bank transaction ID"
+            "description": "Optional user-entered reference; Teyrano does not verify it with a provider."
           },
           "notes": {
             "anyOf": [
@@ -15546,7 +16297,7 @@
               }
             ],
             "title": "Notes",
-            "description": "Attestation notes or verification comments"
+            "description": "User-entered statement notes; Teyrano does not independently verify them."
           }
         },
         "type": "object",
@@ -15608,7 +16359,8 @@
                 "type": "null"
               }
             ],
-            "title": "Partner Name"
+            "title": "Partner Name",
+            "description": "User-entered partner name; not verified by Teyrano."
           },
           "partner_license": {
             "anyOf": [
@@ -15619,7 +16371,8 @@
                 "type": "null"
               }
             ],
-            "title": "Partner License"
+            "title": "Partner License",
+            "description": "No provider licence is verified or inferred."
           },
           "partner_reference": {
             "anyOf": [
@@ -15630,7 +16383,8 @@
                 "type": "null"
               }
             ],
-            "title": "Partner Reference"
+            "title": "Partner Reference",
+            "description": "Optional user-entered reference; not checked with a provider."
           },
           "attested_by_role": {
             "anyOf": [
@@ -15641,7 +16395,8 @@
                 "type": "null"
               }
             ],
-            "title": "Attested By Role"
+            "title": "Attested By Role",
+            "description": "Role of the user who recorded the statement, not an external provider attestation."
           },
           "completed_at": {
             "anyOf": [
@@ -15780,7 +16535,8 @@
                 "type": "null"
               }
             ],
-            "title": "Escrow Partner"
+            "title": "Escrow Partner",
+            "description": "Optional name stored on the deal; not verified by Teyrano."
           },
           "escrow_license": {
             "anyOf": [
@@ -15791,7 +16547,8 @@
                 "type": "null"
               }
             ],
-            "title": "Escrow License"
+            "title": "Escrow License",
+            "description": "No provider licence is verified or inferred."
           },
           "escrow_reference": {
             "anyOf": [
@@ -15802,13 +16559,14 @@
                 "type": "null"
               }
             ],
-            "title": "Escrow Reference"
+            "title": "Escrow Reference",
+            "description": "Optional user-entered reference; not checked with a provider."
           },
           "custody_disclaimer": {
             "type": "string",
             "title": "Custody Disclaimer",
-            "description": "Statutory non-custodial disclosure required under Hard Rule #1.",
-            "default": "Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners."
+            "description": "Clarifies that these are local records, not proof of payment, custody, or registry activity.",
+            "default": "Teyrano does not hold or move customer funds. No payment gateway or escrow provider is connected. This workspace stores manually recorded milestone statements; they are not payment confirmation, proof of custody, or independent registry verification."
           },
           "current_milestone_key": {
             "anyOf": [
@@ -15990,6 +16748,22 @@
           "feedback"
         ],
         "title": "FeedbackCreate"
+      },
+      "GoogleLoginExchangeRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "GoogleLoginExchangeRequest"
       },
       "HTTPValidationError": {
         "properties": {
@@ -18354,6 +19128,205 @@
         "title": "ListingImportBatch",
         "description": "The file: which site it came from, and the listings it holds."
       },
+      "ListingOwnerItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "seller_id": {
+            "type": "string",
+            "title": "Seller Id"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "listing_type": {
+            "$ref": "#/components/schemas/ListingType"
+          },
+          "asking_price": {
+            "type": "number",
+            "title": "Asking Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price_per_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Sqft"
+          },
+          "is_negotiable": {
+            "type": "boolean",
+            "title": "Is Negotiable"
+          },
+          "deposit_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Amount"
+          },
+          "maintenance_monthly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Monthly"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ListingStatus"
+          },
+          "listing_health_score": {
+            "type": "number",
+            "title": "Listing Health Score"
+          },
+          "ai_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Description"
+          },
+          "ai_description_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Description Local"
+          },
+          "video_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Tour Url"
+          },
+          "virtual_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Virtual Tour Url"
+          },
+          "view_count": {
+            "type": "integer",
+            "title": "View Count"
+          },
+          "inquiry_count": {
+            "type": "integer",
+            "title": "Inquiry Count"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
+          "is_promoted": {
+            "type": "boolean",
+            "title": "Is Promoted",
+            "default": false
+          },
+          "freshness_expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness Expiry"
+          },
+          "duplicate_flagged": {
+            "type": "boolean",
+            "title": "Duplicate Flagged"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "property": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListingPropertyBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "seller_id",
+          "listing_type",
+          "asking_price",
+          "currency",
+          "is_negotiable",
+          "status",
+          "listing_health_score",
+          "view_count",
+          "inquiry_count",
+          "featured",
+          "duplicate_flagged",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ListingOwnerItem",
+        "description": "Owner/agent list row with the deliberately public-safe property brief."
+      },
       "ListingPromoteRequest": {
         "properties": {
           "bid_amount": {
@@ -20040,6 +21013,20 @@
         ],
         "title": "MilestoneStatus"
       },
+      "OAuthProviderStatus": {
+        "properties": {
+          "google_enabled": {
+            "type": "boolean",
+            "title": "Google Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "google_enabled"
+        ],
+        "title": "OAuthProviderStatus"
+      },
       "OfferCreate": {
         "properties": {
           "listing_id": {
@@ -21586,6 +22573,93 @@
           "created_at"
         ],
         "title": "PropertyMediaResponse"
+      },
+      "PropertyPhotoUploadResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary"
+          },
+          "ai_quality_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Quality Score"
+          },
+          "geo_tagged": {
+            "type": "boolean",
+            "title": "Geo Tagged"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "original_url": {
+            "type": "string",
+            "title": "Original Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "media_type",
+          "url",
+          "sort_order",
+          "is_primary",
+          "geo_tagged",
+          "created_at",
+          "original_url"
+        ],
+        "title": "PropertyPhotoUploadResponse",
+        "description": "Photo metadata plus the owner-only route for its unchanged source bytes."
       },
       "PropertyPublicItem": {
         "properties": {

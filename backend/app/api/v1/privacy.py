@@ -52,7 +52,7 @@ router = APIRouter(prefix="/privacy", tags=["Privacy"])
 # record — see app/services/privacy.py for the reasoning.
 RETAINED_AFTER_DELETION = [
     "Deal rooms and deal messages you exchanged with a counterparty",
-    "Escrow deposit references held with the licensed escrow partner",
+    "Escrow, payment and milestone references recorded in Teyrano workspaces (not proof of partner-held funds)",
     "Wallet top-up and promotion-credit ledger entries tied to payments",
     "Verification evidence recorded against a property another party buys or sells",
     "The append-only audit chain (its hash covers the actor id, so rows cannot be rewritten or removed)",

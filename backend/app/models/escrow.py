@@ -1,12 +1,11 @@
-"""Escrow-hold domain model for the Teyrano payments surface.
+"""Workspace-scoped record model for payment and escrow workflow state.
 
-The platform is non-custodial (see the Deal Room contract: "we never hold
-money"). An EscrowHold is therefore an *authoritative reference record* of a
-token deposit routed through a licensed escrow partner — not a balance we move.
-Because it carries buyer PII and gates a financial state transition, every hold
-is bound to the creating buyer and their workspace, and release/refund can only
-be flipped by a platform administrator (lawyer/trustee actions are attributed to
-a real authenticated user, never a self-declared role string in the body).
+Creating a hold row does not route a payment, connect an escrow provider, or
+establish custody of funds. Names, references, and status changes in this model
+are platform records, not proof of an external payment or partner-held balance.
+Because the rows carry buyer PII and gate financial-state transitions, each hold
+is bound to its buyer and workspace and updates are attributed to an authenticated
+user rather than a self-declared role string.
 """
 
 from datetime import datetime, timezone
@@ -61,9 +60,8 @@ class EscrowHold(Base):
     __tablename__ = "escrow_holds"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    # deal_id/property_id are external references into the escrow partner's
-    # system; stored as plain strings (not FKs) so a hold can be recorded before
-    # the corresponding deal room row is opened, and never leaks existence.
+    # User-supplied deal/property references. These plain strings do not imply a
+    # connection to an escrow partner's external system.
     deal_id = Column(String(120), unique=True, nullable=False, index=True)
     property_id = Column(String(120), nullable=True)
     buyer_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
