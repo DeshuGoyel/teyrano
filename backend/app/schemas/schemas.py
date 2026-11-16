@@ -40,6 +40,12 @@ class UserRegister(BaseModel):
     email: EmailStr
     name: str = Field(..., min_length=2, max_length=100)
     password: str = Field(..., min_length=8, max_length=128)
+    accepted_terms: bool = True
+    accepted_privacy_notice: bool = True
+    terms_version: str = "2026-11-16-v1"
+    privacy_version: str = "2026-11-16-v1"
+    optional_ai_memory_opt_in: bool = False
+    optional_marketing_opt_in: bool = False
 
     @field_validator("password")
     @classmethod
