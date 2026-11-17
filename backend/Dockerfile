@@ -1,4 +1,4 @@
-FROM python:3.11-slim AS builder
+FROM python:3.12-slim AS builder
 
 WORKDIR /build
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -7,11 +7,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip wheel --no-cache-dir --wheel-dir /build/wheels -r requirements.txt uvicorn[standard]
+COPY requirements.txt constraints.txt ./
+# Optional build-only CA bundle for environments with an explicit enterprise proxy.
+# It is not copied into the image, and TLS verification remains enabled.
+RUN --mount=type=secret,id=build_ca,target=/tmp/build-ca.pem \
+    if [ -f /tmp/build-ca.pem ]; then export PIP_CERT=/tmp/build-ca.pem; fi; \
+    pip wheel --no-cache-dir --wheel-dir /build/wheels -r requirements.txt -c constraints.txt
 
-FROM python:3.11-slim AS runtime
+FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

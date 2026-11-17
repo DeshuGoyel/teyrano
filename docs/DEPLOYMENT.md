@@ -80,7 +80,7 @@ the basemap at a keyed provider without a code change; no home location ever dep
 2. **Configure**
    ```bash
    cp backend/.env.production.example backend/.env.production
-   # fill DATABASE_URL (pooler + sslmode=require), REDIS_URL, S3_* (R2),
+   # fill DATABASE_URL (pooler + ssl=require), REDIS_URL, S3_* (R2),
    # SECRET_KEY (random 32+), CORS_ORIGINS (real domain), provider keys.
    ```
    `SECRET_KEY` generator:
@@ -113,7 +113,7 @@ the basemap at a keyed provider without a code change; no home location ever dep
 
 ### asyncpg ↔ Supabase/Neon gotchas (if you ever do use their Postgres)
 - Use the **pooler** host/port, not the IPv6-only direct host, from a VM/CI.
-- `?sslmode=require` is mandatory.
+- `?ssl=require` is mandatory.
 - Alembic + PgBouncer: run migrations over a **session-mode** connection.
 
 ---

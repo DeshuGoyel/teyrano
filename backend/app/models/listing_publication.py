@@ -19,6 +19,10 @@ class ListingPublication(Base):
     approx_lng = Column(Float, nullable=False)
     is_demo = Column(Boolean, nullable=False, default=False, server_default=false())
     is_available = Column(Boolean, nullable=True)
+    reviewed_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    consent_reference = Column(String(500), nullable=True)
+    review_reason = Column(String(500), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False,
                         default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 

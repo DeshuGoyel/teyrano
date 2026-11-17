@@ -1,3 +1,4 @@
+import type { PublicationDecision, PublicationReviewItem, PublicationReviewQueue } from '../types/publicationReview';
 import {
   User,
   Role,
@@ -571,6 +572,15 @@ class ApiClient {
 
   async getHealth(): Promise<HealthStatus> {
     return await this.request<HealthStatus>('/health');
+  }
+
+  async getPublicationReviews(page = 1): Promise<PublicationReviewQueue> {
+    return this.request<PublicationReviewQueue>(`/admin/listing-publications?page=${page}&limit=20`);
+  }
+
+  async decidePublication(listingId: string, decision: PublicationDecision): Promise<PublicationReviewItem> {
+    return this.request<PublicationReviewItem>(`/admin/listing-publications/${encodeURIComponent(listingId)}`,
+      { method: 'PUT', body: JSON.stringify(decision) });
   }
 
   // Wallet & credits (resolved server-side from X-Workspace-Id)

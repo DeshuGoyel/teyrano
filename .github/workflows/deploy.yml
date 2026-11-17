@@ -28,7 +28,7 @@ jobs:
         working-directory: backend
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -c constraints.txt
 
       - name: Run Schema Drift, Honesty & Gate Tests
         working-directory: backend
@@ -60,6 +60,8 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GCP_REGION: ${{ secrets.GCP_REGION }}
+          GCP_RUNTIME_CONFIG_FILE: ${{ vars.GCP_RUNTIME_CONFIG_FILE }}
+          GCP_SECRET_BINDINGS: ${{ vars.GCP_SECRET_BINDINGS }}
         run: |
           chmod +x deploy/cloud_run_deploy.sh
           ./deploy/cloud_run_deploy.sh
