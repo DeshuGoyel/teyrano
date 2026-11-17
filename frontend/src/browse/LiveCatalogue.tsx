@@ -11,7 +11,7 @@ import {
   type PublicCatalogueCard,
   type PublicCatalogueSearchResponse,
 } from './publicCatalogue';
-import { CompareView, ShortlistView, compareIdsFromQuery, useDeviceBuyerPlan, useDeviceShortlist } from './Shortlist';
+import { CollectionDetailView, CollectionsView, CompareView, ShortlistView, compareIdsFromQuery, useDeviceBuyerPlan, useDevicePropertyCollections, useDeviceShortlist } from './Shortlist';
 import { CostEstimator } from './CostEstimator';
 import { COUNTRY_OPTIONS, PLACE_DATA_SOURCE, loadCityOptions, type CityOption } from './placeOptions';
 import { getCataloguePricePresentation } from './listingPrice';
@@ -101,7 +101,7 @@ function formatSnapshot(value: string): string {
   return formatCatalogueDate(value) ?? 'time not supplied';
 }
 
-function LiveHeader({ navigate, savedCount }: { navigate: (to: string) => void; savedCount: number }) {
+function LiveHeader({ navigate, savedCount, collectionsCount }: { navigate: (to: string) => void; savedCount: number; collectionsCount: number }) {
   return (
     <header className="live-header">
       <div className="w live-header-inner">
@@ -112,6 +112,7 @@ function LiveHeader({ navigate, savedCount }: { navigate: (to: string) => void; 
           <a href="#/" onClick={(event) => { event.preventDefault(); navigate('/'); }}>Explore</a>
           <a href="/map.html">Market map</a>
           <a href="#/shortlist" onClick={(event) => { event.preventDefault(); navigate('/shortlist'); }}>Shortlist{savedCount ? ` (${savedCount})` : ''}</a>
+          <a href="#/collections" onClick={(event) => { event.preventDefault(); navigate('/collections'); }}>Collections{collectionsCount ? ` (${collectionsCount})` : ''}</a>
           <a href="#/costs" onClick={(event) => { event.preventDefault(); navigate('/costs'); }}>Costs</a>
           <a href="/browse.html?preview=sample#">Sample design preview</a>
         </nav>
@@ -479,6 +480,7 @@ function LiveNotFound({ path, navigate }: { path: string; navigate: (to: string)
 function LiveRoutes() {
   const { path, navigate } = useHashRoute();
   const shortlist = useDeviceShortlist();
+  const collections = useDevicePropertyCollections();
   const buyerPlan = useDeviceBuyerPlan(shortlist.ids);
   const toggleShortlist = (id: string) => {
     const wasSaved = shortlist.isSaved(id);
@@ -493,8 +495,15 @@ function LiveRoutes() {
   const page = segments[0] === 'costs' && segments.length === 1
     ? <CostEstimator key={`${query.get('price') ?? ''}:${query.get('currency') ?? ''}`} initialPrice={query.get('price')} initialCurrency={query.get('currency')} />
     : segments[0] === 'shortlist' && segments.length === 1
-    ? <ShortlistView ids={shortlist.ids} toggle={toggleShortlist} navigate={navigate} buyerPlan={buyerPlan.plan}
+    ? <ShortlistView ids={shortlist.ids} toggle={toggleShortlist} navigate={navigate} collections={collections.collections}
+      addToCollection={(collectionId, listingId) => collections.setListing(collectionId, listingId, true)} buyerPlan={buyerPlan.plan}
       moveRanked={buyerPlan.move} saveOffer={buyerPlan.saveOffer} clearOffer={buyerPlan.clearOffer} />
+    : segments[0] === 'collections' && segments.length === 1
+      ? <CollectionsView collections={collections.collections} createCollection={collections.create} renameCollection={collections.rename}
+        deleteCollection={collections.remove} navigate={navigate} />
+      : segments[0] === 'collections' && segments.length === 2 && segments[1]
+        ? <CollectionDetailView collection={collections.collections.find((collection) => collection.id === decodeListingId(segments[1] ?? '')) ?? null}
+          removeListing={(collectionId, listingId) => collections.setListing(collectionId, listingId, false)} navigate={navigate} />
     : segments[0] === 'compare' && segments.length === 1
       ? <CompareView ids={compareIdsFromQuery(query)} navigate={navigate} />
       : segments[0] === 'home' && segments.length === 2 && segments[1]
@@ -504,8 +513,9 @@ function LiveRoutes() {
           ? <LiveSearch query={query} navigate={navigate} shortlistIds={shortlist.ids} toggleShortlist={toggleShortlist} />
           : <LiveNotFound path={route} navigate={navigate} />;
   return <div className="buyer live-buyer">
-    <LiveHeader navigate={navigate} savedCount={shortlist.ids.length} />
+    <LiveHeader navigate={navigate} savedCount={shortlist.ids.length} collectionsCount={collections.collections.length} />
     {shortlist.error && <p className="live-storage-error" role="alert">{shortlist.error}</p>}
+    {collections.error && <p className="live-storage-error" role="alert">{collections.error}</p>}
     {buyerPlan.error && <p className="live-storage-error" role="alert">{buyerPlan.error}</p>}
     {page}
   </div>;

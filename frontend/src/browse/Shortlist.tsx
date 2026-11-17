@@ -20,6 +20,22 @@ import {
 import { getCataloguePricePresentation } from './listingPrice';
 import { useBuyerAssumptions } from './BuyerAssumptionsContext';
 import {
+  createPropertyCollection,
+  createPropertyCollectionId,
+  deletePropertyCollection,
+  MAX_PROPERTY_COLLECTIONS,
+  MAX_PROPERTY_COLLECTION_ITEMS,
+  MAX_PROPERTY_COLLECTION_NAME_LENGTH,
+  normalizePropertyCollections,
+  readPropertyCollections,
+  renamePropertyCollection,
+  setPropertyCollectionListing,
+  validatePropertyCollectionName,
+  writePropertyCollections,
+  type CollectionNameIssue,
+  type PropertyCollection,
+} from './collections';
+import {
   compareRentalWithMonthlyBudget,
   compareRentAmount,
   estimateListingWithSharedAssumptions,
@@ -82,6 +98,45 @@ export function useDeviceShortlist(): DeviceShortlist {
   };
 
   return { ids, error, isSaved: (id) => ids.includes(id), toggle };
+}
+
+type DevicePropertyCollections = {
+  collections: PropertyCollection[];
+  error: string | null;
+  create: (name: string) => boolean;
+  rename: (id: string, name: string) => boolean;
+  remove: (id: string) => boolean;
+  setListing: (collectionId: string, listingId: string, included: boolean) => boolean;
+};
+
+export function useDevicePropertyCollections(): DevicePropertyCollections {
+  const [collections, setCollections] = useState<PropertyCollection[]>(() => readPropertyCollections());
+  const [error, setError] = useState<string | null>(null);
+
+  const commit = (next: PropertyCollection[]) => {
+    if (!writePropertyCollections(next)) {
+      setError('This browser did not allow local saving. No collection change was saved.');
+      return false;
+    }
+    setError(null);
+    setCollections(normalizePropertyCollections(next));
+    return true;
+  };
+
+  return {
+    collections,
+    error,
+    create: (name) => {
+      const next = createPropertyCollection(collections, name, createPropertyCollectionId());
+      return next ? commit(next) : false;
+    },
+    rename: (id, name) => {
+      const next = renamePropertyCollection(collections, id, name);
+      return next ? commit(next) : false;
+    },
+    remove: (id) => commit(deletePropertyCollection(collections, id)),
+    setListing: (collectionId, listingId, included) => commit(setPropertyCollectionListing(collections, collectionId, listingId, included)),
+  };
 }
 
 type DeviceBuyerPlan = {
@@ -360,10 +415,12 @@ function FailedLookup({ id, retry }: { id: string; retry: (id: string) => void }
   </article>;
 }
 
-export function ShortlistView({ ids, toggle, navigate, buyerPlan, moveRanked, saveOffer, clearOffer }: {
+export function ShortlistView({ ids, toggle, navigate, collections, addToCollection, buyerPlan, moveRanked, saveOffer, clearOffer }: {
   ids: string[];
   toggle: (id: string) => void;
   navigate: (to: string) => void;
+  collections: PropertyCollection[];
+  addToCollection: (collectionId: string, listingId: string) => boolean;
   buyerPlan: PrivateBuyerPlan;
   moveRanked: (id: string, direction: -1 | 1) => boolean;
   saveOffer: (id: string, draft: PrivateOfferDraft) => boolean;
@@ -452,6 +509,8 @@ export function ShortlistView({ ids, toggle, navigate, buyerPlan, moveRanked, sa
                 </label>
                 <button type="button" className="live-text-button" onClick={() => toggle(row.id)}>Remove from shortlist</button>
               </div>
+              <CollectionAddControl listingId={row.id} title={row.listing.title} collections={collections}
+                addToCollection={addToCollection} navigate={navigate} />
               <PrivateOfferPlanner key={`${row.id}:${row.listing.currency}`} draft={draft} listingCurrency={row.listing.currency}
                 label={`Private offer planning for priority ${currentRank}`}
                 onSave={(value) => saveOffer(row.id, value)} onClear={() => clearOffer(row.id)} />
@@ -461,6 +520,237 @@ export function ShortlistView({ ids, toggle, navigate, buyerPlan, moveRanked, sa
       </div>
       <p className="live-footnote">A catalogue snapshot is not an availability guarantee. Recorded checks are ledger entries, and cost figures remain estimates. Private plans do not affect catalogue ordering or contact a seller.</p>
     </>}
+  </main>;
+}
+
+function collectionNameIssueText(issue: CollectionNameIssue | null): string | null {
+  if (issue === 'empty') return 'Enter a collection name.';
+  if (issue === 'too-long') return 'Use a collection name of 60 characters or fewer.';
+  if (issue === 'duplicate') return 'A collection with this name already exists on this browser.';
+  return null;
+}
+
+function CollectionAddControl({ listingId, title, collections, addToCollection, navigate }: {
+  listingId: string;
+  title: string;
+  collections: PropertyCollection[];
+  addToCollection: (collectionId: string, listingId: string) => boolean;
+  navigate: (to: string) => void;
+}) {
+  const [collectionId, setCollectionId] = useState(collections[0]?.id ?? '');
+  const [feedback, setFeedback] = useState('');
+
+  useEffect(() => {
+    if (!collections.some((collection) => collection.id === collectionId)) {
+      setCollectionId(collections[0]?.id ?? '');
+    }
+  }, [collectionId, collections]);
+
+  const selected = collections.find((collection) => collection.id === collectionId);
+  const alreadyIncluded = selected?.listingIds.includes(listingId) ?? false;
+  const memberships = collections.filter((collection) => collection.listingIds.includes(listingId));
+
+  const add = () => {
+    if (!selected || alreadyIncluded) return;
+    if (selected.listingIds.length >= MAX_PROPERTY_COLLECTION_ITEMS) {
+      setFeedback('This collection has reached its 100-home limit. Remove a home before adding another.');
+      return;
+    }
+    setFeedback(addToCollection(selected.id, listingId)
+      ? `Added ${title} to ${selected.name} on this browser.`
+      : 'This browser did not save the collection change.');
+  };
+
+  return <section className="live-collection-add" aria-label={`Add ${title} to a private collection`}>
+    <strong>Private collections</strong>
+    {memberships.length > 0 && <p className="live-collection-membership">In: {memberships.map((collection) => collection.name).join(', ')}</p>}
+    {collections.length === 0 ? <div>
+      <p>No collections yet. Create one on this browser, then add saved homes to it.</p>
+      <button type="button" className="live-secondary" onClick={() => navigate('/collections')}>Create a private collection</button>
+    </div> : <div className="live-collection-add-controls">
+      <label htmlFor={`collection-for-${listingId}`}>Choose a collection for {title}
+        <select id={`collection-for-${listingId}`} value={collectionId} onChange={(event) => setCollectionId(event.target.value)}>
+          <option value="">Choose a collection</option>
+          {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+        </select>
+      </label>
+      <button type="button" className="live-secondary" disabled={!selected || alreadyIncluded} onClick={add}>
+        {alreadyIncluded ? 'Already in this collection' : 'Add to collection'}
+      </button>
+    </div>}
+    {feedback && <p role="status">{feedback}</p>}
+  </section>;
+}
+
+export function CollectionsView({ collections, createCollection, renameCollection, deleteCollection, navigate }: {
+  collections: PropertyCollection[];
+  createCollection: (name: string) => boolean;
+  renameCollection: (id: string, name: string) => boolean;
+  deleteCollection: (id: string) => boolean;
+  navigate: (to: string) => void;
+}) {
+  const [name, setName] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  const create = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const issue = validatePropertyCollectionName(name, collections);
+    const message = collectionNameIssueText(issue);
+    if (message) {
+      setFeedback(message);
+      return;
+    }
+    if (collections.length >= MAX_PROPERTY_COLLECTIONS) {
+      setFeedback(`You can keep up to ${MAX_PROPERTY_COLLECTIONS} collections on this browser.`);
+      return;
+    }
+    if (!createCollection(name)) {
+      setFeedback('This browser did not save the collection. Try again.');
+      return;
+    }
+    setName('');
+    setFeedback('Collection created on this browser.');
+  };
+
+  return <main className="live-main w live-collections">
+    <p className="live-eyebrow">Private to this browser</p>
+    <h1>Your collections</h1>
+    <p className="live-shortlist-intro">Group homes from your Teyrano shortlist into separate plans, such as different cities or buying timelines. These collections use Teyrano catalogue listing IDs only.</p>
+    <div className="live-private-plan-notice" role="note">
+      Collection names and membership are stored only in this browser; the collection itself is not uploaded, synced, or shared. When you open a collection, its Teyrano listing IDs are sent in read-only catalogue lookups to refresh current listing details. No client or contact details are collected. This is not an encrypted vault; someone with access to this browser profile may be able to see the local data.
+    </div>
+    <form className="live-collection-create" onSubmit={create}>
+      <label htmlFor="new-property-collection">Create a collection
+        <input id="new-property-collection" value={name} onChange={(event) => setName(event.target.value)}
+          maxLength={MAX_PROPERTY_COLLECTION_NAME_LENGTH} autoComplete="off" />
+      </label>
+      <button type="submit" className="live-primary" disabled={collections.length >= MAX_PROPERTY_COLLECTIONS}>Create collection</button>
+    </form>
+    {feedback && <p className="live-collection-feedback" role="status">{feedback}</p>}
+    {collections.length === 0 ? <div className="live-state live-empty" role="status">
+      <strong>No collections yet.</strong>
+      <p>Create a collection, then add homes to it from your shortlist. A collection is only a private grouping; it does not contact a seller or share listing details.</p>
+      <button type="button" className="live-secondary" onClick={() => navigate('/shortlist')}>Open your shortlist</button>
+    </div> : <div className="live-collection-grid">
+      {collections.map((collection) => <article className="live-collection-card" key={collection.id}>
+        <p className="live-eyebrow">{collection.listingIds.length} {collection.listingIds.length === 1 ? 'home' : 'homes'}</p>
+        <h2>{collection.name}</h2>
+        <a className="live-primary" href={`#/collections/${encodeURIComponent(collection.id)}`}
+          onClick={(event) => { event.preventDefault(); navigate(`/collections/${encodeURIComponent(collection.id)}`); }}>
+          Open {collection.name}
+        </a>
+        <details className="live-collection-rename">
+          <summary>Rename collection</summary>
+          <CollectionRenameForm collection={collection} collections={collections} renameCollection={renameCollection} />
+        </details>
+        <button type="button" className="live-text-button" onClick={() => {
+          setFeedback(deleteCollection(collection.id) ? `Deleted ${collection.name} from this browser.` : 'This browser did not delete the collection.');
+        }}>Delete {collection.name}</button>
+      </article>)}
+    </div>}
+    <p className="live-footnote">A collection does not change the public listing, submit an offer, contact a seller, or guarantee availability. Open a collection to refresh its saved IDs against the public catalogue.</p>
+  </main>;
+}
+
+function CollectionRenameForm({ collection, collections, renameCollection }: {
+  collection: PropertyCollection;
+  collections: PropertyCollection[];
+  renameCollection: (id: string, name: string) => boolean;
+}) {
+  const [name, setName] = useState(collection.name);
+  const [feedback, setFeedback] = useState('');
+
+  const rename = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const message = collectionNameIssueText(validatePropertyCollectionName(name, collections, collection.id));
+    if (message) {
+      setFeedback(message);
+      return;
+    }
+    setFeedback(renameCollection(collection.id, name) ? 'Collection renamed on this browser.' : 'This browser did not save the new name.');
+  };
+
+  return <form className="live-collection-rename-form" onSubmit={rename}>
+    <label htmlFor={`rename-${collection.id}`}>New name
+      <input id={`rename-${collection.id}`} value={name} maxLength={MAX_PROPERTY_COLLECTION_NAME_LENGTH}
+        onChange={(event) => setName(event.target.value)} />
+    </label>
+    <button className="live-secondary" type="submit">Save name</button>
+    {feedback && <p role="status">{feedback}</p>}
+  </form>;
+}
+
+export function CollectionDetailView({ collection, removeListing, navigate }: {
+  collection: PropertyCollection | null;
+  removeListing: (collectionId: string, listingId: string) => boolean;
+  navigate: (to: string) => void;
+}) {
+  const ids = collection?.listingIds ?? [];
+  const { rows, state, retry } = useCatalogueLookups(ids);
+
+  if (!collection) return <main className="live-main w live-collections">
+    <h1>Collection not found</h1>
+    <div className="live-state live-empty" role="status">
+      <p>This private collection is not saved in this browser.</p>
+      <button type="button" className="live-secondary" onClick={() => navigate('/collections')}>Back to collections</button>
+    </div>
+  </main>;
+
+  return <main className="live-main w live-collection-detail">
+    <button className="live-text-button" type="button" onClick={() => navigate('/collections')}>← All collections</button>
+    <p className="live-eyebrow">Private collection · refreshed from the public catalogue</p>
+    <h1>{collection.name}</h1>
+    <p className="live-shortlist-intro">Only listing IDs are kept in this browser. Opening this collection sends those IDs in read-only lookups to Teyrano's public catalogue; the returned listing details are not stored in the collection.</p>
+    {state === 'loading' && <p className="live-state" role="status">Refreshing collection homes from the public catalogue…</p>}
+    {state === 'error' && loadFailure(retry)}
+    {state === 'ready' && ids.length === 0 && <div className="live-state live-empty" role="status">
+      <strong>This collection is empty.</strong>
+      <p>Save homes to your shortlist, then add them to this collection from the shortlist page.</p>
+      <button type="button" className="live-secondary" onClick={() => navigate('/shortlist')}>Open your shortlist</button>
+    </div>}
+    {rows.length > 0 && <div className="live-collection-home-list">
+      {rows.some((row) => row.status === 'ready' && row.demo) && <SampleNotice />}
+      {rows.map((row) => {
+        if (row.status === 'loading' && !row.listing) return <article className="live-state" role="status" key={row.id}>Refreshing saved home {row.id}…</article>;
+        if (row.status === 'error' && !row.listing) return <article className="live-state live-error" role="alert" key={row.id}>
+          <strong>Could not refresh saved home {row.id}.</strong>
+          <p>Its current listing and availability are unknown. The ID remains in this collection until you remove it.</p>
+          <button type="button" className="live-secondary" onClick={() => retry(row.id)}>Retry this home</button>
+          <button type="button" className="live-text-button" onClick={() => removeListing(collection.id, row.id)}>Remove from collection</button>
+        </article>;
+        if (!row.listing) return <article className="live-state live-empty live-collection-missing" key={row.id}>
+          <strong>This saved ID is not in the current active catalogue.</strong>
+          <p>The home may have been removed or the link may be out of date. That does not establish that it was sold.</p>
+          <button type="button" className="live-secondary" onClick={() => removeListing(collection.id, row.id)}>Remove saved ID</button>
+        </article>;
+        const listing = row.listing;
+        const price = getCataloguePricePresentation(listing);
+        return <article className="live-card live-collection-home" key={row.id}>
+          <div className="live-card-body">
+            <p className="live-card-location">{listing.city}{listing.country_code ? ` · ${listing.country_code}` : ''}</p>
+            <h2><a href={`#/home/${encodeURIComponent(listing.id)}`} onClick={(event) => {
+              event.preventDefault();
+              navigate(`/home/${encodeURIComponent(listing.id)}`);
+            }}>{listing.title}</a></h2>
+            <p className="live-shortlist-price"><span>{price.label}</span><strong>{price.amount}</strong></p>
+            {price.showAllInEstimate && <p className="live-shortlist-price">
+              <span>{listing.all_in.currency_mismatch ? 'Reference estimate · not converted' : 'All-in estimate'}</span>
+              <strong>{formatCatalogueAmount(listing.all_in.total, listing.all_in.currency)}</strong>
+            </p>}
+            <p className="live-caveat">Catalogue snapshot: {formatCatalogueDate(row.snapshotAt) ?? 'time not supplied'}. A snapshot is not an availability guarantee.</p>
+            {row.status === 'error' && <div className="live-error" role="alert">
+              <p>The catalogue could not refresh this home. Showing its last successful snapshot; current availability is unknown.</p>
+              <button type="button" className="live-secondary" onClick={() => retry(row.id)}>Retry this home</button>
+            </div>}
+            <button type="button" className="live-text-button" onClick={() => {
+              removeListing(collection.id, row.id);
+            }}>Remove from {collection.name}</button>
+          </div>
+        </article>;
+      })}
+    </div>}
+    {ids.length > 0 && <button type="button" className="live-secondary live-collection-add-more" onClick={() => navigate('/shortlist')}>Add another saved home from your shortlist</button>}
+    <p className="live-footnote">The collection itself stays in this browser. A read-only catalogue request uses its Teyrano listing IDs to refresh current details; no seller contact, offer, or sharing action is connected here.</p>
   </main>;
 }
 
