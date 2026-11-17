@@ -1,3 +1,4 @@
+import { stubAuthorizedListings } from './helpers/authorizedListings';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { PublicCatalogueCard, PublicCatalogueSearchResponse } from '../src/browse/publicCatalogue';
@@ -62,113 +63,6 @@ const response = (
   ...overrides,
 });
 
-test('default buyer catalogue renders API data and details use the same server estimate', async ({ page }) => {
-  const requests: URL[] = [];
-  const item = listing('listing-canal-1');
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    const url = new URL(route.request().url());
-    requests.push(url);
-    const byId = url.searchParams.get('listing_id');
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(response(byId ? [item] : [item], { total: 1 })),
-    });
-  });
-
-  await page.goto('/browse.html#/');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Market map' }))
-    .toHaveAttribute('href', '/map.html');
-  const card = page.locator('.live-card').first();
-  await expect(card.getByRole('heading', { name: 'Canal View Home' })).toBeVisible();
-  await expect(card.getByText('List price')).toBeVisible();
-  await expect(card.getByText('AED 2,500,000')).toBeVisible();
-  await expect(card.getByText('All-in estimate')).toBeVisible();
-  await expect(card.getByText('1/7 results marked passed')).toBeVisible();
-  await expect(page.getByText('SAMPLE', { exact: true })).toHaveCount(0);
-  await card.locator('.live-card-link').click();
-  await expect(page.getByRole('heading', { name: 'Canal View Home', level: 1 })).toBeVisible();
-  await expect(page.locator('.live-price-panel > strong').nth(1)).toHaveText('AED 2,500,000');
-  await expect(page.getByText('Passed result recorded')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Next steps' })).toBeVisible();
-  await expect(page.getByText(/Save this home to your browser shortlist/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open shortlist to compare homes' })).toBeVisible();
-  await expect(page.getByText(/No viewing booking, seller contact, offer submission, or payment is connected here/)).toBeVisible();
-  await page.getByRole('button', { name: 'Save Canal View Home to shortlist' }).click();
-  await page.getByRole('button', { name: 'Open shortlist to compare homes' }).click();
-  await expect(page).toHaveURL(/#\/shortlist$/);
-  await expect(page.getByText('Canal View Home')).toBeVisible();
-  expect(requests.some((url) => url.searchParams.get('listing_id') === 'listing-canal-1')).toBe(true);
-});
-
-test('monthly rent is shown only from an explicit frequency and never gets a purchase estimate', async ({ page }) => {
-  const sampleRoom = {
-    ...listing('sample-room-monthly', 'Sample room'),
-    listing_type: 'rent',
-    rent_frequency: 'monthly',
-    price: 13_000,
-    currency: 'INR',
-  };
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(response([sampleRoom], { total: 1 })),
-    });
-  });
-
-  await page.goto('/browse.html#/');
-  const card = page.locator('.live-card').first();
-  await expect(card.getByText('Rent', { exact: true })).toBeVisible();
-  await expect(card.getByText('₹13,000/month')).toBeVisible();
-  await expect(card.locator('.live-estimate-block')).toHaveCount(0);
-  await expect(page.getByText('All-in estimate', { exact: true })).toHaveCount(0);
-  await card.locator('.live-card-link').click();
-  await expect(page.getByRole('heading', { name: 'Rental price' })).toBeVisible();
-  await expect(page.getByRole('complementary').getByText('₹13,000/month')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cost estimate' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Use list price in cost estimator' })).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Save Sample room to shortlist' }).click();
-  await page.getByRole('button', { name: 'Open shortlist to compare homes' }).click();
-  const saved = page.locator('.live-shortlist-card').first();
-  await expect(saved.getByText('Rent', { exact: true })).toBeVisible();
-  await expect(saved.getByText('₹13,000/month')).toBeVisible();
-  await expect(saved.getByText('All-in estimate', { exact: true })).toHaveCount(0);
-});
-
-test('missing and unknown rent frequencies show the amount with period not stated', async ({ page }) => {
-  const missing = {
-    ...listing('rent-no-period', 'Rent with no period'),
-    listing_type: 'rent',
-    rent_frequency: null,
-    price: 13_000,
-    currency: 'INR',
-  };
-  const unknown = {
-    ...listing('rent-unknown-period', 'Rent with unknown period'),
-    listing_type: 'rent',
-    rent_frequency: 'monthly-ish',
-    price: 15_000,
-    currency: 'INR',
-  };
-  await page.route('**/api/v1/markets/catalogue/search**', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify(response([missing, unknown])),
-  }));
-
-  await page.goto('/browse.html#/');
-  const cards = page.locator('.live-card');
-  await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0).getByText('Rent · period not stated')).toBeVisible();
-  await expect(cards.nth(0).getByText('₹13,000', { exact: true })).toBeVisible();
-  await expect(cards.nth(1).getByText('Rent · period not stated')).toBeVisible();
-  await expect(cards.nth(1).getByText('₹15,000', { exact: true })).toBeVisible();
-  await expect(cards.locator('.live-estimate-block')).toHaveCount(0);
-  await expect(page.getByText('All-in estimate', { exact: true })).toHaveCount(0);
-});
-
 test('an invalid live buyer route has a not-found state and an Explore recovery link', async ({ page }) => {
   await page.route('**/api/v1/markets/catalogue/search**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([])) }),
@@ -178,129 +72,7 @@ test('an invalid live buyer route has a not-found state and an Explore recovery 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore homes' })).toHaveAttribute('href', '#/');
   await page.getByRole('link', { name: 'Explore homes' }).click();
-  await expect(page.getByRole('heading', { name: 'Explore homes with recorded costs and checks' })).toBeVisible();
-});
-
-test('search filters and pagination are sent to the server', async ({ page }) => {
-  const requests: URL[] = [];
-  const firstPage = Array.from({ length: 12 }, (_, index) => listing(`home-${index + 1}`, `Example home ${index + 1}`));
-  const last = listing('home-13', 'Property 13', 'Mumbai');
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    const url = new URL(route.request().url());
-    requests.push(url);
-    const isPageTwo = url.searchParams.get('page') === '2';
-    const results = isPageTwo ? [last] : firstPage;
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(response(results, { total: 13, page: isPageTwo ? 2 : 1, has_more: !isPageTwo })),
-    });
-  });
-
-  await page.goto('/browse.html#/');
-  await expect(page.locator('.live-card')).toHaveCount(12);
-  await page.getByLabel('Search title or city').fill('Mumbai');
-  await page.getByLabel('City', { exact: true }).fill('Mumbai');
-  await page.getByRole('button', { name: 'Search homes' }).click();
-  await expect.poll(() => requests.at(-1)?.searchParams.get('search')).toBe('Mumbai');
-  await expect.poll(() => requests.at(-1)?.searchParams.get('city')).toBe('Mumbai');
-  await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByRole('heading', { name: 'Property 13' })).toBeVisible();
-  await expect.poll(() => requests.at(-1)?.searchParams.get('page')).toBe('2');
-});
-
-test('a city search preserves its country/region code to avoid cross-market ambiguity', async ({ page }) => {
-  const requests: URL[] = [];
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    requests.push(new URL(route.request().url()));
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([])) });
-  });
-
-  await page.goto('/browse.html#/search?city=Dubai&country_code=AE');
-  await expect(page.getByLabel('City', { exact: true })).toHaveValue('Dubai');
-  await expect(page.getByLabel('Country or region')).toHaveValue('AE');
-  await expect.poll(() => requests.at(-1)?.searchParams.get('country_code')).toBe('AE');
-  await page.getByRole('button', { name: 'Search homes' }).click();
-  await expect.poll(() => requests.at(-1)?.searchParams.get('city')).toBe('Dubai');
-  await expect.poll(() => requests.at(-1)?.searchParams.get('country_code')).toBe('AE');
-});
-
-test('country options load the selected country’s city suggestions and changing country clears the old city', async ({ page }) => {
-  const requests: URL[] = [];
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    requests.push(new URL(route.request().url()));
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([])) });
-  });
-  await page.goto('/browse.html#/');
-
-  const country = page.getByLabel('Country or region');
-  const city = page.getByLabel('City', { exact: true });
-  await expect(country.locator('option')).toHaveCount(251);
-  await country.selectOption('IN');
-  await expect(page.locator('#live-city-filter-help [role="status"]')).toContainText(/major-city names loaded for India/);
-  await expect(page.locator('#live-city-options option[value="Mumbai"]')).toHaveCount(1);
-  await expect(page.locator('#live-city-options option[value="Dubai"]')).toHaveCount(0);
-
-  await city.fill('Mumbai');
-  await page.getByRole('button', { name: 'Search homes' }).click();
-  await expect.poll(() => requests.at(-1)?.searchParams.get('country_code')).toBe('IN');
-  await expect.poll(() => requests.at(-1)?.searchParams.get('city')).toBe('Mumbai');
-  await expect(country).toHaveValue('IN');
-  await country.selectOption('AE');
-  await expect(city).toHaveValue('');
-  await expect(page.locator('#live-city-filter-help [role="status"]')).toContainText(/major-city names loaded for United Arab Emirates/);
-  await expect(page.locator('#live-city-options option[value="Dubai"]')).toHaveCount(1);
-  await expect(page.locator('#live-city-options option[value="Mumbai"]')).toHaveCount(0);
-  await expect(page.getByText(/geographic options do not indicate Teyrano inventory or service support/)).toBeVisible();
-});
-
-test('empty results and service failures never fall back to sample homes', async ({ page }) => {
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    const url = new URL(route.request().url());
-    if (url.searchParams.get('search') === 'fail') {
-      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'temporarily unavailable' }) });
-      return;
-    }
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([], { total: 0 })) });
-  });
-
-  await page.goto('/browse.html#/');
-  await expect(page.getByText('No active homes match these filters yet.')).toBeVisible();
-  await page.goto('/browse.html#/search?search=fail');
-  await expect(page.getByRole('alert')).toContainText('The catalogue could not be reached');
-  await expect(page.locator('.live-card')).toHaveCount(0);
-  await expect(page.getByText('Canal View Home')).toHaveCount(0);
-});
-
-test('catalogue 429 shows an accessible wait and honors only the supplied Retry-After', async ({ page }) => {
-  let requests = 0;
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    requests += 1;
-    if (requests === 1) {
-      await route.fulfill({
-        status: 429,
-        headers: { 'Retry-After': '2' },
-        contentType: 'application/json',
-        body: JSON.stringify({ detail: 'rate limited' }),
-      });
-      return;
-    }
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([listing('retry-home')])) });
-  });
-
-  await page.goto('/browse.html#/');
-  const alert = page.getByRole('alert');
-  await expect(alert).toContainText('Too many requests');
-  await expect(alert).toContainText('asked you to wait');
-  const retry = alert.getByRole('button', { name: 'Try again' });
-  await expect(retry).toBeDisabled();
-  expect(requests).toBe(1);
-  await expect(retry).toBeEnabled({ timeout: 4_000 });
-  expect(requests).toBe(1);
-
-  await retry.click();
-  await expect(page.getByRole('heading', { name: 'Canal View Home' })).toBeVisible();
-  expect(requests).toBe(2);
+  await expect(page.getByRole('heading', { name: 'Browse homes' })).toBeVisible();
 });
 
 test('listing-detail 429 without Retry-After gives manual retry guidance without inventing a cooldown', async ({ page }) => {
@@ -329,25 +101,6 @@ test('listing-detail 429 without Retry-After gives manual retry guidance without
   expect(requests).toBe(2);
 });
 
-test('demo catalogue records are visibly labelled as sample data', async ({ page }) => {
-  const demoItem = listing('sample-home-1', 'Sample Dubai home');
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([demoItem], { demo: true, total: 1 })) });
-  });
-  await page.goto('/browse.html#/');
-  await expect(page.getByText('Sample inventory is marked as a demonstration snapshot.')).toBeVisible();
-  await expect(page.locator('.live-sample-chip')).toHaveText('SAMPLE');
-});
-
-test('sample preview is available only from its explicit query', async ({ page }) => {
-  await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([])) });
-  });
-  await page.goto('/browse.html?preview=sample#/');
-  await expect(page.getByText('You are viewing the labelled sample design preview.')).toBeVisible();
-  await expect(page.locator('.card .sampl').first()).toHaveText('SAMPLE · ILLUSTRATION');
-});
-
 test('shortlist saves only a listing ID locally and refreshes it from the public catalogue', async ({ page }) => {
   const requests: URL[] = [];
   const item = listing('listing-canal-1');
@@ -357,6 +110,7 @@ test('shortlist saves only a listing ID locally and refreshes it from the public
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([item], { total: 1 })) });
   });
 
+  await stubAuthorizedListings(page, [item]);
   await page.goto('/browse.html#/');
   await page.getByRole('button', { name: 'Save Canal View Home to shortlist' }).click();
   await expect(page.getByRole('button', { name: 'Remove Canal View Home from shortlist' })).toHaveAttribute('aria-pressed', 'true');
@@ -548,6 +302,7 @@ test('offer plans stay local and never submit a bid or seller message', async ({
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([item], { total: 1 })) });
   });
 
+  await stubAuthorizedListings(page, [item]);
   await page.goto('/browse.html#/');
   await page.getByRole('button', { name: 'Save Canal View Home to shortlist' }).click();
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Shortlist (1)' }).click();
@@ -675,7 +430,7 @@ test('malformed detail URL remains usable instead of crashing the buyer app', as
   await expect(page.getByText('This home is not in the active catalogue.')).toBeVisible();
   expect(pageErrors).toEqual([]);
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Explore', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Explore homes with recorded costs and checks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Browse homes' })).toBeVisible();
 });
 
 test('live catalogue and detail have matching button names, accessible markup and contained layouts', async ({ page }) => {
@@ -683,6 +438,7 @@ test('live catalogue and detail have matching button names, accessible markup an
   await page.route('**/api/v1/markets/catalogue/search**', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify(response([item])),
   }));
+  await stubAuthorizedListings(page, [item]);
   await page.goto('/browse.html');
   const saveButton = page.getByRole('button', { name: 'Save Accessible Live Home to shortlist', exact: true });
   await expect(saveButton).toHaveText('Save');

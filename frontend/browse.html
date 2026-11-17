@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Explore active home listings with recorded check results and server-calculated cost estimates. Market coverage depends on inventory in the catalogue."
+      content="Browse consented listing records, their prices, sources, update dates and recorded checks. Availability is shown only when explicitly stated."
     />
     <!-- This interactive catalogue is not a crawlable market page; /buy/* is the
          search surface generated only from the public inventory snapshot. -->
@@ -21,11 +21,6 @@
     />
   </head>
   <body>
-    <!--
-      Vite entry for the public BUYER app (served at /browse.html). The default route
-      reads the public active catalogue API; the old 13-home sample experience is
-      available only with ?preview=sample. /app.html is the signed-in workspace console.
-    -->
     <div id="root" class="buyer"></div>
     <script type="module" src="/src/browse/main.tsx"></script>
   </body>

@@ -79,7 +79,7 @@ test('homepage buyer card shows the uploaded display derivative, not the no-phot
   await expect(card.locator('.photo-note')).toContainText('Display-adjusted preview');
 });
 
-test('buyer catalogue card and detail page use the display derivative', async ({ page }) => {
+test('buyer detail page uses the display derivative', async ({ page }) => {
   await page.route('**/api/v1/markets/catalogue/search**', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({
       snapshot_at: catalogue.snapshot_at, demo: false, note: 'Active catalogue.',
@@ -87,11 +87,7 @@ test('buyer catalogue card and detail page use the display derivative', async ({
     }),
   }));
   await stubImage(page);
-  await page.goto('/browse.html');
-
-  await expect(page.locator('article.live-card img.live-photo-image')).toHaveAttribute('src', new RegExp('photo-property/photos/photo-media/display'));
-  await expect(page.locator('article.live-card .live-photo-placeholder')).toHaveCount(0);
-  await page.locator('a.live-card-link').click();
+  await page.goto('/browse.html#/home/photo-listing');
   const detailImage = page.locator('.live-detail-photo img');
   await expect(detailImage).toBeVisible();
   await expect(detailImage).toHaveAttribute('src', new RegExp('photo-property/photos/photo-media/display'));

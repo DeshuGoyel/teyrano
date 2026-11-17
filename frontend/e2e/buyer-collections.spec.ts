@@ -1,3 +1,4 @@
+import { stubAuthorizedListings } from './helpers/authorizedListings';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { PublicCatalogueCard, PublicCatalogueSearchResponse } from '../src/browse/publicCatalogue';
@@ -56,6 +57,7 @@ const collectionKey = 'teyrano:buyer-property-collections:v1';
 const homes = [listing('home-dubai', 'Canal View Home'), listing('home-mumbai', 'Garden Flat', 'Mumbai')];
 
 async function stubCatalogue(page: import('@playwright/test').Page, results = homes, requests: string[] = []) {
+  await stubAuthorizedListings(page, results);
   await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
     requests.push(`${route.request().method()} ${route.request().url()}`);
     const id = new URL(route.request().url()).searchParams.get('listing_id');

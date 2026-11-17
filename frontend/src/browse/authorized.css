@@ -1,0 +1,9 @@
+.consent-search { grid-template-columns: minmax(100px, 1fr) minmax(140px, 2fr) auto auto; }
+.consent-card .live-card-body > p { margin: 12px 0; overflow-wrap: anywhere; }
+.consent-card h3 { font-size: 15px; margin-top: 18px; }
+.consent-card ul { padding-left: 20px; }
+.consent-spinner { display: inline-block; width: 22px; height: 22px; border: 3px solid var(--b-line); border-top-color: var(--b-brand); border-radius: 50%; animation: consent-spin 1s linear infinite; vertical-align: middle; }
+@keyframes consent-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .consent-spinner { animation: none; } }
+@media (max-width: 860px) { .consent-search { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .consent-search { grid-template-columns: 1fr; } }

@@ -1,3 +1,4 @@
+import { stubAuthorizedListings } from './helpers/authorizedListings';
 import { expect, test } from '@playwright/test';
 import type { PublicCatalogueCard, PublicCatalogueSearchResponse } from '../src/browse/publicCatalogue';
 
@@ -64,6 +65,7 @@ const response = (results: PublicCatalogueCard[]): PublicCatalogueSearchResponse
 });
 
 async function installCatalogue(page: import('@playwright/test').Page) {
+  await stubAuthorizedListings(page, homes);
   await page.route('**/api/v1/markets/catalogue/search**', async (route) => {
     const url = new URL(route.request().url());
     const id = url.searchParams.get('listing_id');
