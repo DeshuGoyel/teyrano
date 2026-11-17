@@ -69,7 +69,7 @@ export const AgentLicenseReviewPanel: React.FC = () => {
       <div className="flex flex-col gap-3 border-b border-[#E8E6E1] pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#0E7A55]" />
-          <h3 id="agent-license-review-heading" className="text-sm font-bold text-[#1D1F1E]">Agent license review</h3>
+          <h2 id="agent-license-review-heading" className="text-sm font-bold text-[#1D1F1E]">Agent license review</h2>
           <span className="rounded-full border border-[#D4D0C7] bg-[#F7F6F3] px-2 py-0.5 text-[11px] font-mono text-[#5C615D]">
             {queue === null ? '—' : `${queue.length} pending`}
           </span>
@@ -121,7 +121,7 @@ export const AgentLicenseReviewPanel: React.FC = () => {
 
       <div className="space-y-3 border-t border-[#E8E6E1] pt-4">
         <div>
-          <h4 className="text-sm font-semibold text-[#1D1F1E]">Revoke an existing verification</h4>
+          <h3 className="text-sm font-semibold text-[#1D1F1E]">Revoke an existing verification</h3>
           <p className="mt-1 text-xs leading-5 text-[#5C615D]">
             Verified profiles are not part of the pending queue. Enter the agent profile ID, evidence reference and
             reason to request an explicit revocation through the same audited decision route. The server checks the
@@ -211,7 +211,7 @@ const LicenseReviewCard: React.FC<{
     <article className="rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] p-4">
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h4 className="text-sm font-bold text-[#1D1F1E]">{profile.display_name}</h4>
+          <h3 className="text-sm font-bold text-[#1D1F1E]">{profile.display_name}</h3>
           <p className="mt-0.5 text-[11px] text-[#5C615D]">Profile ID <span className="break-all font-mono">{profile.agent_id}</span></p>
         </div>
         <span className="self-start rounded-full border border-[#EBD3A8] bg-[#FDF2E2] px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#8A5200]">

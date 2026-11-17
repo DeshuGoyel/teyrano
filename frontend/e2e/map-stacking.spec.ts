@@ -1,4 +1,7 @@
 import { expect, Route, test } from '@playwright/test';
+import { servePinnedLeaflet } from './helpers/leaflet';
+
+test.beforeEach(async ({ page }) => servePinnedLeaflet(page));
 
 /**
  * Nothing inside the map may paint above the page's own overlays.
@@ -12,9 +15,8 @@ import { expect, Route, test } from '@playwright/test';
  * under the pins it was meant to cover. Raising the modal is not the fix; it loses the next
  * round against a library update. Containing the map is the one that cannot drift.
  *
- * The gate is the containment rule rather than the CDN, so it bites with or without unpkg
- * answering. Where the library does load, the same journey also asks the browser what is
- * actually on top, which is the thing the rule exists to guarantee.
+ * Serve the pinned library locally so the gate measures both the containment rule and
+ * what the browser actually paints on top without depending on CDN availability.
  */
 
 const CARD = {
@@ -111,12 +113,7 @@ test.describe('the map cannot escape its own layer @1280px', () => {
     await expect(page.locator('#grid .card')).toHaveCount(1);
 
     const zoom = page.locator('.leaflet-control-zoom-in');
-    if (!(await zoom.count())) {
-      // Leaflet comes from a CDN. The containment rule above is the part that can be
-      // gated offline; this one only runs when the library really rendered.
-      test.skip(true, 'leaflet did not load - the control layering cannot be measured');
-      return;
-    }
+    await expect(zoom).toBeVisible();
     await page.locator('#grid .card').click();
     await expect(page.locator('#ov.on')).toBeVisible();
 

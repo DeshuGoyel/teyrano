@@ -1,5 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, Route, test } from '@playwright/test';
+import { servePinnedLeaflet } from './helpers/leaflet';
+
+test.beforeEach(async ({ page }) => servePinnedLeaflet(page));
 
 /**
  * The public catalogue map reads only GET /markets/map. These browser journeys check

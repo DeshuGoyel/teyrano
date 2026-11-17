@@ -9,6 +9,8 @@ const listing: PublicCatalogueCard = {
   country_code: 'AE',
   price: 2_400_000,
   currency: 'AED',
+  listing_type: 'sale',
+  rent_frequency: null,
   price_per_sqft: 2_500,
   is_negotiable: false,
   property_type: 'apartment',

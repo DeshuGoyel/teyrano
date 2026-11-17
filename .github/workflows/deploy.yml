@@ -8,6 +8,8 @@ on:
 jobs:
   verify-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
     permissions:
       contents: read
       id-token: write
@@ -41,14 +43,20 @@ jobs:
                            tests/test_ai_honesty.py \
                            tests/test_route_auth_policy.py
 
+      - name: Require deployment credentials
+        if: ${{ env.GCP_SA_KEY == '' }}
+        run: |
+          echo "::error::GCP_SA_KEY is not configured. No production deployment was performed."
+          exit 1
+
       - name: Authenticate to Google Cloud
-        if: ${{ secrets.GCP_SA_KEY != '' }}
+        if: ${{ env.GCP_SA_KEY != '' }}
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Execute Cloud Run Deployment
-        if: ${{ secrets.GCP_SA_KEY != '' }}
+        if: ${{ env.GCP_SA_KEY != '' }}
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GCP_REGION: ${{ secrets.GCP_REGION }}

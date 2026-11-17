@@ -86,7 +86,7 @@ export function ListingPhotoPicker({ userId }: { userId: string | null }) {
       <div className="flex items-start gap-3">
         <ImagePlus aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#0E7A55]" />
         <div>
-          <h3 id="listing-photo-picker-title" className="font-bold text-sm text-[#1D1F1E]">Listing photos</h3>
+          <h2 id="listing-photo-picker-title" className="font-bold text-sm text-[#1D1F1E]">Listing photos</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#5C615D]">
             Upload JPEG, PNG or WebP photos (up to 8 MiB each). We keep the original unchanged and make a lightly adjusted, orientation-corrected display preview. Photos do not publish or verify a listing.
           </p>
@@ -105,7 +105,7 @@ export function ListingPhotoPicker({ userId }: { userId: string | null }) {
             return (
               <div key={listing.id} className="rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] p-3 space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h4 className="font-semibold text-xs text-[#1D1F1E]">{title}</h4>
+                  <h3 className="font-semibold text-xs text-[#1D1F1E]">{title}</h3>
                   <span className="text-[11px] text-[#5C615D]">{listing.status.replace(/_/g, ' ')}{listing.property?.city ? ` · ${listing.property.city}` : ''}</span>
                 </div>
                 <label htmlFor={`listing-photo-${listing.id}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#0E7A55] px-3 text-xs font-semibold text-white hover:bg-[#0A6346] focus-within:ring-2 focus-within:ring-[#0E7A55] focus-within:ring-offset-2">
