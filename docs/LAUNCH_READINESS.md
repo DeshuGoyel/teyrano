@@ -15,6 +15,9 @@ legal review are available. Local tests cannot replace those inputs.
 - Container database readiness uses installed async drivers rather than undeclared
   psycopg2. Connection failures do not print passwords or raw driver error bodies.
 - `backend/release_readiness.py`: read-only, secret-redacted blocker report.
+- Operator-only encrypted file backup/verify/staging restore CLI, bounded to a
+  small local-volume pilot. See [storage recovery](STORAGE_RECOVERY.md). Local
+  synthetic tests do not establish production backup or database recovery.
 - [Unsent agent pilot kit](AGENT_PILOT_KIT.md): invitation draft, intake/revocation
   procedure and honestly empty five-provider register. Pricing remains proposed.
 
@@ -24,7 +27,7 @@ legal review are available. Local tests cannot replace those inputs.
 |---|---|---|
 | Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Missing |
 | Database | Managed PostgreSQL, migrations, healthy connection | Missing |
-| Persistent storage | Supported transport and restore-tested persistence | Code gap: S3 transport is not implemented; container-local disk is not durable evidence storage |
+| Persistent storage | Supported transport and restore-tested persistence | Local named-volume persistence and encrypted file recovery tested synthetically; real volume/off-site/DB restore evidence missing. S3 transport remains unimplemented |
 | Account recovery | Mail transport and reset journey plus actual sender setup | TLS SMTP/reset UI implemented; sender configuration and actual inbox/reset smoke are missing |
 | Inventory | Five actual providers, written permissions, review, ACTIVE listings and read-back | Missing |
 | Legal/market review | Recorded review for the actual pilot markets, claims and terms | Missing |

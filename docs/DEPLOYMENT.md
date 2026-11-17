@@ -1,5 +1,9 @@
 # Teyrano — Deployment & Infrastructure Guide
 
+For a small self-hosted pilot using a persistent local volume, follow
+[the encrypted file-recovery runbook](STORAGE_RECOVERY.md). A container filesystem
+alone is not persistent storage. File archives do not replace PostgreSQL backups.
+
 ## Recovery email setup (S29)
 
 Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`,
