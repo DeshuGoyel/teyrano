@@ -25,12 +25,13 @@ legal review are available. Local tests cannot replace those inputs.
 | Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Missing |
 | Database | Managed PostgreSQL, migrations, healthy connection | Missing |
 | Persistent storage | Supported transport and restore-tested persistence | Code gap: S3 transport is not implemented; container-local disk is not durable evidence storage |
-| Account recovery | Mail transport and reset journey plus actual sender setup | Code gap: backend email transport is not implemented |
+| Account recovery | Mail transport and reset journey plus actual sender setup | TLS SMTP/reset UI implemented; sender configuration and actual inbox/reset smoke are missing |
 | Inventory | Five actual providers, written permissions, review, ACTIVE listings and read-back | Missing |
 | Legal/market review | Recorded review for the actual pilot markets, claims and terms | Missing |
 | Support | Real monitored correction/withdrawal contact and named operator | Missing |
 | Operations | Alerting, backup restore, rollback rehearsal, incident owner | Missing |
 | Hosted smoke | Compatible deployed frontend/backend connected to real DB | Not run |
+| Legacy public reads | Review consent rules on older `/api/v1/listings` and build-time inventory surfaces | Existing ACTIVE-based rules remain; consent-only guarantee currently applies to `/api/listings` and browse, not all older surfaces |
 
 Payments and transaction services can stay outside a discovery pilot. Do not claim
 payment, escrow, registry/KYC connectors, automated ownership verification or global
@@ -57,6 +58,7 @@ Operator references (assertions, not independent proof):
 - `LAUNCH_BACKUP_RESTORE_REFERENCE`
 - `LAUNCH_SUPPORT_ADDRESS`
 - `LAUNCH_MONITORING_REFERENCE`
+- `LAUNCH_RECOVERY_TEST_REFERENCE`
 
 Never invent reference values. A healthy server and five listing rows do not prove
 five providers, legal sign-off, backups or monitored support.

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from './context/AppContext';
 import { AppShell } from './components/layout/AppShell';
 import { isViewEnabled } from './lib/labs';
@@ -22,9 +22,20 @@ import { AutomationsView } from './components/views/AutomationsView';
 import { AdminSettingsView } from './components/views/AdminSettingsView';
 import { ProfileView } from './components/views/ProfileView';
 import { LoginView } from './components/views/LoginView';
+import { PasswordRecoveryView, recoveryToken } from './components/views/PasswordRecoveryView';
 
 export const App: React.FC = () => {
-  const { activeTab, user, initialized } = useApp();
+  const { activeTab, user, initialized, logout } = useApp();
+  const [recovery, setRecovery] = useState(() => {
+    const token = recoveryToken();
+    return { active: Boolean(token) || window.location.hash.startsWith('#/reset-password'), token };
+  });
+
+  if (recovery.active) return <PasswordRecoveryView initialToken={recovery.token} onBack={() => {
+    if (user) void logout();
+    window.history.replaceState(null, '', `${window.location.pathname}#/properties`);
+    setRecovery({ active: false, token: null });
+  }} />;
 
   if (!initialized) {
     return (

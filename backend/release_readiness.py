@@ -28,8 +28,11 @@ def readiness_report(environ, observed=None):
                   'LAUNCH_SUPPORT_ADDRESS', 'LAUNCH_MONITORING_REFERENCE'):
         if not environ.get(field, '').strip():
             blockers.append({'code': 'operator_evidence_missing', 'field': field})
-    # These are code capabilities, not credentials that can be assumed into existence.
-    blockers.append({'code': 'account_recovery_email_transport_not_implemented'})
+    if not all(environ.get(field, '').strip() for field in
+               ('SMTP_HOST', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'SMTP_FROM', 'PASSWORD_RESET_URL')):
+        blockers.append({'code': 'account_recovery_email_not_configured'})
+    if not environ.get('LAUNCH_RECOVERY_TEST_REFERENCE'):
+        blockers.append({'code': 'real_recovery_delivery_not_verified'})
     if environ.get('STORAGE_BACKEND') == 's3':
         blockers.append({'code': 'object_storage_transport_not_implemented'})
     else:

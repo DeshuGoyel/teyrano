@@ -1,5 +1,20 @@
 # Teyrano — Deployment & Infrastructure Guide
 
+## Recovery email setup (S29)
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`,
+`SMTP_TLS_MODE=starttls` (or `ssl`) and `PASSWORD_RESET_URL` through the host's
+secret/config manager. The URL must be the actual console URL ending in
+`#/reset-password`, for example `https://YOUR-DOMAIN/app.html#/reset-password`.
+No plaintext SMTP mode is supported. Blank SMTP configuration disables delivery;
+it does not print reset tokens. The API response remains account-neutral.
+
+Before launch, test a real mailbox: request, receive, reset, sign in with the new
+password, then confirm link replay fails. Record the evidence privately under
+`LAUNCH_RECOVERY_TEST_REFERENCE`. SMTP acceptance alone does not prove inbox
+delivery. The current background task is best effort in-process; process loss can
+require another reset request. No real delivery was tested during local preparation.
+
 This is the recommended way to run the FastAPI backend in production. It was
 written together with a storage audit of the repo (see "Where data lives").
 

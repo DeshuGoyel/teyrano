@@ -574,6 +574,14 @@ class ApiClient {
     return await this.request<HealthStatus>('/health');
   }
 
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return this.request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+    return this.request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, new_password: newPassword }) });
+  }
+
   async getPublicationReviews(page = 1): Promise<PublicationReviewQueue> {
     return this.request<PublicationReviewQueue>(`/admin/listing-publications?page=${page}&limit=20`);
   }

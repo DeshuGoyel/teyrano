@@ -1,42 +1,59 @@
-"""Outbound email — deliberately honest about what this build can and cannot do.
+"""TLS SMTP delivery. SMTP acceptance is not proof of inbox delivery.
 
-There is no SMTP/API transport wired in this build. Rather than silently
-pretending a reset mail was sent, ``deliver_password_reset`` behaves per
-environment:
-
-* If ``SMTP_HOST`` is configured we log a loud warning that a transport is still
-  unimplemented (so a deploy that *expects* mail fails visibly).
-* In development we log the raw token so the flow is usable end-to-end locally.
-* In production, with no transport, we log an error WITHOUT the token: a reset
-  request must never leak its secret into production logs, and the missing mail
-  setup must be fixed rather than worked around.
-
-``auth.forgot-password`` always returns the same generic response regardless of
-what happens here, so this function's behaviour can never be used to enumerate
-accounts.
+Recovery responses remain account-neutral; transport errors never expose recipient,
+token, credentials or raw provider exception bodies in logs.
 """
 import logging
-
+import smtplib
+import ssl
+from email.message import EmailMessage
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from app.core.config import settings
 
-logger = logging.getLogger("email")
+logger = logging.getLogger('email')
 
 
-def deliver_password_reset(email: str, token: str) -> None:
-    """Hand off a reset token for delivery (see module docstring)."""
-    if getattr(settings, "SMTP_HOST", ""):
-        logger.warning(
-            "SMTP_HOST is set but no email transport is implemented; "
-            "password reset email was NOT sent. Wire a transport (SES/SMTP)."
-        )
-        return
+def password_reset_link(base_url: str, token: str) -> str:
+    parts = urlsplit(base_url)
+    if parts.fragment:
+        path, _, query = parts.fragment.partition('?')
+        params = dict(parse_qsl(query))
+        params['token'] = token
+        return urlunsplit(parts._replace(fragment=f'{path}?{urlencode(params)}'))
+    params = dict(parse_qsl(parts.query))
+    params['token'] = token
+    return urlunsplit(parts._replace(query=urlencode(params)))
 
-    env = (settings.ENVIRONMENT or "").lower()
-    if env in ("production", "prod"):
-        logger.error(
-            "Password reset requested but no email transport is configured; "
-            "the user cannot complete the reset until one is wired."
-        )
-        return
 
-    logger.warning("DEV password reset token for %s: %s", email, token)
+def deliver_password_reset(email: str, token: str) -> bool:
+    if not settings.smtp_configured:
+        logger.error('Password reset email unavailable: SMTP is not configured.')
+        return False
+    message = EmailMessage()
+    message['Subject'] = 'Reset your Teyrano password'
+    message['From'] = settings.SMTP_FROM
+    message['To'] = email
+    link = password_reset_link(settings.PASSWORD_RESET_URL, token)
+    message.set_content(f'A password reset was requested for your Teyrano account.\n\n'
+                        f'Use this link within {settings.PASSWORD_RESET_EXPIRE_MINUTES} minutes:\n{link}\n\n'
+                        'If you did not request this, ignore this message. Never share this link.')
+    context = ssl.create_default_context()
+    try:
+        if settings.SMTP_TLS_MODE == 'ssl':
+            connection = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10, context=context)
+        else:
+            connection = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10)
+        with connection as smtp:
+            if settings.SMTP_TLS_MODE == 'starttls':
+                smtp.ehlo()
+                smtp.starttls(context=context)
+                smtp.ehlo()
+            smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            refused = smtp.send_message(message)
+            if refused:
+                logger.error('Password reset recipient was not accepted by the SMTP transport.')
+                return False
+        return True
+    except Exception as exc:
+        logger.error('Password reset email was not accepted by SMTP (%s).', type(exc).__name__)
+        return False

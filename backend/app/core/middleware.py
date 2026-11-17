@@ -30,6 +30,8 @@ _AUTH_SENSITIVE_PATHS = (
     "/api/v1/auth/register",
     "/api/v1/auth/refresh",
     "/api/v1/auth/change-password",
+    "/api/v1/auth/forgot-password",
+    "/api/v1/auth/reset-password",
 )
 _MAX_PROPERTY_PHOTO_REQUEST_BYTES = MAX_PROPERTY_PHOTO_BYTES + 64 * 1024
 

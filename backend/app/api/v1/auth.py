@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -366,18 +366,18 @@ async def change_password(
 
 
 _RESET_GENERIC = {
-    "message": "If an account exists for that email, a password reset link has been sent."
+    "message": "If this address has an account and recovery email is configured, check its inbox for reset instructions."
 }
 
 
 @router.post("/forgot-password")
-async def forgot_password(payload: PasswordForgotRequest, db: AsyncSession = Depends(get_db)):
+async def forgot_password(payload: PasswordForgotRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     """Begin password recovery.
 
     Always returns the same generic 200 so the response cannot be used to
     enumerate which emails have accounts. For a real account we mint a
     single-use, short-lived reset token, persist only its hash, and hand the
-    raw token to the notifier (which is honest about the missing transport)."""
+    raw token to the configured notifier without exposing delivery/account state."""
     user = (await db.execute(select(User).where(User.email == payload.email))).scalar_one_or_none()
     if not user:
         return _RESET_GENERIC
@@ -389,7 +389,9 @@ async def forgot_password(payload: PasswordForgotRequest, db: AsyncSession = Dep
     )
     await log_audit_event(db, user.id, "auth.password_reset_requested", "user")
     await db.commit()
-    deliver_password_reset(user.email, raw_token)
+    # Delivery is best-effort after the account-neutral response. Provider latency
+    # must not make the public response disclose whether the address has an account.
+    background_tasks.add_task(deliver_password_reset, user.email, raw_token)
     return _RESET_GENERIC
 
 

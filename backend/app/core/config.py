@@ -1,5 +1,5 @@
 import json
-from typing import Annotated, List, Optional, Union
+from typing import Annotated, List, Optional, Union, Literal
 from urllib.parse import urlsplit
 from pydantic import AnyHttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -73,6 +73,39 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30  # short-lived JWT; sessions live on via refresh tokens
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30  # single-use reset token lifetime
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    # Optional real SMTP transport; blank means recovery email is unavailable.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
+    SMTP_TLS_MODE: Literal["starttls", "ssl"] = "starttls"
+    PASSWORD_RESET_URL: str = ""
+
+    @property
+    def smtp_configured(self) -> bool:
+        return all((self.SMTP_HOST, self.SMTP_USERNAME, self.SMTP_PASSWORD, self.SMTP_FROM, self.PASSWORD_RESET_URL))
+
+    @model_validator(mode="after")
+    def validate_smtp_configuration(self):
+        if not 1 <= self.SMTP_PORT <= 65535:
+            raise ValueError("SMTP_PORT must be between 1 and 65535")
+        if self.SMTP_HOST:
+            if not self.smtp_configured:
+                raise ValueError("SMTP_HOST requires SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM and PASSWORD_RESET_URL")
+            from email_validator import validate_email
+            validate_email(self.SMTP_FROM, check_deliverability=False)
+            target = urlsplit(self.PASSWORD_RESET_URL)
+            if target.scheme not in ("https", "http") or not target.netloc or target.username or target.password:
+                raise ValueError("PASSWORD_RESET_URL must be a public HTTP(S) URL without credentials")
+            if target.fragment != "/reset-password":
+                raise ValueError("PASSWORD_RESET_URL must target the console #/reset-password fragment")
+            if self.ENVIRONMENT.lower() in ("production", "prod"):
+                if target.scheme != "https" or target.hostname in ("localhost", "127.0.0.1"):
+                    raise ValueError("PASSWORD_RESET_URL must use public HTTPS in production")
+                if _is_placeholder(self.SMTP_PASSWORD):
+                    raise ValueError("SMTP_PASSWORD cannot be a template placeholder in production")
+        return self
     ALGORITHM: str = "HS256"
 
     # Brute-force protection
@@ -478,6 +511,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        hide_input_in_errors=True,
         extra="allow",
     )
 

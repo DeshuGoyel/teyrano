@@ -456,7 +456,7 @@
           "Auth"
         ],
         "summary": "Forgot Password",
-        "description": "Begin password recovery.\n\nAlways returns the same generic 200 so the response cannot be used to\nenumerate which emails have accounts. For a real account we mint a\nsingle-use, short-lived reset token, persist only its hash, and hand the\nraw token to the notifier (which is honest about the missing transport).",
+        "description": "Begin password recovery.\n\nAlways returns the same generic 200 so the response cannot be used to\nenumerate which emails have accounts. For a real account we mint a\nsingle-use, short-lived reset token, persist only its hash, and hand the\nraw token to the configured notifier without exposing delivery/account state.",
         "operationId": "forgot_password_api_v1_auth_forgot_password_post",
         "requestBody": {
           "content": {

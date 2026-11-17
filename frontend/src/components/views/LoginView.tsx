@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { API_BASE_URL, api, IS_MOCK } from '../../services/apiClient';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import { errorMessage } from '../../lib/errors';
+import { PasswordRecoveryView } from './PasswordRecoveryView';
 
 /**
  * Real authentication gate, styled in the console's own design language — white
@@ -35,6 +36,7 @@ const PROMISES: { icon: React.ComponentType<{ className?: string }>; title: stri
 ];
 
 export const LoginView: React.FC = () => {
+  const [recovering, setRecovering] = useState(false);
   const { login, register, completeGoogleLogin } = useApp();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -114,6 +116,8 @@ export const LoginView: React.FC = () => {
   const fieldClass =
     'w-full px-3.5 py-3 rounded-xl bg-white border border-[#D4D0C7] text-sm text-[#1D1F1E] placeholder:text-[#5C615D] focus:border-[#0E7A55] focus:ring-2 focus:ring-[#0E7A55]/15 transition';
   const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[#5C615D]';
+
+  if (recovering) return <PasswordRecoveryView initialToken={null} onBack={() => setRecovering(false)} />;
 
   return (
     <div className="min-h-screen w-full bg-[#FFFFFF] font-sans text-[#1D1F1E]">
@@ -251,6 +255,8 @@ export const LoginView: React.FC = () => {
                 {!loading && <ArrowRight className="h-4 w-4" />}
               </button>
 
+              {mode === 'login' && <button type="button" onClick={() => setRecovering(true)}
+                className="min-h-11 text-sm text-brand-hover underline focus-visible:ring-2 focus-visible:ring-brand">Forgot password?</button>}
               <div className="relative py-1 text-center text-[11px] text-[#5C615D]" aria-hidden="true">
                 <span className="bg-white px-2">or</span>
                 <span className="absolute left-0 right-0 top-1/2 -z-10 border-t border-[#E8E6E1]" />

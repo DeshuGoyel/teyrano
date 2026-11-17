@@ -16,7 +16,7 @@ def test_healthy_server_and_inventory_do_not_certify_legal_or_operational_readin
     report = readiness_report({}, {'production_health': True, 'authorized_listings': 5})
     assert not report['market_ready']
     assert any(b.get('field') == 'LAUNCH_LEGAL_REVIEW_REFERENCE' for b in report['blockers'])
-    assert any(b['code'] == 'account_recovery_email_transport_not_implemented' for b in report['blockers'])
+    assert any(b['code'] == 'account_recovery_email_not_configured' for b in report['blockers'])
 
 
 def test_container_entrypoint_uses_installed_async_driver_and_reaches_server_handoff(tmp_path):
