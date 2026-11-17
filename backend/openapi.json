@@ -10801,6 +10801,92 @@
         }
       }
     },
+    "/api/listings": {
+      "get": {
+        "tags": [
+          "Consented listings"
+        ],
+        "summary": "Get Public Listings",
+        "description": "Only explicitly consented, non-demo, publicly published listings.\n\nA trusted review process must populate listing_publications; existing imports,\nfixtures and ACTIVE rows are not backfilled. An empty_reason is null when the\npage has items; total counts all eligible records matching the filters.",
+        "operationId": "get_public_listings_api_listings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicListingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          }
+        },
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "pattern": ".*\\S.*",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -19128,6 +19214,34 @@
         "title": "ListingImportBatch",
         "description": "The file: which site it came from, and the listings it holds."
       },
+      "ListingLocation": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "approx_lat": {
+            "type": "number",
+            "title": "Approx Lat"
+          },
+          "approx_lng": {
+            "type": "number",
+            "title": "Approx Lng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "country",
+          "approx_lat",
+          "approx_lng"
+        ],
+        "title": "ListingLocation"
+      },
       "ListingOwnerItem": {
         "properties": {
           "id": {
@@ -19326,6 +19440,24 @@
         ],
         "title": "ListingOwnerItem",
         "description": "Owner/agent list row with the deliberately public-safe property brief."
+      },
+      "ListingPrice": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "title": "ListingPrice"
       },
       "ListingPromoteRequest": {
         "properties": {
@@ -23857,6 +23989,106 @@
         },
         "type": "object",
         "title": "PropertyUpdate"
+      },
+      "PublicListingItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "price": {
+            "$ref": "#/components/schemas/ListingPrice"
+          },
+          "location": {
+            "$ref": "#/components/schemas/ListingLocation"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "agent-provided",
+              "owner-provided"
+            ],
+            "title": "Source"
+          },
+          "last_updated": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Updated"
+          },
+          "checks_done": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checks Done"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unknown"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "price",
+          "location",
+          "source",
+          "last_updated",
+          "checks_done",
+          "status"
+        ],
+        "title": "PublicListingItem"
+      },
+      "PublicListingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicListingItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "empty_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_authorized_listings",
+                  "filters_no_match"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "total",
+          "empty_reason"
+        ],
+        "title": "PublicListingsResponse"
       },
       "PublicSellerBrief": {
         "properties": {

@@ -9,6 +9,7 @@ from app.core.middleware import SecurityAndRateLimitMiddleware
 # Importing registers the append-only ORM listener for audit_logs.
 from app.core import audit  # noqa: F401
 from app.api.router import api_router
+from app.api.v1.public_listings import router as public_listings_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("teyrano")
@@ -143,6 +144,7 @@ app.add_middleware(
 
 # API Routers
 app.include_router(api_router, prefix=settings.API_V1_STR)
+app.include_router(public_listings_router)
 
 
 @app.exception_handler(Exception)

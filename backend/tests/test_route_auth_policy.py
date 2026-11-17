@@ -28,6 +28,9 @@ API_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "app", "
 # Endpoints that are legitimately anonymous (verified during the hardening
 # sweep). Keyed by (router file, declared path).
 PUBLIC_ALLOWLIST = {
+    # Consent-only feed: explicit publication consent, non-demo ACTIVE rows,
+    # public coordinates only; no owner/admin draft visibility override.
+    ("public_listings.py", "/api/listings"),
     ("auth.py", "/register"),
     ("auth.py", "/login"),
     ("auth.py", "/refresh"),
