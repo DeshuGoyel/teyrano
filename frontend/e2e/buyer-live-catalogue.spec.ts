@@ -125,7 +125,7 @@ test('monthly rent is shown only from an explicit frequency and never gets a pur
   await expect(page.getByText('All-in estimate', { exact: true })).toHaveCount(0);
   await card.locator('.live-card-link').click();
   await expect(page.getByRole('heading', { name: 'Rental price' })).toBeVisible();
-  await expect(page.getByText('₹13,000/month')).toBeVisible();
+  await expect(page.getByRole('complementary').getByText('₹13,000/month')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cost estimate' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Use list price in cost estimator' })).toHaveCount(0);
 

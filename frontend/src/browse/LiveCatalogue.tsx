@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useHashRoute } from './store';
+import { BuyerAssumptionsProvider } from './BuyerAssumptionsContext';
+import { PropertyBrief } from './PropertyBrief';
 import {
   formatCatalogueAmount,
   formatCatalogueDate,
@@ -378,7 +380,7 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
   const [state, setState] = useState<LoadState>('loading');
   const [listing, setListing] = useState<PublicCatalogueCard | null>(null);
   const [demo, setDemo] = useState(false);
-  const [note, setNote] = useState('');
+  const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
   const [failure, setFailure] = useState<RequestFailure | null>(null);
   const [retry, setRetry] = useState(0);
   const retryAt = failure?.status === 429 ? failure.retryAt : null;
@@ -392,7 +394,7 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
       .then((response) => {
         setListing(response.results[0] ?? null);
         setDemo(response.demo);
-        setNote(response.note);
+        setSnapshotAt(response.snapshot_at);
         setState('ready');
       })
       .catch((error: unknown) => {
@@ -421,19 +423,8 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
       <button className="live-secondary" type="button" aria-pressed={isSaved}
         aria-label={isSaved ? `Remove ${listing.title} from shortlist` : `Save ${listing.title} to shortlist`}
         onClick={() => toggleShortlist(listing.id)}>{isSaved ? 'Remove' : 'Save'}</button>
-      <p className="live-detail-facts">{listing.property_type ?? 'Property type not stated'} · {listing.bedrooms ?? 'Bedrooms not stated'} bed · {listing.bathrooms ?? 'Bathrooms not stated'} · {listing.carpet_area_sqft === null ? 'Area not stated' : `${listing.carpet_area_sqft.toLocaleString('en-US')} sq ft`}</p>
       <div className="live-detail-grid">
-        <section className="live-panel">
-          <h2>Check results on file</h2>
-          <p>{listing.checks_filed} of {listing.checks_total} check records filed; {listing.checks_passed} have a passed result. {note}</p>
-          <ul className="live-check-list">{listing.checks.map((check) => <li key={check.key}>
-            <span className={`live-check-dot ${!check.filed ? 'pending' : check.passed ? 'passed' : 'failed'}`} aria-hidden="true" />
-            <div><strong>{check.label}</strong><span>{!check.filed ? 'Not checked in the ledger' : check.passed ? 'Passed result recorded' : 'Recorded — did not pass'}
-              {check.source && <> · Source recorded: {check.source}</>}{check.verified_on && <> · {check.verified_on}</>}
-            </span></div>
-          </li>)}</ul>
-          <p className="live-caveat">Recorded check results may be manually entered. They do not establish a third-party verification here.</p>
-        </section>
+        <PropertyBrief listing={listing} snapshotAt={snapshotAt} />
         <aside className="live-panel live-price-panel">
           <h2>{pricePresentation.kind === 'sale' ? 'Cost estimate' : pricePresentation.kind === 'rental' ? 'Rental price' : 'Listing price'}</h2>
           <p className="live-price-label">{pricePresentation.label} · {listing.currency}</p>
@@ -521,5 +512,5 @@ function LiveRoutes() {
 }
 
 export function LiveCatalogueApp() {
-  return <LiveRoutes />;
+  return <BuyerAssumptionsProvider><LiveRoutes /></BuyerAssumptionsProvider>;
 }

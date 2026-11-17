@@ -18,6 +18,15 @@ import {
   type PublicCatalogueCard,
 } from './publicCatalogue';
 import { getCataloguePricePresentation } from './listingPrice';
+import { useBuyerAssumptions } from './BuyerAssumptionsContext';
+import {
+  compareRentalWithMonthlyBudget,
+  compareRentAmount,
+  estimateListingWithSharedAssumptions,
+  rentPeriodLabel,
+  type BuyerAssumptions,
+} from './buyerAssumptions';
+import { formatEstimateAmount } from './costEstimator';
 import {
   MAX_COMPARE_ITEMS,
   SHORTLIST_STORAGE_KEY,
@@ -459,8 +468,50 @@ function compareCell(row: CatalogueLookup, render: (listing: PublicCatalogueCard
   return row.listing ? render(row.listing) : 'Not in the current active catalogue';
 }
 
+type BuyerEstimateMetric = 'upfront' | 'monthly' | 'budget';
+function sharedBuyerEstimateCell(row: CatalogueLookup, assumptions: BuyerAssumptions, metric: BuyerEstimateMetric) {
+  if (!row.listing) return 'Not in the current active catalogue';
+  const result = estimateListingWithSharedAssumptions(row.listing, assumptions);
+  if (result.status === 'not-sale' && metric === 'budget') {
+    const rental = compareRentalWithMonthlyBudget(row.listing, assumptions);
+    if (rental.status === 'compared') return `${rental.difference >= 0 ? 'Within' : 'Above'} entered monthly budget by ${formatEstimateAmount(Math.abs(rental.difference), rental.currency)}`;
+    if (rental.status === 'period-mismatch') return 'Choose monthly equivalent rent in Costs to compare with a monthly budget';
+    if (rental.status === 'currency-missing') return 'Set the shared currency in Costs before comparing rent with a budget';
+    if (rental.status === 'currency-mismatch') return `Not compared: budget currency ${rental.assumptionsCurrency}; listing currency ${rental.listingCurrency}. No conversion.`;
+    if (rental.status === 'budget-missing') return 'No monthly budget entered';
+    if (rental.status === 'frequency-unknown') return 'Cannot compare: rent period is missing or unrecognized';
+    if (rental.status === 'incomplete') return 'Enter a valid monthly budget in Costs';
+    return 'No rental budget comparison: transaction type not stated';
+  }
+  if (result.status === 'not-sale') return getCataloguePricePresentation(row.listing).kind === 'rental'
+    ? 'Not applicable to a rental listing' : 'No sale estimate: transaction type not stated';
+  if (result.status === 'currency-missing') return 'Set a shared currency and financing assumptions in Costs';
+  if (result.status === 'currency-mismatch') return `Not calculated: assumptions use ${result.assumptionsCurrency}; listing uses ${result.listingCurrency}. No conversion.`;
+  if (result.status === 'incomplete') return 'Complete valid shared assumptions in Costs';
+  const { estimate } = result;
+  if (metric === 'upfront') return formatEstimateAmount(estimate.downPayment + estimate.oneOffCosts, estimate.currency);
+  if (metric === 'monthly') return formatEstimateAmount(estimate.monthlyHousingOutflow, estimate.currency);
+  if (estimate.budgetDifference === null) return 'No monthly budget entered';
+  return `${estimate.budgetDifference >= 0 ? 'Within' : 'Above'} entered budget by ${formatEstimateAmount(Math.abs(estimate.budgetDifference), estimate.currency)}`;
+}
+
+function rentComparisonCell(row: CatalogueLookup, assumptions: BuyerAssumptions) {
+  if (!row.listing) return 'Not in the current active catalogue';
+  const presentation = getCataloguePricePresentation(row.listing);
+  if (presentation.kind !== 'rental') return presentation.kind === 'sale' ? 'Not applicable to a sale listing' : 'Transaction type not stated';
+  const comparison = compareRentAmount(row.listing.price, row.listing.rent_frequency, assumptions.rentComparisonPeriod);
+  if (!comparison) return `Not normalized: rent period is missing or unrecognized. Listed amount: ${presentation.amount}`;
+  if (!comparison.annualized) return `${presentation.label}: ${presentation.amount}`;
+  return `${formatCatalogueAmount(comparison.amount, row.listing.currency)} / ${rentPeriodLabel(comparison.period)} (simple annualized estimate)`;
+}
+
 export function CompareView({ ids, navigate }: { ids: string[]; navigate: (to: string) => void }) {
   const { rows, state, retry } = useCatalogueLookups(ids);
+  const { assumptions } = useBuyerAssumptions();
+  const hasFinancingInputs = !!assumptions.currency.trim()
+    && !!assumptions.downPaymentPercent.trim()
+    && !!assumptions.annualInterestPercent.trim()
+    && !!assumptions.loanTermYears.trim();
   if (ids.length < 2) {
     return <main className="live-main w live-compare-page">
       <h1>Compare homes</h1>
@@ -472,6 +523,16 @@ export function CompareView({ ids, navigate }: { ids: string[]; navigate: (to: s
     <p className="live-eyebrow">Public catalogue comparison</p>
     <h1>Compare homes</h1>
     <p className="live-shortlist-intro">Each home is refreshed by public listing ID. Prices keep their listed currencies; no currency conversion, purchase eligibility, or availability ranking is inferred.</p>
+    <section className="live-shared-assumptions" aria-label="Shared buyer assumptions">
+      <div>
+        <h2>Shared buyer assumptions</h2>
+        <p>{hasFinancingInputs
+          ? `Currency ${assumptions.currency.trim().toUpperCase()} · down payment ${assumptions.downPaymentPercent}% · annual interest ${assumptions.annualInterestPercent}% · loan term ${assumptions.loanTermYears} years`
+          : 'Financing assumptions are not fully set. Add a currency, down payment, interest rate, and loan term to compare buyer-entered estimates.'}</p>
+        <p>Entered costs and budgets are applied only when the listing currency matches. Cross-currency estimates are withheld; no FX conversion is used. Rent comparison: {assumptions.rentComparisonPeriod === 'as-listed' ? 'as listed (different periods are not directly comparable)' : `${rentPeriodLabel(assumptions.rentComparisonPeriod)} equivalent using the disclosed simple annualization`}. These are estimates, not a lending or eligibility decision.</p>
+      </div>
+      <button className="live-secondary" type="button" onClick={() => navigate('/costs')}>Change shared assumptions</button>
+    </section>
     {state === 'loading' && <p className="live-state" role="status">Refreshing homes for comparison…</p>}
     {state === 'error' && loadFailure(retry)}
     {state === 'ready' && rows.some((row) => row.demo) && <SampleNotice />}
@@ -491,6 +552,10 @@ export function CompareView({ ids, navigate }: { ids: string[]; navigate: (to: s
             if (!pricePresentation.showAllInEstimate) return pricePresentation.kind === 'rental' ? 'Not applicable to rental listing' : 'No sale estimate available';
             return `${item.all_in.currency_mismatch ? 'Reference estimate · not converted: ' : ''}${formatCatalogueAmount(item.all_in.total, item.all_in.currency)}`;
           })}</td>)}</tr>
+          <tr><th scope="row">Buyer-entered upfront cash estimate</th>{rows.map((row) => <td key={row.id}>{sharedBuyerEstimateCell(row, assumptions, 'upfront')}</td>)}</tr>
+          <tr><th scope="row">Buyer-entered monthly housing outflow estimate</th>{rows.map((row) => <td key={row.id}>{sharedBuyerEstimateCell(row, assumptions, 'monthly')}</td>)}</tr>
+          <tr><th scope="row">Compared with entered monthly budget</th>{rows.map((row) => <td key={row.id}>{sharedBuyerEstimateCell(row, assumptions, 'budget')}</td>)}</tr>
+          <tr><th scope="row">Rental price at selected period</th>{rows.map((row) => <td key={row.id}>{rentComparisonCell(row, assumptions)}</td>)}</tr>
           <tr><th scope="row">Property type</th>{rows.map((row) => <td key={row.id}>{compareCell(row, (item) => item.property_type ?? 'Not stated')}</td>)}</tr>
           <tr><th scope="row">Bedrooms / bathrooms</th>{rows.map((row) => <td key={row.id}>{compareCell(row, (item) => `${item.bedrooms ?? 'Not stated'} / ${item.bathrooms ?? 'Not stated'}`)}</td>)}</tr>
           <tr><th scope="row">Carpet area</th>{rows.map((row) => <td key={row.id}>{compareCell(row, (item) => item.carpet_area_sqft === null ? 'Not stated' : `${item.carpet_area_sqft.toLocaleString('en-US')} sq ft`)}</td>)}</tr>

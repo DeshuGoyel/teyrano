@@ -74,6 +74,13 @@
 .live-check-dot { flex: 0 0 10px; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--b-amber); }
 .live-check-dot.passed { background: var(--b-brand); }
 .live-check-dot.failed { background: var(--b-red); }
+.live-property-brief h3 { margin-top: 22px; font-size: 16px; font-weight: 800; }
+.live-brief-provenance, .live-brief-count { color: var(--b-ink-2); font-size: 13px; line-height: 1.5; }
+.live-brief-facts { display: grid; gap: 0; margin: 14px 0 18px; }
+.live-brief-facts > div { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--b-line); }
+.live-brief-facts dt { color: var(--b-muted); font-size: 12.5px; font-weight: 700; }
+.live-brief-facts dd { margin: 0; color: var(--b-ink); font-size: 13.5px; overflow-wrap: anywhere; }
+.live-property-brief .live-check-list li > div { min-width: 0; }
 .live-price-panel > strong { display: block; margin: 2px 0 14px; font-size: 21px; letter-spacing: -.02em; }
 .live-cost-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--b-line); color: var(--b-ink-2); font-size: 13px; }
 .live-price-panel details { margin-top: 14px; color: var(--b-ink-2); font-size: 13px; }
@@ -117,6 +124,10 @@
 .live-compare-option input { width: 18px; height: 18px; accent-color: var(--b-brand); }
 .live-shortlist-missing { margin: 0; text-align: left; }
 .live-compare-page > .live-text-button { margin-bottom: 18px; }
+.live-shared-assumptions { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 22px 0; padding: 17px 18px; border: 1px solid var(--b-line); border-radius: 14px; background: var(--b-surface-2); }
+.live-shared-assumptions h2 { margin-bottom: 6px; font-size: 16px; font-weight: 800; }
+.live-shared-assumptions p { margin-top: 5px; color: var(--b-ink-2); font-size: 13px; line-height: 1.5; }
+.live-shared-assumptions .live-secondary { flex: 0 0 auto; }
 .live-compare-scroll { margin-top: 22px; overflow-x: auto; border: 1px solid var(--b-line); border-radius: 16px; background: #fff; box-shadow: var(--b-shadow-sm); }
 .live-compare-scroll:focus-visible { outline: 3px solid var(--b-brand); outline-offset: 3px; }
 .live-compare-table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; }
@@ -135,7 +146,7 @@
   .live-nav a:last-child { display: none; }
   .live-nav a:first-child { display: none; }
   .live-shortlist { padding-top: 28px !important; }
-  .live-compare-controls, .live-shortlist-actions { align-items: stretch; flex-direction: column; }
+  .live-compare-controls, .live-shortlist-actions, .live-shared-assumptions { align-items: stretch; flex-direction: column; }
   .live-compare-controls .live-primary { width: 100%; }
   .live-shortlist-actions .live-text-button { min-height: 44px; text-align: left; }
 }
@@ -150,9 +161,11 @@
 .live-estimator-section h2, .live-estimator-results h2 { margin-bottom: 15px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .live-estimator-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .live-estimator-fields label { display: grid; align-content: start; gap: 6px; min-width: 0; color: var(--b-ink-2); font-size: 13px; font-weight: 700; }
-.live-estimator-fields input { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid var(--b-line); border-radius: 10px; background: #fff; color: var(--b-ink); font: inherit; font-size: 15px; }
-.live-estimator-fields input:focus-visible { outline: 3px solid var(--b-brand); outline-offset: 2px; }
+.live-estimator-fields input, .live-estimator-fields select { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid var(--b-line); border-radius: 10px; background: #fff; color: var(--b-ink); font: inherit; font-size: 15px; }
+.live-estimator-fields input:focus-visible, .live-estimator-fields select:focus-visible { outline: 3px solid var(--b-brand); outline-offset: 2px; }
 .live-estimator-fields label span { color: var(--b-muted); font-size: 12px; font-weight: 500; line-height: 1.45; }
+.live-shared-note { margin-top: 10px; color: var(--b-brand-hover); font-size: 14px; font-weight: 700; }
+.live-estimator-warning { margin-top: 12px; padding: 12px; border-left: 3px solid var(--b-amber); background: var(--b-amber-soft); color: var(--b-amber-ink) !important; font-size: 13px; line-height: 1.5; }
 .live-estimator-clear { justify-self: start; }
 .live-estimator-results { max-width: 920px; margin-top: 20px; }
 .live-estimator-prompt, .live-estimator-result-note, .live-estimator-budget, .live-estimator-disclaimer { color: var(--b-ink-2); font-size: 14px; line-height: 1.5; }
