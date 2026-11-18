@@ -15,7 +15,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 from app.models.models import Membership, User
-from app.models.property import Listing
+from app.models.property import Listing, ListingStatus
 from app.models.crm import (
     Lead,
     Contact,
@@ -37,7 +37,7 @@ async def create_listing_inquiry(
 
     Returns the uncommitted Lead. Raises 404 (no listing), 400 (owner
     self-inquiry), or 409 (owner has no workspace to receive the lead)."""
-    stmt = select(Listing).where(Listing.id == listing_id).options(selectinload(Listing.property))
+    stmt = select(Listing).where(Listing.id == listing_id, Listing.status == ListingStatus.ACTIVE).options(selectinload(Listing.property))
     listing = (await db.execute(stmt)).scalar_one_or_none()
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")

@@ -22,6 +22,7 @@ Proven here:
 """
 import uuid
 
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -84,6 +85,7 @@ async def _listing_of(client: AsyncClient, owner_hdr) -> tuple:
         "property_id": prop.json()["id"], "listing_type": "sale", "asking_price": 250000,
     })
     assert listing.status_code == 201, listing.text
+    await activate_listing_fixture(listing.json()["id"])
     return prop.json()["id"], listing.json()["id"]
 
 

@@ -6881,7 +6881,7 @@
           "AI Agent"
         ],
         "summary": "Calculate All In Cost",
-        "description": "Zero-surprise Total Cost Calculator: state-wise statutory stamp duty &\nregistration, under-construction GST, buyer TDS (194-IA), society/loan/legal\n\u2014 all sourced to a jurisdiction pack, never a single flat guess.",
+        "description": "Reference acquisition-cost estimate for implemented jurisdiction rules.\n\nUnsupported countries return 422 with code unsupported_charge_rules and no\nnumeric total. Confirm supported reference rates locally before paying.",
         "operationId": "calculate_all_in_cost_api_v1_ai_all_in_cost_post",
         "parameters": [
           {
@@ -13165,7 +13165,14 @@
             "title": "List Price"
           },
           "total": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total"
           },
           "currency": {
@@ -13189,9 +13196,15 @@
             "default": false
           },
           "tds_withheld": {
-            "type": "number",
-            "title": "Tds Withheld",
-            "default": 0.0
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tds Withheld"
           },
           "state_code": {
             "anyOf": [

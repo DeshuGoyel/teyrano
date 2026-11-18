@@ -9,7 +9,8 @@ export interface CataloguePricePresentation {
   showAllInEstimate: boolean;
 }
 
-type CataloguePriceInput = Pick<PublicCatalogueCard, 'listing_type' | 'rent_frequency' | 'price' | 'currency'>;
+type CataloguePriceInput = Pick<PublicCatalogueCard, 'listing_type' | 'rent_frequency' | 'price' | 'currency'>
+  & Partial<Pick<PublicCatalogueCard, 'all_in'>>;
 
 const RENTAL_LABELS: Record<string, string> = {
   rent: 'Rent',
@@ -52,7 +53,7 @@ export function getCataloguePricePresentation(listing: CataloguePriceInput): Cat
       kind: 'sale',
       label: 'List price',
       amount: formatCatalogueAmount(listing.price, listing.currency),
-      showAllInEstimate: true,
+      showAllInEstimate: listing.all_in?.total !== null,
     };
   }
 

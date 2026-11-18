@@ -11,6 +11,7 @@ Budget columns stay NULL unless the buyer actually stated a budget (a manually
 created lead via /crm/leads can still carry one); the UI already renders NULL as
 an em dash, which is the honest answer to "what is their budget?".
 """
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -43,6 +44,7 @@ async def _mk_listing(client, seller_hdr, asking_price=250000):
         "asking_price": asking_price,
     })
     assert res.status_code == 201, res.text
+    await activate_listing_fixture(res.json()["id"])
     return res.json()["id"]
 
 

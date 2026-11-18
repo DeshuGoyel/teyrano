@@ -6,6 +6,7 @@ Proves:
 2. Bids are sealed — a buyer who placed an offer still gets 403 on the board.
 3. An empty listing yields a clean zero board (no fabricated "highest").
 """
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -35,6 +36,7 @@ async def _mk_listing(client, seller_hdr):
         "property_id": prop.json()["id"], "listing_type": "sale", "asking_price": 500000,
     })
     assert res.status_code == 201, res.text
+    await activate_listing_fixture(res.json()["id"])
     return res.json()["id"]
 
 

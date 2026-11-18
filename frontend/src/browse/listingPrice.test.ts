@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { getCataloguePricePresentation } from './listingPrice';
+import { formatCatalogueAmount } from './publicCatalogue';
 
 const rental = (overrides: Partial<Parameters<typeof getCataloguePricePresentation>[0]> = {}) =>
   getCataloguePricePresentation({ listing_type: 'rent', price: 13_000, currency: 'INR', ...overrides });
 
 describe('buyer catalogue price presentation', () => {
+  it('does not show a zero estimate when jurisdiction rules are unavailable', () => {
+    const price = getCataloguePricePresentation({ listing_type: 'sale', price: 1000000, currency: 'AED',
+      all_in: { list_price: 1000000, total: null, currency: 'AED', listing_currency: 'AED',
+        currency_mismatch: false, tds_withheld: null, state_code: null, construction_stage: null,
+        lines: [], provenance: ['Rules unavailable'] } });
+    expect(price.kind).toBe('sale');
+    expect(price.showAllInEstimate).toBe(false);
+    expect(formatCatalogueAmount(null, 'AED')).toBe('Estimate unavailable');
+  });
   it('keeps the existing estimate behavior for a sale listing', () => {
     expect(getCataloguePricePresentation({ listing_type: 'sale', price: 2_400_000, currency: 'AED' })).toEqual({
       kind: 'sale',

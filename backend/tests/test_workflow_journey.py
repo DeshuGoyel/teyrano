@@ -10,6 +10,7 @@ object-derived throughout: a stranger's token must never move the chain
 """
 import uuid
 
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -51,6 +52,7 @@ async def _mk_listing(client, seller_hdr) -> str:
         "asking_price": 2400000, "currency": "AED",
     })
     assert res.status_code == 201, res.text
+    await activate_listing_fixture(res.json()["id"])
     return res.json()["id"]
 
 

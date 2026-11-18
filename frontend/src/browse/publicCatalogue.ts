@@ -16,11 +16,11 @@ export interface PublicCatalogueCostLine {
 
 export interface PublicCatalogueAllIn {
   list_price: number;
-  total: number;
+  total: number | null;
   currency: string;
   listing_currency: string | null;
   currency_mismatch: boolean;
-  tds_withheld: number;
+  tds_withheld: number | null;
   state_code: string | null;
   construction_stage: string | null;
   lines: PublicCatalogueCostLine[];
@@ -132,7 +132,8 @@ export async function searchPublicCatalogue(
   return await response.json() as PublicCatalogueSearchResponse;
 }
 
-export function formatCatalogueAmount(amount: number, currency: string): string {
+export function formatCatalogueAmount(amount: number | null, currency: string): string {
+  if (amount === null) return 'Estimate unavailable';
   const locale = currency.toUpperCase() === 'INR' ? 'en-IN' : 'en';
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount);
   return `${currency.toUpperCase()} ${number}`;

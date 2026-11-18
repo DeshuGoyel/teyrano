@@ -11,6 +11,7 @@ now validates every transition server-side. Proven here:
 - COMPLETED / CANCELLED are terminal;
 - the whole happy path can still be walked step by step.
 """
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -41,6 +42,7 @@ async def _open_room(client, seller, buyer, tag):
     })
     assert listing.status_code == 201, listing.text
     listing_id = listing.json()["id"]
+    await activate_listing_fixture(listing_id)
     offer = await client.post(f"{DEALS}/offers", headers=buyer, json={
         "listing_id": listing_id, "offer_amount": 240000,
     })

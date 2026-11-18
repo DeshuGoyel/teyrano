@@ -6,6 +6,7 @@ provider is connected, and Teyrano never holds customer funds.
 - Full audit event logging on every attestation.
 """
 
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.future import select
@@ -66,6 +67,7 @@ async def _open_deal_room(
     )
     assert listing.status_code == 201, listing.text
     listing_id = listing.json()["id"]
+    await activate_listing_fixture(listing_id)
 
     offer = await client.post(
         f"{DEALS}/offers",

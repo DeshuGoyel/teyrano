@@ -167,6 +167,8 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
           <h2>{pricePresentation.kind === 'sale' ? 'Cost estimate' : pricePresentation.kind === 'rental' ? 'Rental price' : 'Listing price'}</h2>
           <p className="live-price-label">{pricePresentation.label} · {listing.currency}</p>
           <strong>{pricePresentation.amount}</strong>
+          {pricePresentation.kind === 'sale' && !pricePresentation.showAllInEstimate &&
+            <p className="live-caveat">We don't have verified acquisition-cost rules for this market yet.</p>}
           {pricePresentation.showAllInEstimate && <>
             <p className="live-price-label">{listing.all_in.currency_mismatch ? 'Reference estimate · currency mismatch' : 'All-in estimate'}</p>
             <strong>{formatCatalogueAmount(listing.all_in.total, listing.all_in.currency)}</strong>
@@ -187,7 +189,9 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
           ? "Save this home to your browser shortlist, then add another catalogue home and select both to compare. The cost estimator can use this listing's price and currency; every figure remains an estimate."
           : pricePresentation.kind === 'rental'
             ? 'Save this home to your browser shortlist, then add another catalogue home and select both to compare. A rent period is shown only when the listing states one.'
-            : 'Save this home to your browser shortlist, then add another catalogue home and select both to compare. The transaction type is not stated, so no sale estimate is shown.'}</p>
+            : pricePresentation.kind === 'sale'
+              ? 'You can compare the listed prices. Acquisition-cost rules are unavailable for this market.'
+              : 'Save this home to your browser shortlist, then add another catalogue home and select both to compare. The transaction type is not stated, so no sale estimate is shown.'}</p>
         <div className="live-next-step-actions">
           <button className="live-secondary" type="button" onClick={() => navigate('/shortlist')}>Open shortlist to compare homes</button>
         </div>

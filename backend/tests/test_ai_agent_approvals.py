@@ -8,6 +8,7 @@ Two guarantees are proven here:
    workspace and bumping the listing's inquiry count), reject does nothing, and
    no one but the owner can decide an action.
 """
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -38,6 +39,7 @@ async def _mk_listing(client, seller_hdr):
         "property_id": prop.json()["id"], "listing_type": "sale", "asking_price": 450000,
     })
     assert res.status_code == 201, res.text
+    await activate_listing_fixture(res.json()["id"])
     return res.json()["id"]
 
 

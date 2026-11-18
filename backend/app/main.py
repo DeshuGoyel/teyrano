@@ -10,6 +10,7 @@ from app.core.middleware import SecurityAndRateLimitMiddleware
 from app.core import audit  # noqa: F401
 from app.api.router import api_router
 from app.api.v1.public_listings import router as public_listings_router
+from app.services.country_packs import UnsupportedChargeRules
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("teyrano")
@@ -128,6 +129,11 @@ app = FastAPI(
     openapi_url="/openapi.json",
     lifespan=lifespan,
 )
+
+@app.exception_handler(UnsupportedChargeRules)
+async def unsupported_charge_rules_handler(request: Request, exc: UnsupportedChargeRules):
+    return JSONResponse(status_code=422, content={"detail": str(exc), "code": "unsupported_charge_rules"})
+
 
 # Security and Rate Limiting Middleware
 app.add_middleware(SecurityAndRateLimitMiddleware)

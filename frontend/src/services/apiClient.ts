@@ -626,6 +626,13 @@ class ApiClient {
     return await this.request<unknown[]>('/crm/pipelines');
   }
 
+  async createCrmPipeline(): Promise<{ id: string }> {
+    return this.request('/crm/pipelines', {
+      method: 'POST', body: JSON.stringify({ name: 'Sales pipeline', pipeline_type: 'selling', is_default: true,
+        stages: [{ name: 'New inquiries', sort_order: 0 }] }),
+    });
+  }
+
   async createCrmContact(payload: Record<string, unknown>): Promise<{ id: string }> {
     return await this.request<{ id: string }>('/crm/contacts', {
       method: 'POST',

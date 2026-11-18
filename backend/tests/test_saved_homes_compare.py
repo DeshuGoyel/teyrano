@@ -204,10 +204,10 @@ async def test_compare_three_and_four_listings(async_client, seed_test_users):
             owner_id=owner_id,
             workspace_id=ws_id,
             title=f"Unit {i+1}",
-            city="Dubai",
-            country_code="AE",
+            city="Mumbai",
+            country_code="IN",
             price=2000000.0 + (i * 500000),
-            currency="AED",
+            currency="INR",
             bedrooms=2 + (i % 2),
             carpet_area=1000.0 + (i * 200),
         )

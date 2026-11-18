@@ -38,6 +38,8 @@ from app.schemas.schemas import (
     MemberResponse,
 )
 
+from app.services.crm_setup import create_initial_pipeline
+
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 
 
@@ -80,8 +82,9 @@ async def create_workspace(
         role=RoleEnum.OWNER,
     )
     db.add(membership)
+    pipeline = await create_initial_pipeline(db, workspace.id)
     await log_audit_event(
-        db, current_user.id, "workspace.create", "workspace", {"workspace_id": workspace.id}
+        db, current_user.id, "workspace.create", "workspace", {"workspace_id": workspace.id, "initial_pipeline_id": pipeline.id}
     )
     await db.commit()
 

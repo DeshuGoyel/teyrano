@@ -404,10 +404,13 @@ async def calculate_valuation(
     # Calculate All-In Cost from the jurisdiction pack (state-wise statutory
     # stamp/registration, under-construction GST, buyer TDS) — the same single
     # source the standalone calculator uses, so the two can never disagree.
-    pack = country_packs.resolve_pack(country, payload.state_code)
-    all_in = AllInCostResponse(**country_packs.build_all_in_cost(
-        est_value, pack, payload.construction_stage or country_packs.STAGE_READY,
-    ))
+    try:
+        pack = country_packs.resolve_pack(country, payload.state_code)
+        all_in = AllInCostResponse(**country_packs.build_all_in_cost(
+            est_value, pack, payload.construction_stage or country_packs.STAGE_READY,
+        ))
+    except country_packs.UnsupportedChargeRules:
+        all_in = None
 
     if data_source == "comparable_active_listings":
         methodology = (
@@ -449,9 +452,11 @@ async def calculate_all_in_cost(
         description="ready | under_construction (GST applies only to the latter)",
     ),
 ):
-    """Zero-surprise Total Cost Calculator: state-wise statutory stamp duty &
-    registration, under-construction GST, buyer TDS (194-IA), society/loan/legal
-    — all sourced to a jurisdiction pack, never a single flat guess."""
+    """Reference acquisition-cost estimate for implemented jurisdiction rules.
+
+    Unsupported countries return 422 with code unsupported_charge_rules and no
+    numeric total. Confirm supported reference rates locally before paying.
+    """
     pack = country_packs.resolve_pack(country_code, state_code)
     return AllInCostResponse(**country_packs.build_all_in_cost(price, pack, construction))
 

@@ -185,6 +185,7 @@ async def create_pipeline(
             is_lost_stage=stg.is_lost_stage,
         ))
 
+    await log_audit_event(db, membership.user_id, "crm.pipeline_created", "pipeline", {"pipeline_id": pipeline.id})
     await db.commit()
     result = await db.execute(
         select(Pipeline).where(Pipeline.id == pipeline.id).options(selectinload(Pipeline.stages))

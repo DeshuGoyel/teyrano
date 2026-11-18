@@ -62,6 +62,8 @@ async def generate_report(
     """
     Synthesize documents, transcripts, and tasks in workspace into an executive summary or analytics report.
     """
+    if llm_adapter.provider == "mock":
+        raise HTTPException(status_code=503, detail="Report could not be generated: no AI provider is configured.")
     # Fetch workspace documents
     docs_stmt = select(Document).where(Document.workspace_id == id)
     docs_res = await db.execute(docs_stmt)

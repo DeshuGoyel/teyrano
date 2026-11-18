@@ -122,13 +122,19 @@ def _badge_rows(checks: Dict[str, Any]) -> List[Dict[str, Any]]:
 def _all_in(listing: Listing, prop: Property) -> Dict[str, Any]:
     """The all-in cost card for one listing, from the jurisdiction pack it belongs to.
 
-    India resolves a state-wise statutory pack; everywhere else falls back to the generic
-    reference pack, whose provenance line already says so. A listing stored in a currency
+    India resolves a state-wise reference pack; unsupported jurisdictions have no
+    numeric estimate. A listing stored in a currency
     the pack does not use is reported in the pack's currency with the mismatch named, never
     silently converted - a wrong number is worse than a partial one. The figure is an
     estimate off reference rates, not a quote; the caller is responsible for labelling it.
     """
-    pack = country_packs.resolve_pack(prop.country_code, prop.state_province)
+    try:
+        pack = country_packs.resolve_pack(prop.country_code, prop.state_province)
+    except country_packs.UnsupportedChargeRules as exc:
+        return {"list_price": round(listing.asking_price, 2), "total": None,
+                "currency": listing.currency, "listing_currency": listing.currency,
+                "currency_mismatch": False, "tds_withheld": None, "state_code": None,
+                "construction_stage": None, "lines": [], "provenance": [str(exc)]}
     cost = country_packs.build_all_in_cost(listing.asking_price, pack, country_packs.STAGE_READY)
     currency_mismatch = (listing.currency or "").upper() != pack.currency.upper()
     lines = [

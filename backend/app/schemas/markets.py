@@ -89,11 +89,11 @@ class CatalogueAllIn(BaseModel):
     what the estimate stands on. This is an estimate off statutory reference rates.
     """
     list_price: float
-    total: float
+    total: Optional[float]
     currency: str
     listing_currency: Optional[str] = None
     currency_mismatch: bool = False
-    tds_withheld: float = 0.0
+    tds_withheld: Optional[float] = None
     state_code: Optional[str] = None
     construction_stage: Optional[str] = None
     lines: List[CatalogueAllInLine] = []

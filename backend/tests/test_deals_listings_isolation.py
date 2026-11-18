@@ -7,6 +7,7 @@ offers, and must not be able to publish on someone else's property. Inquiries
 must land in the listing owner's real workspace — never the old fabricated
 `workspace_id="default"` / `stage_id="new_inquiry"` rows.
 """
+from tests.listing_fixtures import activate_listing_fixture
 import pytest
 from httpx import AsyncClient
 
@@ -38,6 +39,7 @@ async def _mk_listing(client, seller_hdr):
         "property_id": prop.json()["id"], "listing_type": "sale", "asking_price": 250000,
     })
     assert res.status_code == 201, res.text
+    await activate_listing_fixture(res.json()["id"])
     return res.json()["id"]
 
 

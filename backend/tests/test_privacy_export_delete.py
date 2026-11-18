@@ -577,6 +577,8 @@ async def test_mandates_are_revoked_and_open_offers_withdrawn(async_client: Asyn
     agent_prof = await async_client.post(f"{AGENTS}/profile", headers=agent, json={"display_name": "M Agent"})
     agent_id = agent_prof.json()["id"]
     prop_id, listing_id = await _make_listing(async_client, seller)
+    from tests.listing_fixtures import activate_listing_fixture
+    await activate_listing_fixture(listing_id)
     granted = await async_client.post(f"{AGENTS}/mandates", headers=seller, json={
         "property_id": prop_id, "agent_id": agent_id, "mandate_type": "exclusive",
         "valid_until": "2030-01-01T00:00:00Z",

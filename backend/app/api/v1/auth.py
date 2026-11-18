@@ -24,6 +24,7 @@ from app.models.models import (
     generate_uuid,
 )
 from app.services.email import deliver_password_reset
+from app.services.crm_setup import create_initial_pipeline
 from app.schemas.schemas import (
     LogoutRequest,
     PasswordChange,
@@ -130,8 +131,10 @@ async def register(payload: UserRegister, request: Request, db: AsyncSession = D
     )
     db.add(membership)
 
+    pipeline = await create_initial_pipeline(db, workspace.id)
+
     token = await _issue_session(db, user, request.headers.get("user-agent"))
-    await log_audit_event(db, user.id, "auth.register", "user", {"email": user.email})
+    await log_audit_event(db, user.id, "auth.register", "user", {"email": user.email, "initial_pipeline_id": pipeline.id})
     await db.commit()
     return token
 

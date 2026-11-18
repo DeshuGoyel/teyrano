@@ -12,7 +12,7 @@ from sqlalchemy.future import select
 from app.core.database import get_db
 from app.core.rbac import get_current_user, get_active_workspace, log_audit_event
 from app.models.models import User, Membership
-from app.models.property import Listing, Property, SavedListing
+from app.models.property import Listing, ListingStatus, Property, SavedListing
 from app.models.verification import VerificationRecord
 from app.services.country_packs import resolve_pack, build_all_in_cost
 from app.schemas.saved_listing import (
@@ -90,6 +90,7 @@ async def list_saved_homes(
         .where(
             SavedListing.workspace_id == membership.workspace_id,
             SavedListing.user_id == current_user.id,
+            Listing.status == ListingStatus.ACTIVE,
         )
         .order_by(SavedListing.created_at.desc())
     )
@@ -105,7 +106,8 @@ async def get_saved_status(
     db: AsyncSession = Depends(get_db),
 ) -> SavedListingStatus:
     """Check if a specific listing is bookmarked by the user."""
-    stmt = select(SavedListing).where(
+    stmt = select(SavedListing).join(Listing, SavedListing.listing_id == Listing.id).where(
+        Listing.status == ListingStatus.ACTIVE,
         SavedListing.workspace_id == membership.workspace_id,
         SavedListing.user_id == current_user.id,
         SavedListing.listing_id == listing_id,
@@ -146,7 +148,7 @@ async def compare_saved_homes(
             & (SavedListing.workspace_id == membership.workspace_id)
             & (SavedListing.user_id == current_user.id),
         )
-        .where(Listing.id.in_(unique_ids))
+        .where(Listing.id.in_(unique_ids), Listing.status == ListingStatus.ACTIVE)
     )
     rows = (await db.execute(stmt)).all()
     found_map = {row[0].id: row for row in rows}
@@ -291,7 +293,7 @@ async def save_listing(
         select(Listing, Property, VerificationRecord)
         .join(Property, Listing.property_id == Property.id)
         .outerjoin(VerificationRecord, Property.id == VerificationRecord.property_id)
-        .where(Listing.id == listing_id)
+        .where(Listing.id == listing_id, Listing.status == ListingStatus.ACTIVE)
     )
     listing_row = (await db.execute(stmt_listing)).first()
     if not listing_row:
@@ -356,6 +358,7 @@ async def update_saved_notes(
             SavedListing.workspace_id == membership.workspace_id,
             SavedListing.user_id == current_user.id,
             SavedListing.listing_id == listing_id,
+            Listing.status == ListingStatus.ACTIVE,
         )
     )
     row = (await db.execute(stmt)).first()

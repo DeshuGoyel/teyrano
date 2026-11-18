@@ -332,6 +332,8 @@ async def _resolve_google_user(db: AsyncSession, claims: dict[str, Any]) -> tupl
     db.add(workspace)
     await db.flush()
     db.add(Membership(user_id=user.id, workspace_id=workspace.id, role=RoleEnum.OWNER))
+    from app.services.crm_setup import create_initial_pipeline
+    await create_initial_pipeline(db, workspace.id)
     db.add(OAuthIdentity(user_id=user.id, issuer=issuer, subject=subject))
     await db.flush()
     return user, True

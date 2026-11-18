@@ -83,12 +83,6 @@ _IN_GST_UNDER_CONSTRUCTION = 0.05
 _IN_TDS_RATE = 0.01
 _IN_TDS_THRESHOLD = 5_000_000.0
 
-# Generic (non-India) reference pack — keeps prior behaviour for other markets
-# without pretending state-level precision we do not model.
-_GENERIC_RULE = (0.04, 0.01, 50_000.0)
-_GENERIC_LEGAL_FEE = 1_500.0
-_GENERIC_SOCIETY_FEE = 1_000.0
-
 # Financing / soft-cost fractions applied on top of consideration (not statutory,
 # kept identical to the previous calculator so totals stay comparable).
 _BROKER_RATE = 0.01
@@ -105,11 +99,17 @@ def _normalize_state(state_code: Optional[str]) -> Optional[str]:
     return _IN_STATE_ALIASES.get(s, s)
 
 
+class UnsupportedChargeRules(ValueError):
+    """No jurisdiction-specific acquisition rules exist for this request."""
+
+
 def resolve_pack(country_code: Optional[str], state_code: Optional[str] = None) -> ChargePack:
     """Return the reference charge pack for a country (and Indian state)."""
     country = (country_code or "").strip().upper()
     state = _normalize_state(state_code)
     currency = _CURRENCY_BY_COUNTRY.get(country, "USD")
+    if country != "IN":
+        raise UnsupportedChargeRules("We don't have verified acquisition-cost rules for this country yet.")
 
     if country == "IN":
         stamp, reg, cap = _IN_STATE_RULES.get(state, _IN_DEFAULT_RULE)
@@ -126,16 +126,6 @@ def resolve_pack(country_code: Optional[str], state_code: Optional[str] = None) 
                 "Women/rural concessions, where applicable, are NOT auto-applied here.",
             ],
         )
-
-    stamp, reg, cap = _GENERIC_RULE
-    return ChargePack(
-        country_code=country or "INT", state_code=None, currency=currency,
-        stamp_duty_rate=stamp, registration_rate=reg, registration_cap=cap,
-        gst_rate=0.0, tds_rate=0.0, tds_threshold=None,
-        legal_fee=_GENERIC_LEGAL_FEE, society_transfer_fee=_GENERIC_SOCIETY_FEE,
-        provenance=["Generic reference charge pack (no jurisdiction-specific model)."],
-    )
-
 
 def _cap(amount: float, cap: Optional[float]) -> float:
     return min(amount, cap) if cap is not None else amount

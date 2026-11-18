@@ -208,11 +208,7 @@ export const RealEstateCRMView: React.FC = () => {
     setLeadError(null);
     try {
       const pipelines = (await api.getCrmPipelines()) as { id: string; is_default: boolean; pipeline_type?: string }[];
-      const pipeline = pipelines.find((p) => p.is_default) ?? pipelines[0];
-      if (!pipeline) {
-        setLeadError('This workspace has no pipeline yet, so a lead cannot be filed. Create a pipeline first.');
-        return;
-      }
+      const pipeline = pipelines.find((p) => p.is_default) ?? pipelines[0] ?? await api.createCrmPipeline();
       const contact = await api.createCrmContact({
         first_name: leadForm.first_name.trim(),
         last_name: leadForm.last_name.trim() || undefined,

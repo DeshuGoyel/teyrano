@@ -38,7 +38,7 @@ from app.schemas.escrow_tracker import (
     EscrowMilestoneItem,
     EscrowAttestRequest,
 )
-from app.models.property import Listing
+from app.models.property import Listing, ListingStatus
 from app.services import agent_economy
 from app.services.fx import to_usd_sql
 from app.schemas.property_os import (
@@ -185,6 +185,8 @@ async def submit_offer(
 ):
     """Submit a formal purchase offer with subject-to contingency clauses."""
     listing = await _listing_or_404(db, payload.listing_id)
+    if listing.status != ListingStatus.ACTIVE:
+        raise HTTPException(status_code=404, detail="Listing not found")
     if current_user.id == listing.seller_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -18,6 +18,9 @@ legal review are available. Local tests cannot replace those inputs.
 - Operator-only encrypted file backup/verify/staging restore CLI, bounded to a
   small local-volume pilot. See [storage recovery](STORAGE_RECOVERY.md). Local
   synthetic tests do not establish production backup or database recovery.
+- [Six workflow audit repairs](slices/S31_workflow_repairs.md): non-ACTIVE buyer
+  actions/readbacks fail closed, empty CRM pipeline setup, unsupported cost rules
+  return unavailable rather than guessed totals, and mock AI cannot save reports.
 - [Unsent agent pilot kit](AGENT_PILOT_KIT.md): invitation draft, intake/revocation
   procedure and honestly empty five-provider register. Pricing remains proposed.
 

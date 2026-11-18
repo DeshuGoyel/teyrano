@@ -92,7 +92,7 @@ export const ReportsView: React.FC = () => {
           <span>Executive Knowledge Reports & Analytics</span>
         </h2>
         <p className="text-xs text-[#5C615D] mt-1">
-          Synthesize verified workspace documents and task progress into structured executive briefs and export in CSV or markdown text.
+          Generate a report from workspace document metadata and task progress when an AI provider is configured.
         </p>
       </div>
 

@@ -37,13 +37,16 @@ async def _register(client: AsyncClient, email: str):
 
 
 async def _make_report(client: AsyncClient, editor_token: str, ws_id: str) -> str:
-    res = await client.post(
-        f"/api/v1/workspaces/{ws_id}/reports",
-        headers={"Authorization": f"Bearer {editor_token}"},
-        json={"type": "executive", "format": "markdown", "prompt_focus": "Q3 pipeline"},
-    )
-    assert res.status_code == 201, res.text
-    return res.json()["id"]
+    # These are read/export authorization tests, not evidence that a mock can
+    # generate reports. Seed an existing synthetic report explicitly.
+    from app.models.models import Report
+    from tests.conftest import TestSessionLocal
+    async with TestSessionLocal() as db:
+        report = Report(workspace_id=ws_id, type="executive", format="markdown", content="Synthetic tenant report")
+        db.add(report)
+        await db.commit()
+        await db.refresh(report)
+        return report.id
 
 
 async def test_member_can_read_and_export(async_client: AsyncClient, seed_test_users: dict):
