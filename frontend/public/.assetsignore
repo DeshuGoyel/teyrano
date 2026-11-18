@@ -1,0 +1,3 @@
+# Worker deployment uses its explicit asset-routing config, not Pages metadata.
+/_routes.json
+/_redirects

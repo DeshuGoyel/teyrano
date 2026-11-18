@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "lint": "eslint src e2e functions",
+    "lint": "eslint src e2e functions worker",
     "test": "vitest run",
     "e2e": "playwright test",
     "preview": "vite preview"

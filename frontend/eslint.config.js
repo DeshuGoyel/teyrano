@@ -13,7 +13,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "functions/**/*.js"],
+    files: ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "functions/**/*.js", "worker/**/*.js"],
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },

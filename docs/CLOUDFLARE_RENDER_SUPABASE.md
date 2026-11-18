@@ -160,3 +160,9 @@ Official references checked during preparation:
 - https://developers.cloudflare.com/pages/functions/deployment/
 - https://render.com/docs/free
 - https://supabase.com/docs/guides/database/connecting-to-postgres
+
+## Existing Cloudflare Worker instead of Pages
+
+If the dashboard already created `teyrano1` and runs `wrangler deploy`, use
+[CLOUDFLARE_WORKER_SETUP.md](CLOUDFLARE_WORKER_SETUP.md). That explicit adapter
+serves this same build and API proxy; it does not require creating a Pages project.

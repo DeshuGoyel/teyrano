@@ -36,6 +36,7 @@ backend/storage_data/
 node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.wrangler/
 # Playwright artifacts
 frontend/test-results/
 frontend/playwright-report/
