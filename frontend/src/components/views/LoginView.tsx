@@ -253,20 +253,31 @@ export const LoginView: React.FC = () => {
 
               {mode === 'login' && (
                 <div className="mt-3 flex items-center justify-between border-t border-[#E8E6E1] pt-3 text-[11px] text-[#5C615D]">
-                  <span>Quick demo login:</span>
+                  <span>1-Click Demo Login:</span>
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => { setEmail('owner@teyrano.example'); setPassword('Password123!'); }}
+                      onClick={() => { setEmail('admin@teyrano.com'); setPassword('admin123'); }}
                       className="font-bold text-[#0E7A55] hover:underline"
+                      title="Platform Admin (admin@teyrano.com / admin123)"
                     >
-                      Owner
+                      Admin
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => { setEmail('demo@teyrano.com'); setPassword('demo123'); }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                      title="Demo Explorer (demo@teyrano.com / demo123)"
+                    >
+                      Demo
                     </button>
                     <span>·</span>
                     <button
                       type="button"
                       onClick={() => { setEmail('buyer@teyrano.example'); setPassword('Password123!'); }}
                       className="font-bold text-[#0E7A55] hover:underline"
+                      title="Buyer Persona (buyer@teyrano.example / Password123!)"
                     >
                       Buyer
                     </button>
@@ -275,6 +286,7 @@ export const LoginView: React.FC = () => {
                       type="button"
                       onClick={() => { setEmail('agent@teyrano.example'); setPassword('Password123!'); }}
                       className="font-bold text-[#0E7A55] hover:underline"
+                      title="Broker Agent (agent@teyrano.example / Password123!)"
                     >
                       Agent
                     </button>
