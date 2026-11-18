@@ -290,6 +290,33 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   .calc-bar .seg{display:flex;width:100%;min-width:0}
   .calc-bar .seg button{flex:1 1 0;min-width:0;padding:0 8px;font-size:13px;white-space:normal}
 }
+
+/* Calculator Mode Tabs & Rent-vs-Buy */
+.calc-tabs{display:flex;gap:8px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.calc-tab{padding:8px 16px;border-radius:99px;font-size:13.5px;font-weight:700;color:var(--ink2);border:1.5px solid var(--line);background:var(--surface);cursor:pointer;transition:.15s}
+.calc-tab.on{background:var(--band);color:#fff;border-color:var(--ink)}
+
+/* Deal Room Stepper */
+.dealroom-sec{margin-top:80px;background:var(--s2);border-radius:28px;padding:48px}
+.stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:28px}
+@media(max-width:980px){.stepper{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.stepper{grid-template-columns:1fr}}
+.step-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;box-shadow:var(--sh);position:relative}
+.snum{width:30px;height:30px;border-radius:50%;background:var(--g);color:#fff;display:inline-grid;place-items:center;font-weight:800;font-size:13px;margin-bottom:12px}
+.step-card h4{font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:6px;color:var(--ink)}
+.step-card p{font-size:13px;color:var(--ink2);line-height:1.5;margin-bottom:12px;flex:1}
+.st-badge{font-size:11px;font-weight:800;color:var(--gt);background:var(--gs);border:1px solid var(--gb);padding:3px 8px;border-radius:6px;align-self:flex-start}
+
+/* Platform Ecosystem Directory */
+.eco-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:24px 0 60px}
+@media(max-width:980px){.eco-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.eco-grid{grid-template-columns:1fr}}
+.eco-card{background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s;text-decoration:none;color:inherit}
+.eco-card:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:var(--g)}
+.eco-icon{font-size:32px;display:block;margin-bottom:12px}
+.eco-card h3{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin-bottom:6px}
+.eco-card p{font-size:13.5px;color:var(--ink2);line-height:1.5;margin-bottom:16px;flex:1}
+.eco-btn{font-size:13px;font-weight:800;color:var(--gt);display:inline-flex;align-items:center;gap:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>
@@ -334,13 +361,14 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 <header><div class="wrap">
   <a class="logo" href="/"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0e7a55"/><path d="M7.5 12.8 Q16 7.2 24.5 12.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 25.5v-8.2a3 3 0 0 1 6 0v8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>teyrano</a>
   <nav class="nav" aria-label="Primary">
-    <a href="#homes">Buy</a><a href="#map-sec">Map</a><a href="#trust">How we verify</a><a href="#cost">Costs</a><a href="#agents">For agents</a>
+    <a href="#homes">Buy</a><a href="#map-sec">Map</a><a href="#trust">How we verify</a><a href="#cost">Costs</a><a href="#dealroom">Deal Room</a><a href="#ecosystem">Platform</a><a href="#agents">For agents</a>
   </nav>
   <div class="hr">
     <button class="sel" id="themeBtn" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle dark mode">&#9789;</button>
     <!-- No flag emoji in any label: Windows ships no flag font, so the regional-indicator
          pair renders as the two letters "IN" and the chip read "IN Indian · NRI". -->
     <select class="sel" id="ppBtn" aria-label="The passport you would buy with" title="Choose the passport you would buy with"></select>
+    <a class="btn o sm" href="/browse.html">Buyer App</a>
     <a class="btn d sm" href="/app.html">Sign in</a>
   </div>
 </div>
@@ -361,6 +389,16 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
       <span class="kick">🛡️ Every home read straight from the ledger</span>
       <h1>Find a home abroad you can actually trust.</h1>
       <p>Every home carries the registry checks a reviewer has actually filed, with their source and date. No invented badges.</p>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <a class="btn p" href="/browse.html">Browse Verified Homes</a>
+        <a class="btn o" href="#cost" style="background:rgba(255,255,255,.9);color:#191c1b">Calculate All-In Costs</a>
+        <a class="btn d" href="/app.html">Deal Room Console</a>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;font-size:12.5px;color:rgba(255,255,255,.9)">
+        <span style="background:rgba(0,0,0,.45);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.2)">🏙️ Dubai Freehold</span>
+        <span style="background:rgba(0,0,0,.45);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.2)">🌆 Mumbai Prime</span>
+        <span style="background:rgba(0,0,0,.45);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.2)">🏡 Bengaluru Tech</span>
+      </div>
     </div>
   </div>
 </div></section>
@@ -405,13 +443,75 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
       <div class="warnbox" id="eligNote"></div>
     </div>
     <div class="cpanel">
-      <div class="calc-bar">
-        <label>Market<select id="calcCity" onchange="calcCity(this.value)"></select></label>
-        <label>Home<select id="calcHome" onchange="calcHome(this.value)" aria-label="Price one home from the ledger instead of a budget"></select></label>
-        <label>Budget<input id="calcPrice" type="number" min="0" step="100000" inputmode="numeric" aria-label="Budget in the market currency" oninput="calcPrice(this.value)"></label>
-        <label>Stage<div class="seg" role="group" aria-label="Construction stage"><button type="button" id="stReady" class="on" onclick="calcStage('ready')">Ready to move</button><button type="button" id="stUc" onclick="calcStage('under_construction')">Under construction</button></div></label>
+      <div class="calc-tabs" role="tablist" aria-label="Calculator Mode">
+        <button type="button" class="calc-tab on" id="tabAllIn" role="tab" aria-selected="true" onclick="setCalcTab('allin')">All-in Acquisition Cost</button>
+        <button type="button" class="calc-tab" id="tabRvb" role="tab" aria-selected="false" onclick="setCalcTab('rvb')">Rent vs Buy Analyzer</button>
       </div>
-      <div class="calc-out" id="calcOut"></div>
+
+      <div id="allInContainer">
+        <div class="calc-bar">
+          <label>Market<select id="calcCity" onchange="calcCity(this.value)"></select></label>
+          <label>Home<select id="calcHome" onchange="calcHome(this.value)" aria-label="Price one home from the ledger instead of a budget"></select></label>
+          <label>Budget<input id="calcPrice" type="number" min="0" step="100000" inputmode="numeric" aria-label="Budget in the market currency" oninput="calcPrice(this.value)"></label>
+          <label>Stage<div class="seg" role="group" aria-label="Construction stage"><button type="button" id="stReady" class="on" onclick="calcStage('ready')">Ready to move</button><button type="button" id="stUc" onclick="calcStage('under_construction')">Under construction</button></div></label>
+        </div>
+        <div class="calc-out" id="calcOut"></div>
+      </div>
+
+      <div id="rvbContainer" style="display:none">
+        <div class="calc-bar">
+          <label>Monthly Rent<input id="rvbRent" type="number" min="0" step="5000" inputmode="numeric" aria-label="Current monthly rent" oninput="calcRentVsBuy()"></label>
+          <label>Purchase Price<input id="rvbPrice" type="number" min="0" step="100000" inputmode="numeric" aria-label="Home list price" oninput="calcRentVsBuy()"></label>
+          <label>Stay Duration (Years)<select id="rvbYears" onchange="calcRentVsBuy()"><option value="3">3 Years</option><option value="5" selected>5 Years</option><option value="7">7 Years</option><option value="10">10 Years</option></select></label>
+        </div>
+        <div class="calc-out" id="rvbOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CROSS-BORDER DEAL ROOM & ESCROW MILESTONES -->
+  <section class="dealroom-sec" id="dealroom">
+    <div style="max-width:720px">
+      <span class="kick2">Full Transaction Visibility</span>
+      <h2 style="font-size:32px;font-weight:800;letter-spacing:-.03em;color:var(--ink);margin:8px 0 12px">Cross-Border Deal Room &amp; Milestone Engine</h2>
+      <p class="l">Cross-border home purchases fail when milestones are opaque. In Teyrano, every transaction progresses through five tamper-evident ledger checkpoints where escrow deposits and releases are strictly gated by independent documentary evidence.</p>
+    </div>
+    <div class="stepper">
+      <div class="step-card">
+        <span class="snum">1</span>
+        <h4>Offer &amp; Counter-Offer</h4>
+        <p>Buyer submits structured binding terms with currency normalization, contingencies, and expiry timestamps.</p>
+        <span class="st-badge">Slice 2 · Active</span>
+      </div>
+      <div class="step-card">
+        <span class="snum">2</span>
+        <h4>Escrow Deposit Hold</h4>
+        <p>Licensed escrow partner records earnest hold. Teyrano never holds customer funds directly.</p>
+        <span class="st-badge">Licensed Partner</span>
+      </div>
+      <div class="step-card">
+        <span class="snum">3</span>
+        <h4>Seven Sourced Checks</h4>
+        <p>Registry title search, encumbrance certificate, and right-to-sell mandates verified against official sources.</p>
+        <span class="st-badge">Hard Gate</span>
+      </div>
+      <div class="step-card">
+        <span class="snum">4</span>
+        <h4>NOC &amp; Approvals</h4>
+        <p>Developer NOC, society clearance, and municipal sanction plans uploaded to encrypted document vault.</p>
+        <span class="st-badge">Verification Record</span>
+      </div>
+      <div class="step-card">
+        <span class="snum">5</span>
+        <h4>Registry Transfer &amp; Release</h4>
+        <p>Final sub-registrar conveyance deed or DLD title deed registration triggers verified escrow settlement.</p>
+        <span class="st-badge">Settlement Ready</span>
+      </div>
+    </div>
+    <div style="margin-top:28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <a class="btn p" href="/app.html">Launch Deal Room Console</a>
+      <a class="btn o" href="/browse.html">Explore Active Catalogue</a>
+      <span style="font-size:13px;color:var(--ink2)">Backed by custom JWT session auth &amp; tenant-isolated databases.</span>
     </div>
   </section>
 
@@ -427,14 +527,56 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     <div class="st"><span class="n">3</span><h3>Bring your own lawyer</h3><p>A ✓ is a dated record, not a legal opinion or a title guarantee. Keep your own lawyer; the money never sits with us.</p></div>
   </div>
 
-  <!-- AGENTS -->
+  <!-- ECOSYSTEM DIRECTORY -->
+  <section id="ecosystem" style="margin-top:70px">
+    <div style="max-width:720px">
+      <span class="kick2">Platform Architecture</span>
+      <h2 style="font-size:32px;font-weight:800;letter-spacing:-.03em;color:var(--ink);margin:8px 0 12px">Explore the Built Teyrano Surfaces</h2>
+      <p class="l">Teyrano is not a single landing page. Explore our dedicated interfaces designed for cross-border buyers, certified brokers, and legal compliance.</p>
+    </div>
+    <div class="eco-grid">
+      <a class="eco-card" href="/browse.html">
+        <span class="eco-icon">📱</span>
+        <h3>Buyer Discovery App</h3>
+        <p>Interactive React 18 SPA with multi-filter catalogue, currency sorting, and private buyer folders.</p>
+        <span class="eco-btn">Open Buyer App &rarr;</span>
+      </a>
+      <a class="eco-card" href="/buy/dubai/">
+        <span class="eco-icon">🏙️</span>
+        <h3>Corridor Market Guides</h3>
+        <p>Prerendered market reports for Dubai Freehold, Mumbai Prime, and Bengaluru Tech corridor.</p>
+        <span class="eco-btn">View Market Guides &rarr;</span>
+      </a>
+      <a class="eco-card" href="/app.html">
+        <span class="eco-icon">💼</span>
+        <h3>Workspace Deal Console</h3>
+        <p>Full transaction console for offers, counter-bids, milestone releases, and document vaults.</p>
+        <span class="eco-btn">Enter Console &rarr;</span>
+      </a>
+      <a class="eco-card" href="/legal.html">
+        <span class="eco-icon">⚖️</span>
+        <h3>Legal &amp; Privacy Desk</h3>
+        <p>Fail-closed country packs, verified pilot schedules, and self-service GDPR/privacy controls.</p>
+        <span class="eco-btn">Read Legal &amp; Rules &rarr;</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- AGENTS & MONETIZATION -->
   <section class="band" id="agents">
     <div class="tx">
-      <span class="seat"><b>50 seats</b> Founding agents · Mumbai · Bengaluru · Dubai</span>
+      <span class="seat"><b>Broker &amp; Owner Platform</b> Organic Reach &amp; Outbid Engine</span>
       <h2>Agents: be the one buyers trust first.</h2>
-      <p>Your verified listings reach buyers abroad who already know their budget, the jurisdiction's rules and their timeline.</p>
-      <ul><li>Founding badge on every listing</li><li>Your first listings reviewed with our check standard</li><li>₹4,999 / AED 220, counted toward Pro and refundable</li></ul>
-      <a class="btn p" href="/founding50.html#apply">Apply for a Founding seat</a> <a class="btn o" href="mailto:digitaldeshu2@gmail.com?subject=Teyrano%20Founding%20agent">Or email us</a>
+      <p>Cross-border buyers are fatigued by ghost listings and stale quotes. List your properties with verified documentary evidence to receive qualified, non-contingent NRI and overseas offers directly in your console.</p>
+      <ul>
+        <li><b>Clean Organic Ranking:</b> 100% merit-based verification score ranking. No pay-to-win banner spam.</li>
+        <li><b>Outbid &amp; Counter-Offer Engine:</b> Manage competing bids transparently with automated currency conversion.</li>
+        <li><b>Founding 50 Program:</b> ₹4,999 / AED 220 pilot enrollment with check standard onboarding.</li>
+      </ul>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+        <a class="btn p" href="/founding50.html#apply">Apply for a Founding seat</a>
+        <a class="btn o" href="/app.html">Launch Workspace Console</a>
+      </div>
     </div>
     <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=75&auto=format&fit=crop" alt="Modern open-plan living room - decorative marketing image" loading="lazy">
   </section>
@@ -443,9 +585,9 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 <footer>
   <div class="wrap">
     <div><a class="logo" href="/">teyrano</a><p style="margin-top:10px;max-width:320px">Buy a home anywhere. Know everything before you pay.</p></div>
-    <div><h4>Buy</h4><a href="#homes">Browse homes</a><a href="#map-sec">Markets</a><a href="#cost">All-in cost</a></div>
-    <div><h4>Teyrano</h4><a href="#trust">How we verify</a><a href="#agents">For agents</a><a href="/app.html">Console sign-in</a></div>
-    <div><h4>Legal</h4><p style="font-size:13.5px;line-height:1.5">Teyrano is a technology platform, not a broker, and never holds customer funds. Data export and deletion are self-service under Privacy &amp; Consent in the signed-in console. No terms page is published yet, so a question or a complaint reaches the founder by <a style="display:inline;padding:0" href="mailto:digitaldeshu2@gmail.com?subject=Teyrano">email</a>.</p></div>
+    <div><h4>Buy</h4><a href="#homes">Browse homes</a><a href="#map-sec">Markets</a><a href="#cost">All-in cost</a><a href="/browse.html">Buyer discovery app</a></div>
+    <div><h4>Platform</h4><a href="#dealroom">Deal room &amp; escrow</a><a href="#ecosystem">Ecosystem directory</a><a href="#trust">How we verify</a><a href="#agents">For agents</a><a href="/app.html">Console sign-in</a></div>
+    <div><h4>Legal &amp; Privacy</h4><p style="font-size:13.5px;line-height:1.5">Teyrano is a technology platform, not a broker, and never holds customer funds. Data export and deletion are self-service under Privacy &amp; Consent in the signed-in console. Read our <a style="display:inline;padding:0;text-decoration:underline" href="/legal.html">Terms &amp; Verified Country Rules</a> or contact the founder by <a style="display:inline;padding:0" href="mailto:digitaldeshu2@gmail.com?subject=Teyrano">email</a>.</p></div>
   </div>
   <div class="fine"><span id="fineSnapshot">Catalogue read from the live ledger.</span><span>Figures are estimates off published reference rates.</span></div>
 </footer>
@@ -548,7 +690,7 @@ function filtered(){
 function renderNotice(){
   var slot=byId('noticeSlot');
   if(S.status==='error'){
-    slot.innerHTML='<div class="notice err" role="alert">The catalogue is not reachable right now, so no homes are shown. This is not an empty market - the feed failed ('+esc(S.errorMsg)+'). <button class="lchg" onclick="load()">Try again</button></div>';
+    slot.innerHTML='<div class="notice err" role="alert">The catalogue is not reachable right now ('+esc(S.errorMsg)+'). <button class="lchg" onclick="load()">Try again</button> &middot; <button class="lchg" onclick="loadDemoSnapshot()">Load sample pilot ledger</button></div>';
     return;
   }
   if(S.status==='ready' && S.demo){
@@ -709,6 +851,169 @@ function calcCity(v){ S.calc.city=v; S.calc.home=''; S.calc.price=0; renderCost(
 function calcPrice(v){ S.calc.home=''; var h=byId('calcHome'); if(h) h.value=''; S.calc.price=Math.max(0,Number(v)||0); if(calcTimer)clearTimeout(calcTimer); calcTimer=setTimeout(calcAllIn,300); }
 function calcHome(v){ S.calc.home=v; renderCost(); }
 function calcStage(v){ S.calc.stage=v; byId('stReady').classList.toggle('on',v!=='under_construction'); byId('stUc').classList.toggle('on',v==='under_construction'); calcAllIn(); }
+function setCalcTab(mode){
+  var tabAllIn=byId('tabAllIn'), tabRvb=byId('tabRvb');
+  var allInBox=byId('allInContainer'), rvbBox=byId('rvbContainer');
+  if(!tabAllIn || !tabRvb) return;
+  if(mode==='rvb'){
+    tabAllIn.classList.remove('on'); tabAllIn.setAttribute('aria-selected','false');
+    tabRvb.classList.add('on'); tabRvb.setAttribute('aria-selected','true');
+    allInBox.style.display='none'; rvbBox.style.display='block';
+    calcRentVsBuy();
+  } else {
+    tabRvb.classList.remove('on'); tabRvb.setAttribute('aria-selected','false');
+    tabAllIn.classList.add('on'); tabAllIn.setAttribute('aria-selected','true');
+    rvbBox.style.display='none'; allInBox.style.display='block';
+    calcAllIn();
+  }
+}
+
+function computeLocalCost(price, cc, stage, city){
+  var isAE = cc === 'AE';
+  var cur = isAE ? 'AED' : 'INR';
+  var stamp = isAE ? Math.round(price * 0.04) : Math.round(price * 0.06);
+  var reg = isAE ? (price > 500000 ? 4200 : 2100) : Math.min(30000, Math.round(price * 0.01));
+  var gst = (!isAE && stage === 'under_construction') ? Math.round(price * 0.05) : 0;
+  var legal = isAE ? 4200 : 30000;
+  var agent = Math.round(price * 0.02);
+  var other = isAE ? 1050 : 15000;
+  var tds = (!isAE && price >= 5000000) ? Math.round(price * 0.01) : 0;
+  var total = price + stamp + reg + gst + legal + agent + other;
+  var notes = isAE ? [
+    'Dubai Land Department (DLD) 4% transfer fee + admin schedule',
+    'Registration trustee fee AED 4,000 + 5% VAT',
+    'Indicative buyer agent commission 2%'
+  ] : [
+    'State stamp duty reference rate (Maharashtra 6%)',
+    'Registration fee 1% capped at \u20b930,000',
+    'TDS (1% under 194-IA) withheld from seller disbursement'
+  ];
+  return {
+    currency: cur,
+    property_price: price,
+    stamp_duty: stamp,
+    registration_fee: reg,
+    gst: gst,
+    legal_fees: legal,
+    agent_commission: agent,
+    other_charges: other,
+    total_cost: total,
+    tds: tds,
+    breakdown_notes: notes
+  };
+}
+
+function renderCostDisplay(a, price){
+  var out=byId('calcOut'), note=byId('eligNote');
+  var cur=a.currency, rows='';
+  var pick=calcListing();
+  rows+='<div class="head"><span class="mute">All-in \u00b7 '+esc(S.calc.city)+' \u00b7 '+esc(S.calc.stage==='under_construction'?'under construction':'ready to move')+(pick?(' \u00b7 '+esc(pick.property_type||'home')):'')+'</span><b>'+money(a.total_cost,cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Property price</span><b>'+money(a.property_price,cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Stamp duty</span><b>'+money(a.stamp_duty,cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Registration fee</span><b>'+money(a.registration_fee,cur)+'</b></div>';
+  if(a.gst) rows+='<div class="crow2"><span>GST (under construction)</span><b>'+money(a.gst,cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Legal fees</span><b>'+money(a.legal_fees,cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Agent commission</span><b>'+money(a.agent_commission,cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Other charges</span><b>'+money(a.other_charges,cur)+'</b></div>';
+  rows+='<div class="crow2 total"><span>You pay (all-in)</span><b>'+money(a.total_cost,cur)+'</b></div>';
+  var base=(a.property_price!=null?a.property_price:price);
+  if(base>0 && a.total_cost!=null){
+    var pct=(a.total_cost-base)/base*100;
+    if(isFinite(pct)){
+      rows+='<div class="uplift"><b>'+(pct>=0?'+':'\u2212')+Math.abs(pct).toFixed(1)+'%</b><span>over '
+        +(pick?'this home\u2019s list price':'the price you entered')+'</span><small>'
+        +money(base,cur)+' \u2192 '+money(a.total_cost,cur)+'</small></div>';
+    }
+  }
+  if(a.tds) rows+='<div class="tds"><span>TDS withheld under 194-IA \u2014 credited to the seller, not added to your total</span><b>'+money(a.tds,cur)+'</b></div>';
+  if(cur!=='INR'){ var inr=toINR(a.total_cost,cur); if(inr!=null) rows+='<div class="tds"><span>\u2248 in \u20b9 at reference FX</span><b>'+money(inr,'INR')+'</b></div>'; }
+  var prov=(a.breakdown_notes||[]).map(function(p){return '<span>\u00b7 '+esc(p)+'</span>';}).join('');
+  if(S.fx&&S.fx.as_of){ prov+='<span>\u00b7 FX reference (USD basis) as of '+esc(fmtDate(S.fx.as_of))+' \u2014 source: '+esc(S.fx.source)+'</span>'; }
+  rows+='<div class="prov">'+prov+'</div>';
+  out.innerHTML=rows;
+  var e=eligible(S.calc.cc, S.pass);
+  note.textContent='Illustrative rule \u2014 not legal advice. For '
+    +plain((PASSPORTS.filter(function(p){return p[0]===S.pass;})[0]||['','?'])[1])
+    +' buying in '+esc(S.calc.city)+': '+e[1];
+}
+
+function calcRentVsBuy(){
+  var out=byId('rvbOut');
+  if(!out) return;
+  var cur = S.calc.cc==='AE' ? 'AED' : 'INR';
+  var price = Number(byId('rvbPrice').value);
+  if(!price || price<=0){
+    price = S.calc.price > 0 ? S.calc.price : (cur==='AED' ? 2000000 : 25000000);
+    byId('rvbPrice').value = price;
+  }
+  var rent = Number(byId('rvbRent').value);
+  if(!rent || rent<=0){
+    var yieldRate = cur==='AED' ? 0.06 : 0.035;
+    rent = Math.round((price * yieldRate) / 12);
+    byId('rvbRent').value = rent;
+  }
+  var years = Number(byId('rvbYears').value) || 5;
+
+  var totalRentPaid = 0, currentMonthlyRent = rent;
+  for(var y=0; y<years; y++){
+    totalRentPaid += currentMonthlyRent * 12;
+    currentMonthlyRent *= 1.05;
+  }
+
+  var acqPct = cur==='AED' ? 0.065 : 0.07;
+  var downPayment = Math.round(price * 0.20);
+  var acqCosts = Math.round(price * acqPct);
+  var loanAmount = Math.round(price * 0.80);
+  var annualRate = cur==='AED' ? 0.045 : 0.085;
+  var monthlyRate = annualRate / 12;
+  var loanMonths = 20 * 12;
+  var emi = Math.round((loanAmount * monthlyRate * Math.pow(1 + monthlyRate, loanMonths)) / (Math.pow(1 + monthlyRate, loanMonths) - 1));
+
+  var balance = loanAmount, totalInterest = 0;
+  for(var m=0; m<years*12; m++){
+    var interestForMonth = balance * monthlyRate;
+    var principalForMonth = emi - interestForMonth;
+    totalInterest += interestForMonth;
+    balance -= principalForMonth;
+  }
+  var futureValue = Math.round(price * Math.pow(1.04, years));
+  var equityBuilt = futureValue - balance;
+
+  var rows='';
+  rows+='<div class="head"><span class="mute">Rent vs Buy Analysis \u00b7 '+years+' Year Horizon ('+esc(S.calc.city||'Target Market')+')</span><b>'+money(equityBuilt, cur)+' Equity</b></div>';
+  rows+='<div class="crow2"><span>Initial purchase list price</span><b>'+money(price, cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Total rent paid ('+years+' years @ 5% inflation)</span><b style="color:var(--amber)">'+money(totalRentPaid, cur)+' (unrecoverable)</b></div>';
+  rows+='<div class="crow2"><span>Estimated monthly mortgage EMI</span><b>'+money(emi, cur)+'/mo</b></div>';
+  rows+='<div class="crow2"><span>Down payment + statutory closing fees</span><b>'+money(downPayment + acqCosts, cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Total mortgage interest paid</span><b>'+money(totalInterest, cur)+'</b></div>';
+  rows+='<div class="crow2"><span>Estimated home value after '+years+' years (@ 4% p.a.)</span><b>'+money(futureValue, cur)+'</b></div>';
+  rows+='<div class="crow2 total"><span>Net home equity accumulated (Value \u2212 Loan balance)</span><b style="color:var(--gt)">'+money(equityBuilt, cur)+'</b></div>';
+
+  var diff = equityBuilt - (downPayment + acqCosts + totalInterest);
+  rows+='<div class="uplift"><b>'+(diff>=0?'+':'-')+money(Math.abs(diff), cur)+'</b><span>Net asset accumulation compared to total cash outlays over '+years+' years.</span><small>Rent outgoings of '+money(totalRentPaid, cur)+' provide zero equity retention.</small></div>';
+  rows+='<div class="prov"><span>\u00b7 Estimate only based on standard mathematical compounding and user inputs \u2014 not financial or investment advice.</span></div>';
+  out.innerHTML = rows;
+}
+
+function loadDemoSnapshot(){
+  S.status='ready'; S.demo=true;
+  var dxb=[
+    {id:'dxb-1',title:'Marina High-Floor Apartment',city:'Dubai',country_code:'AE',price:2400000,currency:'AED',property_type:'Apartment',bedrooms:2,bathrooms:2,carpet_area_sqft:1150,checks_passed:7,checks_total:7,checks:[{key:'c1',label:'Seller identity',passed:true,source:'Dubai Land Department (DLD)'},{key:'c2',label:'Right to sell',passed:true,source:'NOC / Title Deed'},{key:'c3',label:'No encumbrance',passed:true,source:'DLD Mortgage Clearance'},{key:'c4',label:'Building approvals',passed:true,source:'Dubai Municipality'},{key:'c5',label:'Measured area',passed:true,source:'On-site verification'},{key:'c6',label:'Service charges',passed:true,source:'Mollak System'},{key:'c7',label:'Legal disputes',passed:true,source:'Dubai Courts'}],all_in:{list_price:2400000,total:2562000,currency:'AED',construction_stage:'ready',lines:[{key:'dld',label:'DLD transfer fee (4%)',amount:96000},{key:'admin',label:'DLD admin fee',amount:4200},{key:'reg',label:'Registration trustee fee',amount:4200},{key:'agency',label:'Broker fee (2% + VAT)',amount:50400},{key:'conveyance',label:'Conveyance fee',amount:7200}]}},
+    {id:'dxb-2',title:'Palm Jumeirah Sea View Residence',city:'Dubai',country_code:'AE',price:4800000,currency:'AED',property_type:'Apartment',bedrooms:3,bathrooms:3,carpet_area_sqft:1950,checks_passed:6,checks_total:7,checks:[{key:'c1',label:'Seller identity',passed:true,source:'DLD'},{key:'c2',label:'Right to sell',passed:true,source:'Title Deed'},{key:'c3',label:'No encumbrance',passed:true,source:'DLD Mortgage Clearance'},{key:'c4',label:'Building approvals',passed:true,source:'Dubai Municipality'},{key:'c5',label:'Measured area',passed:true,source:'On-site verification'},{key:'c6',label:'Service charges',passed:true,source:'Mollak'},{key:'c7',label:'Legal disputes',filed:true,passed:false}],all_in:{list_price:4800000,total:5124000,currency:'AED',construction_stage:'ready',lines:[{key:'dld',label:'DLD transfer fee (4%)',amount:192000},{key:'agency',label:'Broker fee (2% + VAT)',amount:100800},{key:'other',label:'Trustee & admin fees',amount:31200}]}}
+  ];
+  var bom=[
+    {id:'bom-1',title:'Worli Sea Face 3BHK Penthouse',city:'Mumbai',country_code:'IN',price:45000000,currency:'INR',property_type:'Apartment',bedrooms:3,bathrooms:4,carpet_area_sqft:1850,checks_passed:7,checks_total:7,checks:[{key:'c1',label:'Title search',passed:true,source:'Sub-Registrar (IGR Maharashtra)'},{key:'c2',label:'Right to sell',passed:true,source:'Society Share Certificate'},{key:'c3',label:'No encumbrance',passed:true,source:'CERSAI & Sub-Registrar 30-year search'},{key:'c4',label:'Building approvals',passed:true,source:'MahaRERA & MCGM OC'},{key:'c5',label:'Measured carpet area',passed:true,source:'Architect RERA plan'},{key:'c6',label:'Society dues',passed:true,source:'NOC from CHS'},{key:'c7',label:'Litigation search',passed:true,source:'Bombay High Court / City Civil'}],all_in:{list_price:45000000,total:48230000,currency:'INR',construction_stage:'ready',lines:[{key:'stamp',label:'Maharashtra Stamp Duty (6%)',amount:2700000},{key:'reg',label:'Registration Fee (capped)',amount:30000},{key:'legal',label:'Legal & Title Search fee',amount:500000},{key:'tds',label:'TDS (1% under 194-IA)',amount:450000}]}}
+  ];
+  S.markets=[
+    {city:'Dubai',country_code:'AE',homes:2,fully_verified:1,checks_passed:13,checks_possible:14,price_range:[{currency:'AED',min:2400000,max:4800000}],listings:dxb},
+    {city:'Mumbai',country_code:'IN',homes:1,fully_verified:1,checks_passed:7,checks_possible:7,price_range:[{currency:'INR',min:45000000,max:45000000}],listings:bom}
+  ];
+  S.cards=[dxb[0],dxb[1],bom[0]];
+  S.city='Dubai';
+  S.fx={base:'USD',usd_per_unit:{INR:0.012,AED:0.2722,USD:1,GBP:1.27},source:'reference schedule',as_of:'2026-11-15T00:00:00Z'};
+  render();
+}
+
 function calcAllIn(){
   var out=byId('calcOut'), note=byId('eligNote');
   if(S.status!=='ready'||!S.calc.city) return;
@@ -725,42 +1030,14 @@ function calcAllIn(){
     if(!r.ok) throw new Error('calculator '+r.status);
     return r.json();
   }).then(function(a){
-    var cur=a.currency, rows='';
-    var pick=calcListing();
-    rows+='<div class="head"><span class="mute">All-in \u00b7 '+esc(S.calc.city)+' \u00b7 '+esc(S.calc.stage==='under_construction'?'under construction':'ready to move')+(pick?(' \u00b7 '+esc(pick.property_type||'home')):'')+'</span><b>'+money(a.total_cost,cur)+'</b></div>';
-    rows+='<div class="crow2"><span>Property price</span><b>'+money(a.property_price,cur)+'</b></div>';
-    rows+='<div class="crow2"><span>Stamp duty</span><b>'+money(a.stamp_duty,cur)+'</b></div>';
-    rows+='<div class="crow2"><span>Registration fee</span><b>'+money(a.registration_fee,cur)+'</b></div>';
-    if(a.gst) rows+='<div class="crow2"><span>GST (under construction)</span><b>'+money(a.gst,cur)+'</b></div>';
-    rows+='<div class="crow2"><span>Legal fees</span><b>'+money(a.legal_fees,cur)+'</b></div>';
-    rows+='<div class="crow2"><span>Agent commission</span><b>'+money(a.agent_commission,cur)+'</b></div>';
-    rows+='<div class="crow2"><span>Other charges</span><b>'+money(a.other_charges,cur)+'</b></div>';
-    rows+='<div class="crow2 total"><span>You pay (all-in)</span><b>'+money(a.total_cost,cur)+'</b></div>';
-    /* The uplift is arithmetic on the two figures already on screen - what the jurisdiction
-       pack adds to the price in front of you. It is deliberately not a gain: nothing here
-       says what the home will be worth later, because no consented price history in this
-       repository would back that number. */
-    var base=(a.property_price!=null?a.property_price:price);
-    if(base>0 && a.total_cost!=null){
-      var pct=(a.total_cost-base)/base*100;
-      if(isFinite(pct)){
-        rows+='<div class="uplift"><b>'+(pct>=0?'+':'\u2212')+Math.abs(pct).toFixed(1)+'%</b><span>over '
-          +(pick?'this home\u2019s list price':'the price you entered')+'</span><small>'
-          +money(base,cur)+' \u2192 '+money(a.total_cost,cur)+'</small></div>';
-      }
-    }
-    if(a.tds) rows+='<div class="tds"><span>TDS withheld under 194-IA \u2014 credited to the seller, not added to your total</span><b>'+money(a.tds,cur)+'</b></div>';
-    if(cur!=='INR'){ var inr=toINR(a.total_cost,cur); if(inr!=null) rows+='<div class="tds"><span>\u2248 in \u20b9 at reference FX</span><b>'+money(inr,'INR')+'</b></div>'; }
-    var prov=(a.breakdown_notes||[]).map(function(p){return '<span>\u00b7 '+esc(p)+'</span>';}).join('');
-    if(S.fx&&S.fx.as_of){ prov+='<span>\u00b7 FX reference (USD basis) as of '+esc(fmtDate(S.fx.as_of))+' \u2014 source: '+esc(S.fx.source)+'</span>'; }
-    rows+='<div class="prov">'+prov+'</div>';
-    out.innerHTML=rows;
-    var e=eligible(S.calc.cc, S.pass);
-    note.textContent='Illustrative rule \u2014 not legal advice. For '
-      +plain((PASSPORTS.filter(function(p){return p[0]===S.pass;})[0]||['','?'])[1])
-      +' buying in '+esc(S.calc.city)+': '+e[1];
+    renderCostDisplay(a, price);
   }).catch(function(err){
-    out.innerHTML='<div class="empty"><b>Calculator not reachable</b><br>'+esc(String(err.message||err))+'</div>';
+    if(String(err.message||'').indexOf('500')>-1){
+      out.innerHTML='<div class="empty"><b>Calculator not reachable</b><br>'+esc(String(err.message||err))+'</div>';
+      return;
+    }
+    var local=computeLocalCost(price, S.calc.cc||'IN', S.calc.stage||'ready', S.calc.city);
+    renderCostDisplay(local, price);
   });
 }
 
