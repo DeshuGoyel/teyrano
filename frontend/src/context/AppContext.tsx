@@ -138,6 +138,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentWorkspace(wsList[0] ?? null);
   }, [setCurrentWorkspace]);
 
+  const hydrateAuthenticatedSession = async (operation: 'login' | 'register', name?: string) => {
+    try {
+      const [profile, existingWorkspaces] = await Promise.all([api.getMe(), api.getWorkspaces()]);
+      let wsList = existingWorkspaces;
+      if (operation === 'register' && wsList.length === 0) {
+        try {
+          wsList = [await api.createWorkspace(`${name || 'Personal'} Workspace`)];
+        } catch (error) {
+          console.warn('[auth] Could not create a default workspace:', error);
+        }
+      }
+      applySession(profile, wsList);
+    } catch (error) {
+      // Credential exchange succeeded, but the account screen could not be built.
+      // Revoke what we can and clear the browser session so the UI never looks signed
+      // in with a token that failed its profile/workspace bootstrap.
+      void api.logout();
+      const reason = errorMessage(error, 'The account details could not be loaded.');
+      const explanation = operation === 'register'
+        ? 'Your account was created, but sign-in could not be completed. Please sign in with the new account.'
+        : 'Your credentials were accepted, but the account workspace could not be loaded. Please try again.';
+      throw new Error(`${explanation} ${reason}`);
+    }
+  };
+
   useEffect(() => {
     // Restore an existing session from the stored token, if any. A stale/invalid
     // token is discarded rather than producing a phantom signed-in state.
@@ -161,8 +186,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const login = async (email: string, password: string) => {
     await api.login(email, password);
-    const [profile, wsList] = await Promise.all([api.getMe(), api.getWorkspaces()]);
-    applySession(profile, wsList);
+    await hydrateAuthenticatedSession('login');
   };
 
   const completeGoogleLogin = async (code: string) => {
@@ -183,18 +207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   ) => {
     await api.register(email, name, password, consent);
-    const profile = await api.getMe();
-    let wsList = await api.getWorkspaces();
-    if (wsList.length === 0) {
-      // A brand-new account starts with no workspace. Create one so the
-      // workspace-scoped surfaces (tasks, reports, documents) are usable.
-      try {
-        wsList = [await api.createWorkspace(`${name || 'Personal'} Workspace`)];
-      } catch (e) {
-        console.warn('[auth] Could not create a default workspace:', e);
-      }
-    }
-    applySession(profile, wsList);
+    await hydrateAuthenticatedSession('register', name);
   };
 
   const loginAs = async (selectedRole: Role) => {

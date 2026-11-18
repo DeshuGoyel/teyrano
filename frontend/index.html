@@ -169,6 +169,7 @@ main.wrap{padding-top:8px}
    compare modals (measured, not read: the modal is z-index 100). Containing the map here
    beats raising the modal, because no number wins an arms race with a library's own. */
 #map{position:relative;z-index:0;border-radius:20px;overflow:hidden;border:1px solid var(--line);height:100%;background:var(--s3)}
+#map .map-unavailable{min-height:100%;display:grid;place-items:center;padding:28px;text-align:center;color:var(--mute);background:var(--s2)}
 #map .map-tile-status{position:absolute;left:10px;right:10px;bottom:10px;z-index:1200;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e2b3ab;border-radius:12px;background:var(--surface);color:var(--red);font-size:13px;box-shadow:var(--sh)}
 #map .map-tile-status[hidden]{display:none}
 #map .map-tile-status button{min-height:40px;flex:none;padding:7px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
@@ -636,9 +637,19 @@ function renderGrid(){
 /* ---- map (markets, not homes) ---- */
 function renderMap(){
   var mlist=byId('mlist'), note=byId('mapnote');
-  if(S.status!=='ready'){ mlist.innerHTML=''; note.textContent=''; return; }
-  var mk = (S.map && S.map.markets) || [];
-  note.textContent = (S.map && S.map.note) ? S.map.note : 'Markers summarize active listings in Teyrano’s catalogue snapshot at approximate city centres. They never show a home\'s location or address; this is not a complete or real-time market feed.';
+  if(S.status!=='ready'){
+    mlist.innerHTML=''; note.textContent='';
+    showMapUnavailable('The catalogue map is loading or unavailable. No substitute map is shown.');
+    return;
+  }
+  if(!S.map){
+    note.textContent='The market-map feed could not be read. No sample markets or substitute basemap are shown.';
+    mlist.innerHTML='<div class="empty" style="padding:32px"><b>Market-map data is unavailable</b><br>The catalogue remains available, but the live map service did not respond.</div>';
+    showMapUnavailable('The live market-map service is unavailable. No substitute basemap is loaded.');
+    return;
+  }
+  var mk = S.map.markets || [];
+  note.textContent = S.map.note || 'Markers summarize active listings in Teyrano’s catalogue snapshot at approximate city centres. They never show a home\'s location or address; this is not a complete or real-time market feed.';
   if(S.map && S.map.unplaced && S.map.unplaced.length){
     note.textContent += ' Not yet mapped (no curated centre): '+S.map.unplaced.map(function(u){return esc(u.city)+' ('+u.homes+')';}).join(', ')+'.';
   }
@@ -652,12 +663,40 @@ function renderMap(){
 }
 
 var map=null, layer=null, tileLayer=null, tileFailed=false, tileStatus=null, tileMessage=null, tileRetry=null;
+function safeTileProviderUrl(template){
+  if(typeof template!=='string'||!template.trim()) return false;
+  try{
+    var sampleUrl=template.replace(/\{[a-zA-Z]+\}/g,'0');
+    var parsed=new URL(sampleUrl,window.location.href);
+    if(parsed.username||parsed.password) return false;
+    if(parsed.protocol==='https:') return true;
+    return parsed.protocol==='http:'&&['localhost','127.0.0.1'].indexOf(parsed.hostname)!==-1;
+  }catch(e){return false;}
+}
+function showMapUnavailable(message){
+  var el=byId('map');
+  if(map){ map.remove(); map=null; layer=null; tileLayer=null; tileStatus=null; tileMessage=null; tileRetry=null; tileFailed=false; }
+  el.replaceChildren();
+  var notice=document.createElement('div');
+  notice.className='map-unavailable';
+  notice.setAttribute('role','status');
+  notice.textContent=message;
+  el.appendChild(notice);
+}
 function initMap(mk){
   var el=byId('map');
-  if(typeof L==='undefined'){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:var(--mute)">Map unavailable offline</div>'; return; }
+  var tiles=S.map&&S.map.tiles_url;
+  var attribution=S.map&&S.map.attribution;
+  if(!safeTileProviderUrl(tiles)||typeof attribution!=='string'||!attribution.trim()){
+    showMapUnavailable('Map tiles are not configured with a secure provider and attribution. The market list remains available; no substitute basemap is loaded.');
+    return;
+  }
+  if(typeof L==='undefined'){
+    showMapUnavailable('The interactive map library is unavailable in this browser. The market list remains available.');
+    return;
+  }
   if(!map){
     map=L.map('map',{scrollWheelZoom:false});
-    var tiles=(S.map&&S.map.tiles_url)||'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
     tileStatus=document.createElement('div');
     tileStatus.className='map-tile-status';
     tileStatus.setAttribute('role','alert');
@@ -676,7 +715,7 @@ function initMap(mk){
     tileStatus.appendChild(tileMessage);
     tileStatus.appendChild(tileRetry);
     map.getContainer().appendChild(tileStatus);
-    tileLayer=L.tileLayer(tiles,{maxZoom:18,attribution:(S.map&&S.map.attribution)||'Tiles © Esri'});
+    tileLayer=L.tileLayer(tiles,{maxZoom:18,attribution:attribution});
     tileLayer.on('tileerror',function(){
       tileFailed=true;
       tileMessage.textContent='Map tiles could not be loaded. The market list remains available.';

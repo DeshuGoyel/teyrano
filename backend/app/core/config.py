@@ -235,10 +235,11 @@ class Settings(BaseSettings):
     SENTRY_DSN: str = ""
 
     # Public map basemap (S04). The map draws one marker per market from curated
-    # centroids; the tiles underneath are supplied by an operator-chosen source so no
-    # API key has to live in the repo. Default is OpenStreetMap raster tiles - free, no
-    # key, attribution required. Repoint at Google/Mapbox tiles with a keyed provider by
-    # setting MAP_TILES_URL (and MAP_ATTRIBUTION) to that provider's template.
+    # centroids; tile URL and attribution are returned by the public /markets/map API
+    # and therefore visible in browsers. If a provider needs a credential, use only a
+    # browser-public, domain-restricted token; never put a server secret in this URL.
+    # Default is the OpenStreetMap raster source for development only; production must
+    # choose a permitted provider and matching attribution.
     MAP_TILES_URL: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     MAP_ATTRIBUTION: str = "\u00a9 OpenStreetMap contributors"
 

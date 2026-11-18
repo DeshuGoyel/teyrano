@@ -26,6 +26,11 @@ def validate_password_strength(password: str) -> str:
     return password
 
 
+def normalize_email_address(value: object) -> object:
+    """Treat email identity consistently across signup, sign-in and recovery."""
+    return value.strip().lower() if isinstance(value, str) else value
+
+
 # -----------------------------
 # Base / Shared
 # -----------------------------
@@ -47,6 +52,11 @@ class UserRegister(BaseModel):
     optional_ai_memory_opt_in: bool = False
     optional_marketing_opt_in: bool = False
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value: object) -> object:
+        return normalize_email_address(value)
+
     @field_validator("password")
     @classmethod
     def check_strength(cls, v: str) -> str:
@@ -56,6 +66,11 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value: object) -> object:
+        return normalize_email_address(value)
 
 
 class TokenResponse(BaseModel):
@@ -90,6 +105,11 @@ class PasswordChange(BaseModel):
 
 class PasswordForgotRequest(BaseModel):
     email: EmailStr
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value: object) -> object:
+        return normalize_email_address(value)
 
 
 class PasswordResetRequest(BaseModel):

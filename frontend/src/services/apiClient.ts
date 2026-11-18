@@ -68,6 +68,28 @@ export const API_BASE_URL = /^https?:\/\//i.test(BASE_URL)
 // shell reads this to show the demo-data banner (see design_audit's label check).
 export const IS_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
+function apiErrorMessage(payload: unknown, status: number): string {
+  const fallback = `Request failed with status ${status}`;
+  if (!payload || typeof payload !== 'object') return fallback;
+  const body = payload as Record<string, unknown>;
+  const detail = body.detail;
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail.flatMap((item) => {
+      if (!item || typeof item !== 'object') return [];
+      const issue = item as Record<string, unknown>;
+      return typeof issue.msg === 'string' && issue.msg.trim() ? [issue.msg] : [];
+    });
+    if (messages.length) return [...new Set(messages)].join(' ');
+  }
+  const nestedError = body.error;
+  if (nestedError && typeof nestedError === 'object') {
+    const message = (nestedError as Record<string, unknown>).message;
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+  return typeof body.message === 'string' && body.message.trim() ? body.message : fallback;
+}
+
 class ApiClient {
   private token: string | null = null;
   // Refresh credentials are deliberately memory-only. They never enter either
@@ -212,7 +234,7 @@ class ApiClient {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || `Request failed with status ${response.status}`);
+        throw new Error(apiErrorMessage(errorData, response.status));
       }
 
       if (response.status === 204) {

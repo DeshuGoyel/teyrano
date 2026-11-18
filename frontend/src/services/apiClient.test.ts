@@ -107,6 +107,25 @@ describe('auth sessions', () => {
     expect(localStorage.getItem('teyrano_refresh_token')).toBeNull();
   });
 
+  it('surfaces FastAPI validation messages instead of an unreadable object string', async () => {
+    const { api } = await loadClient();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubFetch(() => json({
+      detail: [{
+        type: 'value_error',
+        loc: ['body', 'password'],
+        msg: 'Value error, Password must combine at least two character types',
+      }],
+    }, 422));
+
+    await expect(api.register('member@example.com', 'Member', 'weakpassword', {
+      accepted_terms: true,
+      accepted_privacy_notice: true,
+    })).rejects.toThrow(/Password must combine at least two character types/);
+    expect(localStorage.getItem('teyrano_token')).toBeNull();
+    log.mockRestore();
+  });
+
   it('rotates the refresh token after an expired access response and retries once', async () => {
     const { api } = await loadClient();
     const { calls } = stubFetch((call) => {

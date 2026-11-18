@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -113,7 +113,7 @@ async def register(payload: UserRegister, request: Request, db: AsyncSession = D
             detail=str(e),
         )
 
-    stmt = select(User).where(User.email == payload.email)
+    stmt = select(User).where(func.lower(User.email) == payload.email.lower())
     existing = await db.execute(stmt)
     if existing.scalar_one_or_none():
         raise HTTPException(
@@ -179,7 +179,7 @@ async def login(payload: UserLogin, request: Request, db: AsyncSession = Depends
     Repeated failures lock the account for LOGIN_LOCKOUT_MINUTES to blunt
     credential-stuffing; the lockout check runs before password verification.
     """
-    stmt = select(User).where(User.email == payload.email)
+    stmt = select(User).where(func.lower(User.email) == payload.email.lower())
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
@@ -414,7 +414,9 @@ async def forgot_password(payload: PasswordForgotRequest, background_tasks: Back
     enumerate which emails have accounts. For a real account we mint a
     single-use, short-lived reset token, persist only its hash, and hand the
     raw token to the configured notifier without exposing delivery/account state."""
-    user = (await db.execute(select(User).where(User.email == payload.email))).scalar_one_or_none()
+    user = (await db.execute(
+        select(User).where(func.lower(User.email) == payload.email.lower())
+    )).scalar_one_or_none()
     if not user:
         return _RESET_GENERIC
 

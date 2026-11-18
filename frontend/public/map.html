@@ -217,8 +217,39 @@
     markers = [];
   }
 
+  function disposeMap() {
+    if (map) map.remove();
+    map = null;
+    tileLayer = null;
+    tileFailed = false;
+    tileStatus = null;
+    tileMessage = null;
+    tileRetry = null;
+    markers = [];
+  }
+
+  function safeTileProviderUrl(template) {
+    if (typeof template !== 'string' || !template.trim()) return false;
+    try {
+      var sampleUrl = template.replace(/\{[a-zA-Z]+\}/g, '0');
+      var parsed = new URL(sampleUrl, window.location.href);
+      if (parsed.username || parsed.password) return false;
+      if (parsed.protocol === 'https:') return true;
+      return parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].indexOf(parsed.hostname) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function ensureMap(tilesUrl, attribution) {
-    if (typeof L === 'undefined') return false;
+    if (!safeTileProviderUrl(tilesUrl) || typeof attribution !== 'string' || !attribution.trim()) {
+      disposeMap();
+      return false;
+    }
+    if (typeof L === 'undefined') {
+      disposeMap();
+      return false;
+    }
     if (map) return true;
     map = L.map('map', { worldCopyJump: true, scrollWheelZoom: false }).setView([24, 45], 3);
     tileStatus = document.createElement('div');
@@ -317,7 +348,7 @@
     if (!ensureMap(data.tiles_url, data.attribution)) {
       var el = document.getElementById('map');
       el.className = '';
-      el.innerHTML = '<div class="fallback">The interactive map is unavailable in this browser. '
+      el.innerHTML = '<div class="fallback">A secure map provider is not configured or the map library is unavailable. '
         + 'The market list above still shows the '
         + 'catalogue data that was read.</div>';
       return;

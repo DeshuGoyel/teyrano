@@ -258,7 +258,7 @@ export const LoginView: React.FC = () => {
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder="8+ characters; use 2 character types"
                   className={fieldClass}
                 />
               </div>

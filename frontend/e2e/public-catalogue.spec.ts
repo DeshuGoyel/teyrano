@@ -158,6 +158,47 @@ test('homepage metadata and visible claims stay limited to the current catalogue
   await expect(page.locator('body')).not.toContainText(/buy a home anywhere|every home carries|live inventory/i);
 });
 
+test('homepage does not substitute an unconfigured basemap when map data is unavailable', async ({ page }) => {
+  let unconfiguredProviderRequests = 0;
+  page.on('request', (request) => {
+    if (/server\.arcgisonline\.com|tile\.openstreetmap\.org/.test(request.url())) {
+      unconfiguredProviderRequests += 1;
+    }
+  });
+  await stub(page, { catalogue: twoMarketsSnapshot(false) });
+  await page.route('**/api/v1/markets/map', (route) => route.fulfill({
+    status: 503,
+    contentType: 'application/json',
+    body: JSON.stringify({ detail: 'Map service unavailable' }),
+  }));
+  await page.goto('/');
+
+  await expect(page.locator('#map')).toContainText('The live market-map service is unavailable');
+  await expect(page.locator('#mlist')).toContainText('Market-map data is unavailable');
+  expect(unconfiguredProviderRequests).toBe(0);
+});
+
+test('homepage fails closed when the map feed has no secure tile URL or attribution', async ({ page }) => {
+  const activeDubaiMarket = {
+    city: 'Dubai', country_code: 'AE', lat: 25.2048, lng: 55.2708,
+    homes: 2, checks_passed: 12, checks_possible: 14,
+    price_range: [{ currency: 'AED', min: 980000, max: 2400000 }],
+  };
+  let tileRequests = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('/{z}/') || request.url().includes('tiles.test')) tileRequests += 1;
+  });
+  await stub(page, {
+    catalogue: twoMarketsSnapshot(false),
+    map: { ...MAP, tiles_url: '', attribution: '', markets: [activeDubaiMarket] },
+  });
+  await page.goto('/');
+
+  await expect(page.locator('#map')).toContainText('Map tiles are not configured with a secure provider');
+  await expect(page.locator('#mlist')).toContainText('Dubai');
+  expect(tileRequests).toBe(0);
+});
+
 test('homepage map tile failures keep market facts visible and can be retried', async ({ page }) => {
   let blockTiles = true;
   let tileRequests = 0;

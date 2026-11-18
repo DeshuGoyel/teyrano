@@ -83,6 +83,26 @@ test.describe('catalogue market map', () => {
     await expect(warning).toBeHidden();
   });
 
+  test('missing secure tile settings do not trigger an unconfigured basemap', async ({ page }) => {
+    let providerRequests = 0;
+    page.on('request', (request) => {
+      if (/server\.arcgisonline\.com|tile\.openstreetmap\.org|tiles\.test/.test(request.url())) {
+        providerRequests += 1;
+      }
+    });
+    await stubFeed(page, payload({
+      tiles_url: '',
+      attribution: '',
+      markets: [DUBAI],
+      totals: { active_listings: 3, cities: 1, uncitied_listings: 0 },
+    }));
+    await page.goto('/map.html');
+
+    await expect(page.locator('#map .fallback')).toContainText('secure map provider is not configured');
+    await expect(page.getByRole('link', { name: 'Dubai, AE — 3 active listings' })).toBeVisible();
+    expect(providerRequests).toBe(0);
+  });
+
   test('an empty catalogue snapshot shows no fabricated city or marker', async ({ page }) => {
     await stubFeed(page, payload({}));
     await page.goto('/map.html');
