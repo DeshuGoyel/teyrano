@@ -250,6 +250,37 @@ export const LoginView: React.FC = () => {
               >
                 {mode === 'login' ? 'Need an account? Create one' : 'Already have an account? Sign in'}
               </button>
+
+              {mode === 'login' && (
+                <div className="mt-3 flex items-center justify-between border-t border-[#E8E6E1] pt-3 text-[11px] text-[#5C615D]">
+                  <span>Quick demo login:</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setEmail('owner@teyrano.example'); setPassword('Password123!'); }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                    >
+                      Owner
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => { setEmail('buyer@teyrano.example'); setPassword('Password123!'); }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                    >
+                      Buyer
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => { setEmail('agent@teyrano.example'); setPassword('Password123!'); }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                    >
+                      Agent
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
 
             <p className="mt-5 border-t border-[#E8E6E1] pt-4 text-[11px] leading-relaxed text-[#5C615D]">

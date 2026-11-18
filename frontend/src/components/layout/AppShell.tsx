@@ -479,6 +479,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </button>
             )}
 
+            {/* Exit to public website */}
+            <a
+              href="/"
+              aria-label="Exit to public website"
+              className="hidden sm:inline-flex items-center space-x-1.5 rounded-lg border border-[#E8E6E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#4A4F4C] transition-colors duration-150 hover:bg-[#F7F6F3] hover:text-[#1D1F1E]"
+            >
+              <span>← Public Site</span>
+            </a>
+
             {/* Assistant Quick Trigger */}
             <button
               onClick={() => setActiveTab('ai-agent')}
