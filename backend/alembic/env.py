@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 from app.core.config import settings
 from app.core.database import Base
+from app.core.migration_compat import legacy_postgres_foreign_key_order
 # Register EVERY mapped table. Importing only app.models.models left the Property OS,
 # CRM, deal room, escrow and wallet models out of target_metadata, so autogenerate saw
 # their real tables as unknown and would have emitted drop_table for all of them.
@@ -29,13 +30,15 @@ def run_migrations_offline() -> None:
     )
 
     with context.begin_transaction():
-        context.run_migrations()
+        with legacy_postgres_foreign_key_order(context.get_context().impl):
+            context.run_migrations()
 
 
 def do_run_migrations(connection: Connection) -> None:
     context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
-        context.run_migrations()
+        with legacy_postgres_foreign_key_order(context.get_context().impl):
+            context.run_migrations()
 
 
 async def run_async_migrations() -> None:

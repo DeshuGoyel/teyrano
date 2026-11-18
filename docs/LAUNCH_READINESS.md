@@ -1,8 +1,10 @@
 # Launch readiness — evidence required
 
 Current status: **not production-ready and not market-ready**. The operator has
-confirmed no hosting accounts, production credentials, real consented listings or
-legal review are available. Local tests cannot replace those inputs.
+created Supabase/Render staging resources. Render logs confirm database connectivity
+but exposed a historical PostgreSQL migration failure; the local repair still needs
+hosted deployment/smoke verification. Real consented listings, legal review and other
+operational evidence remain unverified. Local tests cannot replace those inputs.
 
 ## Prepared in code
 
@@ -21,6 +23,8 @@ legal review are available. Local tests cannot replace those inputs.
 - [Six workflow audit repairs](slices/S31_workflow_repairs.md): non-ACTIVE buyer
   actions/readbacks fail closed, empty CRM pipeline setup, unsupported cost rules
   return unavailable rather than guessed totals, and mock AI cannot save reports.
+- [PostgreSQL bootstrap repair](slices/S33_postgres_bootstrap.md): forward-FK order
+  and legacy core enum-label compatibility, tested on real local PostgreSQL.
 - [Unsent agent pilot kit](AGENT_PILOT_KIT.md): invitation draft, intake/revocation
   procedure and honestly empty five-provider register. Pricing remains proposed.
 
@@ -28,8 +32,8 @@ legal review are available. Local tests cannot replace those inputs.
 
 | Gate | Required evidence | Status |
 |---|---|---|
-| Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Missing |
-| Database | Managed PostgreSQL, migrations, healthy connection | Missing |
+| Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Render staging service exists; full frontend/hosted smoke remains unverified |
+| Database | Managed PostgreSQL, migrations, healthy connection | Supabase connection confirmed in Render logs; patched migration and healthy API verification pending |
 | Persistent storage | Supported transport and restore-tested persistence | Local named-volume persistence and encrypted file recovery tested synthetically; real volume/off-site/DB restore evidence missing. S3 transport remains unimplemented |
 | Account recovery | Mail transport and reset journey plus actual sender setup | TLS SMTP/reset UI implemented; sender configuration and actual inbox/reset smoke are missing |
 | Inventory | Five actual providers, written permissions, review, ACTIVE listings and read-back | Missing |

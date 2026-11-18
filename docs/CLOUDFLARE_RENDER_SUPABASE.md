@@ -129,7 +129,7 @@ or inject database credentials into the frontend build to fill that gap.
 ## 4. Hosted smoke after a concrete staging release is approved
 
 1. Backend `/api/v1/health` must return 200 with the intended environment and a
-   working DB. Check migrations reached 023; do not expose connection strings in logs.
+   working DB. Check migrations reached 025; do not expose connection strings in logs.
 2. Frontend `/api/v1/health` must reach that backend through the Pages Function.
 3. Frontend `/api/listings?page=1&limit=20` must return JSON, not index.html. Empty
    DB must return `items: []` and `no_authorized_listings`; browse shows the honest

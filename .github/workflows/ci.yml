@@ -14,6 +14,35 @@ on:
   workflow_dispatch:
 
 jobs:
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: migration_ci
+          POSTGRES_PASSWORD: ci-only-disposable-password
+          POSTGRES_DB: teyrano_migration_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U migration_ci -d teyrano_migration_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -c constraints.txt
+      - name: Verify PostgreSQL bootstrap, constraints, enum-backed API writes and legacy upgrade
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://migration_ci:ci-only-disposable-password@localhost:5432/teyrano_migration_ci?ssl=disable
+        run: python scripts/check_postgres_migrations.py --allow-local-test-databases
+
   backend:
     runs-on: ubuntu-latest
     defaults:
