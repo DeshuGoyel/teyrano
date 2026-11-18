@@ -5,6 +5,16 @@ import worker from '../worker/index.js';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('explicit Cloudflare Workers deployment', () => {
+  it('ships only redirect status codes accepted by Cloudflare', () => {
+    const rules = fs.readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8');
+    for (const line of rules.split('\n')) {
+      const rule = line.trim();
+      if (!rule || rule.startsWith('#')) continue;
+      const fields = rule.split(/\s+/);
+      expect([200, 301, 302, 303, 307, 308]).toContain(Number(fields[2] || 302));
+    }
+    expect(fs.existsSync(new URL('../public/404.html', import.meta.url))).toBe(true);
+  });
   it('pins an explicit entry/assets and keeps API paths worker-first', () => {
     const config = JSON.parse(fs.readFileSync(new URL('../wrangler.worker.jsonc', import.meta.url), 'utf8'));
     expect(config.main).toBe('worker/index.js');

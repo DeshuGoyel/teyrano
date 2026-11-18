@@ -1,7 +1,4 @@
-# Teyrano has no path-based router: the public site is a set of real files and the
-# console's only URL is /app.html. In-page routing is #/hash, which never reaches the
-# server. So there is deliberately no SPA catch-all: answering /index.html with a 200
-# for any mistyped path is a soft 404, and search engines index it as the homepage.
-# Netlify honours the 404 status below; Cloudflare Pages ignores unsupported statuses
-# and serves public/404.html for unknown paths either way.
-/*    /404.html   404
+# This is a multi-page site: do not add a catch-all rewrite to index.html.
+# Cloudflare serves public/404.html for missing pages. Workers additionally use
+# assets.not_found_handling = "404-page" in wrangler.worker.jsonc.
+# Do not add a 404 redirect rule: Cloudflare rejects that status on upload.

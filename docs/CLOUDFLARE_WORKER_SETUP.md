@@ -30,9 +30,9 @@ Keep VITE_USE_MOCK false/unset and VITE_API_BASE_URL empty for same-origin /api.
 The Worker serves real MPA files from dist and forwards /api through the existing
 Pages proxy, retaining server auth, backend errors and no-store responses. Missing
 files return 404 rather than a fabricated homepage. There is no listing fallback.
-Pages metadata is excluded from uploaded Worker assets; Wrangler may still warn
-that the Pages _redirects 404 line is unsupported. Native Worker 404 routing is
-configured explicitly and was exercised locally.
+The shared _redirects file contains no unsupported 404 redirect rule. Cloudflare
+validates redirect metadata during upload even when .assetsignore excludes the
+file. Missing-page behavior comes from native Worker 404 routing and 404.html.
 
 After deployment, open the workers.dev URL and check /, /app.html, /browse.html,
 /api/v1/health and /api/listings?page=1&limit=20. The health response must be 200
