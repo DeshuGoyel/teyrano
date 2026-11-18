@@ -54,6 +54,7 @@ PUBLIC_ALLOWLIST = {
     ("listings.py", "/"),
     ("listings.py", "/featured"),
     ("listings.py", "/{listing_id}"),
+    ("listings.py", "/promotion-benchmark"),
     ("properties.py", "/"),
     ("properties.py", "/{property_id}"),
     ("properties.py", "/{property_id}/media"),

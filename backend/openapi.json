@@ -2931,6 +2931,51 @@
         ]
       }
     },
+    "/api/v1/listings/promotion-benchmark": {
+      "get": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "Get Promotion Benchmark",
+        "description": "City/market level benchmark for agents to see the leading bid to beat.",
+        "operationId": "get_promotion_benchmark_api_v1_listings_promotion_benchmark_get",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Target city to benchmark (e.g. Dubai, Mumbai, Bengaluru)",
+              "title": "City"
+            },
+            "description": "Target city to benchmark (e.g. Dubai, Mumbai, Bengaluru)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionBenchmarkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/listings/{listing_id}": {
       "get": {
         "tags": [
@@ -3371,7 +3416,7 @@
           "Listings"
         ],
         "summary": "Get Listing Promotion",
-        "description": "Owner/agent view of the current promotion, including the bid amount.",
+        "description": "Owner/agent view of the current promotion, including competitive outbid rank.",
         "operationId": "get_listing_promotion_api_v1_listings__listing_id__promote_get",
         "security": [
           {
@@ -3394,7 +3439,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ListingPromotionStatusResponse"
+                }
               }
             }
           },
@@ -19614,6 +19661,100 @@
         "title": "ListingPromoteRequest",
         "description": "Seller-side bid-to-promote. A higher bid ranks the listing above\norganic results in public search for the chosen number of days."
       },
+      "ListingPromotionStatusResponse": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "bid": {
+            "type": "number",
+            "title": "Bid"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "is_promoted": {
+            "type": "boolean",
+            "title": "Is Promoted"
+          },
+          "is_outbid": {
+            "type": "boolean",
+            "title": "Is Outbid",
+            "default": false
+          },
+          "market_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Rank"
+          },
+          "total_promoted_in_market": {
+            "type": "integer",
+            "title": "Total Promoted In Market",
+            "default": 0
+          },
+          "leading_bid_in_market": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leading Bid In Market"
+          },
+          "leading_bid_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leading Bid Currency"
+          },
+          "minimum_bid_to_lead": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Bid To Lead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "bid",
+          "currency",
+          "is_promoted"
+        ],
+        "title": "ListingPromotionStatusResponse",
+        "description": "Enriched seller view of their promotion, including competitive outbid rank."
+      },
       "ListingPropertyBrief": {
         "properties": {
           "id": {
@@ -21771,6 +21912,63 @@
           "custom"
         ],
         "title": "PipelineType"
+      },
+      "PromotionBenchmarkResponse": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "total_active_promotions": {
+            "type": "integer",
+            "title": "Total Active Promotions"
+          },
+          "top_bid_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Bid Amount"
+          },
+          "top_bid_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Bid Currency"
+          },
+          "top_bid_usd_approx": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Bid Usd Approx"
+          },
+          "minimum_bid_to_rank_first": {
+            "type": "number",
+            "title": "Minimum Bid To Rank First"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "total_active_promotions",
+          "minimum_bid_to_rank_first"
+        ],
+        "title": "PromotionBenchmarkResponse",
+        "description": "City/market level benchmark for agents to see the leading bid to beat."
       },
       "PropertyCreate": {
         "properties": {
@@ -25983,6 +26181,36 @@
             "maxLength": 128,
             "minLength": 8,
             "title": "Password"
+          },
+          "accepted_terms": {
+            "type": "boolean",
+            "title": "Accepted Terms",
+            "default": false
+          },
+          "accepted_privacy_notice": {
+            "type": "boolean",
+            "title": "Accepted Privacy Notice",
+            "default": false
+          },
+          "terms_version": {
+            "type": "string",
+            "title": "Terms Version",
+            "default": "2026-11-16-v1"
+          },
+          "privacy_version": {
+            "type": "string",
+            "title": "Privacy Version",
+            "default": "2026-11-16-v1"
+          },
+          "optional_ai_memory_opt_in": {
+            "type": "boolean",
+            "title": "Optional Ai Memory Opt In",
+            "default": false
+          },
+          "optional_marketing_opt_in": {
+            "type": "boolean",
+            "title": "Optional Marketing Opt In",
+            "default": false
           }
         },
         "type": "object",

@@ -13,7 +13,7 @@ pytestmark = pytest.mark.asyncio
 
 
 async def registered(client, name):
-    response = await client.post('/api/v1/auth/register', json={
+    response = await client.post('/api/v1/auth/register', json={"accepted_terms": True, "accepted_privacy_notice": True,
         'email': f'{name}@example.com', 'name': name, 'password': 'StrongPass123!'})
     assert response.status_code == 201, response.text
     return {'Authorization': 'Bearer ' + response.json()['access_token']}

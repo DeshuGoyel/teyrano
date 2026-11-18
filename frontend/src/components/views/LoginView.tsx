@@ -5,6 +5,7 @@ import { API_BASE_URL, api, IS_MOCK } from '../../services/apiClient';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import { errorMessage } from '../../lib/errors';
 import { PasswordRecoveryView } from './PasswordRecoveryView';
+import { SignupConsentFields, type SignupConsentState } from '../auth/SignupConsentFields';
 
 /**
  * Real authentication gate, styled in the console's own design language — white
@@ -46,6 +47,13 @@ export const LoginView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [googleStatus, setGoogleStatus] = useState<'checking' | 'enabled' | 'disabled' | 'unknown'>('checking');
   const googleCallbackHandled = useRef(false);
+  const [consent, setConsent] = useState<SignupConsentState>({
+    acceptedTerms: false,
+    acceptedPrivacyNotice: false,
+    optionalAiMemoryOptIn: false,
+    optionalMarketingOptIn: false,
+  });
+  const [consentError, setConsentError] = useState<string | null>(null);
 
   // Paint the document as well as the page, so overscroll shows this screen's
   // background instead of whatever the signed-in route last set on <body>.
@@ -93,12 +101,23 @@ export const LoginView: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setConsentError(null);
     setLoading(true);
     try {
       if (mode === 'login') {
         await login(email.trim(), password);
       } else {
-        await register(email.trim(), name.trim(), password);
+        if (!consent.acceptedTerms || !consent.acceptedPrivacyNotice) {
+          setConsentError('You must agree to the Terms & Conditions and Privacy Notice to continue.');
+          setLoading(false);
+          return;
+        }
+        await register(email.trim(), name.trim(), password, {
+          accepted_terms: consent.acceptedTerms,
+          accepted_privacy_notice: consent.acceptedPrivacyNotice,
+          optional_ai_memory_opt_in: consent.optionalAiMemoryOptIn,
+          optional_marketing_opt_in: consent.optionalMarketingOptIn,
+        });
       }
     } catch (err) {
       setError(errorMessage(err, mode === 'login' ? 'Sign-in failed.' : 'Could not create the account.'));
@@ -243,6 +262,17 @@ export const LoginView: React.FC = () => {
                   className={fieldClass}
                 />
               </div>
+
+              {mode === 'register' && (
+                <SignupConsentFields
+                  value={consent}
+                  onChange={(next) => {
+                    setConsent(next);
+                    setConsentError(null);
+                  }}
+                  error={consentError}
+                />
+              )}
 
               <button
                 type="submit"

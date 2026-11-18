@@ -37,6 +37,25 @@ def deliver_password_reset(email: str, token: str) -> bool:
     message.set_content(f'A password reset was requested for your Teyrano account.\n\n'
                         f'Use this link within {settings.PASSWORD_RESET_EXPIRE_MINUTES} minutes:\n{link}\n\n'
                         'If you did not request this, ignore this message. Never share this link.')
+    return _deliver_message(message)
+
+
+def send_email(to_email: str, subject: str, text_content: str, html_content: str | None = None) -> bool:
+    """Return SMTP acceptance only; never simulate delivery or log message contents."""
+    if not settings.smtp_configured:
+        logger.error('Outbound email unavailable: SMTP is not configured.')
+        return False
+    message = EmailMessage()
+    message['Subject'] = subject
+    message['From'] = settings.SMTP_FROM
+    message['To'] = to_email
+    message.set_content(text_content)
+    if html_content:
+        message.add_alternative(html_content, subtype='html')
+    return _deliver_message(message)
+
+
+def _deliver_message(message: EmailMessage) -> bool:
     context = ssl.create_default_context()
     try:
         if settings.SMTP_TLS_MODE == 'ssl':
@@ -51,9 +70,9 @@ def deliver_password_reset(email: str, token: str) -> bool:
             smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
             refused = smtp.send_message(message)
             if refused:
-                logger.error('Password reset recipient was not accepted by the SMTP transport.')
+                logger.error('Email recipient was not accepted by the SMTP transport.')
                 return False
         return True
     except Exception as exc:
-        logger.error('Password reset email was not accepted by SMTP (%s).', type(exc).__name__)
+        logger.error('Email was not accepted by SMTP (%s).', type(exc).__name__)
         return False

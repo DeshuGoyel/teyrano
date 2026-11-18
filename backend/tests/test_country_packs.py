@@ -108,7 +108,7 @@ async def test_all_in_cost_rejects_bad_stage(async_client: AsyncClient):
 @pytest.mark.asyncio
 async def test_valuation_flows_state_into_pack(async_client: AsyncClient):
     email = "pack.val@secmail.io"
-    reg = await async_client.post(f"{AUTH}/register", json={"email": email, "name": "Val", "password": PW})
+    reg = await async_client.post(f"{AUTH}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": "Val", "password": PW})
     hdr = {"Authorization": f"Bearer {reg.json()['access_token']}"}
     res = await async_client.post(f"{AI}/valuation", headers=hdr, json={
         "city": "Pune", "country_code": "IN", "state_code": "MH", "area_sqft": 1000.0,

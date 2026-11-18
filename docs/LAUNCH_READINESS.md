@@ -1,10 +1,11 @@
 # Launch readiness — evidence required
 
-Current status: **not production-ready and not market-ready**. The operator has
-created Supabase/Render staging resources. Render logs confirm database connectivity
-but exposed a historical PostgreSQL migration failure; the local repair still needs
-hosted deployment/smoke verification. Real consented listings, legal review and other
-operational evidence remain unverified. Local tests cannot replace those inputs.
+Current status: **not production-ready and not market-ready**. On 18 November 2026,
+read-only HTTP checks confirmed the Cloudflare Worker pages and API proxy, Render
+staging health and Supabase connectivity. Listings returned no_authorized_listings.
+Initial backend requests failed before Render became responsive; free-tier startup
+latency remains an operational limitation. This is staging evidence, not legal,
+provider, storage-persistence or real buyer-journey approval.
 
 ## Prepared in code
 
@@ -32,15 +33,15 @@ operational evidence remain unverified. Local tests cannot replace those inputs.
 
 | Gate | Required evidence | Status |
 |---|---|---|
-| Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Render staging service exists; full frontend/hosted smoke remains unverified |
-| Database | Managed PostgreSQL, migrations, healthy connection | Supabase connection confirmed in Render logs; patched migration and healthy API verification pending |
+| Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Cloudflare and Render staging HTTPS HTTP smoke passed; no custom domain configured |
+| Database | Managed PostgreSQL, migrations, healthy connection | Supabase connected; hosted health/listings API passed after bootstrap repair |
 | Persistent storage | Supported transport and restore-tested persistence | Local named-volume persistence and encrypted file recovery tested synthetically; real volume/off-site/DB restore evidence missing. S3 transport remains unimplemented |
 | Account recovery | Mail transport and reset journey plus actual sender setup | TLS SMTP/reset UI implemented; sender configuration and actual inbox/reset smoke are missing |
 | Inventory | Five actual providers, written permissions, review, ACTIVE listings and read-back | Missing |
 | Legal/market review | Recorded review for the actual pilot markets, claims and terms | Missing |
 | Support | Real monitored correction/withdrawal contact and named operator | Missing |
 | Operations | Alerting, backup restore, rollback rehearsal, incident owner | Missing |
-| Hosted smoke | Compatible deployed frontend/backend connected to real DB | Not run |
+| Hosted smoke | Compatible deployed frontend/backend connected to real DB | Read-only pages/health/listings passed; signed-in real business journey remains unverified |
 | Legacy public reads | Review consent rules on older `/api/v1/listings` and build-time inventory surfaces | Existing ACTIVE-based rules remain; consent-only guarantee currently applies to `/api/listings` and browse, not all older surfaces |
 
 Payments and transaction services can stay outside a discovery pilot. Do not claim

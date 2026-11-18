@@ -27,7 +27,7 @@ def _hdr(token: str):
 
 
 async def _register_outsider(client: AsyncClient, email: str) -> dict:
-    res = await client.post(f"{AUTH}/register", json={"email": email, "name": "Outsider", "password": PW})
+    res = await client.post(f"{AUTH}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": "Outsider", "password": PW})
     assert res.status_code == 201, res.text
     return _hdr(res.json()["access_token"])
 

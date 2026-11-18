@@ -36,7 +36,7 @@ def _image_bytes(size=(120, 80), *, image_format="JPEG", orientation=None, color
 
 
 async def _register(client: AsyncClient, email: str) -> tuple[dict[str, str], str]:
-    response = await client.post(f"{AUTH}/register", json={"email": email, "name": "Photo Owner", "password": PW})
+    response = await client.post(f"{AUTH}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": "Photo Owner", "password": PW})
     assert response.status_code == 201, response.text
     headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
     me = await client.get(f"{AUTH}/me", headers=headers)

@@ -6,6 +6,7 @@ from httpx import AsyncClient
 async def test_register_and_login_flow(async_client: AsyncClient):
     # 1. Register new user
     reg_payload = {
+        "accepted_terms": True, "accepted_privacy_notice": True,
         "email": "freshuser@teyrano.example",
         "name": "Fresh User",
         "password": "StrongPassword123!",

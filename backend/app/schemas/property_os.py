@@ -619,6 +619,31 @@ class ListingPromoteRequest(BaseModel):
     days: int = Field(7, ge=1, le=90, description="Active window length in days")
 
 
+class ListingPromotionStatusResponse(BaseModel):
+    """Enriched seller view of their promotion, including competitive outbid rank."""
+    listing_id: str
+    bid: float
+    currency: str
+    expires_at: Optional[str] = None
+    is_promoted: bool
+    is_outbid: bool = False
+    market_rank: Optional[int] = None
+    total_promoted_in_market: int = 0
+    leading_bid_in_market: Optional[float] = None
+    leading_bid_currency: Optional[str] = None
+    minimum_bid_to_lead: Optional[float] = None
+
+
+class PromotionBenchmarkResponse(BaseModel):
+    """City/market level benchmark for agents to see the leading bid to beat."""
+    city: str
+    total_active_promotions: int
+    top_bid_amount: Optional[float] = None
+    top_bid_currency: Optional[str] = None
+    top_bid_usd_approx: Optional[float] = None
+    minimum_bid_to_rank_first: float
+
+
 # ---- Property Detail (composed) ------------------------------------------
 
 

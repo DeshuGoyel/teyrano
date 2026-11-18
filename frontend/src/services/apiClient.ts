@@ -34,6 +34,8 @@ import {
   SavedHomesComparisonResponse,
   EscrowTrackerResponse,
   EscrowAttestRequest,
+  ListingPromotionStatus,
+  PromotionBenchmark,
 } from '../types/api';
 import {
   ReindexResult,
@@ -268,10 +270,29 @@ class ApiClient {
     }
   }
 
-  async register(email: string, name: string, password: string): Promise<{ access_token: string; token_type: string }> {
+  async register(
+    email: string,
+    name: string,
+    password: string,
+    consent?: {
+      accepted_terms?: boolean;
+      accepted_privacy_notice?: boolean;
+      optional_ai_memory_opt_in?: boolean;
+      optional_marketing_opt_in?: boolean;
+    }
+  ): Promise<{ access_token: string; token_type: string }> {
+    const payload = {
+      email,
+      name,
+      password,
+      accepted_terms: consent?.accepted_terms ?? false,
+      accepted_privacy_notice: consent?.accepted_privacy_notice ?? false,
+      optional_ai_memory_opt_in: consent?.optional_ai_memory_opt_in ?? false,
+      optional_marketing_opt_in: consent?.optional_marketing_opt_in ?? false,
+    };
     const res = await this.request<{ access_token: string; refresh_token: string; token_type: string }>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, name, password }),
+      body: JSON.stringify(payload),
     });
     this.setSessionTokens(res.access_token, res.refresh_token);
     return { access_token: res.access_token, token_type: res.token_type };
@@ -988,6 +1009,31 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify({ listing_ids: listingIds, buyer_nationality: buyerNationality || undefined }),
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sponsored Ranking & Outbid Auction: `/listings/*`
+  // ---------------------------------------------------------------------------
+
+  async getListingPromotion(listingId: string): Promise<ListingPromotionStatus> {
+    return await this.request<ListingPromotionStatus>(`/listings/${listingId}/promote`);
+  }
+
+  async promoteListing(listingId: string, payload: { bid_amount: number; days: number }): Promise<unknown> {
+    return await this.request<unknown>(`/listings/${listingId}/promote`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async cancelListingPromotion(listingId: string): Promise<unknown> {
+    return await this.request<unknown>(`/listings/${listingId}/promote`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getPromotionBenchmark(city: string): Promise<PromotionBenchmark> {
+    return await this.request<PromotionBenchmark>(`/listings/promotion-benchmark?city=${encodeURIComponent(city)}`);
   }
 }
 

@@ -326,7 +326,7 @@ async def test_existing_password_account_is_never_implicitly_linked(
     password = "StrongPassword123!"
     registered = await async_client.post(
         f"{API}/register",
-        json={"email": "buyer@example.com", "name": "Existing Buyer", "password": password},
+        json={"accepted_terms": True, "accepted_privacy_notice": True, "email": "buyer@example.com", "name": "Existing Buyer", "password": password},
     )
     assert registered.status_code == 201
     params = await _start(async_client)

@@ -52,7 +52,7 @@ def _payload(email: str, **overrides) -> Dict:
 
 
 async def _register(client: AsyncClient, email: str) -> Dict[str, str]:
-    res = await client.post(f"{AUTH}/register", json={"email": email, "name": "Desk", "password": PW})
+    res = await client.post(f"{AUTH}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": "Desk", "password": PW})
     assert res.status_code == 201, res.text
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 

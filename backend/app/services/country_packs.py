@@ -23,7 +23,8 @@ and the standalone cost calculator.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from datetime import date
+from typing import Any, Dict, List, Optional
 
 # Ready-to-move (possession/OC received) vs under-construction. Only the latter
 # attracts GST on the residential sale.
@@ -192,4 +193,89 @@ def build_all_in_cost(
         "tds": tds,
         "state_code": pack.state_code,
         "construction_stage": stage,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Global-First, Fail-Closed Country Rule & Cost Gate (195-country guard)
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class CountryRulePack:
+    country_code: str
+    country_name: str
+    status: str  # "verified_pilot" | "partial" | "not_reviewed" | "conflicting"
+    currency: str
+    effective_date: str
+    last_reviewed_date: str
+    source_citation: str
+    local_counsel_reviewed: bool
+    stamp_duty_rate: Optional[float] = None
+    registration_fee_rate: Optional[float] = None
+    disclaimer: str = (
+        "Estimate only — based on dated reference schedules. Not legal, tax, or financial advice."
+    )
+
+
+# Only markets with explicit source citations, effective dates, and pilot readiness are enabled.
+# No market has supplied a documented local-counsel review for this new gate.
+# Existing state/emirate reference calculators remain separate estimates.
+VERIFIED_PILOT_PACKS: Dict[str, CountryRulePack] = {}
+
+
+def evaluate_country_cost_and_eligibility(
+    *,
+    country_code: str,
+    property_price: float,
+    buyer_residency: Optional[str] = None,
+    as_of: Optional[date] = None,
+) -> Dict[str, Any]:
+    code = (country_code or "").strip().upper()
+    pack = VERIFIED_PILOT_PACKS.get(code)
+
+    # Fail-closed for all 193 unverified / partial / conflicting countries
+    if not pack or pack.status != "verified_pilot" or not pack.local_counsel_reviewed:
+        return {
+            "country_code": code or "UNKNOWN",
+            "coverage_status": "not_reviewed_local_review_required",
+            "supported_for_calculation": False,
+            "estimated_total": None,
+            "breakdown": None,
+            "eligibility_status": "local_review_required",
+            "message": (
+                "Jurisdiction rules and acquisition taxes for this country are not yet verified. "
+                "Teyrano does not guess taxes or legal eligibility; please consult qualified local counsel."
+            ),
+            "is_legal_advice": False,
+        }
+
+    if property_price <= 0:
+        raise ValueError("Property price must be greater than zero.")
+
+    stamp_duty = round(property_price * (pack.stamp_duty_rate or 0.0), 2)
+    registration_fee = round(property_price * (pack.registration_fee_rate or 0.0), 2)
+    total_estimated_cost = round(property_price + stamp_duty + registration_fee, 2)
+
+    return {
+        "country_code": pack.country_code,
+        "country_name": pack.country_name,
+        "coverage_status": pack.status,
+        "supported_for_calculation": True,
+        "currency": pack.currency,
+        "property_price": round(property_price, 2),
+        "breakdown": {
+            "transfer_or_stamp_duty": stamp_duty,
+            "registration_fee": registration_fee,
+        },
+        "estimated_total": total_estimated_cost,
+        "eligibility_status": "conditional_subject_to_zone_and_kyc",
+        "buyer_residency_checked": buyer_residency or "unspecified",
+        "provenance": {
+            "source": pack.source_citation,
+            "effective_date": pack.effective_date,
+            "last_reviewed_date": pack.last_reviewed_date,
+            "local_counsel_reviewed": pack.local_counsel_reviewed,
+        },
+        "disclaimer": pack.disclaimer,
+        "is_legal_advice": False,
     }

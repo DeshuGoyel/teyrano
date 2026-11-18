@@ -50,7 +50,8 @@ const PAGES: Record<string, { title: string; secs: [string, string][] }> = {
     title: 'Terms & privacy',
     secs: [
       ['Sample-data notice', 'Every listing, price, fee and check state in this preview is sample data marked as such. Do not make financial decisions from it.'],
-      ['Privacy in this build', 'The preview stores your passport/currency lens in this browser\'s localStorage and keeps saved/compare lists in memory for the session. It does not call a backend, upload documents or verify identity — claims about those flows belong to the shipped product, not here.'],
+      ['Privacy in this build', 'The preview stores your passport/currency lens in this browser\'s localStorage and keeps saved/compare lists in memory for the session. In the full workspace console, inquiries, offer records, and uploaded KYC documents are isolated per workspace with tamper-evident audit logs.'],
+      ['Full Terms & Privacy Notice', 'Pilot terms and privacy notice (v2026-11-16-v1) are available at /legal.html. Local legal review and an external grievance contact are still required before public market launch.'],
       ['Not advice', 'Nothing here is legal, tax or investment advice. Rules change without notice; confirm with licensed professionals before paying.'],
     ],
   },

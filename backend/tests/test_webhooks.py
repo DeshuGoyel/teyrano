@@ -130,7 +130,7 @@ async def test_automation_runs_are_honest_and_tenant_scoped(
     # An outsider (different workspace) is refused before anything leaks.
     reg = await async_client.post(
         "/api/v1/auth/register",
-        json={"email": "runs.outsider@secmail.io", "name": "Outsider", "password": "StrongPass123!"},
+        json={"accepted_terms": True, "accepted_privacy_notice": True, "email": "runs.outsider@secmail.io", "name": "Outsider", "password": "StrongPass123!"},
     )
     assert reg.status_code == 201, reg.text
     outsider = {"Authorization": f"Bearer {reg.json()['access_token']}"}

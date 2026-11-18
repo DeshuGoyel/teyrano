@@ -60,7 +60,17 @@ interface AppContextType {
   setRole: (role: Role) => void;
   login: (email: string, password: string) => Promise<void>;
   completeGoogleLogin: (code: string) => Promise<void>;
-  register: (email: string, name: string, password: string) => Promise<void>;
+  register: (
+    email: string,
+    name: string,
+    password: string,
+    consent?: {
+      accepted_terms?: boolean;
+      accepted_privacy_notice?: boolean;
+      optional_ai_memory_opt_in?: boolean;
+      optional_marketing_opt_in?: boolean;
+    }
+  ) => Promise<void>;
   loginAs: (role: Role) => Promise<void>;
   updateProfile: (patch: { name?: string; phone?: string }) => Promise<void>;
   logout: () => Promise<void>;
@@ -161,8 +171,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     applySession(profile, wsList);
   };
 
-  const register = async (email: string, name: string, password: string) => {
-    await api.register(email, name, password);
+  const register = async (
+    email: string,
+    name: string,
+    password: string,
+    consent?: {
+      accepted_terms?: boolean;
+      accepted_privacy_notice?: boolean;
+      optional_ai_memory_opt_in?: boolean;
+      optional_marketing_opt_in?: boolean;
+    }
+  ) => {
+    await api.register(email, name, password, consent);
     const profile = await api.getMe();
     let wsList = await api.getWorkspaces();
     if (wsList.length === 0) {

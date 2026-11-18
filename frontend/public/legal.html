@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms &amp; Privacy Notice — Teyrano</title>
+  <meta name="description" content="Teyrano Terms &amp; Conditions and Privacy Notice detailing non-custodial property intelligence, data rights, AI memory controls, and limits of recorded checks." />
+  <link rel="canonical" href="https://teyrano.com/legal.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Teyrano" />
+  <meta property="og:title" content="Terms &amp; Privacy Notice — Teyrano" />
+  <meta property="og:description" content="Teyrano Terms &amp; Conditions and Privacy Notice detailing non-custodial property intelligence, data rights, AI memory controls, and limits of recorded checks." />
+  <meta property="og:url" content="https://teyrano.com/legal.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Terms &amp; Privacy Notice — Teyrano" />
+  <meta name="twitter:description" content="Teyrano Terms &amp; Conditions and Privacy Notice." />
+  <style>
+    :root { --page:#FFFFFF; --surface:#F7F6F3; --ink:#1D1F1E; --muted:#5C615D; --line:#D4D0C7; --brand:#0A6346; }
+    [data-theme=dark] { --page:#191c1b; --surface:#212524; --ink:#f2f4f2; --muted:#b6bdb7; --line:#49514b; --brand:#8edcb6; color-scheme:dark; }
+    * { box-sizing:border-box; }
+    body { font-family:system-ui,-apple-system,sans-serif; line-height:1.6; color:var(--ink); background:var(--page); margin:0; padding:2rem 1rem; }
+    main { max-width:780px; margin:0 auto; background:var(--surface); padding:clamp(1rem,4vw,2rem); border-radius:12px; border:1px solid var(--line); overflow-wrap:anywhere; }
+    h1 { font-size:clamp(1.6rem,5vw,2rem); line-height:1.2; }
+    h1,h2 { color:var(--ink); }
+    .meta { font-size:0.9rem; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:1rem; margin-bottom:1.5rem; }
+    .notice-box { background:var(--page); border-left:4px solid var(--brand); padding:1rem; margin:1rem 0; border-radius:6px; }
+    nav { display:flex; flex-wrap:wrap; gap:1rem; }
+    a { color:var(--brand); text-underline-offset:3px; }
+    a:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+  </style>
+  <meta property="og:image" content="https://teyrano.com/share/teyrano-social-card.png" />
+<script>
+(function (){
+  var KEY='teyrano_theme';
+  var meta=document.querySelector('meta[name="theme-color"]');
+  function paint(theme){
+    document.documentElement.setAttribute('data-theme',theme);
+    if(meta){meta.setAttribute('content',theme==='dark'?'#191C1B':'#FFFFFF');}
+  }
+  function initial(){
+    var s=null;try{s=localStorage.getItem(KEY);}catch(e){}
+    if(s==='dark'||s==='light'){return s;}
+    return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  paint(initial());
+})();
+</script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Legal page navigation"><a href="/">Home</a><a href="/app.html">Account</a></nav>
+    <h1>Teyrano Terms &amp; Conditions and Privacy Notice</h1>
+    <p class="meta">Pilot terms — local legal review pending. Version: <strong>2026-11-16-v1</strong> &middot; Applies to Teyrano Web &amp; Workspace Console</p>
+
+    <div class="notice-box">
+      <strong>Honesty &amp; Scope Disclosure:</strong> Teyrano is a property discovery and transaction coordination workspace.
+      Cost calculators, FX conversions, and country rules are reference estimates only and do not constitute legal, tax, or financial advice.
+      Funds are never settled unless confirmed by an authorized payment provider webhook.
+    </div>
+
+    <h2>1. Terms of Use</h2>
+    <ul>
+      <li><strong>Platform Role:</strong> Teyrano connects buyers with authorized property owners, brokers, and service partners. Teyrano is a technology platform, not a broker, law firm, bank or escrow custodian. Teyrano never holds customer funds.</li>
+      <li><strong>Listing Authority:</strong> Agents and owners submitting listings attest that they hold valid authorization and media rights to publish the property details.</li>
+      <li><strong>Organic Ranking Integrity:</strong> Organic search results are ordered by relevance, completeness, and freshness. Paid promotions are always explicitly labelled as <em>Sponsored</em>.</li>
+    </ul>
+
+    <h2>2. Privacy Notice (Data Collection, Storage &amp; Rights)</h2>
+    <ul>
+      <li><strong>Data We Collect:</strong> Name, email address, optional phone number, workspace memberships, property inquiries, offer/deal records, and uploaded verification documents.</li>
+      <li><strong>How We Use Data:</strong> Strictly to operate your account, route consented inquiries to the designated seller/agent, and maintain append-only transaction audit records. We never sell buyer contact data.</li>
+      <li><strong>AI &amp; Memory Controls:</strong> Signup preference checkboxes record your choices in the account audit. They do not activate an AI provider or a marketing service. Existing memory records have their own consent and deletion controls.</li>
+      <li><strong>Data Export &amp; Account Deletion:</strong> The signed-in Privacy Desk supports data exports and account deletion requests. Some shared transaction and audit records are retained; the desk identifies these limits before deletion.</li>
+    </ul>
+
+    <h2>3. Privacy &amp; Grievance Contact</h2>
+    <p>Use the signed-in Privacy Desk for available account data requests. An external monitored grievance contact has not been configured; it is required before public market launch.</p>
+  </main>
+</body>
+</html>

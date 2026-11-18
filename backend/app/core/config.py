@@ -468,6 +468,9 @@ class Settings(BaseSettings):
             ("TWILIO_ACCOUNT_SID", self.TWILIO_ACCOUNT_SID),
             ("TWILIO_AUTH_TOKEN", self.TWILIO_AUTH_TOKEN),
             ("GUPSHUP_API_KEY", self.GUPSHUP_API_KEY),
+            ("SMTP_HOST", self.SMTP_HOST),
+            ("SMTP_USERNAME", self.SMTP_USERNAME),
+            ("SMTP_PASSWORD", self.SMTP_PASSWORD),
         ):
             if _is_placeholder(value):
                 raise ValueError(

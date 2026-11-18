@@ -1,0 +1,32 @@
+# Legacy optional production blueprint imported from master.
+# Not used by the existing Supabase + Render staging service.
+# Do not apply it to repair staging: it provisions a separate database and needs
+# all production config/readiness gates completed before use.
+services:
+  - type: web
+    name: teyrano-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: teyrano-postgres
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "https://teyrano.com,https://www.teyrano.com,https://app.teyrano.com"
+
+databases:
+  - name: teyrano-postgres
+    plan: free
+    region: frankfurt
+    ipAllowList: []

@@ -30,7 +30,7 @@ WS = "/api/v1/workspaces"
 async def _register_outsider(client: AsyncClient) -> dict:
     res = await client.post(
         "/api/v1/auth/register",
-        json={"email": "outsider@example.com", "name": "Outsider", "password": "Password123!"},
+        json={"accepted_terms": True, "accepted_privacy_notice": True, "email": "outsider@example.com", "name": "Outsider", "password": "Password123!"},
     )
     assert res.status_code in (200, 201), res.text
     return {"Authorization": f"Bearer {res.json()['access_token']}"}

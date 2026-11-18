@@ -23,7 +23,7 @@ DOCS = "/api/v1/documents"
 
 
 async def _register(client: AsyncClient, email: str):
-    res = await client.post(f"{AUTH}/register", json={"email": email, "name": "Outsider", "password": "StrongPass123!"})
+    res = await client.post(f"{AUTH}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": "Outsider", "password": "StrongPass123!"})
     assert res.status_code == 201, res.text
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 

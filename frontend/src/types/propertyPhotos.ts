@@ -4,6 +4,7 @@ export interface ListingPhotoTarget {
   seller_id: string;
   agent_id: string | null;
   status: string;
+  is_promoted: boolean;
   asking_price: number;
   currency: string;
   property?: {

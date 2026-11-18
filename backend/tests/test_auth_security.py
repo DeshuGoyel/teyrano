@@ -17,7 +17,7 @@ PW = "StrongPass123!"
 
 
 async def register(client: AsyncClient, email="sec@secmail.io", password=PW, name="Sec User"):
-    return await client.post(f"{BASE}/register", json={"email": email, "name": name, "password": password})
+    return await client.post(f"{BASE}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": name, "password": password})
 
 
 async def test_register_returns_access_and_refresh_pair(async_client: AsyncClient):

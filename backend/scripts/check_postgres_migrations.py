@@ -55,7 +55,7 @@ async def api_checks():
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
         password = 'Test9!' + secrets.token_hex(12)
         email = 'postgres-check@example.com'
-        registered = await client.post('/api/v1/auth/register', json={'email': email, 'name': 'Synthetic PG check', 'password': password})
+        registered = await client.post('/api/v1/auth/register', json={"accepted_terms": True, "accepted_privacy_notice": True, 'email': email, 'name': 'Synthetic PG check', 'password': password})
         check('Postgres registration', registered.status_code == 201)
         headers = {'Authorization': 'Bearer ' + registered.json()['access_token']}
         login = await client.post('/api/v1/auth/login', json={'email': email, 'password': password})

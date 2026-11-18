@@ -488,4 +488,25 @@ export interface EscrowAttestRequest {
   notes?: string | null;
 }
 
+export interface ListingPromotionStatus {
+  listing_id: string;
+  bid: number;
+  currency: string;
+  expires_at?: string | null;
+  is_promoted: boolean;
+  is_outbid: boolean;
+  market_rank?: number | null;
+  total_promoted_in_market: number;
+  leading_bid_in_market?: number | null;
+  leading_bid_currency?: string | null;
+  minimum_bid_to_lead?: number | null;
+}
 
+export interface PromotionBenchmark {
+  city: string;
+  total_active_promotions: number;
+  top_bid_amount?: number | null;
+  top_bid_currency?: string | null;
+  top_bid_usd_approx?: number | null;
+  minimum_bid_to_rank_first: number;
+}

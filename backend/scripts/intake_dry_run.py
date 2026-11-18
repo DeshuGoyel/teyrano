@@ -87,7 +87,7 @@ def _register(client: httpx.Client, check: Check, email: str, name: str) -> Dict
     """
     response = client.post(
         "/auth/register",
-        json={"email": email, "name": name, "password": PASSWORD},
+        json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": name, "password": PASSWORD},
     )
     if response.status_code == 400:
         response = client.post("/auth/login", json={"email": email, "password": PASSWORD})

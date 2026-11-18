@@ -25,7 +25,7 @@ PW = "StrongPass123!"
 
 
 async def _register(client, email):
-    res = await client.post(f"{BASE}/register", json={"email": email, "name": "Party", "password": PW})
+    res = await client.post(f"{BASE}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": "Party", "password": PW})
     assert res.status_code == 201, res.text
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 

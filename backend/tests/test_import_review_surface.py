@@ -53,7 +53,7 @@ ADDRESS = "Canal View Tower 2, Business Bay, Dubai"
 
 
 async def _register(client: AsyncClient, email: str, name: str = "Owner") -> Dict[str, str]:
-    res = await client.post(f"{AUTH}/register", json={"email": email, "name": name, "password": PW})
+    res = await client.post(f"{AUTH}/register", json={"accepted_terms": True, "accepted_privacy_notice": True, "email": email, "name": name, "password": PW})
     assert res.status_code == 201, res.text
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 

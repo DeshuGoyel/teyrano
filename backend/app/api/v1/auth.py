@@ -25,6 +25,10 @@ from app.models.models import (
 )
 from app.services.email import deliver_password_reset
 from app.services.crm_setup import create_initial_pipeline
+from app.services.consent_guard import (
+    ConsentValidationError,
+    validate_and_record_signup_consent,
+)
 from app.schemas.schemas import (
     LogoutRequest,
     PasswordChange,
@@ -93,6 +97,22 @@ async def _issue_session(
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(payload: UserRegister, request: Request, db: AsyncSession = Depends(get_db)):
     """Register a new user, automatically creates default personal workspace with Owner role."""
+    try:
+        consent_record = validate_and_record_signup_consent(
+            email=payload.email,
+            accepted_terms=payload.accepted_terms,
+            accepted_privacy_notice=payload.accepted_privacy_notice,
+            terms_version=payload.terms_version,
+            privacy_version=payload.privacy_version,
+            optional_ai_memory_opt_in=payload.optional_ai_memory_opt_in,
+            optional_marketing_opt_in=payload.optional_marketing_opt_in,
+        )
+    except ConsentValidationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
     stmt = select(User).where(User.email == payload.email)
     existing = await db.execute(stmt)
     if existing.scalar_one_or_none():
@@ -134,7 +154,20 @@ async def register(payload: UserRegister, request: Request, db: AsyncSession = D
     pipeline = await create_initial_pipeline(db, workspace.id)
 
     token = await _issue_session(db, user, request.headers.get("user-agent"))
-    await log_audit_event(db, user.id, "auth.register", "user", {"email": user.email, "initial_pipeline_id": pipeline.id})
+    await log_audit_event(
+        db,
+        user.id,
+        "auth.register",
+        "user",
+        {
+            "email": user.email,
+            "initial_pipeline_id": pipeline.id,
+            "terms_version": consent_record["terms_version"],
+            "privacy_version": consent_record["privacy_version"],
+            "optional_ai_memory_opt_in": consent_record["optional_ai_memory_opt_in"],
+            "optional_marketing_opt_in": consent_record["optional_marketing_opt_in"],
+        },
+    )
     await db.commit()
     return token
 
