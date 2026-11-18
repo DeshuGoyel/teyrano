@@ -1,5 +1,9 @@
 # Teyrano — Deployment & Infrastructure Guide
 
+For the prepared Cloudflare Pages → FastAPI/Render → Supabase staging route,
+use [the current provider setup guide](CLOUDFLARE_RENDER_SUPABASE.md). It includes
+the same-origin API proxy and separates free test staging from production gates.
+
 For a small self-hosted pilot using a persistent local volume, follow
 [the encrypted file-recovery runbook](STORAGE_RECOVERY.md). A container filesystem
 alone is not persistent storage. File archives do not replace PostgreSQL backups.
