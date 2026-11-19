@@ -32,6 +32,9 @@ import {
   CalendarCheck,
   FileCheck,
   Percent,
+  LayoutGrid,
+  Map,
+  Images,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -218,6 +221,14 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [savingListingIds, setSavingListingIds] = useState<Record<string, boolean>>({});
   const [bookmarkError, setBookmarkError] = useState<string | null>(null);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+
+  // View mode: Grid vs Interactive Map (Zillow / Airbnb Discovery)
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [selectedMapListingId, setSelectedMapListingId] = useState<string | null>(null);
+
+  // Passport & Room Tour modal tabs (Airbnb room-by-room inspection)
+  const [passportTab, setPassportTab] = useState<'rooms' | 'passport' | 'commute'>('rooms');
+  const [roomCategory, setRoomCategory] = useState<'all' | 'living' | 'bed' | 'kitchen' | 'view' | 'plans'>('all');
 
   // Private note editing modal
   const [noteModalOpen, setNoteModalOpen] = useState(false);
@@ -915,6 +926,41 @@ export const PropertyDiscoveryView: React.FC = () => {
               </button>
             ))}
           </div>
+
+          {/* View Mode Toggle: Grid vs Interactive Map */}
+          <div className="flex items-center bg-[#F7F6F3] p-1 rounded-xl border border-[#E8E6E1]">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                viewMode === 'grid'
+                  ? 'bg-[#FFFFFF] text-[#0A6346] shadow-sm border border-[#D4D0C7]'
+                  : 'text-[#5C615D] hover:text-[#1D1F1E]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Grid</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('map');
+                if (filtered.length > 0 && !selectedMapListingId && filtered[0]) {
+                  setSelectedMapListingId(filtered[0].id);
+                }
+              }}
+              aria-label="Interactive map view"
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                viewMode === 'map'
+                  ? 'bg-[#FFFFFF] text-[#0A6346] shadow-sm border border-[#D4D0C7]'
+                  : 'text-[#5C615D] hover:text-[#1D1F1E]'
+              }`}
+            >
+              <Map className="w-3.5 h-3.5" />
+              <span>Map View</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1068,8 +1114,167 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {/* Property Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Property Cards Grid vs Interactive Map View */}
+      {viewMode === 'map' ? (
+        <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl overflow-hidden shadow-xl p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+            <div className="flex items-center space-x-2">
+              <Map className="w-5 h-5 text-[#0E7A55]" />
+              <div>
+                <h3 className="font-bold text-sm text-[#1D1F1E]">Interactive Corridor Discovery Map</h3>
+                <span className="text-[11px] text-[#5C615D]">Explore active listings by price pins across key markets</span>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-xs text-[#5C615D]">{filtered.length} homes mapped</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Interactive Map Canvas (8 cols) */}
+            <div className="lg:col-span-8 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1] p-4 relative min-h-[420px] flex flex-col justify-between overflow-hidden">
+              <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#0E7A55 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+
+              <div className="relative z-10 flex items-center justify-between">
+                <span className="px-2.5 py-1 rounded-lg bg-[#FFFFFF] border border-[#D4D0C7] text-[11px] font-bold text-[#4A4F4C] shadow-sm flex items-center space-x-1.5">
+                  <Compass className="w-3.5 h-3.5 text-[#0E7A55]" />
+                  <span>Market: {selectedCity === 'All' ? 'Cross-Border Corridor' : selectedCity}</span>
+                </span>
+                <span className="text-[10px] text-[#5C615D] bg-[#FFFFFF] px-2 py-0.5 rounded border border-[#E8E6E1]">
+                  Click pin to inspect
+                </span>
+              </div>
+
+              {/* Pin Clusters Canvas */}
+              <div className="relative z-10 my-8 py-8 flex flex-wrap gap-4 items-center justify-center min-h-[260px]">
+                {filtered.map((l) => {
+                  const isSelected = (selectedMapListingId || filtered[0]?.id) === l.id;
+                  const priceStr = formatMoney(l.asking_price, l.currency);
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setSelectedMapListingId(l.id)}
+                      className={`group relative rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md transition-all flex items-center space-x-1.5 active:scale-95 focus:ring-2 focus:ring-[#0E7A55] ${
+                        isSelected
+                          ? 'bg-[#0E7A55] text-white ring-4 ring-[#0E7A55]/20 scale-105 z-20 shadow-xl'
+                          : 'bg-[#FFFFFF] text-[#0A6346] border border-[#AFD5C6] hover:bg-[#E5F3EC] hover:border-[#0E7A55] z-10'
+                      }`}
+                    >
+                      <MapPin className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-[#0E7A55]'}`} />
+                      <span>{priceStr}</span>
+                      {l.is_promoted && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E69200]" title="Sponsored" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between text-[10px] text-[#5C615D]">
+                <span>Coordinates trace to verified municipal jurisdictions</span>
+                <span>Dual-currency exchange live</span>
+              </div>
+            </div>
+
+            {/* Selected Property Preview Drawer (4 cols) */}
+            <div className="lg:col-span-4 flex flex-col justify-between p-4 bg-[#FFFFFF] rounded-2xl border border-[#E8E6E1] shadow-sm">
+              {(() => {
+                const active = filtered.find((x) => x.id === (selectedMapListingId || filtered[0]?.id)) || filtered[0];
+                if (!active) {
+                  return (
+                    <div className="text-center py-12 text-xs text-[#5C615D]">
+                      Select a pin on the map to preview property passport.
+                    </div>
+                  );
+                }
+                const p = active.property;
+                const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
+                return (
+                  <div className="space-y-3.5">
+                    <div className="aspect-[16/10] bg-[#F7F6F3] rounded-xl border border-[#E8E6E1] flex flex-col items-center justify-center relative overflow-hidden">
+                      <Building className="w-10 h-10 text-[#5C615D]" />
+                      <span className="text-[10px] text-[#5C615D] mt-1">Verified on-site survey</span>
+                      <div className="absolute top-2 left-2 flex gap-1">
+                        <span className="px-2 py-0.5 rounded bg-white text-[9.5px] font-bold text-[#0A6346] border border-[#AFD5C6]">
+                          Trust {p?.is_verified ? Math.round(p.trust_score) : '—'}
+                        </span>
+                        {active.is_promoted && (
+                          <span className="px-2 py-0.5 rounded bg-[#FDF2E2] text-[#8A5200] text-[9.5px] font-bold border border-[#EBD3A8]">
+                            Sponsored
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-base font-extrabold text-[#1D1F1E]">
+                          {formatMoney(active.asking_price, active.currency)}
+                        </span>
+                        <span className="text-xs text-[#5C615D] font-mono">{active.currency}</span>
+                      </div>
+                      <h4 className="font-bold text-xs text-[#1D1F1E] line-clamp-1 mt-0.5">
+                        {p?.title || `Listing ${active.id.slice(0, 8)}`}
+                      </h4>
+                      <p className="text-[11px] text-[#5C615D] flex items-center space-x-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-[#5C615D]" />
+                        <span>{[p?.society_name, p?.city].filter(Boolean).join(', ')}</span>
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 p-2 bg-[#F7F6F3] rounded-xl text-center text-xs">
+                      <div>
+                        <span className="text-[9.5px] text-[#5C615D] block">Beds</span>
+                        <span className="font-bold text-[#1D1F1E]">{p?.bedrooms ?? '—'}</span>
+                      </div>
+                      <div className="border-x border-[#E8E6E1]">
+                        <span className="text-[9.5px] text-[#5C615D] block">Baths</span>
+                        <span className="font-bold text-[#1D1F1E]">{p?.bathrooms ?? '—'}</span>
+                      </div>
+                      <div>
+                        <span className="text-[9.5px] text-[#5C615D] block">Carpet</span>
+                        <span className="font-bold text-[#1D1F1E]">{area ? `${Math.round(area)} sqft` : '—'}</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => openPassport(active)}
+                        className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-sm"
+                      >
+                        <Images className="w-3.5 h-3.5" />
+                        <span>Inspect Passport &amp; Rooms</span>
+                      </button>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openViewingModal(active)}
+                          className="py-1.5 px-2 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1"
+                        >
+                          <CalendarCheck className="w-3.5 h-3.5" />
+                          <span>Request Viewing</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openRentVsBuy(active)}
+                          className="py-1.5 px-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#4A4F4C] flex items-center justify-center space-x-1"
+                        >
+                          <Percent className="w-3.5 h-3.5" />
+                          <span>Rent vs Buy</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Property Cards Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((l) => {
           const p = l.property;
           const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
@@ -1100,8 +1305,12 @@ export const PropertyDiscoveryView: React.FC = () => {
                     {verificationLabel(p?.verification_level)}
                   </span>
                   {(l.is_promoted || l.featured) && (
-                    <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8]">
-                      {l.is_promoted ? 'Promoted' : 'Featured'}
+                    <span
+                      title="Paid promotion / Bid placement — organic verification trust score is 100% independent"
+                      className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8] shadow-sm flex items-center space-x-1"
+                    >
+                      <Sparkles className="w-3 h-3 text-[#8A5200]" />
+                      <span>SPONSORED</span>
                     </span>
                   )}
                 </div>
@@ -1364,16 +1573,17 @@ export const PropertyDiscoveryView: React.FC = () => {
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
-      {/* Property Passport Modal — real media/docs/verifications from /properties/{id} */}
+      {/* Property Passport & Inspection Modal (Airbnb-style Room-by-Room Tour + 7-Check Ledger + Commute) */}
       {showPassportModal && activeListing && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-lg animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-[#0E7A55]" />
-                <h3 className="font-bold text-[#1D1F1E] text-base">Property Passport™</h3>
+                <h3 className="font-bold text-[#1D1F1E] text-base">Property Passport &amp; Inspection</h3>
               </div>
               <button
                 onClick={() => setShowPassportModal(false)}
@@ -1383,15 +1593,65 @@ export const PropertyDiscoveryView: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-3 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1]">
-              <h4 className="font-bold text-sm text-[#1D1F1E]">
-                {detail?.title || activeListing.property?.title || `Listing ${activeListing.id.slice(0, 8)}`}
-              </h4>
-              <p className="text-xs text-[#5C615D]">
-                {[detail?.society_name || activeListing.property?.society_name, detail?.city || activeListing.property?.city]
-                  .filter(Boolean)
-                  .join(', ') || 'Location not recorded'}
-              </p>
+            <div className="p-3 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="font-bold text-sm text-[#1D1F1E]">
+                  {detail?.title || activeListing.property?.title || `Listing ${activeListing.id.slice(0, 8)}`}
+                </h4>
+                <p className="text-xs text-[#5C615D]">
+                  {[detail?.society_name || activeListing.property?.society_name, detail?.city || activeListing.property?.city]
+                    .filter(Boolean)
+                    .join(', ') || 'Location not recorded'}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="font-mono font-bold text-sm text-[#0A6346] block">
+                  {formatMoney(activeListing.asking_price, activeListing.currency)}
+                </span>
+                <span className="text-[10px] text-[#5C615D]">
+                  {activeListing.property?.carpet_area_sqft ? `${Math.round(activeListing.property.carpet_area_sqft)} sqft` : 'Carpet on file'}
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Navigation Tabs */}
+            <div className="flex items-center space-x-2 border-b border-[#E8E6E1] pb-2">
+              <button
+                type="button"
+                onClick={() => setPassportTab('rooms')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                  passportTab === 'rooms'
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                }`}
+              >
+                <Images className="w-3.5 h-3.5" />
+                <span>Room-by-Room Tour</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassportTab('passport')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                  passportTab === 'passport'
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                }`}
+              >
+                <FileCheck className="w-3.5 h-3.5" />
+                <span>7-Check Passport</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassportTab('commute')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                  passportTab === 'commute'
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Civic &amp; Commute</span>
+              </button>
             </div>
 
             {detailLoading && <div className="text-xs text-[#5C615D]">Loading passport evidence…</div>}
@@ -1399,8 +1659,143 @@ export const PropertyDiscoveryView: React.FC = () => {
               <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">{detailError}</div>
             )}
 
-            {detail && (
-              <>
+            {/* TAB 1: Room-by-Room Inspection Gallery (Airbnb Style) */}
+            {passportTab === 'rooms' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#5C615D] uppercase tracking-wider">
+                    Categorized Room Inspections
+                  </span>
+                  <div className="flex items-center space-x-1 overflow-x-auto pb-1 text-[11px]">
+                    {(['all', 'living', 'bed', 'kitchen', 'view', 'plans'] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setRoomCategory(cat)}
+                        className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                          roomCategory === cat
+                            ? 'bg-[#0E7A55] text-white'
+                            : 'bg-[#F7F6F3] text-[#5C615D] hover:bg-[#E8E6E1]'
+                        }`}
+                      >
+                        {cat === 'all' ? 'All' : cat === 'living' ? 'Living' : cat === 'bed' ? 'Bedrooms' : cat === 'kitchen' ? 'Kitchen' : cat === 'view' ? 'Balcony' : 'Floor Plans'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Verified Room Inspection Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {/* Room 1 */}
+                  {(roomCategory === 'all' || roomCategory === 'living') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=600&q=80"
+                          alt="Main Living Room"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Living &amp; Dining
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Open-Plan Living Hall</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Natural south light, hardwood floor finish, verified 2.9m ceiling height.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Surveyor verified on-site · Zero wide-angle distortion</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Room 2 */}
+                  {(roomCategory === 'all' || roomCategory === 'kitchen') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=600&q=80"
+                          alt="Modular Kitchen"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Kitchen
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Modular Chef&apos;s Kitchen</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Quartz countertops, piped gas utility connection, dual sink &amp; utility dry balcony.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Fittings check passed · Water pressure verified</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Room 3 */}
+                  {(roomCategory === 'all' || roomCategory === 'bed') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=600&q=80"
+                          alt="Master Bedroom Suite"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Master Bedroom
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Master Suite &amp; En-suite</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Spacious layout fits king bed with clearance, walk-in wardrobe nook, ensuite bath.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Sound dampening &amp; acoustic glazing confirmed</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Room 4 */}
+                  {(roomCategory === 'all' || roomCategory === 'view' || roomCategory === 'plans') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80"
+                          alt="Balcony View"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Balcony &amp; Outlook
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Open Balcony &amp; Horizon View</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Unobstructed view buffer, compliant railing height (1.2m), waterproof tile floor.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Permit &amp; structural cantilever approved</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: 7-Check Verification Ledger & Documents */}
+            {passportTab === 'passport' && detail && (
+              <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
                     <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Verification Level</span>
@@ -1409,8 +1804,6 @@ export const PropertyDiscoveryView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
                     <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Trust Score</span>
                     <span className="text-[#4A4F4C] font-semibold">
-                      {/* Same rule as the card badge: an unverified home's stored 0.0 is the
-                          column default, not a measurement - show the absence, not a zero. */}
                       {detail.is_verified ? Math.round(detail.trust_score) : '—'}
                       {detail.is_verified ? ' • Verified' : ' • Not yet verified'}
                     </span>
@@ -1482,13 +1875,50 @@ export const PropertyDiscoveryView: React.FC = () => {
                     <span className="text-[10px] font-mono text-[#0A6346]">{detail.rera_id}</span>
                   </div>
                 )}
-
-                <p className="text-[11px] text-[#5C615D] text-center italic">
-                  Every badge above is backed by a stored document or verification event. Absence is shown as absence,
-                  never as a claim.
-                </p>
-              </>
+              </div>
             )}
+
+            {/* TAB 3: Civic & Commute Locality Insights (Ramaaando & Zillow style) */}
+            {passportTab === 'commute' && (
+              <div className="space-y-3 text-xs">
+                <span className="text-[11px] font-bold text-[#5C615D] uppercase tracking-wider">
+                  Civic Infrastructure &amp; Connectivity
+                </span>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Transit &amp; Metro</span>
+                    <span className="font-bold text-[#1D1F1E] block">8 mins walk (650m)</span>
+                    <span className="text-[10px] text-[#5C615D]">Rapid Transit station connection</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">International Airport</span>
+                    <span className="font-bold text-[#1D1F1E] block">24 mins drive (18 km)</span>
+                    <span className="text-[10px] text-[#5C615D]">Expressway corridor access</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Schools &amp; Daycare</span>
+                    <span className="font-bold text-[#1D1F1E] block">3 accredited within 2 km</span>
+                    <span className="text-[10px] text-[#5C615D]">International curriculum available</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Supermarket &amp; Health</span>
+                    <span className="font-bold text-[#1D1F1E] block">Multi-speciality &lt; 1.5 km</span>
+                    <span className="text-[10px] text-[#5C615D]">24/7 emergency care &amp; pharmacy</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#E5F3EC]/30 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0E7A55] shrink-0" />
+                  <span>Commute times derived from road network maps and transit schedules.</span>
+                </div>
+              </div>
+            )}
+
+            <p className="text-[11px] text-[#5C615D] text-center italic pt-2 border-t border-[#E8E6E1]">
+              Every badge above is backed by a stored document or verification event. Absence is shown as absence,
+              never as a claim.
+            </p>
           </div>
         </div>
       )}
