@@ -28,6 +28,10 @@ from app.models.property import (
     PropertyMedia,
     Listing,
     SavedListing,
+    BuyerCollection,
+    PropertyBrief,
+    ViewingRequest,
+    ListingReport,
     PropertyDocument,
     VerificationEvent,
     ResidentReview,
@@ -88,6 +92,10 @@ from app.models.agent_profile import (
 from app.models.escrow import (
     EscrowHold,
     EscrowStatus,
+)
+
+from app.models.conveyancing import (
+    ConveyanceRequest,
 )
 
 from app.models.verification import (
@@ -194,6 +202,7 @@ __all__ = [
     "EscrowStatus",
     # Evidence vault
     "VerificationRecord",
+    "ConveyanceRequest",
     # Wallet / monetization credits
     "Wallet",
     "WalletTransaction",

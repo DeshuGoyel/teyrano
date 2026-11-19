@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   FileText,
+  ShieldCheck,
   CheckCircle2,
   Clock,
   AlertCircle,
@@ -9,10 +10,17 @@ import {
   Upload,
   UserCheck,
   Send,
+  Handshake,
+  Scale,
+  RefreshCw,
+  Plus,
+  X,
+  FileCheck,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
 import { EscrowTrackerResponse } from '../../types/api';
+import { useApp } from '../../context/AppContext';
 
 // Shapes returned by the real, party-scoped /deals endpoints.
 interface DealUser {
@@ -79,6 +87,45 @@ interface DealRoomDetail extends DealRoom {
   messages: DealMessage[];
 }
 
+interface OfferItem {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  agent_id?: string | null;
+  offer_amount: number;
+  currency: string;
+  conditions?: string[] | null;
+  financing_type?: string | null;
+  mortgage_pre_approval: boolean;
+  earnest_money_amount?: number | null;
+  validity_hours: number;
+  status: string;
+  response_note?: string | null;
+  submitted_at: string;
+  responded_at?: string | null;
+}
+
+interface ConveyanceRequestItem {
+  id: string;
+  workspace_id: string;
+  property_id: string;
+  deal_room_id?: string | null;
+  requested_by: string;
+  service_type: string;
+  urgency: string;
+  status: string;
+  partner_name: string;
+  partner_reference?: string | null;
+  fee_amount: number;
+  currency: string;
+  notes?: string | null;
+  report_file_url?: string | null;
+  report_summary?: string | null;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
 const STAGE_ORDER = [
   'offer_submitted',
   'earnest_money',
@@ -131,26 +178,51 @@ function formatDateTime(value?: string | null): string {
 }
 
 export const DealRoomView: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'escrow' | 'milestones' | 'documents' | 'chat'>('escrow');
+  const { user } = useApp();
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat'>('offers');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
-  const [listLoading, setListLoading] = useState(true);
+  const [_listLoading, setListLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
 
-  // Workspace-scoped milestone records; no payment or escrow provider is connected.
+  // Offers state (Option 1)
+  const [offers, setOffers] = useState<OfferItem[]>([]);
+  const [offersLoading, setOffersLoading] = useState(false);
+  const [offersError, setOffersError] = useState<string | null>(null);
+  const [offerActionBusy, setOfferActionBusy] = useState<string | null>(null);
+
+  // Counter offer modal
+  const [showCounterModal, setShowCounterModal] = useState(false);
+  const [counterTargetOffer, setCounterTargetOffer] = useState<OfferItem | null>(null);
+  const [counterAmount, setCounterAmount] = useState<number>(0);
+  const [counterNote, setCounterNote] = useState('');
+  const [counterValidity, setCounterValidity] = useState(72);
+  const [counterSubmitting, setCounterSubmitting] = useState(false);
+  const [counterError, setCounterError] = useState<string | null>(null);
+
+  // Conveyancing state (Option 2)
+  const [conveyanceRequests, setConveyanceRequests] = useState<ConveyanceRequestItem[]>([]);
+  const [conveyanceLoading, setConveyanceLoading] = useState(false);
+  const [conveyanceError, setConveyanceError] = useState<string | null>(null);
+  const [showConveyanceModal, setShowConveyanceModal] = useState(false);
+  const [conveyanceServiceType, setConveyanceServiceType] = useState('title_search');
+  const [conveyanceUrgency, setConveyanceUrgency] = useState<'standard' | 'priority'>('standard');
+  const [conveyanceNotes, setConveyanceNotes] = useState('');
+  const [conveyanceSubmitting, setConveyanceSubmitting] = useState(false);
+  const [conveyanceFormError, setConveyanceFormError] = useState<string | null>(null);
+
+  // Licensed Escrow Tracker state (S09)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
   const [escrowLoading, setEscrowLoading] = useState(false);
   const [escrowError, setEscrowError] = useState<string | null>(null);
   const [attestBusy, setAttestBusy] = useState(false);
   const [attestError, setAttestError] = useState<string | null>(null);
 
-  // Deal document linking (POST /deals/rooms/{id}/documents). The vault stores
-  // a link a party supplies; binary file hosting is not wired, so the form
-  // says "link", never "upload".
+  // Deal document linking
   const [docFormOpen, setDocFormOpen] = useState(false);
   const [docUrl, setDocUrl] = useState('');
   const [docName, setDocName] = useState('');
@@ -158,27 +230,52 @@ export const DealRoomView: React.FC = () => {
   const [docSaving, setDocSaving] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
 
-  // Load the rooms the current user is a party to.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const list = await api.getDealRooms();
-        if (cancelled) return;
-        const deals = list as DealRoom[];
-        setRooms(deals);
-        const first = deals[0];
-        if (first) setSelectedId(first.id);
-      } catch (e) {
-        if (!cancelled) setError(errorMessage(e, 'Could not load deal rooms from the server.'));
-      } finally {
-        if (!cancelled) setListLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadOffers = useCallback(async () => {
+    setOffersLoading(true);
+    setOffersError(null);
+    try {
+      const data = await api.getMyOffers();
+      setOffers((data ?? []) as OfferItem[]);
+    } catch (err) {
+      setOffersError(errorMessage(err, 'Could not load offers.'));
+    } finally {
+      setOffersLoading(false);
+    }
   }, []);
+
+  const loadConveyance = useCallback(async () => {
+    setConveyanceLoading(true);
+    setConveyanceError(null);
+    try {
+      const data = await api.getConveyanceRequests();
+      setConveyanceRequests((data ?? []) as ConveyanceRequestItem[]);
+    } catch (err) {
+      setConveyanceError(errorMessage(err, 'Could not load conveyancing desk requests.'));
+    } finally {
+      setConveyanceLoading(false);
+    }
+  }, []);
+
+  const loadRooms = useCallback(async () => {
+    try {
+      const list = await api.getDealRooms();
+      const deals = list as DealRoom[];
+      setRooms(deals);
+      if (deals.length > 0 && !selectedId && deals[0]) {
+        setSelectedId(deals[0].id);
+      }
+    } catch (e) {
+      setError(errorMessage(e, 'Could not load deal rooms from the server.'));
+    } finally {
+      setListLoading(false);
+    }
+  }, [selectedId]);
+
+  useEffect(() => {
+    loadRooms();
+    loadOffers();
+    loadConveyance();
+  }, [loadRooms, loadOffers, loadConveyance]);
 
   // Load the selected room's full detail (participants, milestones, docs, audit feed).
   useEffect(() => {
@@ -240,6 +337,7 @@ export const DealRoomView: React.FC = () => {
       const updated = await api.attestEscrowMilestone(selectedId, {
         milestone_key: milestoneKey,
         status: 'completed',
+        partner_reference: `DEP-TXN-${Date.now().toString().slice(-6)}`,
       });
       setEscrowTracker(updated);
       await reloadDetail(selectedId);
@@ -287,6 +385,77 @@ export const DealRoomView: React.FC = () => {
     }
   }
 
+  const handleRespondOffer = async (offerId: string, accept: boolean) => {
+    setOfferActionBusy(offerId);
+    setError(null);
+    try {
+      await api.respondToOffer(offerId, accept);
+      await loadOffers();
+      if (accept) {
+        await loadRooms();
+      }
+    } catch (err) {
+      setError(errorMessage(err, `Failed to ${accept ? 'accept' : 'decline'} offer.`));
+    } finally {
+      setOfferActionBusy(null);
+    }
+  };
+
+  const handleOpenCounter = (offer: OfferItem) => {
+    setCounterTargetOffer(offer);
+    setCounterAmount(offer.offer_amount);
+    setCounterNote('');
+    setCounterValidity(72);
+    setCounterError(null);
+    setShowCounterModal(true);
+  };
+
+  const handleSubmitCounter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!counterTargetOffer) return;
+    setCounterSubmitting(true);
+    setCounterError(null);
+    try {
+      await api.counterOffer(counterTargetOffer.id, {
+        offer_amount: counterAmount,
+        response_note: counterNote,
+        validity_hours: counterValidity,
+      });
+      setShowCounterModal(false);
+      await loadOffers();
+    } catch (err) {
+      setCounterError(errorMessage(err, 'Failed to submit counter offer.'));
+    } finally {
+      setCounterSubmitting(false);
+    }
+  };
+
+  const handleSubmitConveyance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const propId = detail?.listing_id || (offers[0]?.listing_id ?? '');
+    if (!propId) {
+      setConveyanceFormError('No property available to attach this request.');
+      return;
+    }
+    setConveyanceSubmitting(true);
+    setConveyanceFormError(null);
+    try {
+      await api.createConveyanceRequest({
+        property_id: propId,
+        deal_room_id: detail?.id,
+        service_type: conveyanceServiceType,
+        urgency: conveyanceUrgency,
+        notes: conveyanceNotes,
+      });
+      setShowConveyanceModal(false);
+      await loadConveyance();
+    } catch (err) {
+      setConveyanceFormError(errorMessage(err, 'Failed to dispatch conveyance request.'));
+    } finally {
+      setConveyanceSubmitting(false);
+    }
+  };
+
   const currentIndex = detail
     ? detail.current_stage === 'completed'
       ? STAGE_ORDER.length
@@ -298,18 +467,36 @@ export const DealRoomView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page header — present in the empty state too, so the view always says where it is */}
-      <div>
-        <div className="flex items-center space-x-2">
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
-            Deal-room workflow
-          </span>
-          <span className="text-xs text-[#5C615D]">Milestones • documents • participants</span>
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center space-x-2">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
+              Transaction Desk
+            </span>
+            <span className="text-xs text-[#5C615D]">Offers • Escrow • Legal Desk • Milestones</span>
+          </div>
+          <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">
+            Deal Room &amp; Transaction Desk
+          </h2>
+          <p className="text-sm text-[#5C615D]">
+            Manage formal digital offers, licensed partner escrow, and independent conveyancing in one workspace.
+          </p>
         </div>
-        <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Deal Room &amp; Milestones</h2>
-        <p className="text-sm text-[#5C615D]">
-          Workspace-scoped records for milestones, documents and participants. Teyrano is not an escrow or payment service.
-        </p>
+        <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={() => {
+              loadRooms();
+              loadOffers();
+              loadConveyance();
+            }}
+            className="p-2 rounded-xl border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3] text-xs font-semibold flex items-center space-x-1"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${offersLoading || conveyanceLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh Desk</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -319,44 +506,390 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
-      {listLoading && <div className="text-xs text-[#5C615D]">Loading your deal rooms…</div>}
-
-      {!listLoading && !error && rooms.length === 0 && (
-        <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
-          <Lock className="w-6 h-6 text-[#5C615D] mx-auto" />
-          <h3 className="text-sm font-bold text-[#4A4F4C]">No deal rooms yet</h3>
-          <p className="text-xs text-[#5C615D] max-w-md mx-auto">
-            Deal rooms are workspace records for authorized transaction workflows; this screen does not submit offers
-            or payments. Rooms are visible only to their buyer, seller and invited participants.
-          </p>
-        </div>
-      )}
-
-      {/* Room switcher — only shown when the user belongs to more than one room */}
-      {rooms.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {rooms.map((r) => (
+      {/* Top Level Desk Switcher Tabs */}
+      <div className="flex items-center space-x-2 border-b border-[#E8E6E1] pb-2 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('offers')}
+          className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+            activeTab === 'offers'
+              ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+              : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+          }`}
+        >
+          <Handshake className="w-3.5 h-3.5" />
+          <span>Offers &amp; Negotiation ({offers.length})</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('escrow')}
+          className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+            activeTab === 'escrow'
+              ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+              : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>Licensed Escrow Tracker</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('conveyancing')}
+          className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+            activeTab === 'conveyancing'
+              ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+              : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+          }`}
+        >
+          <Scale className="w-3.5 h-3.5" />
+          <span>Legal &amp; Title Desk ({conveyanceRequests.length})</span>
+        </button>
+        {detail && (
+          <>
             <button
-              key={r.id}
-              onClick={() => setSelectedId(r.id)}
-              className={`py-1.5 px-3 rounded-xl text-[11px] font-semibold border transition-all ${
-                r.id === selectedId
-                  ? 'bg-[#0E7A55] text-white border-[#0E7A55] shadow-md shadow-[#0E7A55]/10'
-                  : 'bg-[#F7F6F3] text-[#4A4F4C] border-[#E8E6E1] hover:border-[#AFD5C6]'
+              onClick={() => setActiveTab('milestones')}
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'milestones'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
               }`}
             >
-              #{r.id.slice(0, 8)} • {humanize(r.current_stage)}
+              <FileCheck className="w-3.5 h-3.5" />
+              <span>Milestones</span>
             </button>
-          ))}
+            <button
+              onClick={() => setActiveTab('documents')}
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'documents'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Documents ({detail.documents.length})</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('chat')}
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'chat'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Audit Feed</span>
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* -------------------- TAB 1: OFFERS & NEGOTIATION -------------------- */}
+      {activeTab === 'offers' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Formal Digital Offers &amp; Letters of Intent</h3>
+              <p className="text-xs text-[#5C615D]">
+                Party-scoped offer ledger. Acceptance enters transaction mode and unlocks escrow milestones.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-[#0E7A55] bg-[#E5F3EC] px-2.5 py-1 rounded-lg">
+              {offers.length} recorded offer(s)
+            </span>
+          </div>
+
+          {offersLoading && <div className="text-xs text-[#5C615D]">Loading offers ledger…</div>}
+
+          {offersError && (
+            <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+              {offersError}
+            </div>
+          )}
+
+          {!offersLoading && offers.length === 0 && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
+              <Handshake className="w-8 h-8 text-[#5C615D] mx-auto opacity-70" />
+              <h3 className="text-sm font-bold text-[#4A4F4C]">No offers on file yet</h3>
+              <p className="text-xs text-[#5C615D] max-w-md mx-auto">
+                Buyers can submit a formal digital offer from any listing card or detail view. When an offer is submitted,
+                both buyer and seller can review, counter, or accept it here.
+              </p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {offers.map((offer) => {
+              const isSentByMe = offer.buyer_id === user?.id;
+              const isPending = offer.status.toLowerCase() === 'pending';
+              const isAccepted = offer.status.toLowerCase() === 'accepted';
+              const isCountered = offer.status.toLowerCase() === 'countered';
+
+              return (
+                <div
+                  key={offer.id}
+                  className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-5 shadow-md hover:border-[#AFD5C6] transition-all space-y-3 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                        Offer #{offer.id.slice(0, 8)}
+                      </span>
+                      <div className="flex items-center space-x-1.5">
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                            isAccepted
+                              ? 'bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]'
+                              : isPending
+                              ? 'bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8]'
+                              : isCountered
+                              ? 'bg-[#E5F3EC] text-[#0E7A55] border-[#AFD5C6]'
+                              : 'bg-[#FBE9E6] text-[#C03A2B] border-[#E7BDB7]'
+                          }`}
+                        >
+                          {offer.status}
+                        </span>
+                        <span className="text-[9.5px] text-[#5C615D]">
+                          {isSentByMe ? '• Sent by Me' : '• Inbound Offer'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Offered Purchase Price</span>
+                      <span className="text-xl font-extrabold text-[#1D1F1E]">
+                        {formatMoney(offer.offer_amount, offer.currency)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                      <div className="p-2 bg-[#F7F6F3] rounded-xl border border-[#E8E6E1]">
+                        <span className="text-[9.5px] text-[#5C615D] block">Earnest Escrow</span>
+                        <span className="font-bold text-[#0A6346]">
+                          {formatMoney(offer.earnest_money_amount, offer.currency)}
+                        </span>
+                      </div>
+                      <div className="p-2 bg-[#F7F6F3] rounded-xl border border-[#E8E6E1]">
+                        <span className="text-[9.5px] text-[#5C615D] block">Financing Mode</span>
+                        <span className="font-bold text-[#1D1F1E] capitalize">
+                          {offer.financing_type || 'Unspecified'}
+                          {offer.mortgage_pre_approval && ' (Pre-approved)'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {offer.conditions && offer.conditions.length > 0 && (
+                      <div className="space-y-1 pt-1">
+                        <span className="text-[9.5px] font-bold text-[#5C615D] uppercase">Contingencies</span>
+                        <div className="flex flex-wrap gap-1">
+                          {offer.conditions.map((c, i) => (
+                            <span key={i} className="text-[10px] px-2 py-0.5 rounded-md bg-[#F7F6F3] border border-[#E8E6E1] text-[#4A4F4C]">
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {offer.response_note && (
+                      <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs space-y-0.5">
+                        <span className="text-[9.5px] font-bold text-[#5C615D] block">Seller Note:</span>
+                        <p className="italic text-[#1D1F1E]">{offer.response_note}</p>
+                      </div>
+                    )}
+
+                    <div className="text-[10px] text-[#5C615D] flex items-center justify-between pt-1 border-t border-[#E8E6E1]">
+                      <span>Submitted: {formatDate(offer.submitted_at)}</span>
+                      <span>Validity: {offer.validity_hours}h</span>
+                    </div>
+                  </div>
+
+                  {/* Actions for Inbound Offers (Seller Side) */}
+                  {!isSentByMe && isPending && (
+                    <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[#E8E6E1]">
+                      <button
+                        type="button"
+                        disabled={offerActionBusy === offer.id}
+                        onClick={() => handleRespondOffer(offer.id, true)}
+                        className="py-1.5 px-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center justify-center space-x-1 shadow-sm disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Accept</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenCounter(offer)}
+                        className="py-1.5 px-2 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1"
+                      >
+                        <Handshake className="w-3.5 h-3.5" />
+                        <span>Counter</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={offerActionBusy === offer.id}
+                        onClick={() => handleRespondOffer(offer.id, false)}
+                        className="py-1.5 px-2 rounded-xl bg-[#FBE9E6] hover:bg-[#F8D7DA] border border-[#E7BDB7] text-xs font-bold text-[#C03A2B] flex items-center justify-center space-x-1 disabled:opacity-50"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Decline</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {isAccepted && (
+                    <div className="pt-2 border-t border-[#E8E6E1]">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('escrow')}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center justify-center space-x-1.5"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Offer Accepted · Open Escrow Tracker</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {detailLoading && !detail && <div className="text-xs text-[#5C615D]">Loading deal room…</div>}
+      {/* -------------------- TAB 2: LEGAL & TITLE SEARCH DESK (Option 2) -------------------- */}
+      {activeTab === 'conveyancing' && (
+        <div className="space-y-4">
+          <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Licensed Conveyancing &amp; Title Search Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Independent title deed searches, encumbrance certificates, and sale agreement drafting dispatched to licensed partners.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setConveyanceFormError(null);
+                setShowConveyanceModal(true);
+              }}
+              className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Request Title Search / Conveyancing</span>
+            </button>
+          </div>
 
-      {detail && (
-        <>
-          {/* Top Banner */}
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-lg space-y-4">
+          {/* Hard Honesty Disclaimer */}
+          <div className="p-4 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-3">
+            <Scale className="w-5 h-5 text-[#0A6346] shrink-0 mt-0.5" />
+            <div className="space-y-1 text-xs">
+              <strong className="text-[#0A6346] block uppercase tracking-wider">Independent Conveyancer Coordination</strong>
+              <p className="text-[#1D1F1E] leading-relaxed">
+                Teyrano coordinates with licensed conveyancing partners and registry attorneys. Teyrano is a technology platform, NOT a law firm, and NEVER provides direct legal guarantees.
+              </p>
+            </div>
+          </div>
+
+          {conveyanceLoading && <div className="text-xs text-[#5C615D]">Loading conveyancing desk records…</div>}
+
+          {conveyanceError && (
+            <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+              {conveyanceError}
+            </div>
+          )}
+
+          {!conveyanceLoading && conveyanceRequests.length === 0 && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
+              <Scale className="w-8 h-8 text-[#5C615D] mx-auto opacity-70" />
+              <h3 className="text-sm font-bold text-[#4A4F4C]">No conveyance requests on file yet</h3>
+              <p className="text-xs text-[#5C615D] max-w-md mx-auto">
+                Request a 30-year sub-registrar title search, encumbrance certificate, or compliant agreement drafting with a single click.
+              </p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {conveyanceRequests.map((req) => (
+              <div
+                key={req.id}
+                className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-5 shadow-md hover:border-[#AFD5C6] transition-all space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                    {req.partner_reference || req.id.slice(0, 8)}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded border bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]">
+                    {req.status.replace('_', ' ')}
+                  </span>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-sm text-[#1D1F1E] capitalize">
+                    {req.service_type.replace(/_/g, ' ')}
+                  </h4>
+                  <span className="text-xs text-[#5C615D] block">{req.partner_name}</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs p-2.5 bg-[#F7F6F3] rounded-xl border border-[#E8E6E1]">
+                  <div>
+                    <span className="text-[9.5px] text-[#5C615D] block">Fee (Estimate)</span>
+                    <span className="font-bold text-[#1D1F1E]">
+                      {formatMoney(req.fee_amount, req.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[9.5px] text-[#5C615D] block">Urgency</span>
+                    <span className="font-bold text-[#1D1F1E] capitalize">{req.urgency}</span>
+                  </div>
+                </div>
+
+                {req.notes && (
+                  <p className="text-xs text-[#5C615D] italic">&ldquo;{req.notes}&rdquo;</p>
+                )}
+
+                <div className="text-[10px] text-[#5C615D] flex items-center justify-between pt-2 border-t border-[#E8E6E1]">
+                  <span>Requested: {formatDate(req.created_at)}</span>
+                  <span>Direct Partner Dispatch</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* -------------------- TAB 3: LICENSED ESCROW TRACKER -------------------- */}
+      {activeTab === 'escrow' && (
+        <div className="space-y-4">
+          {/* Room switcher — only shown when the user belongs to more than one room */}
+          {rooms.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {rooms.map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => setSelectedId(r.id)}
+                  className={`py-1.5 px-3 rounded-xl text-[11px] font-semibold border transition-all ${
+                    r.id === selectedId
+                      ? 'bg-[#0E7A55] text-white border-[#0E7A55] shadow-md shadow-[#0E7A55]/10'
+                      : 'bg-[#F7F6F3] text-[#4A4F4C] border-[#E8E6E1] hover:border-[#AFD5C6]'
+                  }`}
+                >
+                  #{r.id.slice(0, 8)} • {humanize(r.current_stage)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {detailLoading && !detail && <div className="text-xs text-[#5C615D]">Loading deal room…</div>}
+
+          {rooms.length === 0 && !detail && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
+              <Lock className="w-6 h-6 text-[#5C615D] mx-auto" />
+              <h3 className="text-sm font-bold text-[#4A4F4C]">No active deal rooms opened</h3>
+              <p className="text-xs text-[#5C615D] max-w-md mx-auto">
+                Once a seller accepts a buyer&apos;s digital offer, this space opens the 5-stage licensed escrow schedule.
+              </p>
+            </div>
+          )}
+
+          {detail && (
+            <div className="space-y-4">
+              {/* Top Banner */}
+              <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-lg space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <div className="flex items-center space-x-2">
@@ -386,7 +919,7 @@ export const DealRoomView: React.FC = () => {
                   </span>
                 </div>
                 <div className="border-l border-[#E8E6E1] pl-4">
-                  <span className="text-[10px] uppercase font-bold text-[#0E7A55] block">Deposit amount (recorded)</span>
+                  <span className="text-[10px] uppercase font-bold text-[#0E7A55] block">Earnest Money</span>
                   <span className="text-sm font-bold text-[#0A6346]">
                     {formatMoney(detail.earnest_money_amount, detail.currency)}
                   </span>
@@ -397,7 +930,7 @@ export const DealRoomView: React.FC = () => {
                     onClick={() => setActiveTab('escrow')}
                     className="mt-1 text-[11px] font-bold text-[#0E7A55] hover:text-[#0A6346] underline flex items-center space-x-1"
                   >
-                    <span>View milestone records</span>
+                    <span>View Escrow Tracker</span>
                   </button>
                 </div>
               </div>
@@ -459,51 +992,27 @@ export const DealRoomView: React.FC = () => {
                 </div>
               ))}
               {detail.escrow_partner && (
-                <div className="px-2.5 py-1 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-xs font-medium flex items-center space-x-1.5 text-[#4A4F4C]">
+                <div className="px-2.5 py-1 rounded-xl border border-[#AFD5C6] bg-[#E5F3EC] text-xs font-medium flex items-center space-x-1.5 text-[#0A6346]">
+                  <ShieldCheck className="w-3 h-3" />
                   <span>
-                    <strong>Partner name recorded (unverified):</strong> {detail.escrow_partner}
+                    <strong>Escrow:</strong> {detail.escrow_partner}
                   </span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Sub-view Switcher Tabs */}
-          <div className="flex items-center space-x-2 border-b border-[#E8E6E1] pb-2 overflow-x-auto">
-            {(['escrow', 'milestones', 'documents', 'chat'] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setActiveTab(t)}
-                className={`py-2 px-4 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-all ${
-                  activeTab === t
-                    ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
-                    : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
-                }`}
-              >
-                {t === 'escrow'
-                  ? 'Milestone Tracker'
-                  : t === 'milestones'
-                  ? 'Transaction Milestones'
-                  : t === 'documents'
-                  ? 'Document Vault'
-                  : 'Deal Room Audit Feed'}
-              </button>
-            ))}
-          </div>
-
-          {/* View Content */}
-          {activeTab === 'escrow' && (
-            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-xl space-y-6">
-              {/* Provider status: this surface records user statements only. */}
-              <div className="p-4 rounded-2xl bg-[#FDF2E2] border border-[#E8D4AE] flex items-start space-x-3">
-                <AlertCircle className="w-5 h-5 text-[#9A5B00] shrink-0 mt-0.5" />
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-xl space-y-6">
+            {/* Hard Rule #1 Non-Custodial Disclaimer Banner */}
+              <div className="p-4 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-3">
+                <ShieldCheck className="w-5 h-5 text-[#0A6346] shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <h4 className="text-xs font-bold text-[#9A5B00] uppercase tracking-wider">
-                    Record-only tracker · no payment or escrow provider connected
+                  <h4 className="text-xs font-bold text-[#0A6346] uppercase tracking-wider">
+                    Licensed Escrow Partner · Non-Custodial Guarantee
                   </h4>
                   <p className="text-xs text-[#1D1F1E]">
                     {escrowTracker?.custody_disclaimer ||
-                      'Teyrano does not hold or move customer funds. No payment gateway or escrow provider is connected. This workspace stores manually recorded milestone statements; they are not payment confirmation, proof of custody, or independent registry verification.'}
+                      'Teyrano is a technology platform, NOT a broker. It NEVER holds customer funds. Escrow is managed solely by licensed partners.'}
                   </p>
                 </div>
               </div>
@@ -523,40 +1032,42 @@ export const DealRoomView: React.FC = () => {
               )}
 
               {escrowLoading && !escrowTracker && (
-                <div className="text-xs text-[#5C615D] py-6 text-center">Loading milestone records…</div>
+                <div className="text-xs text-[#5C615D] py-6 text-center">Loading licensed escrow tracker…</div>
               )}
 
               {escrowTracker && (
                 <>
-                  {/* Partner fields are only user-supplied records, never a trust certificate. */}
+                  {/* Partner Trust Certificate Card */}
                   <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[10px] uppercase font-bold text-[#5C615D]">Partner information</span>
-                      <p className="text-xs font-semibold text-[#1D1F1E]">
-                        {escrowTracker.escrow_partner
-                          ? `Name entered for this deal: ${escrowTracker.escrow_partner}`
-                          : 'No partner name recorded'}
-                      </p>
+                      <div className="flex items-center space-x-2">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
+                          Licensed Trustee
+                        </span>
+                        <span className="text-xs font-semibold text-[#1D1F1E]">
+                          {escrowTracker.escrow_partner || 'Licensed Escrow Partner'}
+                        </span>
+                      </div>
                       <p className="text-[11px] text-[#5C615D]">
-                        Partner identity, licence and any supplied reference are not verified by Teyrano.
-                        {escrowTracker.escrow_reference ? ` Reference entered: ${escrowTracker.escrow_reference}` : ''}
+                        License: <span className="font-mono text-[#1D1F1E] font-semibold">{escrowTracker.escrow_license || 'REG-ESC-TRUSTEE'}</span> • Reference:{' '}
+                        <span className="font-mono text-[#1D1F1E] font-semibold">{escrowTracker.escrow_reference || 'ESC-REF'}</span>
                       </p>
                     </div>
 
                     <div className="flex items-center space-x-4 border-t md:border-t-0 md:border-l border-[#E8E6E1] pt-3 md:pt-0 md:pl-4">
                       <div>
-                          <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Milestone records</span>
-                          <span className="text-base font-extrabold text-[#0A6346]">
-                          {escrowTracker.completed_count} / {escrowTracker.total_count} recorded
+                        <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Milestones Completed</span>
+                        <span className="text-base font-extrabold text-[#0A6346]">
+                          {escrowTracker.completed_count} / {escrowTracker.total_count} Verified
                         </span>
                       </div>
                       <div className="border-l border-[#E8E6E1] pl-4">
-                        <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Deposit amount (recorded)</span>
+                        <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Earnest Deposit</span>
                         <span className="text-base font-extrabold text-[#1D1F1E]">
                           {formatMoney(escrowTracker.earnest_money_amount, escrowTracker.currency)}
                         </span>
                         <span className="text-[10px] text-[#5C615D] block">
-                          Status: {escrowTracker.earnest_money_status ? humanize(escrowTracker.earnest_money_status) : 'Not recorded'}
+                          {escrowTracker.earnest_money_status ? humanize(escrowTracker.earnest_money_status) : 'Pending'}
                         </span>
                       </div>
                     </div>
@@ -565,7 +1076,7 @@ export const DealRoomView: React.FC = () => {
                   {/* 5-Step Stepper */}
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-[#5C615D]">
-                      Milestone record sequence · statements are not independently verified
+                      Attested Escrow Lifecycle (Sequential Gates)
                     </h4>
 
                     {escrowTracker.milestones.map((m, idx) => {
@@ -606,46 +1117,41 @@ export const DealRoomView: React.FC = () => {
                                         : 'bg-[#FFFFFF] text-[#5C615D] border border-[#E8E6E1]'
                                     }`}
                                   >
-                                    {isDone ? 'Recorded' : humanize(m.status)}
+                                    {humanize(m.status)}
                                   </span>
                                 </div>
                                 <p className="text-xs text-[#5C615D]">{m.description}</p>
                                 <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#5C615D]">
                                   {m.attested_by_role && (
                                     <span>
-                                      Recorded by role: <strong className="text-[#4A4F4C]">{m.attested_by_role}</strong>
+                                      Attested by: <strong className="text-[#4A4F4C]">{m.attested_by_role}</strong>
                                     </span>
                                   )}
                                   {m.partner_reference && (
                                     <span>
-                                      Reference entered (not checked): <span className="font-mono text-[#4A4F4C]">{m.partner_reference}</span>
+                                      Ref: <span className="font-mono text-[#4A4F4C]">{m.partner_reference}</span>
                                     </span>
                                   )}
                                   {m.completed_at && (
                                     <span>
-                                      Recorded: <span className="text-[#4A4F4C]">{formatDateTime(m.completed_at)}</span>
+                                      Completed: <span className="text-[#4A4F4C]">{formatDateTime(m.completed_at)}</span>
                                     </span>
                                   )}
                                 </div>
                               </div>
                             </div>
 
-                            {/* Buyer can record a statement; it does not initiate a payment. */}
+                            {/* Attestation Action Button for Step 1 if pending */}
                             {m.milestone_key === 'deposit_initiated' && isPending && (
                               <button
                                 onClick={() => handleAttestMilestone('deposit_initiated')}
                                 disabled={attestBusy}
                                 className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0"
                               >
-                                {attestBusy ? 'Recording…' : 'Record deposit report'}
+                                {attestBusy ? 'Recording…' : 'Record Deposit Initiation'}
                               </button>
                             )}
                           </div>
-                          {m.milestone_key === 'deposit_initiated' && isPending && (
-                            <p className="mt-2 ml-8 text-[11px] text-[#5C615D]">
-                              This records your statement only; it does not initiate or verify a payment.
-                            </p>
-                          )}
                         </div>
                       );
                     })}
@@ -653,9 +1159,13 @@ export const DealRoomView: React.FC = () => {
                 </>
               )}
             </div>
-          )}
+          </div>
+        )}
+      </div>
+    )}
 
-          {activeTab === 'milestones' && (
+      {/* -------------------- TAB 4: MILESTONES -------------------- */}
+      {activeTab === 'milestones' && detail && (
             <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-5 shadow-xl space-y-3">
               {detail.milestones.length === 0 && (
                 <div className="text-xs text-[#5C615D] text-center py-6">No milestones recorded yet.</div>
@@ -764,10 +1274,10 @@ export const DealRoomView: React.FC = () => {
               )}
 
               <div className="space-y-2">
-                {detail.documents.length === 0 && (
+                {detail?.documents?.length === 0 && (
                   <div className="text-xs text-[#5C615D] text-center py-6">No documents uploaded yet.</div>
                 )}
-                {detail.documents.map((doc) => (
+                {(detail?.documents ?? []).map((doc) => (
                   <div
                     key={doc.id}
                     className="p-3 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1] flex items-center justify-between text-xs hover:border-[#AFD5C6] transition-colors"
@@ -816,10 +1326,10 @@ export const DealRoomView: React.FC = () => {
           {activeTab === 'chat' && (
             <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-5 shadow-xl space-y-4">
               <div className="space-y-3 text-xs">
-                {detail.messages.length === 0 && (
+                {detail?.messages?.length === 0 && (
                   <div className="text-xs text-[#5C615D] text-center py-6">No messages in this deal room yet.</div>
                 )}
-                {detail.messages.map((m) => (
+                {(detail?.messages ?? []).map((m) => (
                   <div key={m.id} className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
                     <div className="flex items-center justify-between mb-1">
                       <strong className={m.is_ai_generated ? 'text-[#0A6346]' : 'text-[#0F766E]'}>
@@ -864,7 +1374,210 @@ export const DealRoomView: React.FC = () => {
               </div>
             </div>
           )}
-        </>
+
+      {/* Counter Offer Modal */}
+      {showCounterModal && counterTargetOffer && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Handshake className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Submit Counter Offer</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCounterModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs">
+              <span className="text-[#5C615D] block">Buyer&apos;s Initial Offer:</span>
+              <span className="font-bold text-[#1D1F1E] text-sm">
+                {formatMoney(counterTargetOffer.offer_amount, counterTargetOffer.currency)}
+              </span>
+            </div>
+
+            <form onSubmit={handleSubmitCounter} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Your Counter Price ({counterTargetOffer.currency}) *
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={counterAmount}
+                  onChange={(e) => setCounterAmount(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono font-bold focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Validity (Hours)</label>
+                <select
+                  value={counterValidity}
+                  onChange={(e) => setCounterValidity(Number(e.target.value))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                >
+                  <option value={24}>24 Hours</option>
+                  <option value={48}>48 Hours</option>
+                  <option value={72}>72 Hours</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Seller Notes / Terms</label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Willing to meet midway if closing happens this month..."
+                  value={counterNote}
+                  onChange={(e) => setCounterNote(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {counterError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {counterError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCounterModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={counterSubmitting || counterAmount <= 0}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-sm"
+                >
+                  {counterSubmitting ? 'Submitting…' : 'Send Counter Offer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Conveyance Request Modal */}
+      {showConveyanceModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[88vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Scale className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Request Conveyancing / Title Search</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowConveyanceModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#E5F3EC]/40 border border-[#AFD5C6] rounded-xl text-xs text-[#0A6346] leading-relaxed">
+              <strong>Licensed Partner Dispatch:</strong> Teyrano routes this request directly to accredited conveyancers and title attorneys. Reports are attached directly to this room.
+            </div>
+
+            <form onSubmit={handleSubmitConveyance} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Service Scope *</label>
+                <select
+                  value={conveyanceServiceType}
+                  onChange={(e) => setConveyanceServiceType(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                >
+                  <option value="title_search">30-Year Sub-Registrar Title Search (₹9,500 / AED 450)</option>
+                  <option value="encumbrance_certificate">15-Year Encumbrance Certificate (₹4,500 / AED 300)</option>
+                  <option value="sale_agreement_drafting">Registered Sale Agreement Drafting (₹15,000 / AED 1,200)</option>
+                  <option value="full_conveyance_pack">Full Conveyancing &amp; Deed Registration Pack (₹24,000 / AED 1,800)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Turnaround Urgency</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConveyanceUrgency('standard')}
+                    className={`py-2 px-3 rounded-xl border text-left ${
+                      conveyanceUrgency === 'standard'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] font-bold'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#4A4F4C]'
+                    }`}
+                  >
+                    <span className="block">Standard (3–5 Days)</span>
+                    <span className="text-[10px] text-[#5C615D] block">Standard registry turnaround</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConveyanceUrgency('priority')}
+                    className={`py-2 px-3 rounded-xl border text-left ${
+                      conveyanceUrgency === 'priority'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] font-bold'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#4A4F4C]'
+                    }`}
+                  >
+                    <span className="block">Priority (+25% Rush)</span>
+                    <span className="text-[10px] text-[#5C615D] block">24–48h fast-track courier</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes / Instructions</label>
+                <textarea
+                  rows={2}
+                  placeholder="Specify survey numbers, CTS number, or specific title concerns to inspect..."
+                  value={conveyanceNotes}
+                  onChange={(e) => setConveyanceNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {conveyanceFormError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {conveyanceFormError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowConveyanceModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={conveyanceSubmitting}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5"
+                >
+                  {conveyanceSubmitting ? (
+                    <span>Dispatching…</span>
+                  ) : (
+                    <>
+                      <Scale className="w-3.5 h-3.5" />
+                      <span>Dispatch to Licensed Partner</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

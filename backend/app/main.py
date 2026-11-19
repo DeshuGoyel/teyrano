@@ -1,3 +1,4 @@
+import os
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
@@ -84,6 +85,32 @@ async def lifespan(app: FastAPI):
             raise
         except Exception as e:  # an unreadable schema must not mask itself
             logger.warning(f"Could not verify database schema against the models: {e}")
+
+    # Production Release & Security Guards:
+    is_prod = (settings.ENVIRONMENT or "").lower() in ("production", "prod")
+    if is_prod:
+        # Guard 1: Localhost CORS refusal in production
+        for origin in settings.CORS_ORIGINS:
+            if "localhost" in origin.lower() or "127.0.0.1" in origin:
+                raise RuntimeError(
+                    f"Production security violation: CORS origin '{origin}' permits localhost. "
+                    "Remove localhost/127.0.0.1 from CORS_ORIGINS before deploying to production."
+                )
+
+        # Guard 2: Vercel / ephemeral container local disk warning
+        if os.getenv("VERCEL") == "1" and settings.STORAGE_BACKEND == "local":
+            logger.warning(
+                "CRITICAL: Running on Vercel with STORAGE_BACKEND=local. "
+                "Uploaded files will be discarded when ephemeral serverless containers spin down. "
+                "Switch STORAGE_BACKEND to 'supabase' or configure S3 object storage."
+            )
+
+        # Guard 3: Docker secrets / dev key audit
+        if settings.SECRET_KEY.startswith("REPLACE_") or "dev_secret" in settings.SECRET_KEY or settings.SECRET_KEY == "insecure_dev_secret_key_change_in_production":
+            raise RuntimeError(
+                "Production security violation: Default or placeholder SECRET_KEY detected. "
+                "Configure a secure random SECRET_KEY in your production environment secrets."
+            )
 
     logger.info("Teyrano API ready (labs modules: %s).", ", ".join(sorted(set(settings.LABS_MODULES))) or "none")
     yield

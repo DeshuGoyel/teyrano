@@ -194,8 +194,8 @@ async def update_property(
     prop = result.scalar_one_or_none()
     if not prop:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
-    if prop.owner_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only owner can modify property")
+    if prop.owner_id != current_user.id and not getattr(current_user, "is_admin", False):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only owner or admin can modify property")
 
     update_dict = payload.model_dump(exclude_unset=True)
     for key, value in update_dict.items():
@@ -218,8 +218,8 @@ async def delete_property(
     prop = result.scalar_one_or_none()
     if not prop:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
-    if prop.owner_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only owner can delete property")
+    if prop.owner_id != current_user.id and not getattr(current_user, "is_admin", False):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only owner or admin can delete property")
 
     await db.delete(prop)
     await db.commit()

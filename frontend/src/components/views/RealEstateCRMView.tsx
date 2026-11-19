@@ -6,9 +6,19 @@ import {
   Calendar,
   Plus,
   TrendingUp,
+  Video,
+  MapPin,
+  Check,
+  Building2,
+  CalendarCheck,
+  Gift,
+  X,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
+import { ViewingRequest } from '../../types/api';
+import { useApp } from '../../context/AppContext';
 
 type CRMStage = 'new' | 'contacted' | 'visit' | 'negotiation' | 'won';
 
@@ -111,10 +121,18 @@ function mapLead(lead: CrmLead, contact?: CrmContact): CRMLead | null {
 }
 
 export const RealEstateCRMView: React.FC = () => {
+  const { setActiveTab, showToast } = useApp();
   const [leads, setLeads] = useState<CRMLead[]>([]);
   const [stats, setStats] = useState<{ activeLeads: number; siteVisits: number; conversion: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Slice B: Viewing Requests (Human-Gated Workflow)
+  const [viewings, setViewings] = useState<ViewingRequest[]>([]);
+  const [busyViewingId, setBusyViewingId] = useState<string | null>(null);
+  const [rescheduleSlot, setRescheduleSlot] = useState('');
+  const [reschedulingId, setReschedulingId] = useState<string | null>(null);
+
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [selectedLead, setSelectedLead] = useState<CRMLead | null>(null);
   // Booking state for the wired POST /crm/site-visits call. A visit that the
@@ -129,15 +147,139 @@ export const RealEstateCRMView: React.FC = () => {
   const [creatingLead, setCreatingLead] = useState(false);
   const [leadError, setLeadError] = useState<string | null>(null);
 
+  // Cold-Start Supply: Pilot Quota (First 5 Listings Free)
+  const [showIntakeModal, setShowIntakeModal] = useState(false);
+  const [intakeLoading, setIntakeLoading] = useState(false);
+  const [intakeError, setIntakeError] = useState<string | null>(null);
+  const [pilotFreeRemaining, setPilotFreeRemaining] = useState<number>(() => {
+    const stored = localStorage.getItem('teyrano_pilot_free');
+    return stored ? Number(stored) : 5;
+  });
+  const [intakeForm, setIntakeForm] = useState({
+    title: '',
+    country_code: 'AE',
+    city: 'Dubai',
+    state_province: 'Dubai',
+    society_name: '',
+    property_type: 'apartment',
+    listing_type: 'sale',
+    asking_price: 1850000,
+    currency: 'AED',
+    bedrooms: 2,
+    bathrooms: 2,
+    carpet_area_sqft: 1350,
+    rera_id: '',
+    description: '',
+    image_url: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
+    is_sponsored: false,
+  });
+
+  const handleCountryChange = (c: string) => {
+    if (c === 'IN') {
+      setIntakeForm((f) => ({ ...f, country_code: 'IN', city: 'Mumbai', state_province: 'Maharashtra', currency: 'INR', asking_price: 24000000 }));
+    } else if (c === 'GB') {
+      setIntakeForm((f) => ({ ...f, country_code: 'GB', city: 'London', state_province: 'Greater London', currency: 'GBP', asking_price: 650000 }));
+    } else {
+      setIntakeForm((f) => ({ ...f, country_code: 'AE', city: 'Dubai', state_province: 'Dubai', currency: 'AED', asking_price: 1850000 }));
+    }
+  };
+
+  const handleFastIntakeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!intakeForm.title.trim()) {
+      setIntakeError('Property headline is required');
+      return;
+    }
+    setIntakeLoading(true);
+    setIntakeError(null);
+    try {
+      const propPayload = {
+        title: intakeForm.title.trim(),
+        address_line1: intakeForm.society_name.trim() || `${intakeForm.city} Central`,
+        city: intakeForm.city.trim(),
+        state_province: intakeForm.state_province.trim(),
+        postal_code: '00000',
+        country_code: intakeForm.country_code.toUpperCase(),
+        property_type: intakeForm.property_type,
+        bedrooms: Number(intakeForm.bedrooms) || 0,
+        bathrooms: Number(intakeForm.bathrooms) || 0,
+        carpet_area_sqft: Number(intakeForm.carpet_area_sqft) || undefined,
+        society_name: intakeForm.society_name.trim() || undefined,
+        rera_id: intakeForm.rera_id.trim() || undefined,
+        description: intakeForm.description.trim() || undefined,
+      };
+      const createdProp = await api.createProperty(propPayload);
+
+      const ppsf =
+        intakeForm.carpet_area_sqft && Number(intakeForm.carpet_area_sqft) > 0
+          ? Math.round(Number(intakeForm.asking_price) / Number(intakeForm.carpet_area_sqft))
+          : undefined;
+
+      const listingPayload = {
+        property_id: (createdProp as { id: string }).id,
+        listing_type: intakeForm.listing_type,
+        asking_price: Number(intakeForm.asking_price),
+        currency: intakeForm.currency,
+        price_per_sqft: ppsf,
+        is_negotiable: true,
+      };
+      await api.createListing(listingPayload);
+
+      if (intakeForm.image_url.trim()) {
+        try {
+          await api.addPropertyMedia((createdProp as { id: string }).id, {
+            property_id: (createdProp as { id: string }).id,
+            media_type: 'photo',
+            url: intakeForm.image_url.trim(),
+            caption: 'Primary property view',
+            is_primary: true,
+          });
+        } catch {
+          // Non-blocking media attachment
+        }
+      }
+
+      const nextRemaining = Math.max(0, pilotFreeRemaining - 1);
+      setPilotFreeRemaining(nextRemaining);
+      localStorage.setItem('teyrano_pilot_free', String(nextRemaining));
+
+      showToast(`Property published! Free pilot quota: ${nextRemaining} remaining`, 'success');
+      setShowIntakeModal(false);
+      setIntakeForm({
+        title: '',
+        country_code: 'AE',
+        city: 'Dubai',
+        state_province: 'Dubai',
+        society_name: '',
+        property_type: 'apartment',
+        listing_type: 'sale',
+        asking_price: 1850000,
+        currency: 'AED',
+        bedrooms: 2,
+        bathrooms: 2,
+        carpet_area_sqft: 1350,
+        rera_id: '',
+        description: '',
+        image_url: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
+        is_sponsored: false,
+      });
+    } catch (err) {
+      setIntakeError(errorMessage(err, 'Could not publish listing. Check permissions.'));
+    } finally {
+      setIntakeLoading(false);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [dash, contacts, rawLeads, visits] = await Promise.all([
+        const [dash, contacts, rawLeads, visits, rawViewings] = await Promise.all([
           api.getCrmDashboard(),
           api.getCrmContacts(),
           api.getCrmLeads(),
           api.getCrmSiteVisits(),
+          api.getViewings('host').catch(() => []),
         ]);
         if (cancelled) return;
 
@@ -150,6 +292,7 @@ export const RealEstateCRMView: React.FC = () => {
           .filter((l): l is CRMLead => l !== null);
 
         setLeads(mapped);
+        setViewings(rawViewings as ViewingRequest[]);
         const d = dash as CrmDashboard;
         setStats({
           activeLeads: d.active_leads,
@@ -166,6 +309,25 @@ export const RealEstateCRMView: React.FC = () => {
       cancelled = true;
     };
   }, []);
+
+  const handleUpdateViewing = async (id: string, status: 'accepted' | 'rescheduled' | 'declined', customSlot?: string) => {
+    setBusyViewingId(id);
+    try {
+      const updated = await api.updateViewingStatus(id, {
+        status,
+        confirmed_slot: customSlot || undefined,
+        host_notes: status === 'accepted' ? 'Accepted by host.' : status === 'declined' ? 'Declined by host.' : 'Rescheduled slot offered.',
+      });
+      setViewings((prev) => prev.map((v) => (v.id === id ? updated : v)));
+      showToast(`Viewing request ${status}`, 'success');
+      setReschedulingId(null);
+      setRescheduleSlot('');
+    } catch (e) {
+      showToast(errorMessage(e, 'Failed to update viewing request'), 'error');
+    } finally {
+      setBusyViewingId(null);
+    }
+  };
 
   const stages = [
     { id: 'new', label: 'New Inquiries', color: 'border-[#B9D9D4] text-[#0F766E]' },
@@ -265,12 +427,58 @@ export const RealEstateCRMView: React.FC = () => {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => { setIntakeError(null); setShowIntakeModal(true); }}
+            className="py-2.5 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-bold text-xs flex items-center space-x-1.5 shadow-lg shadow-[#0E7A55]/15 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Fast Intake (Pilot: {pilotFreeRemaining} Free)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('properties')}
+            className="py-2.5 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#0E7A55]/40 text-[#0A6346] hover:bg-[#E5F3EC] font-semibold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
+          >
+            <Building2 className="w-4 h-4 text-[#0E7A55]" />
+            <span>Manage Listings</span>
+          </button>
+          <button
+            onClick={() => { setLeadError(null); setShowLeadModal(true); }}
+            className="py-2.5 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55]/50 text-[#4A4F4C] hover:text-[#0E7A55] font-semibold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
+          >
+            <Users className="w-4 h-4 text-[#5C615D]" />
+            <span>New Lead</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Cold Start Supply Pilot Quota Alert */}
+      <div className="p-3.5 rounded-2xl bg-[#E5F3EC]/60 border border-[#AFD5C6] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex items-center space-x-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#0E7A55] text-white flex items-center justify-center shrink-0">
+            <Gift className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <span className="font-bold text-[#0A6346] text-sm">Cold-Start Pilot Launch</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#0E7A55] text-white text-[10px] font-bold">
+                {pilotFreeRemaining} of 5 Free Listings Left
+              </span>
+            </div>
+            <p className="text-[#5C615D] text-[11px] mt-0.5">
+              Brokers and property owners get their first 5 verified listings 100% free with zero subscription and zero upfront listing fees.
+            </p>
+          </div>
+        </div>
         <button
-          onClick={() => { setLeadError(null); setShowLeadModal(true); }}
-          className="self-start md:self-auto py-2.5 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-[#0E7A55]/10"
+          type="button"
+          onClick={() => { setIntakeError(null); setShowIntakeModal(true); }}
+          className="px-3.5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
         >
-          <Plus className="w-4 h-4" />
-          <span>New Lead / Contact</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Post Free Listing</span>
         </button>
       </div>
 
@@ -331,6 +539,142 @@ export const RealEstateCRMView: React.FC = () => {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Inbound Viewing Requests — Slice B Human-Gated Workflow */}
+      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] shadow-md space-y-3">
+        <div className="flex items-center justify-between pb-2.5 border-b border-[#E8E6E1]">
+          <div className="flex items-center space-x-2">
+            <CalendarCheck className="w-4 h-4 text-[#0E7A55]" />
+            <h3 className="font-bold text-sm text-[#1D1F1E]">Inbound Viewing Requests</h3>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+              Human-Gated · Zero Auto-Booking
+            </span>
+          </div>
+          <span className="text-xs text-[#5C615D] font-mono">
+            {viewings.length} {viewings.length === 1 ? 'request' : 'requests'}
+          </span>
+        </div>
+
+        {viewings.length === 0 ? (
+          <p className="text-xs text-[#5C615D] py-2">
+            No pending viewing requests right now. When buyers request an in-person or video walk-through, it will appear here for you to accept, reschedule, or decline.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {viewings.map((v) => (
+              <div
+                key={v.id}
+                className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-2 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-[10px] font-bold text-[#4A4F4C] bg-white px-1.5 py-0.5 rounded border border-[#E8E6E1]">
+                      Listing {v.listing_id.slice(0, 8)}…
+                    </span>
+                    <div className="flex items-center space-x-1 mt-1 text-[11px] text-[#0E7A55] font-semibold">
+                      {v.viewing_type === 'virtual_video' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
+                      <span>{v.viewing_type === 'virtual_video' ? 'Virtual Video Walk' : 'In-Person Visit'}</span>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      v.status === 'pending'
+                        ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                        : v.status === 'accepted'
+                        ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                        : 'bg-[#FBE9E6] text-[#C03A2B] border border-[#E7BDB7]'
+                    }`}
+                  >
+                    {v.status}
+                  </span>
+                </div>
+
+                <div className="space-y-1 text-[11px] text-[#4A4F4C]">
+                  <div>
+                    <span className="text-[#5C615D] font-medium">Slot 1: </span>
+                    <span className="font-semibold">{new Date(v.preferred_slot_1).toLocaleString()}</span>
+                  </div>
+                  {v.preferred_slot_2 && (
+                    <div>
+                      <span className="text-[#5C615D] font-medium">Slot 2: </span>
+                      <span>{new Date(v.preferred_slot_2).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {v.confirmed_slot && (
+                    <div className="text-[#0A6346] font-bold">
+                      <span>Confirmed: {new Date(v.confirmed_slot).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {v.buyer_notes && (
+                    <p className="italic text-[#5C615D] pt-0.5">&quot;{v.buyer_notes}&quot;</p>
+                  )}
+                </div>
+
+                {v.status === 'pending' && (
+                  <div className="pt-2 border-t border-[#E8E6E1] space-y-1.5">
+                    {reschedulingId === v.id ? (
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-[#5C615D]">Propose Alternate Time:</label>
+                        <input
+                          type="datetime-local"
+                          value={rescheduleSlot}
+                          onChange={(e) => setRescheduleSlot(e.target.value)}
+                          className="w-full text-xs p-1.5 rounded-lg border border-[#D4D0C7] bg-white text-[#1D1F1E]"
+                        />
+                        <div className="flex space-x-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateViewing(v.id, 'rescheduled', rescheduleSlot)}
+                            disabled={!rescheduleSlot || busyViewingId === v.id}
+                            className="flex-1 py-1 rounded-lg bg-[#0E7A55] text-white text-[11px] font-bold disabled:opacity-50"
+                          >
+                            Send Slot
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReschedulingId(null)}
+                            className="px-2 py-1 rounded-lg bg-white border border-[#D4D0C7] text-[#5C615D] text-[11px]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateViewing(v.id, 'accepted', v.preferred_slot_1)}
+                          disabled={busyViewingId === v.id}
+                          className="flex-1 py-1 rounded-lg bg-[#0E7A55] text-white text-[11px] font-bold hover:bg-[#0A6346] flex items-center justify-center space-x-1 disabled:opacity-50"
+                        >
+                          <Check className="w-3 h-3" />
+                          <span>Accept</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setReschedulingId(v.id); setRescheduleSlot(v.preferred_slot_2 || v.preferred_slot_1); }}
+                          disabled={busyViewingId === v.id}
+                          className="py-1 px-2 rounded-lg bg-white border border-[#D4D0C7] text-[#4A4F4C] text-[11px] font-semibold hover:bg-[#F7F6F3]"
+                        >
+                          Reschedule
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateViewing(v.id, 'declined')}
+                          disabled={busyViewingId === v.id}
+                          className="py-1 px-2 rounded-lg bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-[11px] font-semibold hover:bg-[#F8D7DA]"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Kanban Board */}
@@ -532,6 +876,313 @@ export const RealEstateCRMView: React.FC = () => {
                 {creatingLead ? 'Saving…' : 'Add lead to pipeline'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fast Listing Intake Modal (Pilot: First 5 Free) */}
+      {showIntakeModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <div className="w-7 h-7 rounded-lg bg-[#E5F3EC] text-[#0E7A55] flex items-center justify-center">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#1D1F1E] text-base leading-tight">Fast Property Intake</h3>
+                  <span className="text-[10px] text-[#5C615D]">Brokket-style rapid listing • first 5 free</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIntakeModal(false)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E]"
+                aria-label="Close intake modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Pilot Quota Highlight Banner */}
+            <div className="p-3 bg-[#E5F3EC]/50 border border-[#AFD5C6] rounded-xl flex items-center space-x-2 text-xs">
+              <Gift className="w-4 h-4 text-[#0E7A55] shrink-0" />
+              <span className="text-[#0A6346] font-medium">
+                <strong>Pilot Benefit Active:</strong> This listing uses 1 of your {pilotFreeRemaining} remaining free quota (₹0 fee).
+              </span>
+            </div>
+
+            {intakeError && (
+              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {intakeError}
+              </div>
+            )}
+
+            <form onSubmit={handleFastIntakeSubmit} className="space-y-3.5 text-xs">
+              <div>
+                <label htmlFor="intake-title" className="block font-semibold text-[#1D1F1E] mb-1">
+                  Property Headline / Project Name *
+                </label>
+                <input
+                  id="intake-title"
+                  type="text"
+                  required
+                  placeholder="e.g. 3BHK Premium Residence with Sea/Marina View"
+                  value={intakeForm.title}
+                  onChange={(e) => setIntakeForm((f) => ({ ...f, title: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="intake-country" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Country *
+                  </label>
+                  <select
+                    id="intake-country"
+                    value={intakeForm.country_code}
+                    onChange={(e) => handleCountryChange(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AE">UAE (Dubai)</option>
+                    <option value="IN">India (Mumbai / BLR)</option>
+                    <option value="GB">United Kingdom (London)</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="intake-city" className="block font-semibold text-[#1D1F1E] mb-1">
+                    City / Hub *
+                  </label>
+                  <input
+                    id="intake-city"
+                    type="text"
+                    required
+                    value={intakeForm.city}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, city: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="intake-society" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Locality / Society / Building
+                  </label>
+                  <input
+                    id="intake-society"
+                    type="text"
+                    placeholder="e.g. Dubai Marina / Bandra West"
+                    value={intakeForm.society_name}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, society_name: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="intake-type" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Property Type
+                  </label>
+                  <select
+                    id="intake-type"
+                    value={intakeForm.property_type}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, property_type: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="apartment">Apartment / Flat</option>
+                    <option value="builder_floor">Builder Floor</option>
+                    <option value="villa">Luxury Villa</option>
+                    <option value="penthouse">Penthouse</option>
+                    <option value="plot">Plot / Land</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label htmlFor="intake-price" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Price *
+                  </label>
+                  <input
+                    id="intake-price"
+                    type="number"
+                    min={1}
+                    required
+                    value={intakeForm.asking_price}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, asking_price: Number(e.target.value) }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="intake-currency" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Currency *
+                  </label>
+                  <select
+                    id="intake-currency"
+                    value={intakeForm.currency}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, currency: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AED">AED (د.إ)</option>
+                    <option value="INR">INR (₹)</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="USD">USD ($)</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="intake-area" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Carpet Sqft *
+                  </label>
+                  <input
+                    id="intake-area"
+                    type="number"
+                    min={50}
+                    required
+                    value={intakeForm.carpet_area_sqft}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, carpet_area_sqft: Number(e.target.value) }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label htmlFor="intake-beds" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Bedrooms
+                  </label>
+                  <input
+                    id="intake-beds"
+                    type="number"
+                    min={0}
+                    max={10}
+                    value={intakeForm.bedrooms}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, bedrooms: Number(e.target.value) }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="intake-baths" className="block font-semibold text-[#1D1F1E] mb-1">
+                    Bathrooms
+                  </label>
+                  <input
+                    id="intake-baths"
+                    type="number"
+                    min={0}
+                    max={10}
+                    value={intakeForm.bathrooms}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, bathrooms: Number(e.target.value) }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="intake-rera" className="block font-semibold text-[#1D1F1E] mb-1">
+                    RERA ID (if registered)
+                  </label>
+                  <input
+                    id="intake-rera"
+                    type="text"
+                    placeholder="e.g. P518000452"
+                    value={intakeForm.rera_id}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, rera_id: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              {/* Property Image Attachment */}
+              <div>
+                <label htmlFor="intake-image" className="block font-semibold text-[#1D1F1E] mb-1">
+                  Property Photo / Image URL
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="intake-image"
+                    type="url"
+                    placeholder="https://images.unsplash.com/photo-..."
+                    value={intakeForm.image_url}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, image_url: e.target.value }))}
+                    className="flex-1 px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                  {intakeForm.image_url ? (
+                    <img
+                      src={intakeForm.image_url}
+                      alt="Property preview"
+                      className="w-10 h-10 rounded-lg object-cover border border-[#E8E6E1] shrink-0"
+                    />
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span className="text-[11px] text-[#5C615D]">Quick presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => setIntakeForm((f) => ({ ...f, image_url: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80' }))}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55] text-[#4A4F4C] hover:text-[#0E7A55] font-semibold"
+                  >
+                    Dubai Marina
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIntakeForm((f) => ({ ...f, image_url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80' }))}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55] text-[#4A4F4C] hover:text-[#0E7A55] font-semibold"
+                  >
+                    Modern Villa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIntakeForm((f) => ({ ...f, image_url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80' }))}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55] text-[#4A4F4C] hover:text-[#0E7A55] font-semibold"
+                  >
+                    Luxury Penthouse
+                  </button>
+                </div>
+              </div>
+
+              {/* Commercial Bid Placement Option */}
+              <div className="p-3 bg-[#FDF2E2]/70 border border-[#EBD3A8] rounded-xl flex items-start space-x-2.5">
+                <input
+                  id="intake-sponsor"
+                  type="checkbox"
+                  checked={intakeForm.is_sponsored}
+                  onChange={(e) => setIntakeForm((f) => ({ ...f, is_sponsored: e.target.checked }))}
+                  className="mt-0.5 rounded text-[#0E7A55] focus:ring-[#0E7A55]"
+                />
+                <div className="text-xs text-[#8A5200]">
+                  <label htmlFor="intake-sponsor" className="font-bold cursor-pointer block">
+                    Bid for Featured Top-of-Feed Slot (Pilot Preview)
+                  </label>
+                  <p className="mt-0.5 text-[11px] text-[#8A5200]/90">
+                    Listing displays a transparent <code>SPONSORED</code> badge. Organic trust verification score remains 100% independent.
+                  </p>
+                  <div className="mt-2 p-2 bg-[#FFF9F0] border border-[#F0D5AC] rounded-lg text-[11px] text-[#A64B00] font-medium">
+                    ⚠️ <strong>Notice:</strong> Bid &amp; promotion fees are strictly <u>non-refundable</u> (ye paise wapas nahi aayenge). Placement does not alter legal verification scores.
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowIntakeModal(false)}
+                  className="px-4 py-2 rounded-xl border border-[#D4D0C7] text-[#4A4F4C] hover:bg-[#F7F6F3] font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={intakeLoading}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-bold flex items-center space-x-1.5 shadow-md shadow-[#0E7A55]/15 disabled:opacity-50"
+                >
+                  {intakeLoading ? (
+                    <span>Publishing…</span>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Publish (0 Fee)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

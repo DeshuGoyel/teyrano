@@ -22,7 +22,7 @@ const LOGO = (
 );
 
 export function Header({ navigate }: { navigate: (to: string) => void }) {
-  const { passport, setPassport, currency, setCurrency, toast } = useBuyer();
+  const { passport, setPassport, currency, setCurrency } = useBuyer();
   return (
     <header className="bheader">
       <div className="w">
@@ -53,9 +53,9 @@ export function Header({ navigate }: { navigate: (to: string) => void }) {
           >
             {CURS.map((c) => (<option key={c.code} value={c.code}>{c.label}</option>))}
           </select>
-          <button className="btn d sm" onClick={() => toast('Sign-in comes with the real app; this preview needs no account')}>
-            Sign in
-          </button>
+          <a className="btn d sm" href="/app.html">
+            Console Sign in
+          </a>
         </div>
       </div>
       <LensBar />

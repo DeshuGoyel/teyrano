@@ -6,16 +6,46 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class SavedListingCreate(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=2000)
+    collection_id: Optional[str] = Field(default=None, max_length=36)
 
 
 class SavedListingUpdateNotes(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=2000)
+    collection_id: Optional[str] = Field(default=None, max_length=36)
+
+
+class BuyerCollectionCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=1000)
+    color: Optional[str] = Field(default="emerald", max_length=20)
+
+
+class BuyerCollectionUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=1000)
+    color: Optional[str] = Field(default=None, max_length=20)
+
+
+class BuyerCollectionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    description: Optional[str] = None
+    color: str = "emerald"
+    item_count: int = 0
+    created_at: datetime
+
+
+class AssignCollectionRequest(BaseModel):
+    collection_id: Optional[str] = Field(default=None, max_length=36)
 
 
 class SavedListingStatus(BaseModel):
     is_saved: bool
     saved_at: Optional[datetime] = None
     notes: Optional[str] = None
+    collection_id: Optional[str] = None
 
 
 class SavedListingItem(BaseModel):
@@ -35,6 +65,8 @@ class SavedListingItem(BaseModel):
     carpet_area_sqft: Optional[float] = None
     status: str
     notes: Optional[str] = None
+    collection_id: Optional[str] = None
+    collection_name: Optional[str] = None
     checks_passed: int = 0
     checks_filed: int = 0
     checks_total: int = 7

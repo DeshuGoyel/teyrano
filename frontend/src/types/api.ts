@@ -377,6 +377,7 @@ export interface SavedListingItem {
   carpet_area_sqft?: number | null;
   status: string;
   notes?: string | null;
+  collection_id?: string | null;
   checks_passed: number;
   checks_filed: number;
   checks_total: number;
@@ -510,3 +511,147 @@ export interface PromotionBenchmark {
   top_bid_usd_approx?: number | null;
   minimum_bid_to_rank_first: number;
 }
+
+// Slice A: Buyer Tools Pack
+export interface BuyerCollection {
+  id: string;
+  user_id: string;
+  name: string;
+  description?: string | null;
+  color?: string | null;
+  item_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BuyerCollectionCreate {
+  name: string;
+  description?: string | null;
+  color?: string | null;
+}
+
+export interface RentVsBuyParams {
+  property_price: number;
+  monthly_rent: number;
+  down_payment_pct?: number;
+  loan_interest_rate_pct?: number;
+  loan_tenure_years?: number;
+  annual_property_appreciation_pct?: number;
+  annual_rent_inflation_pct?: number;
+  monthly_maintenance_cost?: number;
+  opportunity_cost_rate_pct?: number;
+  country?: string;
+  city?: string;
+}
+
+export interface YearlyCashflow {
+  year: number;
+  cumulative_rent_paid: number;
+  cumulative_buy_paid: number;
+  property_estimated_value: number;
+  remaining_loan_balance: number;
+  buyer_home_equity: number;
+  net_wealth_buying: number;
+  net_wealth_renting: number;
+}
+
+export interface RentVsBuyResponse {
+  property_price: number;
+  loan_amount: number;
+  down_payment: number;
+  monthly_emi: number;
+  monthly_maintenance: number;
+  total_monthly_buy_cost: number;
+  monthly_rent_starting: number;
+  horizon_years: number;
+  breakeven_year?: number | null;
+  recommendation: string;
+  caveat: string;
+  statutory_tax_estimate?: Record<string, unknown> | null;
+  yearly_projection: YearlyCashflow[];
+}
+
+export interface PropertyBrief {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  target_consideration?: number | null;
+  currency: string;
+  deposit_agreed_pct?: number | null;
+  proposed_handover_date?: string | null;
+  included_inventory?: string[] | null;
+  maintenance_dues_cleared_by?: string | null;
+  status: 'draft' | 'shared' | 'accepted' | 'superseded';
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PropertyBriefCreate {
+  listing_id: string;
+  target_consideration?: number | null;
+  currency?: string;
+  deposit_agreed_pct?: number | null;
+  proposed_handover_date?: string | null;
+  included_inventory?: string[] | null;
+  maintenance_dues_cleared_by?: string | null;
+  notes?: string | null;
+}
+
+// Slice B: Viewing Workflow
+export interface ViewingRequest {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  host_id: string;
+  preferred_slot_1: string;
+  preferred_slot_2?: string | null;
+  confirmed_slot?: string | null;
+  viewing_type: 'in_person' | 'virtual_video';
+  buyer_notes?: string | null;
+  host_notes?: string | null;
+  status: 'pending' | 'accepted' | 'rescheduled' | 'declined';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ViewingRequestCreate {
+  listing_id: string;
+  preferred_slot_1: string;
+  preferred_slot_2?: string | null;
+  viewing_type?: 'in_person' | 'virtual_video';
+  buyer_notes?: string | null;
+}
+
+export interface ViewingStatusUpdate {
+  status: 'accepted' | 'rescheduled' | 'declined';
+  confirmed_slot?: string | null;
+  host_notes?: string | null;
+}
+
+// Slice C: Moderation
+export interface ListingReport {
+  id: string;
+  listing_id: string;
+  reporter_id: string;
+  reason_category: 'misleading_pricing' | 'fake_photos' | 'wrong_status' | 'unauthorized_broker' | 'title_dispute' | 'other';
+  details: string;
+  status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+  admin_notes?: string | null;
+  action_taken?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ListingReportCreate {
+  listing_id: string;
+  reason_category: 'misleading_pricing' | 'fake_photos' | 'wrong_status' | 'unauthorized_broker' | 'title_dispute' | 'other';
+  details: string;
+}
+
+export interface ListingReportReview {
+  status: 'reviewed' | 'resolved' | 'dismissed';
+  admin_notes?: string | null;
+  action_taken?: string | null;
+}
+

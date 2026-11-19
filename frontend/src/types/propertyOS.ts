@@ -10,7 +10,8 @@ export type TeyranoRole =
   | 'builder'
   | 'lawyer'
   | 'lender'
-  | 'investor';
+  | 'investor'
+  | 'admin';
 
 export type GlobalHub = 'all' | 'india' | 'uae' | 'uk' | 'usa' | 'singapore';
 

@@ -164,6 +164,11 @@ class Property(Base):
     society_name = Column(String(255), nullable=True)
     oc_cc_status = Column(String(50), nullable=True)
     rera_id = Column(String(100), nullable=True)
+    rera_authority = Column(String(100), nullable=True)
+    rera_verified_date = Column(String(50), nullable=True)
+    rera_verification_source = Column(String(255), nullable=True)
+    project_approvals = Column(JSON, default=list, nullable=True)
+    handover_timeline = Column(String(100), nullable=True)
     description = Column(Text, nullable=True)
     is_verified = Column(Boolean, default=False, nullable=False)
     verification_level = Column(
@@ -340,6 +345,22 @@ class ResidentReview(Base):
     reviewer = relationship("User", foreign_keys=[reviewer_id])
 
 
+class BuyerCollection(Base):
+    __tablename__ = "buyer_collections"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    description = Column(Text, nullable=True)
+    color = Column(String(20), default="emerald", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    workspace = relationship("Workspace")
+    user = relationship("User")
+    saved_listings = relationship("SavedListing", back_populates="collection")
+
+
 class SavedListing(Base):
     __tablename__ = "saved_listings"
 
@@ -347,6 +368,7 @@ class SavedListing(Base):
     workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     listing_id = Column(String(36), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True)
+    collection_id = Column(String(36), ForeignKey("buyer_collections.id", ondelete="SET NULL"), nullable=True, index=True)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
@@ -357,3 +379,70 @@ class SavedListing(Base):
     workspace = relationship("Workspace")
     user = relationship("User")
     listing = relationship("Listing")
+    collection = relationship("BuyerCollection", back_populates="saved_listings")
+
+
+class PropertyBrief(Base):
+    __tablename__ = "property_briefs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    listing_id = Column(String(36), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    agreed_price = Column(Float, nullable=False)
+    currency = Column(String(3), default="INR", nullable=False)
+    target_handover_date = Column(String(50), nullable=True)
+    earnest_deposit_pct = Column(Float, default=10.0, nullable=False)
+    included_inventory = Column(JSON, default=list, nullable=False)
+    maintenance_dues_cleared = Column(Boolean, default=False, nullable=False)
+    buyer_assumptions = Column(Text, nullable=True)
+    seller_notes = Column(Text, nullable=True)
+    status = Column(String(50), default="draft", nullable=False)  # draft, proposed, agreed
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    workspace = relationship("Workspace")
+    listing = relationship("Listing")
+    creator = relationship("User")
+
+
+class ViewingRequest(Base):
+    __tablename__ = "viewing_requests"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    listing_id = Column(String(36), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True)
+    buyer_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    host_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    viewing_type = Column(String(20), default="in_person", nullable=False)  # in_person, virtual
+    preferred_slot_1 = Column(String(100), nullable=False)
+    preferred_slot_2 = Column(String(100), nullable=True)
+    buyer_notes = Column(Text, nullable=True)
+    status = Column(String(30), default="pending", nullable=False)  # pending, accepted, rescheduled, declined
+    confirmed_slot = Column(String(100), nullable=True)
+    host_response_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    workspace = relationship("Workspace")
+    listing = relationship("Listing")
+    buyer = relationship("User", foreign_keys=[buyer_id])
+    host = relationship("User", foreign_keys=[host_user_id])
+
+
+class ListingReport(Base):
+    __tablename__ = "listing_reports"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    listing_id = Column(String(36), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True)
+    reporter_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    reason_category = Column(String(50), nullable=False)  # incorrect_price, fake_photos, expired_permit, unresponsive_seller, other
+    details = Column(Text, nullable=False)
+    status = Column(String(30), default="pending", nullable=False)  # pending, reviewed, dismissed, action_taken
+    admin_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+
+    listing = relationship("Listing")
+    reporter = relationship("User")
+

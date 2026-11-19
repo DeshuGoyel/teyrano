@@ -63,6 +63,7 @@ Thumbs.db
 # Stays on disk for reference, but must never be tracked.
 bundle_extracted/
 bundle_extracted_from_html/
+/Teyrano_Investor_Pitch_Deck.pptx
 
 # Inventory snapshot the S23 prerender step reads. It is a dump of whichever database the
 # build pointed at, so committing it would publish a dev database as a market report.

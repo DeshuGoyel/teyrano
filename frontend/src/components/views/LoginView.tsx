@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, Building2, ShieldCheck, Wallet } from 'lucide-react';
+import { AlertCircle, ArrowRight, Building2, ShieldCheck, Wallet, Kanban, UserRound } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { API_BASE_URL, api, IS_MOCK } from '../../services/apiClient';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import { errorMessage } from '../../lib/errors';
 import { PasswordRecoveryView } from './PasswordRecoveryView';
 import { SignupConsentFields, type SignupConsentState } from '../auth/SignupConsentFields';
+import { TeyranoRole } from '../../types/propertyOS';
 
 /**
  * Real authentication gate, styled in the console's own design language — white
@@ -36,10 +37,71 @@ const PROMISES: { icon: React.ComponentType<{ className?: string }>; title: stri
   },
 ];
 
+interface PortalOption {
+  id: string;
+  title: string;
+  role: TeyranoRole;
+  icon: React.ComponentType<{ className?: string }>;
+  tag: string;
+  destination: string;
+  detail: string;
+  sampleEmail: string;
+  samplePass: string;
+}
+
+const PORTALS: PortalOption[] = [
+  {
+    id: 'buyer',
+    title: 'Home Buyer',
+    role: 'buyer',
+    icon: Building2,
+    tag: 'Buyer & NRI',
+    destination: 'Home Buyer Portal · Catalogue & Cost Matrix',
+    detail: '7-check verification ledger, verified passports, all-in cost calculator & escrow tracking.',
+    sampleEmail: 'buyer@teyrano.example',
+    samplePass: 'Password123!',
+  },
+  {
+    id: 'agent',
+    title: 'Broker OS & CRM',
+    role: 'agent',
+    icon: Kanban,
+    tag: 'Broker / Agent',
+    destination: 'Broker OS & CRM · Leads Pipeline & Deals',
+    detail: 'Lead Kanban stages, deals pipeline, client follow-ups & active listing management.',
+    sampleEmail: 'agent@teyrano.example',
+    samplePass: 'Password123!',
+  },
+  {
+    id: 'seller',
+    title: 'Property Owner',
+    role: 'seller',
+    icon: ShieldCheck,
+    tag: 'Owner / Seller',
+    destination: 'Property Owner Desk · Listings & Deeds',
+    detail: 'Add/edit listings, title deed uploads, verification status & private buyer offers.',
+    sampleEmail: 'demo@teyrano.com',
+    samplePass: 'demo123',
+  },
+  {
+    id: 'admin',
+    title: 'Platform Admin',
+    role: 'admin',
+    icon: UserRound,
+    tag: 'Governance',
+    destination: 'Platform Governance · Moderation & Full Controls',
+    detail: 'Full audit trails, listing moderation queue, safety reviews & workspace controls.',
+    sampleEmail: 'admin@teyrano.com',
+    samplePass: 'admin123',
+  },
+];
+
 export const LoginView: React.FC = () => {
   const [recovering, setRecovering] = useState(false);
   const { login, register, completeGoogleLogin } = useApp();
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [selectedPortal, setSelectedPortal] = useState<string>('buyer');
+  const [registerRole, setRegisterRole] = useState<TeyranoRole>('buyer');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -54,6 +116,8 @@ export const LoginView: React.FC = () => {
     optionalMarketingOptIn: false,
   });
   const [consentError, setConsentError] = useState<string | null>(null);
+
+  const activePortal: PortalOption = PORTALS.find((p) => p.id === selectedPortal) ?? PORTALS[0]!;
 
   // Paint the document as well as the page, so overscroll shows this screen's
   // background instead of whatever the signed-in route last set on <body>.
@@ -98,6 +162,31 @@ export const LoginView: React.FC = () => {
       .finally(() => setLoading(false));
   }, [completeGoogleLogin]);
 
+  const handleSelectPortal = (portalId: string) => {
+    setSelectedPortal(portalId);
+    setError(null);
+  };
+
+  const handleFillSampleCreds = () => {
+    setEmail(activePortal.sampleEmail);
+    setPassword(activePortal.samplePass);
+  };
+
+  const handleQuickLogin = async (portal: PortalOption) => {
+    setSelectedPortal(portal.id);
+    setEmail(portal.sampleEmail);
+    setPassword(portal.samplePass);
+    setError(null);
+    setLoading(true);
+    try {
+      await login(portal.sampleEmail, portal.samplePass, portal.role);
+    } catch (err) {
+      setError(errorMessage(err, 'Sign-in failed. Check credentials.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -105,19 +194,25 @@ export const LoginView: React.FC = () => {
     setLoading(true);
     try {
       if (mode === 'login') {
-        await login(email.trim(), password);
+        await login(email.trim(), password, activePortal.role);
       } else {
         if (!consent.acceptedTerms || !consent.acceptedPrivacyNotice) {
           setConsentError('You must agree to the Terms & Conditions and Privacy Notice to continue.');
           setLoading(false);
           return;
         }
-        await register(email.trim(), name.trim(), password, {
-          accepted_terms: consent.acceptedTerms,
-          accepted_privacy_notice: consent.acceptedPrivacyNotice,
-          optional_ai_memory_opt_in: consent.optionalAiMemoryOptIn,
-          optional_marketing_opt_in: consent.optionalMarketingOptIn,
-        });
+        await register(
+          email.trim(),
+          name.trim(),
+          password,
+          {
+            accepted_terms: consent.acceptedTerms,
+            accepted_privacy_notice: consent.acceptedPrivacyNotice,
+            optional_ai_memory_opt_in: consent.optionalAiMemoryOptIn,
+            optional_marketing_opt_in: consent.optionalMarketingOptIn,
+          },
+          registerRole
+        );
       }
     } catch (err) {
       setError(errorMessage(err, mode === 'login' ? 'Sign-in failed.' : 'Could not create the account.'));
@@ -165,7 +260,7 @@ export const LoginView: React.FC = () => {
           <section className="space-y-7">
             <div className="inline-flex items-center space-x-2 rounded-full border border-[#D4D0C7] bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#0A6346]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#0E7A55]" />
-              <span>The signed-in side of Teyrano</span>
+              <span>Dedicated Portals for Buyers, Brokers &amp; Owners</span>
             </div>
 
             <h1 className="font-display font-extrabold text-[2.6rem] leading-[1.05] tracking-[-0.03em] text-[#1D1F1E] sm:text-5xl">
@@ -175,8 +270,9 @@ export const LoginView: React.FC = () => {
             </h1>
 
             <p className="max-w-md text-sm leading-relaxed text-[#4A4F4C]">
-              This console keeps the paperwork, the checks and the deal in one place. Your listings,
-              leads and escrow records are scoped to the workspace you belong to.
+              This console keeps the paperwork, the checks and the deal in one place. Buyers get
+              cross-border cost clarity and escrow safety; brokers get a high-velocity CRM; and owners
+              manage property passports in verified comfort.
             </p>
 
             <ul className="space-y-3">
@@ -197,15 +293,115 @@ export const LoginView: React.FC = () => {
           {/* Form column */}
           <section className="rounded-2xl border border-[#E8E6E1] bg-white p-6 shadow-[0_18px_50px_rgba(29,31,30,0.10)] sm:p-8">
             <h2 className="font-display font-extrabold text-3xl leading-none tracking-[-0.02em] text-[#1D1F1E]">
-              {mode === 'login' ? 'Sign in' : 'Create your account'}
+              {mode === 'login'
+                ? activePortal.id === 'buyer'
+                  ? 'Home Buyer Sign In'
+                  : activePortal.id === 'agent'
+                  ? 'Broker OS & CRM Sign In'
+                  : activePortal.id === 'seller'
+                  ? 'Property Owner Sign In'
+                  : 'Platform Governance Sign In'
+                : 'Create your account'}
             </h2>
             <p className="mt-2 text-[12.5px] leading-relaxed text-[#5C615D]">
               {mode === 'login'
-                ? 'Use the email your workspace invited.'
+                ? `Signing into the dedicated ${activePortal.title} workspace. Enter your credentials or use 1-click demo login below.`
                 : 'Asking only for what the workspace needs to scope your access.'}
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            {/* Portal Selection Tabs for Login Mode */}
+            {mode === 'login' && (
+              <div className="mt-5 space-y-2.5">
+                <label className={labelClass}>Select Workspace Portal</label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {PORTALS.map((portal) => {
+                    const isSelected = selectedPortal === portal.id;
+                    const Icon = portal.icon;
+                    return (
+                      <button
+                        key={portal.id}
+                        type="button"
+                        onClick={() => handleSelectPortal(portal.id)}
+                        className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all ${
+                          isSelected
+                            ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] shadow-sm ring-1 ring-[#0E7A55]'
+                            : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#4A4F4C] hover:bg-[#F7F6F3] hover:border-[#0E7A55]/40'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 mb-1 ${isSelected ? 'text-[#0E7A55]' : 'text-[#5C615D]'}`} />
+                        <span className="text-[11px] font-bold block leading-tight">{portal.title}</span>
+                        <span className="text-[9px] text-[#5C615D] mt-0.5 leading-tight">{portal.tag}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11.5px] text-[#4A4F4C] flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-[#1D1F1E] block">{activePortal.destination}</span>
+                    <span className="text-[#5C615D] block text-[10.5px] mt-0.5 leading-relaxed">{activePortal.detail}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleFillSampleCreds}
+                    className="shrink-0 px-2.5 py-1 text-[10.5px] font-bold text-[#0A6346] bg-[#E5F3EC] border border-[#AFD5C6] rounded-lg hover:bg-[#D1EADC] transition-colors"
+                  >
+                    Auto-fill Demo
+                  </button>
+                </div>
+
+                {/* 1-Click Instant Sign-In Bar */}
+                <div className="pt-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C615D] block mb-1.5">
+                    ⚡ 1-Click Instant Demo Login:
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {PORTALS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleQuickLogin(p)}
+                        disabled={loading}
+                        className="px-2 py-2 text-[11px] font-bold rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] hover:bg-[#E5F3EC] hover:border-[#0E7A55] text-[#1D1F1E] hover:text-[#0A6346] transition-all shadow-sm flex items-center justify-center space-x-1 disabled:opacity-50"
+                      >
+                        <span>{p.id === 'buyer' ? 'Buyer Portal' : p.id === 'agent' ? 'Broker CRM' : p.id === 'seller' ? 'Owner Desk' : 'Admin'}</span>
+                        <ArrowRight className="w-3 h-3 text-[#0E7A55]" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Role Selection for Register Mode */}
+            {mode === 'register' && (
+              <div className="mt-5 space-y-1.5">
+                <label className={labelClass}>I am joining as</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'buyer' as TeyranoRole, label: 'Home Buyer', desc: 'Browse & Buy' },
+                    { id: 'agent' as TeyranoRole, label: 'Broker / Agent', desc: 'CRM & Deals' },
+                    { id: 'seller' as TeyranoRole, label: 'Property Owner', desc: 'List Properties' },
+                  ].map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setRegisterRole(r.id)}
+                      className={`p-2 rounded-xl border text-center text-xs transition-colors ${
+                        registerRole === r.id
+                          ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] font-bold ring-1 ring-[#0E7A55]'
+                          : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#4A4F4C] hover:bg-[#F7F6F3]'
+                      }`}
+                    >
+                      <span className="block font-bold">{r.label}</span>
+                      <span className="text-[9.5px] text-[#5C615D]">{r.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {error && (
                 <div className="flex items-start space-x-2 rounded-xl border border-[#C03A2B]/25 bg-[#FBE9E6] p-3 text-[12.5px] text-[#8E2A21]">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -317,6 +513,65 @@ export const LoginView: React.FC = () => {
               >
                 {mode === 'login' ? 'Need an account? Create one' : 'Already have an account? Sign in'}
               </button>
+
+              {mode === 'login' && (
+                <div className="mt-3 flex items-center justify-between border-t border-[#E8E6E1] pt-3 text-[11px] text-[#5C615D]">
+                  <span>1-Click Demo Login:</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPortal('admin');
+                        setEmail('admin@teyrano.com');
+                        setPassword('admin123');
+                      }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                      title="Platform Admin (admin@teyrano.com / admin123)"
+                    >
+                      Admin
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPortal('seller');
+                        setEmail('demo@teyrano.com');
+                        setPassword('demo123');
+                      }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                      title="Demo Explorer (demo@teyrano.com / demo123)"
+                    >
+                      Demo
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPortal('buyer');
+                        setEmail('buyer@teyrano.example');
+                        setPassword('Password123!');
+                      }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                      title="Buyer Persona (buyer@teyrano.example / Password123!)"
+                    >
+                      Buyer
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPortal('agent');
+                        setEmail('agent@teyrano.example');
+                        setPassword('Password123!');
+                      }}
+                      className="font-bold text-[#0E7A55] hover:underline"
+                      title="Broker Agent (agent@teyrano.example / Password123!)"
+                    >
+                      Agent
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
 
             <p className="mt-5 border-t border-[#E8E6E1] pt-4 text-[11px] leading-relaxed text-[#5C615D]">

@@ -30,6 +30,10 @@ from app.api.v1 import (
     imports,
     markets,
     saved_homes,
+    calculator,
+    property_briefs,
+    viewings,
+    moderation,
 )
 
 api_router = APIRouter()
@@ -78,6 +82,14 @@ api_router.include_router(imports.router)
 api_router.include_router(markets.router)
 # Buyer saved listings / wishlist (S07)
 api_router.include_router(saved_homes.router)
+# Buyer Calculators (Rent-vs-Buy)
+api_router.include_router(calculator.router)
+# Property Briefs & Shared Assumptions
+api_router.include_router(property_briefs.router)
+# Human-gated Viewing Requests
+api_router.include_router(viewings.router)
+# Listing Trust & Moderation Queue
+api_router.include_router(moderation.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

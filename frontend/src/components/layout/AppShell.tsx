@@ -28,6 +28,7 @@ import {
   UserRound,
   Moon,
   Sun,
+  LogOut,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -54,6 +55,7 @@ interface NavSectionDef {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const {
     user,
+    logout,
     teyranoRole,
     setTeyranoRole,
     selectedHub,
@@ -62,6 +64,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     activeTab,
     setActiveTab,
     toast,
+    showToast,
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -140,63 +143,142 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: 'buyer', label: 'Buyer / Explorer', badge: 'Buyer', desc: 'Searching and comparing homes' },
     { id: 'seller', label: 'Property Owner', badge: 'Seller', desc: 'Listing a property for sale' },
     DEFAULT_ROLE,
+    { id: 'admin', label: 'Platform Admin', badge: 'Admin', desc: 'Platform governance & moderation' },
     { id: 'builder', label: 'Developer', badge: 'Builder', desc: 'Reviewing catalogue inventory' },
     { id: 'lawyer', label: 'Conveyancer', badge: 'Lawyer', desc: 'Reading documents and reports' },
     { id: 'lender', label: 'Mortgage Desk', badge: 'Banker', desc: "Reviewing a buyer's file" },
     { id: 'investor', label: 'NRI / Cross-Border Buyer', badge: 'Investor', desc: 'Comparing markets and currencies' },
   ];
 
-  const navSections: NavSectionDef[] = [
-    {
-      title: 'ACCOUNT',
-      items: [{ id: 'profile', label: 'Profile & Account', icon: UserRound }, { id: 'notifications', label: 'Notifications', icon: Handshake }],
-    },
-    {
-      title: 'DISCOVERY & MATCHING',
-      items: [
-        // In demo mode the catalogue is fixtures, so the entry point must not claim
-        // the data is live.
-        { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK },
-        // This surface answers from keyword-matched templates, so the entry point does
-        // not lead with "AI"; the view states its own provenance on screen.
-        { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true },
-      ],
-    },
-    {
-      title: 'TRANSACTION & BROKER OS',
-      items: [
-        { id: 'owner-intake', label: 'Owner / Agent Onboarding', icon: Handshake, tag: 'Drafts' },
-        { id: 'listing-requests', label: 'Viewing Requests & Reports', icon: Handshake, tag: 'Requests' },
-        { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' },
-        { id: 'deal-room', label: 'Deal Room & Milestones', icon: Handshake, tag: 'Records' },
-      ],
-    },
-    {
-      title: 'MONETIZATION & CAPITAL',
-      items: [
-        { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true },
-        { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' },
-      ],
-    },
-    {
-      title: 'FAMILY & TRUST SAFETY',
-      items: [
-        { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' },
-        { id: 'safety-desk', label: 'Trust & Safety Desk', icon: ShieldCheck, tag: 'Verification' },
-      ],
-    },
-    {
-      title: 'TELEMETRY & SETTINGS',
-      items: [
-        { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard },
-        { id: 'reports', label: 'Valuation & Legal Reports', icon: FileText },
-        { id: 'library', label: 'Verification Vault', icon: FolderGit2 },
-        { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' },
-        { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' },
-        { id: 'settings', label: 'Compliance & Settings', icon: Settings },
-      ],
-    },
-  ];
+  const getNavSections = (role: TeyranoRole): NavSectionDef[] => {
+    const itemProfile: NavItemDef = { id: 'profile', label: 'Profile & Account', icon: UserRound };
+    const itemProperties: NavItemDef = { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK };
+    const itemAiAgent: NavItemDef = { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true };
+    const itemCrm: NavItemDef = { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' };
+    const itemDealRoom: NavItemDef = { id: 'deal-room', label: 'Deal Room & Escrow', icon: Handshake, tag: 'Escrow' };
+    const itemMonetization: NavItemDef = { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true };
+    const itemInvest: NavItemDef = { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' };
+    const itemFamilyRoom: NavItemDef = { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' };
+    const itemSafetyDesk: NavItemDef = { id: 'safety-desk', label: 'Trust & Safety Desk', icon: ShieldCheck, tag: 'Verification' };
+    const itemDashboard: NavItemDef = { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard };
+    const itemReports: NavItemDef = { id: 'reports', label: 'Valuation & Legal Reports', icon: FileText };
+    const itemLibrary: NavItemDef = { id: 'library', label: 'Verification Vault', icon: FolderGit2 };
+    const itemAutomations: NavItemDef = { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' };
+    const itemMemory: NavItemDef = { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' };
+    const itemSettings: NavItemDef = { id: 'settings', label: 'Compliance & Settings', icon: Settings };
+
+    if (role === 'admin') {
+      return [
+        {
+          title: 'PLATFORM GOVERNANCE',
+          items: [{ ...itemSettings, label: 'Governance & Moderation', highlight: true }, itemProperties, itemCrm, itemDealRoom],
+        },
+        {
+          title: 'INTELLIGENCE & AUDIT',
+          items: [itemDashboard, itemSafetyDesk, itemReports],
+        },
+        {
+          title: 'OPERATIONS & VAULT',
+          items: [itemAutomations, itemLibrary, itemMemory],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [itemProfile],
+        },
+      ];
+    }
+
+    if (role === 'agent') {
+      return [
+        {
+          title: 'BROKER OS & PIPELINE',
+          items: [
+            { ...itemCrm, label: 'Leads CRM (Kanban)', highlight: true },
+            { ...itemDealRoom, label: 'Deals & Inbound Offers' },
+            { ...itemProperties, label: 'Property Catalogue & Listings' },
+          ],
+        },
+        {
+          title: 'CLOSING & ADVISORY',
+          items: [
+            { ...itemSafetyDesk, label: 'Legal & Title Search Desk' },
+            { ...itemAiAgent, label: 'Broker Co-Pilot Assistant' },
+            { ...itemDashboard, label: 'Market Signals & Telemetry' },
+          ],
+        },
+        {
+          title: 'REVENUE & WORKSPACE',
+          items: [
+            { ...itemMonetization, label: 'Plans, Wallet & Credits', isPrimary: true },
+            { ...itemReports, label: 'Valuation & Reports' },
+            { ...itemSettings, label: 'Brokerage Settings & Team' },
+          ],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [itemProfile],
+        },
+      ];
+    }
+
+    if (role === 'seller' || role === 'builder') {
+      return [
+        {
+          title: 'PROPERTY OWNER DESK',
+          items: [
+            { ...itemProperties, label: 'My Properties & Passports', highlight: true },
+            { ...itemDealRoom, label: 'Buyer Offers & Escrow' },
+            { ...itemLibrary, label: 'Deeds & Document Vault' },
+            { ...itemSafetyDesk, label: 'Verification Status' },
+          ],
+        },
+        {
+          title: 'TOOLS & PLANS',
+          items: [
+            { ...itemAiAgent, label: 'Property Advisor Assistant' },
+            { ...itemMonetization, label: 'Wallet & Plans' },
+          ],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [itemProfile],
+        },
+      ];
+    }
+
+    // Default: buyer, investor, and home seekers
+    return [
+      {
+        title: 'HOME BUYER DISCOVERY',
+        items: [
+          { ...itemProperties, label: 'Verified Homes & Search', highlight: true },
+          { ...itemFamilyRoom, label: 'Saved Homes & Shortlists' },
+        ],
+      },
+      {
+        title: 'DEALS, OFFERS & ESCROW',
+        items: [
+          { ...itemDealRoom, label: 'My Offers & Escrow' },
+          { ...itemSafetyDesk, label: 'Trust & Verification Desk' },
+          { ...itemInvest, label: 'Cross-Border & FX Desk' },
+        ],
+      },
+      {
+        title: 'ADVISORY & REPORTS',
+        items: [
+          { ...itemAiAgent, label: 'AI Home Assistant' },
+          { ...itemReports, label: 'Valuation & Legal Reports' },
+          { ...itemMonetization, label: 'Wallet & Credits' },
+        ],
+      },
+      {
+        title: 'ACCOUNT',
+        items: [itemProfile],
+      },
+    ];
+  };
+
+  const navSections: NavSectionDef[] = getNavSections(teyranoRole);
 
   // R1: views whose labs module is off are absent from the nav, not dimmed - a
   // greyed entry still advertises a capability this build does not ship.
@@ -236,18 +318,51 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="flex items-center space-x-2">
                 <h1 className="text-[15px] font-extrabold tracking-[-0.03em] text-[#1D1F1E]">Teyrano</h1>
                 <span className="rounded bg-[#E5F3EC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0A6346]">
-                  Console
+                  {teyranoRole === 'agent'
+                    ? 'Broker CRM'
+                    : teyranoRole === 'admin'
+                    ? 'Admin'
+                    : teyranoRole === 'seller' || teyranoRole === 'builder'
+                    ? 'Owner Desk'
+                    : 'Buyer Portal'}
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#5C615D]">Property OS</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#5C615D]">
+                {teyranoRole === 'agent'
+                  ? 'Agent Pipeline & Deals'
+                  : teyranoRole === 'admin'
+                  ? 'Governance & Moderation'
+                  : teyranoRole === 'seller' || teyranoRole === 'builder'
+                  ? 'Property Passports'
+                  : 'Verified Home Journey'}
+              </p>
             </div>
           </a>
+          {teyranoRole === 'agent' ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab('crm')}
+              className="mt-3 inline-flex w-full items-center justify-center space-x-1.5 rounded-lg bg-[#0E7A55] px-3 py-2 text-[12px] font-bold text-[#E6FBF3] transition-colors hover:bg-[#0A6346]"
+            >
+              <Kanban className="w-3.5 h-3.5" />
+              <span>Open CRM Pipeline</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setActiveTab('properties')}
+              className="mt-3 inline-flex w-full items-center justify-center space-x-1.5 rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-[12px] font-bold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50 hover:bg-[#E5F3EC]/50"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Explore Verified Homes</span>
+            </button>
+          )}
           <a
             href="/browse.html"
             title="Open Teyrano's public buyer catalogue and buyer tools"
-            className="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-2 text-[12px] font-bold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50"
+            className="mt-2 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-1.5 text-[11px] font-semibold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50 hover:bg-[#E5F3EC]/30"
           >
-            Open buyer catalogue
+            Open public catalogue ↗
           </a>
         </div>
 
@@ -362,29 +477,50 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </nav>
 
         {/* Footer Role Switcher */}
-        <div className="p-3 border-t border-[#E8E6E1] bg-[#FFFFFF]">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            aria-pressed={theme === 'dark'}
-            className="mb-2 w-full flex items-center justify-center space-x-2 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50 hover:text-[#1D1F1E]"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-[#0E7A55]" /> : <Moon className="w-4 h-4 text-[#5C615D]" />}
-            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-          </button>
+        <div className="p-3 border-t border-[#E8E6E1] bg-[#FFFFFF] space-y-2">
+          {/* User Account Info & Quick Sign Out */}
+          {user && (
+            <div className="p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] flex items-center justify-between gap-1.5">
+              <div className="flex items-center space-x-2 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-[#0E7A55] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                  {user.name?.slice(0, 2).toUpperCase() || 'TY'}
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-[#1D1F1E] truncate block leading-tight">
+                    {user.name || user.email?.split('@')[0]}
+                  </span>
+                  <span className="text-[10px] text-[#5C615D] truncate block font-mono">
+                    {user.email}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                title="Sign out of workspace"
+                aria-label="Sign out"
+                className="shrink-0 p-1.5 text-[#5C615D] hover:text-[#1D1F1E] hover:bg-[#E8E6E1] rounded-lg transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <div className="relative">
             <button
               onClick={() => {
                 setRoleSwitcherOpen(!roleSwitcherOpen);
                 setHubSwitcherOpen(false);
               }}
+              aria-label="Change workspace portal"
+              aria-haspopup="true"
+              aria-expanded={roleSwitcherOpen}
               className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55]/50 text-xs transition-colors"
             >
               <div className="flex items-center space-x-2 truncate">
                 <span className="w-2 h-2 rounded-full bg-[#0E7A55]" />
                 <div className="text-left truncate">
-                  <span className="text-[10px] uppercase tracking-wider text-[#5C615D] block leading-tight">View as</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#5C615D] block leading-tight">Active Portal</span>
                   <span className="font-semibold text-[#4A4F4C] truncate block">{currentRole.label}</span>
                 </div>
               </div>
@@ -392,14 +528,27 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </button>
 
             {roleSwitcherOpen && (
-              <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C615D] px-2 py-1 block">View as — label only</span>
+              <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1 max-h-72 overflow-y-auto">
+                <div className="px-2 py-1 border-b border-[#E8E6E1]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1F1E] block">Switch Workspace Portal</span>
+                  <span className="text-[9px] text-[#5C615D] block">Switch between Buyer, Broker CRM &amp; Owner portals</span>
+                </div>
                 {roles.map((r) => (
                   <button
                     key={r.id}
                     onClick={() => {
                       setTeyranoRole(r.id);
+                      if (r.id === 'agent') {
+                        setActiveTab('crm');
+                      } else if (r.id === 'admin') {
+                        setActiveTab('settings');
+                      } else if (r.id === 'buyer' || r.id === 'investor') {
+                        setActiveTab('properties');
+                      } else if (r.id === 'seller' || r.id === 'builder') {
+                        setActiveTab('properties');
+                      }
                       setRoleSwitcherOpen(false);
+                      showToast(`Switched workspace portal to: ${r.label}`, 'info');
                     }}
                     className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
                       teyranoRole === r.id
@@ -417,6 +566,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-pressed={theme === 'dark'}
+            className="w-full flex items-center justify-center space-x-2 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50 hover:text-[#1D1F1E]"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#0E7A55]" /> : <Moon className="w-3.5 h-3.5 text-[#5C615D]" />}
+            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+          </button>
         </div>
       </aside>
 
@@ -481,6 +641,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </button>
             )}
 
+            {/* Exit to public website */}
+            <a
+              href="/"
+              aria-label="Exit to public website"
+              className="hidden sm:inline-flex items-center space-x-1.5 rounded-lg border border-[#E8E6E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#4A4F4C] transition-colors duration-150 hover:bg-[#F7F6F3] hover:text-[#1D1F1E]"
+            >
+              <span>← Public Site</span>
+            </a>
+
             {/* Assistant Quick Trigger */}
             <button
               onClick={() => setActiveTab('ai-agent')}
@@ -517,13 +686,38 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Mobile Bottom Navigation (<768px, fixed bottom) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-lg border-t border-[#E8E6E1] px-3 py-1.5 flex items-center justify-around">
-        {[
-          { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
-          { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot, highlight: true },
-          { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
-          { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
-          { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
-        ]
+        {(teyranoRole === 'admin'
+          ? [
+              { id: 'settings' as NavTab, label: 'Admin', icon: Settings, highlight: true },
+              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
+              { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
+              { id: 'deal-room' as NavTab, label: 'Escrow', icon: Handshake },
+              { id: 'dashboard' as NavTab, label: 'Audit', icon: LayoutDashboard },
+            ]
+          : teyranoRole === 'agent'
+          ? [
+              { id: 'crm' as NavTab, label: 'CRM', icon: Kanban, highlight: true },
+              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
+              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
+              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
+              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
+            ]
+          : teyranoRole === 'seller' || teyranoRole === 'builder'
+          ? [
+              { id: 'properties' as NavTab, label: 'My Homes', icon: Building2, highlight: true },
+              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
+              { id: 'library' as NavTab, label: 'Vault', icon: FolderGit2 },
+              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
+              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
+            ]
+          : [
+              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2, highlight: true },
+              { id: 'family-room' as NavTab, label: 'Family', icon: Users2 },
+              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
+              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
+              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
+            ]
+        )
           // Same gate as the sidebar: a tab that opens a disabled module is not shown.
           .filter((tab) => isViewEnabled(tab.id))
           .map((tab) => {
@@ -574,7 +768,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <TeyranoMark size={26} />
                 <h3 className="text-sm font-extrabold tracking-[-0.02em] text-[#1D1F1E]">Teyrano</h3>
                 <span className="rounded bg-[#E5F3EC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0A6346]">
-                  Console
+                  {teyranoRole === 'agent'
+                    ? 'Broker CRM'
+                    : teyranoRole === 'admin'
+                    ? 'Admin'
+                    : teyranoRole === 'seller' || teyranoRole === 'builder'
+                    ? 'Owner Desk'
+                    : 'Buyer Portal'}
                 </span>
               </div>
               <button
@@ -680,14 +880,38 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {/* Mobile Role Switcher */}
             <div className="pt-3 border-t border-[#E8E6E1]">
-              <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block mb-2">View as — label only</span>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block">Switch Workspace Portal</span>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMobileMenu();
+                      logout();
+                    }}
+                    className="text-xs font-semibold text-[#5C615D] hover:text-[#1D1F1E] hover:underline"
+                  >
+                    Sign out
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {roles.map((r) => (
                   <button
                     key={r.id}
                     onClick={() => {
                       setTeyranoRole(r.id);
+                      if (r.id === 'agent') {
+                        setActiveTab('crm');
+                      } else if (r.id === 'admin') {
+                        setActiveTab('settings');
+                      } else if (r.id === 'buyer' || r.id === 'investor') {
+                        setActiveTab('properties');
+                      } else if (r.id === 'seller' || r.id === 'builder') {
+                        setActiveTab('properties');
+                      }
                       closeMobileMenu();
+                      showToast(`Switched workspace view to: ${r.label}`, 'info');
                     }}
                     className={`py-2 px-3 rounded-xl border text-xs text-left font-medium transition-all ${
                       teyranoRole === r.id

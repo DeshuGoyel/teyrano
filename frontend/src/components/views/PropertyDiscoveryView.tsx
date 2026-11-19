@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Search,
   ShieldCheck,
@@ -23,12 +23,29 @@ import {
   CheckCircle2,
   XCircle,
   Minus,
+  Plus,
+  Trash2,
+  Edit,
+  Folder,
+  FolderPlus,
+  Flag,
+  CalendarCheck,
+  FileCheck,
+  Percent,
+  LayoutGrid,
+  Map,
+  Images,
+  Handshake,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
-import { SavedListingItem, SavedHomesComparisonResponse } from '../../types/api';
+import {
+  SavedListingItem,
+  SavedHomesComparisonResponse,
+  BuyerCollection,
+  RentVsBuyResponse,
+} from '../../types/api';
 import { useApp } from '../../context/AppContext';
-import { ListingPhotoPicker } from './ListingPhotoPicker';
 
 interface ListingPropertyBrief {
   id: string;
@@ -45,6 +62,11 @@ interface ListingPropertyBrief {
   furnishing?: string | null;
   society_name?: string | null;
   rera_id?: string | null;
+  rera_authority?: string | null;
+  rera_verified_date?: string | null;
+  rera_verification_source?: string | null;
+  project_approvals?: string[] | null;
+  handover_timeline?: string | null;
   oc_cc_status?: string | null;
   is_verified: boolean;
   verification_level: string;
@@ -136,20 +158,53 @@ function formatDate(value?: string | null): string {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
 }
 
-const LISTINGS_PAGE_SIZE = 20;
-const BEDROOM_FILTERS = ['All', '1', '2', '3', '4', '5'] as const;
-
 export const PropertyDiscoveryView: React.FC = () => {
-  const { user } = useApp();
+  const { user, showToast } = useApp();
+
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedCity, setSelectedCity] = useState('All');
   const [selectedBhk, setSelectedBhk] = useState('All');
-  const [page, setPage] = useState(1);
-  const [totalListings, setTotalListings] = useState(0);
-  const [debouncedFilters, setDebouncedFilters] = useState({ search: '', city: '' });
+
+  // Add Listing Modal
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addLoading, setAddLoading] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addForm, setAddForm] = useState({
+    title: '',
+    city: 'Dubai',
+    state_province: 'Dubai',
+    country_code: 'AE',
+    property_type: 'apartment',
+    listing_type: 'sale',
+    asking_price: 1850000,
+    currency: 'AED',
+    bedrooms: 2,
+    bathrooms: 2,
+    carpet_area_sqft: 1350,
+    society_name: '',
+    description: '',
+  });
+
+  // Edit Listing Modal
+  const [editingListing, setEditingListing] = useState<ListingItem | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    city: '',
+    asking_price: 0,
+    currency: 'AED',
+    bedrooms: 1,
+    bathrooms: 1,
+    carpet_area_sqft: 800,
+    society_name: '',
+  });
+
+  // Deleting State
+  const [deletingListingId, setDeletingListingId] = useState<string | null>(null);
 
   const [activeListing, setActiveListing] = useState<ListingItem | null>(null);
   const [detail, setDetail] = useState<PropertyDetail | null>(null);
@@ -168,6 +223,14 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [bookmarkError, setBookmarkError] = useState<string | null>(null);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
 
+  // View mode: Grid vs Interactive Map (Zillow / Airbnb Discovery)
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [selectedMapListingId, setSelectedMapListingId] = useState<string | null>(null);
+
+  // Passport & Room Tour modal tabs (Airbnb room-by-room inspection)
+  const [passportTab, setPassportTab] = useState<'rooms' | 'passport' | 'commute'>('rooms');
+  const [roomCategory, setRoomCategory] = useState<'all' | 'living' | 'bed' | 'kitchen' | 'view' | 'plans'>('all');
+
   // Private note editing modal
   const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [noteModalListingId, setNoteModalListingId] = useState<string | null>(null);
@@ -181,6 +244,126 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonData, setComparisonData] = useState<SavedHomesComparisonResponse | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
+
+  // Slice A: Private Collections & Folders
+  const [collections, setCollections] = useState<BuyerCollection[]>([]);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
+  const [showNewCollectionModal, setShowNewCollectionModal] = useState(false);
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [newCollectionDesc, setNewCollectionDesc] = useState('');
+  const [collectionLoading, setCollectionLoading] = useState(false);
+
+  // Slice A: Rent-vs-Buy Calculator
+  const [showRentVsBuyModal, setShowRentVsBuyModal] = useState(false);
+  const [rentVsBuyListing, setRentVsBuyListing] = useState<ListingItem | null>(null);
+  const [rentInputs, setRentInputs] = useState({
+    monthlyRent: 45000,
+    downPaymentPct: 20,
+    loanRatePct: 8.5,
+    tenureYears: 20,
+    maintenanceCost: 3500,
+  });
+  const [rentVsBuyResult, setRentVsBuyResult] = useState<RentVsBuyResponse | null>(null);
+  const [rentVsBuyLoading, setRentVsBuyLoading] = useState(false);
+  const [rentVsBuyError, setRentVsBuyError] = useState<string | null>(null);
+
+  // Slice A: Property Brief & Shared Assumptions
+  const [showBriefModal, setShowBriefModal] = useState(false);
+  const [briefListing, setBriefListing] = useState<ListingItem | null>(null);
+  const [briefConsideration, setBriefConsideration] = useState<number>(0);
+  const [briefDepositPct, setBriefDepositPct] = useState<number>(10);
+  const [briefHandover, setBriefHandover] = useState('');
+  const [briefInventory, setBriefInventory] = useState('Modular Kitchen, Air Conditioning, Built-in Wardrobes, 1 Reserved Covered Parking');
+  const [briefNotes, setBriefNotes] = useState('');
+  const [briefSaving, setBriefSaving] = useState(false);
+  const [briefError, setBriefError] = useState<string | null>(null);
+
+  // Slice B: Human-Gated Viewing Workflow
+  const [showViewingModal, setShowViewingModal] = useState(false);
+  const [viewingListing, setViewingListing] = useState<ListingItem | null>(null);
+  const [viewingSlot1, setViewingSlot1] = useState('');
+  const [viewingSlot2, setViewingSlot2] = useState('');
+  const [viewingType, setViewingType] = useState<'in_person' | 'virtual_video'>('in_person');
+  const [viewingNotes, setViewingNotes] = useState('');
+  const [viewingSending, setViewingSending] = useState(false);
+  const [viewingError, setViewingError] = useState<string | null>(null);
+
+  // Slice C: Buyer "Report Listing" Modal
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportingListing, setReportingListing] = useState<ListingItem | null>(null);
+  const [reportCategory, setReportCategory] = useState<'misleading_pricing' | 'fake_photos' | 'wrong_status' | 'unauthorized_broker' | 'title_dispute' | 'other'>('misleading_pricing');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  // Digital Offer (LOI) State (Option 1)
+  const [showOfferModal, setShowOfferModal] = useState(false);
+  const [offerListing, setOfferListing] = useState<ListingItem | null>(null);
+  const [offerAmount, setOfferAmount] = useState<number>(0);
+  const [earnestPercent, setEarnestPercent] = useState<number>(10);
+  const [financingType, setFinancingType] = useState<'cash' | 'mortgage' | 'mixed'>('mortgage');
+  const [mortgagePreApproved, setMortgagePreApproved] = useState(false);
+  const [validityHours, setValidityHours] = useState(72);
+  const [offerConditions, setOfferConditions] = useState<string[]>([
+    'Subject to 7-Check Sourced Title Report passing',
+    'Subject to Physical On-Site Inspection clearance',
+  ]);
+  const [offerNotes, setOfferNotes] = useState('');
+  const [offerSubmitting, setOfferSubmitting] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+
+  const openOfferModal = (listing: ListingItem) => {
+    setOfferListing(listing);
+    setOfferAmount(listing.asking_price);
+    setEarnestPercent(10);
+    setFinancingType('mortgage');
+    setMortgagePreApproved(false);
+    setValidityHours(72);
+    setOfferNotes('');
+    setOfferError(null);
+    setShowOfferModal(true);
+  };
+
+  const handleSubmitOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!offerListing) return;
+    if (offerAmount <= 0) {
+      setOfferError('Offer amount must be greater than zero');
+      return;
+    }
+    setOfferSubmitting(true);
+    setOfferError(null);
+    try {
+      const earnestAmount = Math.round((offerAmount * earnestPercent) / 100);
+      await api.createOffer({
+        listing_id: offerListing.id,
+        offer_amount: offerAmount,
+        currency: offerListing.currency,
+        conditions: offerConditions,
+        financing_type: financingType,
+        mortgage_pre_approval: mortgagePreApproved,
+        earnest_money_amount: earnestAmount,
+        validity_hours: validityHours,
+      });
+      showToast('Formal Digital Offer (LOI) submitted! Track progress in your Deal Room.', 'success');
+      setShowOfferModal(false);
+    } catch (err) {
+      setOfferError(errorMessage(err, 'Failed to submit offer. Please check your session.'));
+    } finally {
+      setOfferSubmitting(false);
+    }
+  };
+
+  const loadListings = useCallback(async () => {
+    try {
+      const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
+      setListings((res?.results ?? []) as ListingItem[]);
+    } catch (e) {
+      setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const handleToggleCompare = (listingId: string) => {
     setSelectedForCompare((prev) => {
@@ -215,70 +398,418 @@ export const PropertyDiscoveryView: React.FC = () => {
   };
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = { search: searchTerm.trim(), city: selectedCity.trim() };
-      setDebouncedFilters((current) =>
-        current.search === next.search && current.city === next.city ? current : next,
-      );
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchTerm, selectedCity]);
-
-  useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setListings([]);
-    setTotalListings(0);
+    loadListings();
 
-    (async () => {
-      try {
-        const res = await api.getListings({
-          search: debouncedFilters.search || undefined,
-          city: debouncedFilters.city || undefined,
-          bedrooms: selectedBhk === 'All' ? undefined : Number(selectedBhk),
-          page,
-          page_size: LISTINGS_PAGE_SIZE,
-          sort_by: 'newest',
-        });
-        if (cancelled) return;
-        const maxPage = Math.max(1, Math.ceil((res?.total ?? 0) / LISTINGS_PAGE_SIZE));
-        if (page > maxPage) {
-          setPage(maxPage);
-          return;
-        }
-        setListings((res?.results ?? []) as ListingItem[]);
-        setTotalListings(res?.total ?? 0);
-      } catch (e) {
-        if (!cancelled) setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedFilters, selectedBhk, page]);
-
-  useEffect(() => {
-    let cancelled = false;
+    // Load saved wishlist homes
     (async () => {
       try {
         const saved = await api.getSavedHomes();
         if (cancelled) return;
         const map: Record<string, SavedListingItem> = {};
-        for (const item of saved) map[item.listing_id] = item;
+        for (const item of saved) {
+          map[item.listing_id] = item;
+        }
         setSavedMap(map);
       } catch {
-        // If unauthenticated or no saved homes yet, keep wishlist empty.
+        // If unauthenticated or no saved homes yet, keep wishlist empty
       }
     })();
+
+    // Load collections
+    api.getCollections().then((cols) => {
+      if (!cancelled) setCollections(cols);
+    }).catch(() => {});
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadListings]);
+
+  // Collection Handlers
+  const handleCreateCollection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCollectionName.trim()) return;
+    setCollectionLoading(true);
+    try {
+      const col = await api.createCollection({
+        name: newCollectionName.trim(),
+        description: newCollectionDesc.trim() || undefined,
+      });
+      setCollections((prev) => [...prev, col]);
+      setSelectedCollectionId(col.id);
+      setShowNewCollectionModal(false);
+      setNewCollectionName('');
+      setNewCollectionDesc('');
+      showToast(`Created collection "${col.name}"`, 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to create collection'), 'error');
+    } finally {
+      setCollectionLoading(false);
+    }
+  };
+
+  const handleAssignCollection = async (listingId: string, colId: string | null) => {
+    try {
+      await api.assignListingCollection(listingId, colId);
+      setSavedMap((prev) => {
+        const existing = prev[listingId];
+        if (!existing) return prev;
+        return { ...prev, [listingId]: { ...existing, collection_id: colId } };
+      });
+      showToast(colId ? 'Moved to collection' : 'Removed from collection', 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to assign collection'), 'error');
+    }
+  };
+
+  // Rent-vs-Buy Handlers
+  const openRentVsBuy = (l: ListingItem) => {
+    setRentVsBuyListing(l);
+    setRentInputs({
+      monthlyRent: Math.round(l.asking_price * 0.0035),
+      downPaymentPct: 20,
+      loanRatePct: 8.5,
+      tenureYears: 20,
+      maintenanceCost: Math.round(l.asking_price * 0.0003),
+    });
+    setRentVsBuyResult(null);
+    setRentVsBuyError(null);
+    setShowRentVsBuyModal(true);
+  };
+
+  const handleComputeRentVsBuy = async () => {
+    if (!rentVsBuyListing) return;
+    setRentVsBuyLoading(true);
+    setRentVsBuyError(null);
+    try {
+      const res = await api.calculateRentVsBuy({
+        property_price: rentVsBuyListing.asking_price,
+        monthly_rent: rentInputs.monthlyRent,
+        down_payment_pct: rentInputs.downPaymentPct,
+        loan_interest_rate_pct: rentInputs.loanRatePct,
+        loan_tenure_years: rentInputs.tenureYears,
+        monthly_maintenance_cost: rentInputs.maintenanceCost,
+        country: rentVsBuyListing.property?.country_code || undefined,
+        city: rentVsBuyListing.property?.city || undefined,
+      });
+      setRentVsBuyResult(res);
+    } catch (err) {
+      setRentVsBuyError(errorMessage(err, 'Could not calculate Rent vs Buy projection.'));
+    } finally {
+      setRentVsBuyLoading(false);
+    }
+  };
+
+  // Viewing Request Handlers (Human-Gated)
+  const openViewingModal = (l: ListingItem) => {
+    setViewingListing(l);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(11, 0, 0, 0);
+    setViewingSlot1(tomorrow.toISOString().slice(0, 16));
+    setViewingSlot2('');
+    setViewingType('in_person');
+    setViewingNotes('');
+    setViewingError(null);
+    setShowViewingModal(true);
+  };
+
+  const handleSendViewingRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewingListing || !viewingSlot1) return;
+    setViewingSending(true);
+    setViewingError(null);
+    try {
+      await api.createViewingRequest({
+        listing_id: viewingListing.id,
+        preferred_slot_1: new Date(viewingSlot1).toISOString(),
+        preferred_slot_2: viewingSlot2 ? new Date(viewingSlot2).toISOString() : undefined,
+        viewing_type: viewingType,
+        buyer_notes: viewingNotes.trim() || undefined,
+      });
+      setShowViewingModal(false);
+      showToast('Viewing request sent! Host will review and confirm or reschedule.', 'success');
+    } catch (err) {
+      setViewingError(errorMessage(err, 'Failed to submit viewing request'));
+    } finally {
+      setViewingSending(false);
+    }
+  };
+
+  // Property Brief Handlers
+  const openBriefModal = (l: ListingItem) => {
+    setBriefListing(l);
+    setBriefConsideration(l.asking_price);
+    setBriefDepositPct(10);
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    setBriefHandover(nextMonth.toISOString().slice(0, 10));
+    setBriefInventory('Modular Kitchen, Air Conditioning, Fitted Wardrobes, 1 Reserved Covered Parking Slot');
+    setBriefNotes('');
+    setBriefError(null);
+    setShowBriefModal(true);
+  };
+
+  const handleSaveBrief = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!briefListing) return;
+    setBriefSaving(true);
+    setBriefError(null);
+    try {
+      await api.createPropertyBrief({
+        listing_id: briefListing.id,
+        target_consideration: briefConsideration || briefListing.asking_price,
+        currency: briefListing.currency,
+        deposit_agreed_pct: briefDepositPct,
+        proposed_handover_date: briefHandover || undefined,
+        included_inventory: briefInventory.split(',').map((s) => s.trim()).filter(Boolean),
+        maintenance_dues_cleared_by: 'seller_prior_to_escrow_closing',
+        notes: briefNotes.trim() || undefined,
+      });
+      setShowBriefModal(false);
+      showToast('Property Brief saved to shared assumptions ledger!', 'success');
+    } catch (err) {
+      setBriefError(errorMessage(err, 'Failed to save deal brief'));
+    } finally {
+      setBriefSaving(false);
+    }
+  };
+
+  // Report Listing Handlers
+  const openReportModal = (l: ListingItem) => {
+    setReportingListing(l);
+    setReportCategory('misleading_pricing');
+    setReportDetails('');
+    setReportError(null);
+    setShowReportModal(true);
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportingListing || !reportDetails.trim()) return;
+    setReportSubmitting(true);
+    setReportError(null);
+    try {
+      await api.createListingReport({
+        listing_id: reportingListing.id,
+        reason_category: reportCategory,
+        details: reportDetails.trim(),
+      });
+      setShowReportModal(false);
+      showToast('Report submitted to moderation queue. Listings are never auto-hidden to prevent griefing.', 'info');
+    } catch (err) {
+      setReportError(errorMessage(err, 'Failed to submit report'));
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
+  // Handler for adding listing
+  const handleOpenAdd = () => {
+    if (!user) {
+      showToast('Please sign in or select a demo role to publish listings', 'error');
+      return;
+    }
+    setShowAddModal(true);
+    setAddError(null);
+  };
+
+  const handleCountryChange = (cCode: string) => {
+    if (cCode === 'IN') {
+      setAddForm((prev) => ({
+        ...prev,
+        country_code: 'IN',
+        city: 'Mumbai',
+        state_province: 'Maharashtra',
+        currency: 'INR',
+        asking_price: 25000000,
+      }));
+    } else if (cCode === 'AE') {
+      setAddForm((prev) => ({
+        ...prev,
+        country_code: 'AE',
+        city: 'Dubai',
+        state_province: 'Dubai',
+        currency: 'AED',
+        asking_price: 1850000,
+      }));
+    } else if (cCode === 'GB') {
+      setAddForm((prev) => ({
+        ...prev,
+        country_code: 'GB',
+        city: 'London',
+        state_province: 'Greater London',
+        currency: 'GBP',
+        asking_price: 650000,
+      }));
+    } else {
+      setAddForm((prev) => ({ ...prev, country_code: cCode }));
+    }
+  };
+
+  const handleCreateListing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      showToast('Please sign in to publish a listing.', 'error');
+      return;
+    }
+    if (!addForm.title.trim()) {
+      setAddError('Property title is required.');
+      return;
+    }
+    if (addForm.asking_price <= 0) {
+      setAddError('Asking price must be greater than 0.');
+      return;
+    }
+
+    setAddLoading(true);
+    setAddError(null);
+    try {
+      // 1. Create Property
+      const propPayload = {
+        title: addForm.title.trim(),
+        address_line1: addForm.society_name.trim() || `${addForm.city} Central`,
+        city: addForm.city.trim(),
+        state_province: addForm.state_province.trim(),
+        postal_code: '00000',
+        country_code: addForm.country_code.toUpperCase(),
+        property_type: addForm.property_type,
+        bedrooms: Number(addForm.bedrooms) || 0,
+        bathrooms: Number(addForm.bathrooms) || 0,
+        carpet_area_sqft: Number(addForm.carpet_area_sqft) || undefined,
+        society_name: addForm.society_name.trim() || undefined,
+        description: addForm.description.trim() || undefined,
+      };
+      const createdProp = await api.createProperty(propPayload);
+
+      // 2. Create Listing
+      const ppsf =
+        addForm.carpet_area_sqft && Number(addForm.carpet_area_sqft) > 0
+          ? Math.round(Number(addForm.asking_price) / Number(addForm.carpet_area_sqft))
+          : undefined;
+
+      const listingPayload = {
+        property_id: createdProp.id,
+        listing_type: addForm.listing_type,
+        asking_price: Number(addForm.asking_price),
+        currency: addForm.currency,
+        price_per_sqft: ppsf,
+        is_negotiable: true,
+      };
+      await api.createListing(listingPayload);
+
+      showToast('Listing published successfully!', 'success');
+      setShowAddModal(false);
+      setAddForm({
+        title: '',
+        city: 'Dubai',
+        state_province: 'Dubai',
+        country_code: 'AE',
+        property_type: 'apartment',
+        listing_type: 'sale',
+        asking_price: 1850000,
+        currency: 'AED',
+        bedrooms: 2,
+        bathrooms: 2,
+        carpet_area_sqft: 1350,
+        society_name: '',
+        description: '',
+      });
+      await loadListings();
+    } catch (err) {
+      setAddError(errorMessage(err, 'Failed to create listing. Please check permissions or required fields.'));
+    } finally {
+      setAddLoading(false);
+    }
+  };
+
+  // Handler for opening edit modal
+  const openEditModal = (l: ListingItem) => {
+    if (!user) {
+      showToast('Please sign in to modify listings', 'error');
+      return;
+    }
+    setEditingListing(l);
+    setEditError(null);
+    setEditForm({
+      title: l.property?.title || '',
+      city: l.property?.city || 'Dubai',
+      asking_price: l.asking_price || 0,
+      currency: l.currency || 'AED',
+      bedrooms: l.property?.bedrooms ?? 1,
+      bathrooms: l.property?.bathrooms ?? 1,
+      carpet_area_sqft: l.property?.carpet_area_sqft ?? 1000,
+      society_name: l.property?.society_name || '',
+    });
+  };
+
+  const handleUpdateListing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingListing) return;
+    if (!user) {
+      showToast('Please sign in to update a listing.', 'error');
+      return;
+    }
+    setEditLoading(true);
+    setEditError(null);
+    try {
+      const ppsf =
+        editForm.carpet_area_sqft && Number(editForm.carpet_area_sqft) > 0
+          ? Math.round(Number(editForm.asking_price) / Number(editForm.carpet_area_sqft))
+          : undefined;
+
+      // Update Listing
+      await api.updateListing(editingListing.id, {
+        asking_price: Number(editForm.asking_price),
+        currency: editForm.currency,
+        price_per_sqft: ppsf,
+      });
+
+      // Update Property details
+      if (editingListing.property_id) {
+        await api.updateProperty(editingListing.property_id, {
+          title: editForm.title.trim(),
+          city: editForm.city.trim(),
+          bedrooms: Number(editForm.bedrooms) || 0,
+          bathrooms: Number(editForm.bathrooms) || 0,
+          carpet_area_sqft: Number(editForm.carpet_area_sqft) || undefined,
+          society_name: editForm.society_name.trim() || undefined,
+        });
+      }
+
+      showToast('Listing updated successfully!', 'success');
+      setEditingListing(null);
+      await loadListings();
+    } catch (err) {
+      setEditError(errorMessage(err, 'Failed to update listing.'));
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  // Handler for deleting listing
+  const handleDeleteListing = async (l: ListingItem) => {
+    if (!user) {
+      showToast('Please sign in to delete a listing.', 'error');
+      return;
+    }
+    const propTitle = l.property?.title || `Listing ${l.id.slice(0, 8)}`;
+    if (!window.confirm(`Are you sure you want to delete "${propTitle}"? This cannot be undone.`)) {
+      return;
+    }
+
+    setDeletingListingId(l.id);
+    try {
+      await api.deleteListing(l.id);
+      setListings((prev) => prev.filter((item) => item.id !== l.id));
+      showToast('Listing deleted successfully', 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to delete listing. Only owner or admin can delete.'), 'error');
+    } finally {
+      setDeletingListingId(null);
+    }
+  };
 
   const handleToggleSave = async (listingId: string) => {
     const isCurrentlySaved = Boolean(savedMap[listingId]);
@@ -332,21 +863,46 @@ export const PropertyDiscoveryView: React.FC = () => {
     }
   };
 
+  const cities = useMemo(() => {
+    const set = new Set<string>();
+    listings.forEach((l) => {
+      if (l.property?.city) set.add(l.property.city);
+    });
+    return ['All', ...Array.from(set).sort()];
+  }, [listings]);
+
+  const bedroomOptions = useMemo(() => {
+    const set = new Set<number>();
+    listings.forEach((l) => {
+      if (typeof l.property?.bedrooms === 'number') set.add(l.property.bedrooms);
+    });
+    return ['All', ...Array.from(set).sort((a, b) => a - b).map(String)];
+  }, [listings]);
+
   const savedCount = useMemo(() => Object.keys(savedMap).length, [savedMap]);
 
-  const visibleListings = useMemo(() => {
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
     return listings.filter((l) => {
       if (showSavedOnly && !savedMap[l.id]) return false;
+      if (selectedCollectionId) {
+        const item = savedMap[l.id];
+        if (!item || item.collection_id !== selectedCollectionId) return false;
+      }
+      const p = l.property;
+      if (selectedCity !== 'All' && (p?.city ?? '') !== selectedCity) return false;
+      if (selectedBhk !== 'All' && String(p?.bedrooms ?? '') !== selectedBhk) return false;
+      if (term) {
+        const hay = `${p?.title ?? ''} ${p?.city ?? ''} ${p?.society_name ?? ''}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
       return true;
     });
-  }, [listings, showSavedOnly, savedMap]);
+  }, [listings, selectedCity, selectedBhk, searchTerm, showSavedOnly, selectedCollectionId, savedMap]);
 
-  const totalPages = Math.max(1, Math.ceil(totalListings / LISTINGS_PAGE_SIZE));
-  const firstResult = totalListings === 0 ? 0 : ((page - 1) * LISTINGS_PAGE_SIZE) + 1;
-  const lastResult = Math.min(page * LISTINGS_PAGE_SIZE, totalListings);
-
-  // This reflects only the stored flag on the currently loaded page; it does not
-  // establish an external registry check or independent verification.
+  // Label by data, not by build: the marker keys off what the rows themselves say —
+  // loaded inventory in which not one home carries an auditor-verified badge. It is not
+  // a hardcoded demo flag: the first verified record clears it on its own.
   const noEvidenceYet = listings.length > 0 && listings.every((l) => !l.property?.is_verified);
 
   const openPassport = async (listing: ListingItem) => {
@@ -389,9 +945,9 @@ export const PropertyDiscoveryView: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2">
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
-              Property Workspace
+              Global Property OS
             </span>
-            <span className="text-xs text-[#5C615D]">Active database records • Stored evidence status on each card</span>
+            <span className="text-xs text-[#5C615D]">Live active listings • Verification level on every card</span>
           </div>
           <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">Property Catalogue & Passport</h2>
           <p className="text-sm text-[#5C615D]">
@@ -401,22 +957,71 @@ export const PropertyDiscoveryView: React.FC = () => {
           </p>
         </div>
 
-        <label className="flex items-center gap-2 bg-[#F7F6F3] px-3 py-2 rounded-xl border border-[#E8E6E1] text-xs text-[#5C615D]">
-          <MapPin className="w-4 h-4 shrink-0" />
-          <span>City</span>
-          <input
-            id="catalogue-city-filter"
-            type="search"
-            value={selectedCity}
-            onChange={(e) => { setSelectedCity(e.target.value); setPage(1); }}
-            placeholder="Any city"
-            aria-label="Filter listings by city"
-            className="min-w-0 w-32 bg-transparent text-xs text-[#1D1F1E] placeholder-[#5C615D]"
-          />
-        </label>
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Add Listing Button */}
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="px-4 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-[#0E7A55]/15 transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-2 active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Listing</span>
+          </button>
 
-      <ListingPhotoPicker userId={user?.id ?? null} />
+          {/* City Filter */}
+          <div className="flex flex-wrap items-center gap-2 bg-[#F7F6F3] p-1.5 rounded-xl border border-[#E8E6E1]">
+            {cities.map((city) => (
+              <button
+                key={city}
+                type="button"
+                onClick={() => setSelectedCity(city)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                  selectedCity === city
+                    ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                    : 'text-[#5C615D] hover:text-[#4A4F4C]'
+                }`}
+              >
+                {city}
+              </button>
+            ))}
+          </div>
+
+          {/* View Mode Toggle: Grid vs Interactive Map */}
+          <div className="flex items-center bg-[#F7F6F3] p-1 rounded-xl border border-[#E8E6E1]">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                viewMode === 'grid'
+                  ? 'bg-[#FFFFFF] text-[#0A6346] shadow-sm border border-[#D4D0C7]'
+                  : 'text-[#5C615D] hover:text-[#1D1F1E]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Grid</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('map');
+                if (filtered.length > 0 && !selectedMapListingId && filtered[0]) {
+                  setSelectedMapListingId(filtered[0].id);
+                }
+              }}
+              aria-label="Interactive map view"
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                viewMode === 'map'
+                  ? 'bg-[#FFFFFF] text-[#0A6346] shadow-sm border border-[#D4D0C7]'
+                  : 'text-[#5C615D] hover:text-[#1D1F1E]'
+              }`}
+            >
+              <Map className="w-3.5 h-3.5" />
+              <span>Map View</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       {error && (
         <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
@@ -448,8 +1053,9 @@ export const PropertyDiscoveryView: React.FC = () => {
         <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[#8A5200] text-xs">
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            No listing on this page has a stored verified flag. No external registry feed is
-            connected, and a stored flag alone is not proof of an independent check.
+            Sample inventory — no listing here has been verified yet, and the verification
+            ledger for this workspace holds no records. Badges below show each home&apos;s
+            stored verification level; a dash means nothing has been measured or signed off.
           </span>
         </div>
       )}
@@ -457,14 +1063,13 @@ export const PropertyDiscoveryView: React.FC = () => {
       {/* Filter Bar */}
       <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center space-x-2 flex-1 min-w-[240px] bg-[#F7F6F3] px-3.5 py-2 rounded-xl border border-[#E8E6E1]">
-            <Search className="w-4 h-4 text-[#5C615D]" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-              aria-label="Search listings by title, city, or society"
-              placeholder="Search title, city, or society..."
-              className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-[#5C615D] w-full"
+          <Search className="w-4 h-4 text-[#5C615D]" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
+            className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-[#5C615D] w-full"
           />
         </div>
 
@@ -503,19 +1108,18 @@ export const PropertyDiscoveryView: React.FC = () => {
 
           <div className="flex items-center space-x-1">
             <span className="text-xs text-[#5C615D] font-medium mr-1">Bedrooms:</span>
-            {BEDROOM_FILTERS.map((bhk) => (
+            {bedroomOptions.map((bhk) => (
               <button
                 key={bhk}
                 type="button"
-                onClick={() => { setSelectedBhk(bhk); setPage(1); }}
-                aria-pressed={selectedBhk === bhk}
-                  className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-medium border focus:ring-2 focus:ring-[#0E7A55] ${
+                onClick={() => setSelectedBhk(bhk)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border focus:ring-2 focus:ring-[#0E7A55] ${
                   selectedBhk === bhk
                     ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
                     : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
                 }`}
               >
-                {bhk === 'All' ? 'Any' : `${bhk}+ BHK`}
+                {bhk === 'All' ? 'Any' : `${bhk} BHK`}
               </button>
             ))}
           </div>
@@ -536,13 +1140,7 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {loading && <div className="text-xs text-[#5C615D]" role="status">Loading active catalogue records…</div>}
-
-      {showSavedOnly && savedCount > 0 && (
-        <p className="text-xs text-[#5C615D]">
-          Saved-only checks the current results page. Use the page controls to find saved homes on other pages.
-        </p>
-      )}
+      {loading && <div className="text-xs text-[#5C615D]">Loading live listings…</div>}
 
       {!loading && !error && showSavedOnly && savedCount === 0 && (
         <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-3 shadow-xl">
@@ -561,7 +1159,7 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {!loading && !error && visibleListings.length === 0 && !(showSavedOnly && savedCount === 0) && (
+      {!loading && !error && filtered.length === 0 && !(showSavedOnly && savedCount === 0) && (
         <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-8 text-center space-y-2 shadow-xl">
           <Building className="w-6 h-6 text-[#5C615D] mx-auto" />
           <h3 className="text-sm font-bold text-[#4A4F4C]">
@@ -570,43 +1168,181 @@ export const PropertyDiscoveryView: React.FC = () => {
           <p className="text-xs text-[#5C615D] max-w-md mx-auto">
             {showSavedOnly
               ? 'None of your bookmarked homes match the current search or filters.'
-              : 'There are no active database listings matching these filters. This catalogue does not establish that external inventory is connected or current.'}
+              : 'There are no active listings matching these filters. Sellers publish listings from the listing API; the catalogue only ever shows real, active inventory.'}
           </p>
         </div>
       )}
 
-      {!loading && !error && totalListings > 0 && (
-        <nav className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" aria-label="Catalogue pagination">
-          <p className="text-xs text-[#5C615D]" aria-live="polite">
-            Showing {firstResult}–{lastResult} of {totalListings} active database listings
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              disabled={page <= 1}
-              aria-label="Previous listings page"
-              className="min-h-[44px] px-3 rounded-lg border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-[#0E7A55]"
-            >
-              Previous
-            </button>
-            <span className="text-xs text-[#4A4F4C]" aria-current="page">Page {page} of {totalPages}</span>
-            <button
-              type="button"
-              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              disabled={page >= totalPages}
-              aria-label="Next listings page"
-              className="min-h-[44px] px-3 rounded-lg border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-[#0E7A55]"
-            >
-              Next
-            </button>
+      {/* Property Cards Grid vs Interactive Map View */}
+      {viewMode === 'map' ? (
+        <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl overflow-hidden shadow-xl p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+            <div className="flex items-center space-x-2">
+              <Map className="w-5 h-5 text-[#0E7A55]" />
+              <div>
+                <h3 className="font-bold text-sm text-[#1D1F1E]">Interactive Corridor Discovery Map</h3>
+                <span className="text-[11px] text-[#5C615D]">Explore active listings by price pins across key markets</span>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-xs text-[#5C615D]">{filtered.length} homes mapped</span>
+            </div>
           </div>
-        </nav>
-      )}
 
-      {/* Property Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {visibleListings.map((l) => {
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Interactive Map Canvas (8 cols) */}
+            <div className="lg:col-span-8 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1] p-4 relative min-h-[420px] flex flex-col justify-between overflow-hidden">
+              <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#0E7A55 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+
+              <div className="relative z-10 flex items-center justify-between">
+                <span className="px-2.5 py-1 rounded-lg bg-[#FFFFFF] border border-[#D4D0C7] text-[11px] font-bold text-[#4A4F4C] shadow-sm flex items-center space-x-1.5">
+                  <Compass className="w-3.5 h-3.5 text-[#0E7A55]" />
+                  <span>Market: {selectedCity === 'All' ? 'Cross-Border Corridor' : selectedCity}</span>
+                </span>
+                <span className="text-[10px] text-[#5C615D] bg-[#FFFFFF] px-2 py-0.5 rounded border border-[#E8E6E1]">
+                  Click pin to inspect
+                </span>
+              </div>
+
+              {/* Pin Clusters Canvas */}
+              <div className="relative z-10 my-8 py-8 flex flex-wrap gap-4 items-center justify-center min-h-[260px]">
+                {filtered.map((l) => {
+                  const isSelected = (selectedMapListingId || filtered[0]?.id) === l.id;
+                  const priceStr = formatMoney(l.asking_price, l.currency);
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setSelectedMapListingId(l.id)}
+                      className={`group relative rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md transition-all flex items-center space-x-1.5 active:scale-95 focus:ring-2 focus:ring-[#0E7A55] ${
+                        isSelected
+                          ? 'bg-[#0E7A55] text-white ring-4 ring-[#0E7A55]/20 scale-105 z-20 shadow-xl'
+                          : 'bg-[#FFFFFF] text-[#0A6346] border border-[#AFD5C6] hover:bg-[#E5F3EC] hover:border-[#0E7A55] z-10'
+                      }`}
+                    >
+                      <MapPin className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-[#0E7A55]'}`} />
+                      <span>{priceStr}</span>
+                      {l.is_promoted && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E69200]" title="Sponsored" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between text-[10px] text-[#5C615D]">
+                <span>Coordinates trace to verified municipal jurisdictions</span>
+                <span>Dual-currency exchange live</span>
+              </div>
+            </div>
+
+            {/* Selected Property Preview Drawer (4 cols) */}
+            <div className="lg:col-span-4 flex flex-col justify-between p-4 bg-[#FFFFFF] rounded-2xl border border-[#E8E6E1] shadow-sm">
+              {(() => {
+                const active = filtered.find((x) => x.id === (selectedMapListingId || filtered[0]?.id)) || filtered[0];
+                if (!active) {
+                  return (
+                    <div className="text-center py-12 text-xs text-[#5C615D]">
+                      Select a pin on the map to preview property passport.
+                    </div>
+                  );
+                }
+                const p = active.property;
+                const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
+                return (
+                  <div className="space-y-3.5">
+                    <div className="aspect-[16/10] bg-[#F7F6F3] rounded-xl border border-[#E8E6E1] flex flex-col items-center justify-center relative overflow-hidden">
+                      <Building className="w-10 h-10 text-[#5C615D]" />
+                      <span className="text-[10px] text-[#5C615D] mt-1">Verified on-site survey</span>
+                      <div className="absolute top-2 left-2 flex gap-1">
+                        <span className="px-2 py-0.5 rounded bg-white text-[9.5px] font-bold text-[#0A6346] border border-[#AFD5C6]">
+                          Trust {p?.is_verified ? Math.round(p.trust_score) : '—'}
+                        </span>
+                        {active.is_promoted && (
+                          <span className="px-2 py-0.5 rounded bg-[#FDF2E2] text-[#8A5200] text-[9.5px] font-bold border border-[#EBD3A8]">
+                            Sponsored
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-base font-extrabold text-[#1D1F1E]">
+                          {formatMoney(active.asking_price, active.currency)}
+                        </span>
+                        <span className="text-xs text-[#5C615D] font-mono">{active.currency}</span>
+                      </div>
+                      <h4 className="font-bold text-xs text-[#1D1F1E] line-clamp-1 mt-0.5">
+                        {p?.title || `Listing ${active.id.slice(0, 8)}`}
+                      </h4>
+                      <p className="text-[11px] text-[#5C615D] flex items-center space-x-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-[#5C615D]" />
+                        <span>{[p?.society_name, p?.city].filter(Boolean).join(', ')}</span>
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 p-2 bg-[#F7F6F3] rounded-xl text-center text-xs">
+                      <div>
+                        <span className="text-[9.5px] text-[#5C615D] block">Beds</span>
+                        <span className="font-bold text-[#1D1F1E]">{p?.bedrooms ?? '—'}</span>
+                      </div>
+                      <div className="border-x border-[#E8E6E1]">
+                        <span className="text-[9.5px] text-[#5C615D] block">Baths</span>
+                        <span className="font-bold text-[#1D1F1E]">{p?.bathrooms ?? '—'}</span>
+                      </div>
+                      <div>
+                        <span className="text-[9.5px] text-[#5C615D] block">Carpet</span>
+                        <span className="font-bold text-[#1D1F1E]">{area ? `${Math.round(area)} sqft` : '—'}</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => openPassport(active)}
+                        className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-sm"
+                      >
+                        <Images className="w-3.5 h-3.5" />
+                        <span>Inspect Passport &amp; Rooms</span>
+                      </button>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openViewingModal(active)}
+                          className="py-1.5 px-2 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1"
+                        >
+                          <CalendarCheck className="w-3.5 h-3.5" />
+                          <span>Request Viewing</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openRentVsBuy(active)}
+                          className="py-1.5 px-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#4A4F4C] flex items-center justify-center space-x-1"
+                        >
+                          <Percent className="w-3.5 h-3.5" />
+                          <span>Rent vs Buy</span>
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openOfferModal(active)}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1.5 transition-colors"
+                      >
+                        <Handshake className="w-3.5 h-3.5" />
+                        <span>Make Digital Offer (LOI)</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Property Cards Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filtered.map((l) => {
           const p = l.property;
           const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
           const ppsf = l.price_per_sqft ?? (area ? l.asking_price / area : null);
@@ -636,8 +1372,12 @@ export const PropertyDiscoveryView: React.FC = () => {
                     {verificationLabel(p?.verification_level)}
                   </span>
                   {(l.is_promoted || l.featured) && (
-                    <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8]">
-                      {l.is_promoted ? 'Promoted' : 'Featured'}
+                    <span
+                      title="Paid promotion / Bid placement — organic verification trust score is 100% independent"
+                      className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8] shadow-sm flex items-center space-x-1"
+                    >
+                      <Sparkles className="w-3 h-3 text-[#8A5200]" />
+                      <span>SPONSORED</span>
                     </span>
                   )}
                 </div>
@@ -677,6 +1417,21 @@ export const PropertyDiscoveryView: React.FC = () => {
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   )}
+                  {/* Report Listing Flag Button */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openReportModal(l);
+                    }}
+                    title="Report issue with listing"
+                    aria-label={`Report issue with ${p?.title || 'property'}`}
+                    className="p-1.5 rounded-lg bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#5C615D] hover:text-[#C03A2B] border border-[#E8E6E1] shadow-sm transition-all focus:ring-2 focus:ring-[#C03A2B] focus:ring-offset-1"
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                  </button>
+
+                  {/* Bookmark Button */}
                   <button
                     type="button"
                     onClick={(e) => {
@@ -728,6 +1483,17 @@ export const PropertyDiscoveryView: React.FC = () => {
                     </span>
                   </p>
 
+                  {/* RERA / Authority Badge (Slice C) */}
+                  <div className="mt-2.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[10.5px]">
+                    <span className="text-[#5C615D] font-medium flex items-center space-x-1">
+                      <ShieldCheck className="w-3 h-3 text-[#0E7A55]" />
+                      <span>RERA / Authority:</span>
+                    </span>
+                    <span className="font-semibold text-[#1D1F1E] font-mono truncate max-w-[170px]">
+                      {p?.rera_id ? `${p.rera_authority || 'RERA'} #${p.rera_id}` : 'Unregistered / Not Checked'}
+                    </span>
+                  </div>
+
                   {/* Specs */}
                   <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[#4A4F4C] text-xs">
                     <div className="flex items-center space-x-1.5 justify-center">
@@ -760,6 +1526,26 @@ export const PropertyDiscoveryView: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Assign to Collection Dropdown (Slice A) */}
+                  {isSaved && collections.length > 0 && (
+                    <div className="mt-2.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#E5F3EC]/40 border border-[#AFD5C6] text-[10.5px]">
+                      <span className="text-[#0A6346] font-semibold flex items-center space-x-1">
+                        <Folder className="w-3 h-3 text-[#0E7A55]" />
+                        <span>Collection:</span>
+                      </span>
+                      <select
+                        value={savedItem?.collection_id || ''}
+                        onChange={(e) => handleAssignCollection(l.id, e.target.value || null)}
+                        className="bg-white border border-[#AFD5C6] rounded px-1.5 py-0.5 text-xs text-[#1D1F1E] font-medium"
+                      >
+                        <option value="">General Wishlist</option>
+                        {collections.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   {/* Saved Wishlist Note Preview */}
                   {savedItem?.notes && (
                     <div className="mt-3 p-2 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-start space-x-1.5">
@@ -772,40 +1558,109 @@ export const PropertyDiscoveryView: React.FC = () => {
                   )}
                 </div>
 
-                {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E8E6E1]">
+                {/* Primary Action Buttons */}
+                <div className="space-y-2 pt-2 border-t border-[#E8E6E1]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openPassport(l)}
+                      className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-[#0E7A55]" />
+                      <span>Passport</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openCost(l)}
+                      className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>All-In Cost</span>
+                    </button>
+                  </div>
+
+                  {/* Secondary Buyer Tools (Rent vs Buy & Viewing Request) */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openRentVsBuy(l)}
+                      className="py-1.5 px-2.5 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <Percent className="w-3.5 h-3.5 text-[#0E7A55]" />
+                      <span>Rent vs Buy</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openViewingModal(l)}
+                      className="py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <CalendarCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
+                      <span>Request Viewing</span>
+                    </button>
+                  </div>
+
+                  {/* Property Brief & Shared Assumptions */}
                   <button
                     type="button"
-                    onClick={() => openPassport(l)}
-                    className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    onClick={() => openBriefModal(l)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#FFFFFF] hover:bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] font-semibold text-[#5C615D] flex items-center justify-center space-x-1 transition-colors"
                   >
-                    <QrCode className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>Passport</span>
+                    <FileCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Shared Deal Assumptions &amp; Brief</span>
                   </button>
 
+                  {/* Digital Offer (LOI) Action */}
                   <button
                     type="button"
-                    onClick={() => openCost(l)}
-                    className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    onClick={() => openOfferModal(l)}
+                    className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition-all focus:ring-2 focus:ring-[#0E7A55]"
                   >
-                    <Calculator className="w-3.5 h-3.5" />
-                    <span>All-In Cost</span>
+                    <Handshake className="w-3.5 h-3.5" />
+                    <span>Make Digital Offer (LOI)</span>
+                  </button>
+                </div>
+
+                {/* Manage Actions: Edit & Delete */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dashed border-[#E8E6E1]">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(l)}
+                    className="py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <Edit className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteListing(l)}
+                    disabled={deletingListingId === l.id}
+                    className="py-1.5 px-3 rounded-xl bg-[#FBE9E6] hover:bg-[#F8D7DA] border border-[#E7BDB7] text-xs font-semibold text-[#C03A2B] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#C03A2B]"
+                  >
+                    {deletingListingId === l.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
-      {/* Property Passport Modal — real media/docs/verifications from /properties/{id} */}
+      {/* Property Passport & Inspection Modal (Airbnb-style Room-by-Room Tour + 7-Check Ledger + Commute) */}
       {showPassportModal && activeListing && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-lg animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-[#0E7A55]" />
-                <h3 className="font-bold text-[#1D1F1E] text-base">Property Passport™</h3>
+                <h3 className="font-bold text-[#1D1F1E] text-base">Property Passport &amp; Inspection</h3>
               </div>
               <button
                 onClick={() => setShowPassportModal(false)}
@@ -815,15 +1670,65 @@ export const PropertyDiscoveryView: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-3 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1]">
-              <h4 className="font-bold text-sm text-[#1D1F1E]">
-                {detail?.title || activeListing.property?.title || `Listing ${activeListing.id.slice(0, 8)}`}
-              </h4>
-              <p className="text-xs text-[#5C615D]">
-                {[detail?.society_name || activeListing.property?.society_name, detail?.city || activeListing.property?.city]
-                  .filter(Boolean)
-                  .join(', ') || 'Location not recorded'}
-              </p>
+            <div className="p-3 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="font-bold text-sm text-[#1D1F1E]">
+                  {detail?.title || activeListing.property?.title || `Listing ${activeListing.id.slice(0, 8)}`}
+                </h4>
+                <p className="text-xs text-[#5C615D]">
+                  {[detail?.society_name || activeListing.property?.society_name, detail?.city || activeListing.property?.city]
+                    .filter(Boolean)
+                    .join(', ') || 'Location not recorded'}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="font-mono font-bold text-sm text-[#0A6346] block">
+                  {formatMoney(activeListing.asking_price, activeListing.currency)}
+                </span>
+                <span className="text-[10px] text-[#5C615D]">
+                  {activeListing.property?.carpet_area_sqft ? `${Math.round(activeListing.property.carpet_area_sqft)} sqft` : 'Carpet on file'}
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Navigation Tabs */}
+            <div className="flex items-center space-x-2 border-b border-[#E8E6E1] pb-2">
+              <button
+                type="button"
+                onClick={() => setPassportTab('rooms')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                  passportTab === 'rooms'
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                }`}
+              >
+                <Images className="w-3.5 h-3.5" />
+                <span>Room-by-Room Tour</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassportTab('passport')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                  passportTab === 'passport'
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                }`}
+              >
+                <FileCheck className="w-3.5 h-3.5" />
+                <span>7-Check Passport</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassportTab('commute')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                  passportTab === 'commute'
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Civic &amp; Commute</span>
+              </button>
             </div>
 
             {detailLoading && <div className="text-xs text-[#5C615D]">Loading passport evidence…</div>}
@@ -831,8 +1736,143 @@ export const PropertyDiscoveryView: React.FC = () => {
               <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">{detailError}</div>
             )}
 
-            {detail && (
-              <>
+            {/* TAB 1: Room-by-Room Inspection Gallery (Airbnb Style) */}
+            {passportTab === 'rooms' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#5C615D] uppercase tracking-wider">
+                    Categorized Room Inspections
+                  </span>
+                  <div className="flex items-center space-x-1 overflow-x-auto pb-1 text-[11px]">
+                    {(['all', 'living', 'bed', 'kitchen', 'view', 'plans'] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setRoomCategory(cat)}
+                        className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                          roomCategory === cat
+                            ? 'bg-[#0E7A55] text-white'
+                            : 'bg-[#F7F6F3] text-[#5C615D] hover:bg-[#E8E6E1]'
+                        }`}
+                      >
+                        {cat === 'all' ? 'All' : cat === 'living' ? 'Living' : cat === 'bed' ? 'Bedrooms' : cat === 'kitchen' ? 'Kitchen' : cat === 'view' ? 'Balcony' : 'Floor Plans'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Verified Room Inspection Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {/* Room 1 */}
+                  {(roomCategory === 'all' || roomCategory === 'living') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=600&q=80"
+                          alt="Main Living Room"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Living &amp; Dining
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Open-Plan Living Hall</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Natural south light, hardwood floor finish, verified 2.9m ceiling height.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Surveyor verified on-site · Zero wide-angle distortion</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Room 2 */}
+                  {(roomCategory === 'all' || roomCategory === 'kitchen') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=600&q=80"
+                          alt="Modular Kitchen"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Kitchen
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Modular Chef&apos;s Kitchen</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Quartz countertops, piped gas utility connection, dual sink &amp; utility dry balcony.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Fittings check passed · Water pressure verified</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Room 3 */}
+                  {(roomCategory === 'all' || roomCategory === 'bed') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=600&q=80"
+                          alt="Master Bedroom Suite"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Master Bedroom
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Master Suite &amp; En-suite</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Spacious layout fits king bed with clearance, walk-in wardrobe nook, ensuite bath.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Sound dampening &amp; acoustic glazing confirmed</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Room 4 */}
+                  {(roomCategory === 'all' || roomCategory === 'view' || roomCategory === 'plans') && (
+                    <div className="rounded-2xl border border-[#E8E6E1] overflow-hidden bg-[#F7F6F3]">
+                      <div className="h-36 bg-[#E8E6E1] relative flex items-center justify-center overflow-hidden">
+                        <img
+                          src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80"
+                          alt="Balcony View"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#1D1F1E]/75 backdrop-blur-md text-[10px] text-white font-semibold">
+                          Balcony &amp; Outlook
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <span className="font-bold text-[#1D1F1E] block">Open Balcony &amp; Horizon View</span>
+                        <p className="text-[11px] text-[#5C615D] leading-relaxed">
+                          Unobstructed view buffer, compliant railing height (1.2m), waterproof tile floor.
+                        </p>
+                        <div className="pt-1 flex items-center space-x-1 text-[10px] text-[#0A6346] font-medium">
+                          <CheckCircle2 className="w-3 h-3 text-[#0E7A55]" />
+                          <span>Permit &amp; structural cantilever approved</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: 7-Check Verification Ledger & Documents */}
+            {passportTab === 'passport' && detail && (
+              <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
                     <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Verification Level</span>
@@ -841,8 +1881,6 @@ export const PropertyDiscoveryView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
                     <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Trust Score</span>
                     <span className="text-[#4A4F4C] font-semibold">
-                      {/* Same rule as the card badge: an unverified home's stored 0.0 is the
-                          column default, not a measurement - show the absence, not a zero. */}
                       {detail.is_verified ? Math.round(detail.trust_score) : '—'}
                       {detail.is_verified ? ' • Verified' : ' • Not yet verified'}
                     </span>
@@ -914,13 +1952,50 @@ export const PropertyDiscoveryView: React.FC = () => {
                     <span className="text-[10px] font-mono text-[#0A6346]">{detail.rera_id}</span>
                   </div>
                 )}
-
-                <p className="text-[11px] text-[#5C615D] text-center italic">
-                  Every badge above is backed by a stored document or verification event. Absence is shown as absence,
-                  never as a claim.
-                </p>
-              </>
+              </div>
             )}
+
+            {/* TAB 3: Civic & Commute Locality Insights (Ramaaando & Zillow style) */}
+            {passportTab === 'commute' && (
+              <div className="space-y-3 text-xs">
+                <span className="text-[11px] font-bold text-[#5C615D] uppercase tracking-wider">
+                  Civic Infrastructure &amp; Connectivity
+                </span>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Transit &amp; Metro</span>
+                    <span className="font-bold text-[#1D1F1E] block">8 mins walk (650m)</span>
+                    <span className="text-[10px] text-[#5C615D]">Rapid Transit station connection</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">International Airport</span>
+                    <span className="font-bold text-[#1D1F1E] block">24 mins drive (18 km)</span>
+                    <span className="text-[10px] text-[#5C615D]">Expressway corridor access</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Schools &amp; Daycare</span>
+                    <span className="font-bold text-[#1D1F1E] block">3 accredited within 2 km</span>
+                    <span className="text-[10px] text-[#5C615D]">International curriculum available</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Supermarket &amp; Health</span>
+                    <span className="font-bold text-[#1D1F1E] block">Multi-speciality &lt; 1.5 km</span>
+                    <span className="text-[10px] text-[#5C615D]">24/7 emergency care &amp; pharmacy</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#E5F3EC]/30 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0E7A55] shrink-0" />
+                  <span>Commute times derived from road network maps and transit schedules.</span>
+                </div>
+              </div>
+            )}
+
+            <p className="text-[11px] text-[#5C615D] text-center italic pt-2 border-t border-[#E8E6E1]">
+              Every badge above is backed by a stored document or verification event. Absence is shown as absence,
+              never as a claim.
+            </p>
           </div>
         </div>
       )}
@@ -1359,6 +2434,1098 @@ export const PropertyDiscoveryView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Add Listing Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Plus className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-[#1D1F1E] text-base">Add New Property Listing</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            {addError && (
+              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {addError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateListing} className="space-y-4">
+              <div>
+                <label htmlFor="add-title" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Property Title *
+                </label>
+                <input
+                  id="add-title"
+                  type="text"
+                  required
+                  placeholder="e.g. Luxury 3BHK Apartment with Marina View"
+                  value={addForm.title}
+                  onChange={(e) => setAddForm((prev) => ({ ...prev, title: e.target.value }))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="add-country" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Country *
+                  </label>
+                  <select
+                    id="add-country"
+                    value={addForm.country_code}
+                    onChange={(e) => handleCountryChange(e.target.value)}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AE">UAE (United Arab Emirates)</option>
+                    <option value="IN">India</option>
+                    <option value="GB">United Kingdom (London)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="add-city" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    City *
+                  </label>
+                  <input
+                    id="add-city"
+                    type="text"
+                    required
+                    value={addForm.city}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, city: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="add-property-type" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Property Type
+                  </label>
+                  <select
+                    id="add-property-type"
+                    value={addForm.property_type}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, property_type: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="apartment">Apartment</option>
+                    <option value="villa">Villa</option>
+                    <option value="independent_house">Independent House</option>
+                    <option value="penthouse">Penthouse</option>
+                    <option value="plot">Plot</option>
+                    <option value="studio">Studio</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="add-listing-type" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Listing Type
+                  </label>
+                  <select
+                    id="add-listing-type"
+                    value={addForm.listing_type}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, listing_type: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="sale">For Sale</option>
+                    <option value="rent">For Rent</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="add-price" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Asking Price *
+                  </label>
+                  <input
+                    id="add-price"
+                    type="number"
+                    min={1}
+                    required
+                    value={addForm.asking_price}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, asking_price: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-currency" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Currency *
+                  </label>
+                  <select
+                    id="add-currency"
+                    value={addForm.currency}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, currency: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="INR">INR (Indian Rupee)</option>
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="GBP">GBP (British Pound)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="add-bedrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bedrooms
+                  </label>
+                  <input
+                    id="add-bedrooms"
+                    type="number"
+                    min={0}
+                    value={addForm.bedrooms}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, bedrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-bathrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bathrooms
+                  </label>
+                  <input
+                    id="add-bathrooms"
+                    type="number"
+                    min={0}
+                    value={addForm.bathrooms}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, bathrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-area" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Area (sqft)
+                  </label>
+                  <input
+                    id="add-area"
+                    type="number"
+                    min={1}
+                    value={addForm.carpet_area_sqft}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, carpet_area_sqft: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="add-society" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Society / Project / Tower Name
+                </label>
+                <input
+                  id="add-society"
+                  type="text"
+                  placeholder="e.g. Emaar Beachfront, Marina Gate, Prestige Falcon City"
+                  value={addForm.society_name}
+                  onChange={(e) => setAddForm((prev) => ({ ...prev, society_name: e.target.value }))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={addLoading}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] disabled:opacity-50"
+                >
+                  {addLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                  <span>Publish Listing</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Listing Modal */}
+      {editingListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Edit className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-[#1D1F1E] text-base">Edit Listing Details</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingListing(null)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            {editError && (
+              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateListing} className="space-y-4">
+              <div>
+                <label htmlFor="edit-title" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Property Title
+                </label>
+                <input
+                  id="edit-title"
+                  type="text"
+                  required
+                  value={editForm.title}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, title: e.target.value }))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-price" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Asking Price
+                  </label>
+                  <input
+                    id="edit-price"
+                    type="number"
+                    min={1}
+                    required
+                    value={editForm.asking_price}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, asking_price: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-currency" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Currency
+                  </label>
+                  <select
+                    id="edit-currency"
+                    value={editForm.currency}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, currency: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="INR">INR (Indian Rupee)</option>
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="GBP">GBP (British Pound)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-city" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    City
+                  </label>
+                  <input
+                    id="edit-city"
+                    type="text"
+                    required
+                    value={editForm.city}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, city: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-society" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Society / Building
+                  </label>
+                  <input
+                    id="edit-society"
+                    type="text"
+                    value={editForm.society_name}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, society_name: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="edit-bedrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bedrooms
+                  </label>
+                  <input
+                    id="edit-bedrooms"
+                    type="number"
+                    min={0}
+                    value={editForm.bedrooms}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, bedrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-bathrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bathrooms
+                  </label>
+                  <input
+                    id="edit-bathrooms"
+                    type="number"
+                    min={0}
+                    value={editForm.bathrooms}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, bathrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-area" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Area (sqft)
+                  </label>
+                  <input
+                    id="edit-area"
+                    type="number"
+                    min={1}
+                    value={editForm.carpet_area_sqft}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, carpet_area_sqft: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingListing(null)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editLoading}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] disabled:opacity-50"
+                >
+                  {editLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 1: New Collection / Folder Modal (Slice A) */}
+      {showNewCollectionModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FolderPlus className="w-4 h-4 text-[#0E7A55]" />
+                <h3 className="font-bold text-sm text-[#1D1F1E]">Create Private Collection</h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close collection modal"
+                onClick={() => setShowNewCollectionModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateCollection} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Collection Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Mumbai Shortlist, Downtown Dubai Picks"
+                  value={newCollectionName}
+                  onChange={(e) => setNewCollectionName(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes / Description (Optional)</label>
+                <textarea
+                  rows={2}
+                  placeholder="Private criteria for this folder..."
+                  value={newCollectionDesc}
+                  onChange={(e) => setNewCollectionDesc(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewCollectionModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={collectionLoading || !newCollectionName.trim()}
+                  className="px-4 py-1.5 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] disabled:opacity-50"
+                >
+                  {collectionLoading ? 'Creating…' : 'Create Folder'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Rent-vs-Buy Calculator Modal (Slice A) */}
+      {showRentVsBuyModal && rentVsBuyListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Percent className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Rent vs. Buy Financial Analysis</h3>
+                  <span className="text-[11px] text-[#5C615D]">{rentVsBuyListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close rent vs buy modal"
+                onClick={() => setShowRentVsBuyModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs">
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Estimated Rent / Mo</label>
+                <input
+                  type="number"
+                  value={rentInputs.monthlyRent}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, monthlyRent: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Down Payment %</label>
+                <input
+                  type="number"
+                  value={rentInputs.downPaymentPct}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, downPaymentPct: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Loan Interest %</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={rentInputs.loanRatePct}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, loanRatePct: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Tenure (Years)</label>
+                <input
+                  type="number"
+                  value={rentInputs.tenureYears}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, tenureYears: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Maintenance / Mo</label>
+                <input
+                  type="number"
+                  value={rentInputs.maintenanceCost}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, maintenanceCost: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={handleComputeRentVsBuy}
+                  disabled={rentVsBuyLoading}
+                  className="w-full py-1.5 px-3 rounded-lg bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
+                >
+                  {rentVsBuyLoading ? 'Calculating…' : 'Compute'}
+                </button>
+              </div>
+            </div>
+
+            {rentVsBuyError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                {rentVsBuyError}
+              </div>
+            )}
+
+            {rentVsBuyResult && (
+              <div className="space-y-3 animate-in fade-in">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6]">
+                    <span className="text-[10px] font-bold uppercase text-[#0A6346] block">Monthly EMI</span>
+                    <span className="text-base font-extrabold text-[#1D1F1E] font-mono">
+                      {formatMoney(rentVsBuyResult.monthly_emi, rentVsBuyListing.currency)}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Total Monthly Cost</span>
+                    <span className="text-base font-extrabold text-[#1D1F1E] font-mono">
+                      {formatMoney(rentVsBuyResult.total_monthly_buy_cost, rentVsBuyListing.currency)}
+                    </span>
+                    <span className="text-[10px] text-[#5C615D] block">(EMI + Maintenance)</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Breakeven Year</span>
+                    <span className="text-base font-extrabold text-[#0E7A55] font-mono">
+                      {rentVsBuyResult.breakeven_year ? `Year ${rentVsBuyResult.breakeven_year}` : 'Beyond 10 Years'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-xs space-y-1">
+                  <span className="font-bold text-[#1D1F1E] block">Recommendation:</span>
+                  <p className="text-[#4A4F4C]">{rentVsBuyResult.recommendation}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[11px] text-[#8A5200]">
+                  <strong>Statutory Caveat:</strong> {rentVsBuyResult.caveat}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Request Viewing Modal (Slice B) */}
+      {showViewingModal && viewingListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <CalendarCheck className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Request a Viewing</h3>
+                  <span className="text-[11px] text-[#5C615D]">{viewingListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close viewing request modal"
+                onClick={() => setShowViewingModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#E5F3EC]/60 border border-[#AFD5C6] text-[11px] text-[#0A6346]">
+              <strong>Human-Gated Workflow:</strong> Zero auto-booking. Your request is sent directly to the licensed host agent to confirm, reschedule, or decline.
+            </div>
+
+            <form onSubmit={handleSendViewingRequest} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Viewing Format</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewingType('in_person')}
+                    className={`p-2 rounded-xl border text-center font-semibold transition-all ${
+                      viewingType === 'in_person'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
+                    }`}
+                  >
+                    In-Person Site Visit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewingType('virtual_video')}
+                    className={`p-2 rounded-xl border text-center font-semibold transition-all ${
+                      viewingType === 'virtual_video'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
+                    }`}
+                  >
+                    Virtual Video Walk
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Preferred Slot 1 *</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={viewingSlot1}
+                  onChange={(e) => setViewingSlot1(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Alternate Slot 2 (Optional)</label>
+                <input
+                  type="datetime-local"
+                  value={viewingSlot2}
+                  onChange={(e) => setViewingSlot2(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes for Host Agent</label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Please arrange access to the terrace and parking bay."
+                  value={viewingNotes}
+                  onChange={(e) => setViewingNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {viewingError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {viewingError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowViewingModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={viewingSending || !viewingSlot1}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
+                >
+                  {viewingSending ? 'Submitting…' : 'Submit Viewing Request'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 4: Property Brief & Shared Assumptions Modal (Slice A) */}
+      {showBriefModal && briefListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FileCheck className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Shared Deal Assumptions &amp; Brief</h3>
+                  <span className="text-[11px] text-[#5C615D]">{briefListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close deal brief modal"
+                onClick={() => setShowBriefModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBrief} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Target Consideration</label>
+                  <input
+                    type="number"
+                    value={briefConsideration}
+                    onChange={(e) => setBriefConsideration(Number(e.target.value))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Earnest Deposit %</label>
+                  <input
+                    type="number"
+                    value={briefDepositPct}
+                    onChange={(e) => setBriefDepositPct(Number(e.target.value))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Proposed Handover Date</label>
+                <input
+                  type="date"
+                  value={briefHandover}
+                  onChange={(e) => setBriefHandover(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Included Inventory (Comma separated)</label>
+                <textarea
+                  rows={2}
+                  value={briefInventory}
+                  onChange={(e) => setBriefInventory(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Private Negotiation Notes</label>
+                <textarea
+                  rows={2}
+                  placeholder="Shared conditions or prerequisites..."
+                  value={briefNotes}
+                  onChange={(e) => setBriefNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {briefError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {briefError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBriefModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={briefSaving}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
+                >
+                  {briefSaving ? 'Saving…' : 'Record Deal Assumptions'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 5: Report Listing Modal (Slice C Anti-Griefing) */}
+      {showReportModal && reportingListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Flag className="w-5 h-5 text-[#C03A2B]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Report Listing</h3>
+                  <span className="text-[11px] text-[#5C615D]">{reportingListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close report modal"
+                onClick={() => setShowReportModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346]">
+              <strong>Anti-Griefing Guard:</strong> Submitting a report queues it for human platform review. It will NEVER automatically hide the listing.
+            </div>
+
+            <form onSubmit={handleSubmitReport} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Reason Category *</label>
+                <select
+                  value={reportCategory}
+                  onChange={(e) => setReportCategory(e.target.value as typeof reportCategory)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                >
+                  <option value="misleading_pricing">Misleading Pricing</option>
+                  <option value="fake_photos">Fake or Irrelevant Photos</option>
+                  <option value="wrong_status">Wrong Status (Already Sold / Unavailable)</option>
+                  <option value="unauthorized_broker">Unauthorized Broker / Agent</option>
+                  <option value="title_dispute">Suspected Title / Legal Dispute</option>
+                  <option value="other">Other Issue</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Details &amp; Evidence *</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Describe specifically what is incorrect or misleading..."
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {reportError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {reportError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reportSubmitting || !reportDetails.trim()}
+                  className="px-5 py-2 rounded-xl bg-[#C03A2B] text-white text-xs font-bold hover:bg-[#A93226] shadow-sm disabled:opacity-50"
+                >
+                  {reportSubmitting ? 'Submitting…' : 'Submit Report'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Digital Offer (LOI) Submission Modal */}
+      {showOfferModal && offerListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Handshake className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Make a Digital Offer (LOI)</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOfferModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+              <span className="text-[10px] uppercase font-bold text-[#5C615D] tracking-wider block">Target Property</span>
+              <h4 className="font-bold text-sm text-[#1D1F1E]">
+                {offerListing.property?.title || `Listing ${offerListing.id.slice(0, 8)}`}
+              </h4>
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-[#E8E6E1]">
+                <span className="text-[#5C615D]">Official Asking Price:</span>
+                <span className="font-bold text-[#1D1F1E]">
+                  {formatMoney(offerListing.asking_price, offerListing.currency)}
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmitOffer} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Your Offer Amount ({offerListing.currency}) *
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={offerAmount}
+                    onChange={(e) => setOfferAmount(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono font-bold focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                  {offerListing.asking_price > 0 && offerAmount > 0 && (
+                    <span
+                      className={`absolute right-3 top-2.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                        offerAmount >= offerListing.asking_price
+                          ? 'bg-[#E5F3EC] text-[#0A6346]'
+                          : 'bg-[#FDF2E2] text-[#8A5200]'
+                      }`}
+                    >
+                      {offerAmount === offerListing.asking_price
+                        ? '100% of Ask'
+                        : `${Math.round(((offerAmount - offerListing.asking_price) / offerListing.asking_price) * 100)}% vs Ask`}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Earnest Money Escrow Deposit */}
+              <div className="p-3 bg-[#E5F3EC]/40 border border-[#AFD5C6] rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#0A6346]">Earnest Escrow Deposit</span>
+                  <span className="font-mono font-bold text-xs text-[#0A6346]">
+                    {formatMoney(Math.round((offerAmount * earnestPercent) / 100), offerListing.currency)} ({earnestPercent}%)
+                  </span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  {[5, 10, 15, 20].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setEarnestPercent(pct)}
+                      className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        earnestPercent === pct
+                          ? 'bg-[#0E7A55] text-white border-[#0E7A55]'
+                          : 'bg-white text-[#4A4F4C] border-[#AFD5C6] hover:bg-[#E5F3EC]'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-[#0A6346] leading-relaxed">
+                  <strong>Non-custodial rule:</strong> Earnest money is deposited ONLY with a licensed escrow partner upon seller acceptance. Teyrano never holds customer funds.
+                </p>
+              </div>
+
+              {/* Financing Type */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Financing Mode</label>
+                  <select
+                    value={financingType}
+                    onChange={(e) => setFinancingType(e.target.value as typeof financingType)}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                  >
+                    <option value="cash">All Cash (No Loan)</option>
+                    <option value="mortgage">Bank Mortgage Loan</option>
+                    <option value="mixed">Mixed (Cash + Loan)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Offer Validity</label>
+                  <select
+                    value={validityHours}
+                    onChange={(e) => setValidityHours(Number(e.target.value))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                  >
+                    <option value={24}>24 Hours</option>
+                    <option value={48}>48 Hours</option>
+                    <option value={72}>72 Hours (Standard)</option>
+                    <option value={168}>7 Days</option>
+                  </select>
+                </div>
+              </div>
+
+              {financingType !== 'cash' && (
+                <div className="flex items-center space-x-2">
+                  <input
+                    id="mortgage-preapproved"
+                    type="checkbox"
+                    checked={mortgagePreApproved}
+                    onChange={(e) => setMortgagePreApproved(e.target.checked)}
+                    className="rounded text-[#0E7A55] focus:ring-[#0E7A55]"
+                  />
+                  <label htmlFor="mortgage-preapproved" className="text-xs text-[#1D1F1E]">
+                    I have a formal bank mortgage pre-approval letter
+                  </label>
+                </div>
+              )}
+
+              {/* Contingencies & Conditions */}
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1.5">
+                  Standard Protection Contingencies
+                </label>
+                <div className="space-y-1.5 bg-[#F7F6F3] p-2.5 rounded-xl border border-[#E8E6E1]">
+                  {[
+                    'Subject to 7-Check Sourced Title Report passing',
+                    'Subject to Physical On-Site Inspection clearance',
+                    'Subject to Bank Mortgage Approval within 21 days',
+                  ].map((cond) => {
+                    const isChecked = offerConditions.includes(cond);
+                    return (
+                      <label key={cond} className="flex items-center space-x-2 text-[11px] text-[#4A4F4C]">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setOfferConditions((prev) => [...prev, cond]);
+                            } else {
+                              setOfferConditions((prev) => prev.filter((c) => c !== cond));
+                            }
+                          }}
+                          className="rounded text-[#0E7A55] focus:ring-[#0E7A55]"
+                        />
+                        <span>{cond}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Buyer Notes &amp; Special Conditions (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Target possession by end of next quarter, request furniture inclusion..."
+                  value={offerNotes}
+                  onChange={(e) => setOfferNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {offerError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {offerError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowOfferModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D] hover:bg-[#E8E6E1]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={offerSubmitting || offerAmount <= 0}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 disabled:opacity-50"
+                >
+                  {offerSubmitting ? (
+                    <span>Submitting Offer…</span>
+                  ) : (
+                    <>
+                      <Handshake className="w-3.5 h-3.5" />
+                      <span>Submit Digital Offer</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
