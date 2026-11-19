@@ -1,7 +1,9 @@
 # Five-provider pilot kit — not sent
 
-No providers contacted or real listings supplied. A 60-day free pilot is a proposal,
-not approved pricing or an automatic paid renewal. Confirm terms before sending.
+No providers contacted or real listings supplied. Under the [current business
+brief](BUSINESS_MODEL.md), the first five agreed pilot listing slots have no
+Teyrano listing fee. The earlier 60-day duration remains proposed; agree written
+terms before sending. No automatic paid renewal or other service fee is approved.
 
 ## Invitation draft
 
@@ -10,7 +12,8 @@ like to include one current listing you own or are authorized to represent, with
 your written permission to publish its title, actual asking price/currency, city,
 approximate city location, source and availability status.
 
-The proposed pilot is 60 days without a listing fee. This draft does not request
+The first five agreed pilot listing slots have no Teyrano listing fee. A 60-day
+pilot duration is proposed, subject to written agreement. This draft does not request
 payment or propose automatic paid renewal. We do not guarantee buyer leads,
 independent verification, a completed sale or escrow. If interested, please ask
 for the pilot terms and permission form. Corrections and withdrawal requests go to
@@ -53,3 +56,12 @@ Monitor corrections, consent withdrawals and application errors. Reconfirm avail
 clear uncertain flags, revoke disputed publication permission, and record support
 turnaround. Keep the catalogue empty when inventory is empty; never mask a data or
 service problem with sample homes. Supporting evidence stays private.
+
+
+## Pilot learning before revenue activation
+
+Follow the [business brief's evidence sequence](BUSINESS_MODEL.md#execution-order-and-evidence):
+five consented listings with distinct-provider counts, ten labeled end-to-end test
+inquiries, and measured recipient acknowledgment/substantive responses. A 30-minute
+response is a staffed-hours target, not a guarantee. Do not count notification
+creation as receipt, tests as organic demand, or a pilot pass as permission to bill.

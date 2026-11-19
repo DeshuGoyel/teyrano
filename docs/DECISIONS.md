@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date · decision · reason · rejected alternative.
 
+## 2026-11-19 · Confirm business design; gate revenue behind pilot evidence
+
+- **Decision:** adopt the six founder-supplied choices in the [current business brief](BUSINESS_MODEL.md): agent/team tooling subscription, conditional future successful-deal fee, partner legal/document coordination, first five pilot listing slots free, free core buyer features with global product vision, and Sponsored placements separated from organic discovery. Later prices, fee percentages, the proposed 60-day duration and automatic billing are not approved here.
+- **Sequence:** prepare and verify the real hosted workflow; obtain five real consented listings; run ten labeled end-to-end test inquiries; measure substantive responses against a 30-minute staffed-hours target; then review actual demand, tool value, willingness to pay and market/partner eligibility before separately activating an eligible revenue stream. A test is not demand evidence and the target is not an SLA.
+- **Limits:** no funds custody or assumption of lawful brokerage/fee-sharing. Global scope does not establish worldwide live coverage. Current legacy catalogue promotion sorting prevents an across-product independent-organic-ranking claim; this is an activation blocker. Optional qualified lead fees are an experiment candidate after the pilot, not an active charge. Referrals/concierge remain later-review backlog.
+- **Reason:** prove supply, workflow and value before monetization, while preserving honest capability and commercial claims. CRM tool value can be tested independently of marketplace traffic.
+- **Rejected:** treating a business-model document, competitor analogy, automated test, healthy server or completed pilot as automatic authorization to charge or proof of revenue.
+
 ## 2026-11-14 · Global-first product scope; market and service coverage are readiness-gated
 - **Decision:** Teyrano’s product positioning and coverage planning are global-first, not limited to India ↔ UAE or any single corridor. A pilot may begin with one or more selected market cohorts, but that operational sequence does not narrow the product scope. Maintain explicit market- and service-level readiness states.
 - **Reason:** the product owner explicitly rejected an India ↔ UAE-only direction and chose global scope. Global-first describes whom the product is designed to serve and how coverage is planned; it does not claim a global live marketplace.

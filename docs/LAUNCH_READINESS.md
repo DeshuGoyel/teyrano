@@ -27,7 +27,25 @@ provider, storage-persistence or real buyer-journey approval.
 - [PostgreSQL bootstrap repair](slices/S33_postgres_bootstrap.md): forward-FK order
   and legacy core enum-label compatibility, tested on real local PostgreSQL.
 - [Unsent agent pilot kit](AGENT_PILOT_KIT.md): invitation draft, intake/revocation
-  procedure and honestly empty five-provider register. Pricing remains proposed.
+  procedure and honestly empty five-provider register. The first five pilot listing
+  slots are free by design; duration, later pricing and revenue activation remain gated
+  by the [current business brief](BUSINESS_MODEL.md).
+
+## Commercial design and current onboarding
+
+The [current business brief](BUSINESS_MODEL.md) records confirmed business direction
+with revenue activation after a documented supply/inquiry pilot and separate
+commercial/legal review. It does not enable or disable checkout/fee code paths.
+Paid/organic separation is incomplete: the consent-only browse endpoint uses
+update order, but the legacy catalogue still prioritizes promotion bids. Sponsored
+labeling alone does not establish an independent organic ranking.
+
+Private Supabase Storage transport and owner/agent application review are now
+implemented; see [setup and limitations](PRIVATE_STORAGE_ONBOARDING.md). Hosted
+Storage credentials/live checks and newest deployment confirmation remain missing.
+The local-only recovery tool does not restore remote Supabase objects. In-app
+notifications are implemented; notification email remains unimplemented. These
+updates do not establish any actual supply, traffic or willingness to pay.
 
 ## Remaining release gates
 
@@ -35,7 +53,7 @@ provider, storage-persistence or real buyer-journey approval.
 |---|---|---|
 | Hosting/TLS | Operator-owned frontend/API accounts, domains and HTTPS | Cloudflare and Render staging HTTPS HTTP smoke passed; no custom domain configured |
 | Database | Managed PostgreSQL, migrations, healthy connection | Supabase connected; hosted health/listings API passed after bootstrap repair |
-| Persistent storage | Supported transport and restore-tested persistence | Local named-volume persistence and encrypted file recovery tested synthetically; real volume/off-site/DB restore evidence missing. S3 transport remains unimplemented |
+| Persistent storage | Supported transport and restore-tested persistence | Private Supabase transport is implemented and HTTP-mocked; hosted upload/download/erasure and remote-file/DB restore evidence remain missing. Local recovery does not restore remote objects; S3 remains unsupported |
 | Account recovery | Mail transport and reset journey plus actual sender setup | TLS SMTP/reset UI implemented; sender configuration and actual inbox/reset smoke are missing |
 | Inventory | Five actual providers, written permissions, review, ACTIVE listings and read-back | Missing |
 | Legal/market review | Recorded review for the actual pilot markets, claims and terms | Missing |
