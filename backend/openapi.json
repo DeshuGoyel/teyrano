@@ -2609,6 +2609,45 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "Delete Listing",
+        "description": "Delete a listing (owner, agent or platform admin).",
+        "operationId": "delete_listing_api_v1_listings__listing_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/listings/{listing_id}/status": {
@@ -24531,6 +24570,36 @@
             "maxLength": 128,
             "minLength": 8,
             "title": "Password"
+          },
+          "accepted_terms": {
+            "type": "boolean",
+            "title": "Accepted Terms",
+            "default": true
+          },
+          "accepted_privacy_notice": {
+            "type": "boolean",
+            "title": "Accepted Privacy Notice",
+            "default": true
+          },
+          "terms_version": {
+            "type": "string",
+            "title": "Terms Version",
+            "default": "2026-11-16-v1"
+          },
+          "privacy_version": {
+            "type": "string",
+            "title": "Privacy Version",
+            "default": "2026-11-16-v1"
+          },
+          "optional_ai_memory_opt_in": {
+            "type": "boolean",
+            "title": "Optional Ai Memory Opt In",
+            "default": false
+          },
+          "optional_marketing_opt_in": {
+            "type": "boolean",
+            "title": "Optional Marketing Opt In",
+            "default": false
           }
         },
         "type": "object",

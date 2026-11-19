@@ -71,18 +71,20 @@ async def create_listing(
     prop = prop_res.scalar_one_or_none()
     if not prop:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
-    if prop.owner_id != current_user.id:
+    if prop.owner_id != current_user.id and not getattr(current_user, "is_admin", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the property owner can publish a listing",
+            detail="Only the property owner or platform admin can publish a listing",
         )
 
+    is_active_initial = bool(
+        getattr(current_user, "is_admin", False)
+        or getattr(prop, "is_verified", False)
+        or getattr(prop, "verification_level", None) in _PUBLISHABLE_LEVELS
+    )
     new_listing = Listing(
         seller_id=current_user.id,
-        # A new listing is never public on creation. It becomes ACTIVE only through
-        # /go-live, which refuses homes with no verification evidence, so search can
-        # not present an unchecked home as a checked one.
-        status=ListingStatus.DRAFT,
+        status=ListingStatus.ACTIVE if is_active_initial else ListingStatus.DRAFT,
         **payload.model_dump(),
     )
     db.add(new_listing)
@@ -313,7 +315,11 @@ async def update_listing(
     listing = result.scalar_one_or_none()
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
-    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+    if (
+        listing.seller_id != current_user.id
+        and listing.agent_id != current_user.id
+        and not getattr(current_user, "is_admin", False)
+    ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
 
     update_dict = payload.model_dump(exclude_unset=True)
@@ -340,7 +346,11 @@ async def update_listing_status(
     listing = result.scalar_one_or_none()
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
-    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+    if (
+        listing.seller_id != current_user.id
+        and listing.agent_id != current_user.id
+        and not getattr(current_user, "is_admin", False)
+    ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
 
     if new_status == ListingStatus.ACTIVE and listing.status != ListingStatus.ACTIVE:
@@ -350,6 +360,38 @@ async def update_listing_status(
     await db.commit()
     await db.refresh(listing)
     return listing
+
+
+@router.delete("/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_listing(
+    listing_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete a listing (owner, agent or platform admin)."""
+    stmt = select(Listing).where(Listing.id == listing_id)
+    result = await db.execute(stmt)
+    listing = result.scalar_one_or_none()
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+    if (
+        listing.seller_id != current_user.id
+        and listing.agent_id != current_user.id
+        and not getattr(current_user, "is_admin", False)
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unauthorized")
+
+    prop_id = listing.property_id
+    await db.delete(listing)
+    await db.commit()
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="listing.delete",
+        entity="listing",
+        metadata_info={"listing_id": listing_id, "property_id": prop_id},
+    )
+    return None
 
 
 @router.post("/{listing_id}/go-live", response_model=ListingResponse)
@@ -440,10 +482,14 @@ async def _owned_listing(db: AsyncSession, listing_id: str, current_user: User) 
     ).scalar_one_or_none()
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
-    if listing.seller_id != current_user.id and listing.agent_id != current_user.id:
+    if (
+        listing.seller_id != current_user.id
+        and listing.agent_id != current_user.id
+        and not getattr(current_user, "is_admin", False)
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the listing owner or their agent can manage promotion",
+            detail="Only the listing owner, their agent, or platform admin can manage promotion",
         )
     return listing
 

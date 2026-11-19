@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Search,
   ShieldCheck,
@@ -23,10 +23,14 @@ import {
   CheckCircle2,
   XCircle,
   Minus,
+  Plus,
+  Trash2,
+  Edit,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
 import { SavedListingItem, SavedHomesComparisonResponse } from '../../types/api';
+import { useApp } from '../../context/AppContext';
 
 interface ListingPropertyBrief {
   id: string;
@@ -135,12 +139,52 @@ function formatDate(value?: string | null): string {
 }
 
 export const PropertyDiscoveryView: React.FC = () => {
+  const { user, showToast } = useApp();
+
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedBhk, setSelectedBhk] = useState('All');
+
+  // Add Listing Modal
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addLoading, setAddLoading] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addForm, setAddForm] = useState({
+    title: '',
+    city: 'Dubai',
+    state_province: 'Dubai',
+    country_code: 'AE',
+    property_type: 'apartment',
+    listing_type: 'sale',
+    asking_price: 1850000,
+    currency: 'AED',
+    bedrooms: 2,
+    bathrooms: 2,
+    carpet_area_sqft: 1350,
+    society_name: '',
+    description: '',
+  });
+
+  // Edit Listing Modal
+  const [editingListing, setEditingListing] = useState<ListingItem | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    city: '',
+    asking_price: 0,
+    currency: 'AED',
+    bedrooms: 1,
+    bathrooms: 1,
+    carpet_area_sqft: 800,
+    society_name: '',
+  });
+
+  // Deleting State
+  const [deletingListingId, setDeletingListingId] = useState<string | null>(null);
 
   const [activeListing, setActiveListing] = useState<ListingItem | null>(null);
   const [detail, setDetail] = useState<PropertyDetail | null>(null);
@@ -172,6 +216,17 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonData, setComparisonData] = useState<SavedHomesComparisonResponse | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
+
+  const loadListings = useCallback(async () => {
+    try {
+      const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
+      setListings((res?.results ?? []) as ListingItem[]);
+    } catch (e) {
+      setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const handleToggleCompare = (listingId: string) => {
     setSelectedForCompare((prev) => {
@@ -207,17 +262,7 @@ export const PropertyDiscoveryView: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
-        if (cancelled) return;
-        setListings((res?.results ?? []) as ListingItem[]);
-      } catch (e) {
-        if (!cancelled) setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+    loadListings();
 
     // Load saved wishlist homes
     (async () => {
@@ -237,7 +282,213 @@ export const PropertyDiscoveryView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadListings]);
+
+  // Handler for adding listing
+  const handleOpenAdd = () => {
+    if (!user) {
+      showToast('Please sign in or select a demo role to publish listings', 'error');
+      return;
+    }
+    setShowAddModal(true);
+    setAddError(null);
+  };
+
+  const handleCountryChange = (cCode: string) => {
+    if (cCode === 'IN') {
+      setAddForm((prev) => ({
+        ...prev,
+        country_code: 'IN',
+        city: 'Mumbai',
+        state_province: 'Maharashtra',
+        currency: 'INR',
+        asking_price: 25000000,
+      }));
+    } else if (cCode === 'AE') {
+      setAddForm((prev) => ({
+        ...prev,
+        country_code: 'AE',
+        city: 'Dubai',
+        state_province: 'Dubai',
+        currency: 'AED',
+        asking_price: 1850000,
+      }));
+    } else if (cCode === 'GB') {
+      setAddForm((prev) => ({
+        ...prev,
+        country_code: 'GB',
+        city: 'London',
+        state_province: 'Greater London',
+        currency: 'GBP',
+        asking_price: 650000,
+      }));
+    } else {
+      setAddForm((prev) => ({ ...prev, country_code: cCode }));
+    }
+  };
+
+  const handleCreateListing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      showToast('Please sign in to publish a listing.', 'error');
+      return;
+    }
+    if (!addForm.title.trim()) {
+      setAddError('Property title is required.');
+      return;
+    }
+    if (addForm.asking_price <= 0) {
+      setAddError('Asking price must be greater than 0.');
+      return;
+    }
+
+    setAddLoading(true);
+    setAddError(null);
+    try {
+      // 1. Create Property
+      const propPayload = {
+        title: addForm.title.trim(),
+        address_line1: addForm.society_name.trim() || `${addForm.city} Central`,
+        city: addForm.city.trim(),
+        state_province: addForm.state_province.trim(),
+        postal_code: '00000',
+        country_code: addForm.country_code.toUpperCase(),
+        property_type: addForm.property_type,
+        bedrooms: Number(addForm.bedrooms) || 0,
+        bathrooms: Number(addForm.bathrooms) || 0,
+        carpet_area_sqft: Number(addForm.carpet_area_sqft) || undefined,
+        society_name: addForm.society_name.trim() || undefined,
+        description: addForm.description.trim() || undefined,
+      };
+      const createdProp = await api.createProperty(propPayload);
+
+      // 2. Create Listing
+      const ppsf =
+        addForm.carpet_area_sqft && Number(addForm.carpet_area_sqft) > 0
+          ? Math.round(Number(addForm.asking_price) / Number(addForm.carpet_area_sqft))
+          : undefined;
+
+      const listingPayload = {
+        property_id: createdProp.id,
+        listing_type: addForm.listing_type,
+        asking_price: Number(addForm.asking_price),
+        currency: addForm.currency,
+        price_per_sqft: ppsf,
+        is_negotiable: true,
+      };
+      await api.createListing(listingPayload);
+
+      showToast('Listing published successfully!', 'success');
+      setShowAddModal(false);
+      setAddForm({
+        title: '',
+        city: 'Dubai',
+        state_province: 'Dubai',
+        country_code: 'AE',
+        property_type: 'apartment',
+        listing_type: 'sale',
+        asking_price: 1850000,
+        currency: 'AED',
+        bedrooms: 2,
+        bathrooms: 2,
+        carpet_area_sqft: 1350,
+        society_name: '',
+        description: '',
+      });
+      await loadListings();
+    } catch (err) {
+      setAddError(errorMessage(err, 'Failed to create listing. Please check permissions or required fields.'));
+    } finally {
+      setAddLoading(false);
+    }
+  };
+
+  // Handler for opening edit modal
+  const openEditModal = (l: ListingItem) => {
+    if (!user) {
+      showToast('Please sign in to modify listings', 'error');
+      return;
+    }
+    setEditingListing(l);
+    setEditError(null);
+    setEditForm({
+      title: l.property?.title || '',
+      city: l.property?.city || 'Dubai',
+      asking_price: l.asking_price || 0,
+      currency: l.currency || 'AED',
+      bedrooms: l.property?.bedrooms ?? 1,
+      bathrooms: l.property?.bathrooms ?? 1,
+      carpet_area_sqft: l.property?.carpet_area_sqft ?? 1000,
+      society_name: l.property?.society_name || '',
+    });
+  };
+
+  const handleUpdateListing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingListing) return;
+    if (!user) {
+      showToast('Please sign in to update a listing.', 'error');
+      return;
+    }
+    setEditLoading(true);
+    setEditError(null);
+    try {
+      const ppsf =
+        editForm.carpet_area_sqft && Number(editForm.carpet_area_sqft) > 0
+          ? Math.round(Number(editForm.asking_price) / Number(editForm.carpet_area_sqft))
+          : undefined;
+
+      // Update Listing
+      await api.updateListing(editingListing.id, {
+        asking_price: Number(editForm.asking_price),
+        currency: editForm.currency,
+        price_per_sqft: ppsf,
+      });
+
+      // Update Property details
+      if (editingListing.property_id) {
+        await api.updateProperty(editingListing.property_id, {
+          title: editForm.title.trim(),
+          city: editForm.city.trim(),
+          bedrooms: Number(editForm.bedrooms) || 0,
+          bathrooms: Number(editForm.bathrooms) || 0,
+          carpet_area_sqft: Number(editForm.carpet_area_sqft) || undefined,
+          society_name: editForm.society_name.trim() || undefined,
+        });
+      }
+
+      showToast('Listing updated successfully!', 'success');
+      setEditingListing(null);
+      await loadListings();
+    } catch (err) {
+      setEditError(errorMessage(err, 'Failed to update listing.'));
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  // Handler for deleting listing
+  const handleDeleteListing = async (l: ListingItem) => {
+    if (!user) {
+      showToast('Please sign in to delete a listing.', 'error');
+      return;
+    }
+    const propTitle = l.property?.title || `Listing ${l.id.slice(0, 8)}`;
+    if (!window.confirm(`Are you sure you want to delete "${propTitle}"? This cannot be undone.`)) {
+      return;
+    }
+
+    setDeletingListingId(l.id);
+    try {
+      await api.deleteListing(l.id);
+      setListings((prev) => prev.filter((item) => item.id !== l.id));
+      showToast('Listing deleted successfully', 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to delete listing. Only owner or admin can delete.'), 'error');
+    } finally {
+      setDeletingListingId(null);
+    }
+  };
 
   const handleToggleSave = async (listingId: string) => {
     const isCurrentlySaved = Boolean(savedMap[listingId]);
@@ -381,22 +632,34 @@ export const PropertyDiscoveryView: React.FC = () => {
           </p>
         </div>
 
-        {/* City Filter */}
-        <div className="flex flex-wrap items-center gap-2 bg-[#F7F6F3] p-1.5 rounded-xl border border-[#E8E6E1]">
-          {cities.map((city) => (
-            <button
-              key={city}
-              type="button"
-              onClick={() => setSelectedCity(city)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55] ${
-                selectedCity === city
-                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
-                  : 'text-[#5C615D] hover:text-[#4A4F4C]'
-              }`}
-            >
-              {city}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Add Listing Button */}
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="px-4 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-[#0E7A55]/15 transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-2 active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Listing</span>
+          </button>
+
+          {/* City Filter */}
+          <div className="flex flex-wrap items-center gap-2 bg-[#F7F6F3] p-1.5 rounded-xl border border-[#E8E6E1]">
+            {cities.map((city) => (
+              <button
+                key={city}
+                type="button"
+                onClick={() => setSelectedCity(city)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55] ${
+                  selectedCity === city
+                    ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                    : 'text-[#5C615D] hover:text-[#4A4F4C]'
+                }`}
+              >
+                {city}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -736,6 +999,31 @@ export const PropertyDiscoveryView: React.FC = () => {
                   >
                     <Calculator className="w-3.5 h-3.5" />
                     <span>All-In Cost</span>
+                  </button>
+                </div>
+
+                {/* Manage Actions: Edit & Delete */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dashed border-[#E8E6E1]">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(l)}
+                    className="py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <Edit className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteListing(l)}
+                    disabled={deletingListingId === l.id}
+                    className="py-1.5 px-3 rounded-xl bg-[#FBE9E6] hover:bg-[#F8D7DA] border border-[#E7BDB7] text-xs font-semibold text-[#C03A2B] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#C03A2B]"
+                  >
+                    {deletingListingId === l.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>
@@ -1302,6 +1590,398 @@ export const PropertyDiscoveryView: React.FC = () => {
                 Close Comparison
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Listing Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Plus className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-[#1D1F1E] text-base">Add New Property Listing</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            {addError && (
+              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {addError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateListing} className="space-y-4">
+              <div>
+                <label htmlFor="add-title" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Property Title *
+                </label>
+                <input
+                  id="add-title"
+                  type="text"
+                  required
+                  placeholder="e.g. Luxury 3BHK Apartment with Marina View"
+                  value={addForm.title}
+                  onChange={(e) => setAddForm((prev) => ({ ...prev, title: e.target.value }))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="add-country" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Country *
+                  </label>
+                  <select
+                    id="add-country"
+                    value={addForm.country_code}
+                    onChange={(e) => handleCountryChange(e.target.value)}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AE">UAE (United Arab Emirates)</option>
+                    <option value="IN">India</option>
+                    <option value="GB">United Kingdom (London)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="add-city" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    City *
+                  </label>
+                  <input
+                    id="add-city"
+                    type="text"
+                    required
+                    value={addForm.city}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, city: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="add-property-type" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Property Type
+                  </label>
+                  <select
+                    id="add-property-type"
+                    value={addForm.property_type}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, property_type: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="apartment">Apartment</option>
+                    <option value="villa">Villa</option>
+                    <option value="independent_house">Independent House</option>
+                    <option value="penthouse">Penthouse</option>
+                    <option value="plot">Plot</option>
+                    <option value="studio">Studio</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="add-listing-type" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Listing Type
+                  </label>
+                  <select
+                    id="add-listing-type"
+                    value={addForm.listing_type}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, listing_type: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="sale">For Sale</option>
+                    <option value="rent">For Rent</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="add-price" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Asking Price *
+                  </label>
+                  <input
+                    id="add-price"
+                    type="number"
+                    min={1}
+                    required
+                    value={addForm.asking_price}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, asking_price: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-currency" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Currency *
+                  </label>
+                  <select
+                    id="add-currency"
+                    value={addForm.currency}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, currency: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="INR">INR (Indian Rupee)</option>
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="GBP">GBP (British Pound)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="add-bedrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bedrooms
+                  </label>
+                  <input
+                    id="add-bedrooms"
+                    type="number"
+                    min={0}
+                    value={addForm.bedrooms}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, bedrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-bathrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bathrooms
+                  </label>
+                  <input
+                    id="add-bathrooms"
+                    type="number"
+                    min={0}
+                    value={addForm.bathrooms}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, bathrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="add-area" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Area (sqft)
+                  </label>
+                  <input
+                    id="add-area"
+                    type="number"
+                    min={1}
+                    value={addForm.carpet_area_sqft}
+                    onChange={(e) => setAddForm((prev) => ({ ...prev, carpet_area_sqft: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="add-society" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Society / Project / Tower Name
+                </label>
+                <input
+                  id="add-society"
+                  type="text"
+                  placeholder="e.g. Emaar Beachfront, Marina Gate, Prestige Falcon City"
+                  value={addForm.society_name}
+                  onChange={(e) => setAddForm((prev) => ({ ...prev, society_name: e.target.value }))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={addLoading}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] disabled:opacity-50"
+                >
+                  {addLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                  <span>Publish Listing</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Listing Modal */}
+      {editingListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Edit className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-[#1D1F1E] text-base">Edit Listing Details</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingListing(null)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            {editError && (
+              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateListing} className="space-y-4">
+              <div>
+                <label htmlFor="edit-title" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Property Title
+                </label>
+                <input
+                  id="edit-title"
+                  type="text"
+                  required
+                  value={editForm.title}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, title: e.target.value }))}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-price" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Asking Price
+                  </label>
+                  <input
+                    id="edit-price"
+                    type="number"
+                    min={1}
+                    required
+                    value={editForm.asking_price}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, asking_price: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-currency" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Currency
+                  </label>
+                  <select
+                    id="edit-currency"
+                    value={editForm.currency}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, currency: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="INR">INR (Indian Rupee)</option>
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="GBP">GBP (British Pound)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-city" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    City
+                  </label>
+                  <input
+                    id="edit-city"
+                    type="text"
+                    required
+                    value={editForm.city}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, city: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-society" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Society / Building
+                  </label>
+                  <input
+                    id="edit-society"
+                    type="text"
+                    value={editForm.society_name}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, society_name: e.target.value }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="edit-bedrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bedrooms
+                  </label>
+                  <input
+                    id="edit-bedrooms"
+                    type="number"
+                    min={0}
+                    value={editForm.bedrooms}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, bedrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-bathrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Bathrooms
+                  </label>
+                  <input
+                    id="edit-bathrooms"
+                    type="number"
+                    min={0}
+                    value={editForm.bathrooms}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, bathrooms: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-area" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                    Area (sqft)
+                  </label>
+                  <input
+                    id="edit-area"
+                    type="number"
+                    min={1}
+                    value={editForm.carpet_area_sqft}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, carpet_area_sqft: Number(e.target.value) }))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingListing(null)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editLoading}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] disabled:opacity-50"
+                >
+                  {editLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

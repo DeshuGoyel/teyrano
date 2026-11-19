@@ -619,6 +619,46 @@ class ApiClient {
     return await this.request<unknown>(`/properties/${propertyId}`);
   }
 
+  async createProperty(data: Record<string, unknown>): Promise<any> {
+    return await this.request<any>('/properties/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateProperty(propertyId: string, data: Record<string, unknown>): Promise<any> {
+    return await this.request<any>(`/properties/${propertyId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteProperty(propertyId: string): Promise<void> {
+    await this.request<void>(`/properties/${propertyId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async createListing(data: Record<string, unknown>): Promise<any> {
+    return await this.request<any>('/listings/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateListing(listingId: string, data: Record<string, unknown>): Promise<any> {
+    return await this.request<any>(`/listings/${listingId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteListing(listingId: string): Promise<void> {
+    await this.request<void>(`/listings/${listingId}`, {
+      method: 'DELETE',
+    });
+  }
+
   // Jurisdiction-accurate all-in acquisition cost (server-side country pack)
   async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string): Promise<AllInCostResponse> {
     const q = new URLSearchParams({ price: String(price), country_code: countryCode });
