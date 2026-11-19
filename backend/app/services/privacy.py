@@ -59,6 +59,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
+from app.models.listing_requests import ViewingRequest, ListingIssueReport
 from app.models.agent_profile import (
     AgentAction,
     AgentProfile,
@@ -281,6 +282,13 @@ async def build_export_payload(db: AsyncSession, user: User) -> tuple[dict, dict
     await collect("audit_log", select(AuditLog).where(AuditLog.user_id == uid).order_by(AuditLog.created_at), _AUDIT_FIELDS)
     await collect("deletion_requests", select(DeletionRequest).where(DeletionRequest.user_id == uid).order_by(DeletionRequest.requested_at), _DELETION_REQUEST_FIELDS)
 
+    viewing_fields = ('id', 'listing_id', 'buyer_id', 'proposed_by', 'proposed_at', 'status', 'version', 'confirmed_at', 'created_at', 'updated_at')
+    await collect('viewing_requests_as_buyer', select(ViewingRequest).where(ViewingRequest.buyer_id == uid), viewing_fields)
+    await collect('viewing_requests_as_manager', select(ViewingRequest).join(Listing, ViewingRequest.listing_id == Listing.id).where(
+        or_(Listing.seller_id == uid, Listing.agent_id == uid)), viewing_fields)
+    await collect('listing_issue_reports', select(ListingIssueReport).where(ListingIssueReport.reporter_id == uid),
+        ('id', 'listing_id', 'category', 'description', 'status', 'version', 'created_at', 'updated_at'))
+
     # --- workspaces ---------------------------------------------------------
     owned_ws = (await db.execute(select(Workspace).where(Workspace.owner_id == uid))).scalars().all()
     memberships = (await db.execute(select(Membership).where(Membership.user_id == uid))).scalars().all()
@@ -456,6 +464,17 @@ async def erase_account(db: AsyncSession, user: User) -> dict:
     now = datetime.now(timezone.utc)
     uid = user.id
     scope: dict[str, Any] = {}
+
+    scope['viewing_requests_removed'] = await _count(db, select(func.count(ViewingRequest.id)).where(ViewingRequest.buyer_id == uid))
+    await db.execute(delete(ViewingRequest).where(ViewingRequest.buyer_id == uid))
+    managed = select(Listing.id).where(or_(Listing.seller_id == uid, Listing.agent_id == uid))
+    await db.execute(update(ViewingRequest).where(ViewingRequest.listing_id.in_(managed),
+        ViewingRequest.status.in_(('requested', 'proposed', 'confirmed'))).values(
+        status='cancelled', active_slot=None, updated_at=now, version=ViewingRequest.version + 1))
+    scope['listing_issue_reports_anonymised'] = await _count(db, select(func.count(ListingIssueReport.id)).where(ListingIssueReport.reporter_id == uid))
+    await db.execute(update(ListingIssueReport).where(ListingIssueReport.reporter_id == uid).values(
+        description='', status='dismissed', active_slot=None, review_note=None, reviewed_by=None,
+        reviewed_at=None, updated_at=now, version=ListingIssueReport.version + 1))
 
     # ---- 1. workspaces: pass the shared ones on, empty the private ones ----
     owned_ws = list((await db.execute(select(Workspace).where(Workspace.owner_id == uid))).scalars().all())

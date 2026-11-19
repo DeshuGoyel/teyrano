@@ -14,7 +14,7 @@ import type { NavTab } from '../context/AppContext';
 // (the opt-out) it hides exactly the nine gated views plus the dashboard (bound to
 // 'knowledge' because it renders report and RAG telemetry) - and nothing else.
 const ALL_VIEW_TABS: NavTab[] = [
-  'properties', 'ai-agent', 'crm', 'deal-room', 'monetization', 'family-room',
+  'properties', 'ai-agent', 'listing-requests', 'crm', 'deal-room', 'monetization', 'family-room',
   'safety-desk', 'invest', 'dashboard', 'library', 'youtube', 'chat', 'tasks',
   'reports', 'memory', 'automations', 'settings', 'profile',
 ];
@@ -82,7 +82,7 @@ describe('isViewEnabled with the flag off (the opt-out surface)', () => {
   });
 
   it('keeps every core view reachable', () => {
-    for (const tab of ['properties', 'ai-agent', 'crm', 'deal-room', 'family-room', 'safety-desk', 'settings', 'profile'] as NavTab[]) {
+    for (const tab of ['properties', 'ai-agent', 'listing-requests', 'crm', 'deal-room', 'family-room', 'safety-desk', 'settings', 'profile'] as NavTab[]) {
       expect(isViewEnabled(tab, off)).toBe(true);
     }
   });

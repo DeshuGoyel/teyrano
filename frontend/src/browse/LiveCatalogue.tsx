@@ -186,6 +186,10 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
       </div>
       <section className="live-panel live-next-steps" aria-labelledby="live-next-steps-heading">
         <h2 id="live-next-steps-heading">Next steps</h2>
+        <div className="live-card-actions">
+          <a className="live-secondary" href={`/app.html?listing=${encodeURIComponent(id)}&form=viewing#/listing-requests`}>Request viewing</a>
+          <a className="live-secondary" href={`/app.html?listing=${encodeURIComponent(id)}&form=report#/listing-requests`}>Report listing</a>
+        </div>
         <p>{pricePresentation.showAllInEstimate
           ? "Save this home, then add another catalogue home and select both in Saved homes to compare. The cost estimator can use this listing's price and currency; every figure remains an estimate."
           : pricePresentation.kind === 'rental'
@@ -197,7 +201,7 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
           <button className="live-secondary" type="button" onClick={() => navigate('/shortlist')}>Open saved homes to compare homes</button>
         </div>
       </section>
-      <p className="live-footnote">Passport eligibility has not been assessed. No viewing booking, seller contact, offer submission, or payment is connected here.</p>
+      <p className="live-footnote">Passport eligibility has not been assessed. Viewing requests and private listing reports are available from catalogue cards after sign-in. Direct seller messaging, offer submission and payments are not connected here.</p>
     </>}
   </main>;
 }

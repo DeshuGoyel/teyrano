@@ -1,3 +1,4 @@
+import type { ViewingRequestItem, ListingIssueItem, AdminIssueItem, RequestPage, ViewingAction, IssueCategory } from '../types/listingRequests';
 import type { PublicationDecision, PublicationReviewItem, PublicationReviewQueue } from '../types/publicationReview';
 import {
   User,
@@ -260,6 +261,42 @@ class ApiClient {
       return mockCall();
     }
     throw cause;
+  }
+
+  private async listingRequestPage<T>(endpoint: string): Promise<RequestPage<T>> {
+    const data = await this.request<RequestPage<T>>(endpoint);
+    if (!data || !Array.isArray(data.items) || !Number.isSafeInteger(data.page) || data.page < 1
+      || !Number.isSafeInteger(data.total) || data.total < 0) {
+      throw new Error('Request queue response is invalid. Refresh and retry.');
+    }
+    return data;
+  }
+  getViewingRequests(scope: 'mine' | 'incoming', page = 1): Promise<RequestPage<ViewingRequestItem>> {
+    return this.listingRequestPage(`/viewing-requests?scope=${scope}&page=${page}`);
+  }
+  createViewingRequest(listingId: string, proposedAt: string): Promise<ViewingRequestItem> {
+    return this.request(`/listings/${encodeURIComponent(listingId)}/viewing-requests`, {
+      method: 'POST', body: JSON.stringify({ proposed_at: proposedAt }),
+    });
+  }
+  respondViewing(id: string, action: ViewingAction): Promise<ViewingRequestItem> {
+    return this.request(`/viewing-requests/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(action) });
+  }
+  createListingIssue(listingId: string, category: IssueCategory, description: string): Promise<ListingIssueItem> {
+    return this.request(`/listings/${encodeURIComponent(listingId)}/issue-reports`, {
+      method: 'POST', body: JSON.stringify({ category, description }),
+    });
+  }
+  getMyListingIssues(page = 1): Promise<RequestPage<ListingIssueItem>> {
+    return this.listingRequestPage(`/listing-issue-reports?page=${page}`);
+  }
+  getAdminListingIssues(status = 'open', page = 1): Promise<RequestPage<AdminIssueItem>> {
+    return this.listingRequestPage(`/admin/listing-issue-reports?status=${encodeURIComponent(status)}&page=${page}`);
+  }
+  reviewListingIssue(id: string, status: 'reviewing' | 'resolved' | 'dismissed', reason: string, version: number): Promise<AdminIssueItem> {
+    return this.request(`/admin/listing-issue-reports/${encodeURIComponent(id)}`, {
+      method: 'PATCH', body: JSON.stringify({ status, reason, version }),
+    });
   }
 
   // Auth

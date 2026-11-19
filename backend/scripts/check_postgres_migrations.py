@@ -44,6 +44,13 @@ async def schema_checks(engine):
     check('all model columns exist from migrations alone', not await detect_schema_drift(engine))
     check('conversation foreign key installed', any(fk['constrained_columns'] == ['conversation_id']
           and fk['referred_table'] == 'ai_conversations' and fk['options'].get('ondelete') == 'SET NULL' for fk in foreign_keys))
+    async with engine.connect() as connection:
+        private = (await connection.execute(sa.text(
+            "SELECT relname, relrowsecurity FROM pg_class WHERE oid IN ('viewing_requests'::regclass, 'listing_issue_reports'::regclass)"))).all()
+        policies = await connection.scalar(sa.text(
+            "SELECT count(*) FROM pg_policy WHERE polrelid IN ('viewing_requests'::regclass, 'listing_issue_reports'::regclass)"))
+    check('private follow-up tables have PostgreSQL row security enabled', len(private) == 2 and all(row[1] for row in private))
+    check('no direct non-owner row policies expose private follow-up data', policies == 0)
     core = {item['name']: item['labels'] for item in enums}
     check('core enum labels match ORM names', all(all(value == value.upper() for value in core[name])
           for name in ('roleenum', 'documentstatus', 'jobstatus', 'taskstatus')))
@@ -80,6 +87,45 @@ async def api_checks():
         async with AsyncSessionLocal() as session:
             jobs = (await session.scalars(sa.select(Job.status))).all()
             check('Postgres completed job status readable by ORM', jobs == [JobStatus.COMPLETED])
+        # Synthetic follow-up records in this disposable local database only.
+        from datetime import datetime, timedelta, timezone
+        from app.models.property import Listing, ListingStatus
+        from app.models.listing_publication import ListingPublication
+        prop = await client.post('/api/v1/properties/', headers=headers, json={
+            'title': 'Synthetic PG viewing fixture', 'address_line1': 'Private test address', 'city': 'Mumbai',
+            'country_code': 'IN', 'state_province': 'MH', 'postal_code': '400001', 'property_type': 'apartment'})
+        check('Postgres viewing property created', prop.status_code == 201)
+        listing = await client.post('/api/v1/listings/', headers=headers, json={
+            'property_id': prop.json()['id'], 'listing_type': 'sale', 'asking_price': 1000000})
+        check('Postgres viewing listing draft created', listing.status_code == 201)
+        lid = listing.json()['id']
+        async with AsyncSessionLocal() as session:
+            row = await session.get(Listing, lid)
+            row.status = ListingStatus.ACTIVE
+            session.add(ListingPublication(listing_id=lid, source='owner-provided', consent_verified=True,
+                                           is_demo=False, approx_lat=19, approx_lng=72))
+            await session.commit()
+        buyer = await client.post('/api/v1/auth/register', json={'accepted_terms': True,
+            'accepted_privacy_notice': True, 'email': 'pg-viewing-buyer@example.com',
+            'name': 'Synthetic buyer', 'password': password})
+        check('Postgres viewing buyer registered', buyer.status_code == 201)
+        buyer_headers = {'Authorization': 'Bearer ' + buyer.json()['access_token']}
+        request = await client.post('/api/v1/listings/'+lid+'/viewing-requests', headers=buyer_headers,
+            json={'proposed_at': (datetime.now(timezone.utc)+timedelta(days=2)).isoformat()})
+        check('Postgres viewing request persisted', request.status_code == 201 and request.json()['status'] == 'requested')
+        rid = request.json()['id']
+        outcomes = await asyncio.gather(
+            client.patch('/api/v1/viewing-requests/'+rid, headers=headers, json={'action':'accept','version':1}),
+            client.patch('/api/v1/viewing-requests/'+rid, headers=buyer_headers, json={'action':'cancel','version':1}))
+        check('Postgres concurrent viewing transitions permit one revision only', sorted(r.status_code for r in outcomes) == [200,409])
+        report = await client.post('/api/v1/listings/'+lid+'/issue-reports', headers=buyer_headers,
+            json={'category':'price','description':'Synthetic private PostgreSQL report'})
+        check('Postgres issue report persisted', report.status_code == 201)
+        check('Postgres seller cannot read private issue queue',
+              (await client.get('/api/v1/admin/listing-issue-reports', headers=headers)).status_code == 403)
+        public = await client.get('/api/listings')
+        check('Postgres issue report does not hide authorized listing', public.status_code == 200 and public.json()['total'] == 1)
+
 
 
 async def foreign_key_checks(engine):

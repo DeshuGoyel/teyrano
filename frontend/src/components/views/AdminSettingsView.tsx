@@ -1,3 +1,4 @@
+import { ListingIssueReviewPanel } from './ListingIssueReviewPanel';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
@@ -569,6 +570,7 @@ export const AdminSettingsView: React.FC = () => {
 
         {isPlatformAdmin && <AgentLicenseReviewPanel />}
         {isPlatformAdmin && <PublicationReviewPanel />}
+        {isPlatformAdmin && <ListingIssueReviewPanel />}
       </div>
 
       {/* Founding-seat applications - the public funnel, admin-only, real rows */}

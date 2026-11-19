@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ListingRequestsView } from './components/views/ListingRequestsView';
 import { useApp } from './context/AppContext';
 import { AppShell } from './components/layout/AppShell';
 import { isViewEnabled } from './lib/labs';
@@ -60,6 +61,8 @@ export const App: React.FC = () => {
         return <PropertyDiscoveryView />;
       case 'ai-agent':
         return <AIAgentChatView />;
+      case 'listing-requests':
+        return <ListingRequestsView />;
       case 'crm':
         return <RealEstateCRMView />;
       case 'deal-room':

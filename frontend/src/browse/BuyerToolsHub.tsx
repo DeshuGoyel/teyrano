@@ -25,7 +25,7 @@ export function BuyerToolsHub({ navigate, savedCount, collectionsCount }: BuyerT
         <a className="live-tool-card" href="#/search" onClick={internalLink('/search')}>
           <span className="live-tool-kicker">Catalogue</span>
           <h3>Browse homes &amp; property briefs</h3>
-          <p>Search current catalogue records. Open a home to see its public details, sources, dates, and recorded checks.</p>
+          <p>Search current catalogue records. Each listing offers signed-in viewing requests and private issue reports.</p>
           <span className="live-tool-action">Explore homes <span aria-hidden="true">→</span></span>
         </a>
         <a className="live-tool-card" href="/map.html">
@@ -57,8 +57,7 @@ export function BuyerToolsHub({ navigate, savedCount, collectionsCount }: BuyerT
         <h3 id="live-tools-unavailable-title">Not available in this buyer app</h3>
         <ul>
           <li><strong>Buyer requirement matching:</strong> no matching workflow is connected here.</li>
-          <li><strong>Viewing requests or seller contact:</strong> not connected here.</li>
-          <li><strong>Listing issue reports:</strong> no buyer reporting flow is available here.</li>
+          <li><strong>Seller contact:</strong> no direct messaging is sent from this buyer app. Viewing requests are available after sign-in.</li>
           <li><strong>Passport eligibility:</strong> not assessed by this app.</li>
         </ul>
       </section>

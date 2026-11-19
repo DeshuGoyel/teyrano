@@ -7,6 +7,7 @@ import { errorMessage } from '../lib/errors';
 export type NavTab =
   | 'properties'
   | 'ai-agent'
+  | 'listing-requests'
   | 'crm'
   | 'deal-room'
   | 'monetization'
@@ -25,7 +26,7 @@ export type NavTab =
   | 'profile';
 
 const KNOWN_TABS: readonly NavTab[] = [
-  'properties', 'ai-agent', 'crm', 'deal-room', 'monetization', 'family-room',
+  'properties', 'ai-agent', 'listing-requests', 'crm', 'deal-room', 'monetization', 'family-room',
   'safety-desk', 'invest', 'dashboard', 'library', 'youtube', 'chat', 'tasks',
   'reports', 'memory', 'automations', 'settings', 'profile',
 ];

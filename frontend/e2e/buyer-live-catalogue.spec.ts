@@ -484,8 +484,8 @@ test('buyer tools are discoverable from the root site and unavailable workflows 
   await expect(hub.getByRole('link', { name: /Market map/ })).toHaveAttribute('href', '/map.html');
   const unavailable = page.getByRole('region', { name: 'Not available in this buyer app' });
   await expect(unavailable.getByText(/Buyer requirement matching/)).toBeVisible();
-  await expect(unavailable.getByText(/Viewing requests or seller contact/)).toBeVisible();
-  await expect(unavailable.getByText(/Listing issue reports/)).toBeVisible();
+  await expect(unavailable.getByText(/Seller contact/)).toBeVisible();
+  await expect(unavailable.getByText(/no buyer reporting flow/)).toHaveCount(0);
   await expect(unavailable.getByRole('link')).toHaveCount(0);
   await hub.getByRole('link', { name: /Cost & rent-vs-buy calculator/ }).click();
   await expect(page.getByRole('heading', { name: 'Rent vs buy & purchase cost calculator' })).toBeVisible();

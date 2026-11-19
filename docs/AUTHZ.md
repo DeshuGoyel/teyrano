@@ -202,3 +202,29 @@ verifier, not the write path, is the source of truth for tamper evidence.
 
 one allowed + one denied case per role, plus an **IDOR attempt** (user A uses
 user B's id and must get 403/404, never B's data).
+
+## Viewing agreements and listing issue reports (S37)
+
+- Intake requires an authenticated non-party buyer and an ACTIVE, explicitly
+  consented, non-demo listing. An explicit unavailable flag refuses viewing intake.
+  Private or unconsented IDs return 404; a selected UI persona grants no permission.
+- Viewing reads/actions are scoped to the buyer or the listing's **current** seller
+  or named agent. Platform admins have no blanket access to private viewing times.
+- Buyer and listing representatives are opposite sides. Seller and agent are one
+  side: they cannot accept one another's counterproposals on behalf of the buyer.
+  The opposite side must accept the latest proposal/version. Atomic version and
+  current-party/consent predicates reject stale or conflicting writes with 409.
+- A viewing is a stored time agreement, never a calendar booking, CRM SiteVisit,
+  email or SMS dispatch. Closed requests cannot be accepted. Parties can cancel;
+  owner/agent can decline an open request. Past times cannot become agreements.
+- Issue descriptions are visible only to the reporter and platform admins. Listing
+  owners/agents cannot read other buyers' reports. Only another platform admin can
+  review a reporter-admin's own issue. Private admin notes never appear in reporter
+  responses. Moderation status changes do not edit/hide/publish the listing.
+- Mutations and audits commit together. Queue pagination is bounded; active slots
+  prevent duplicate open viewing requests and duplicate same-category reports.
+  Free text and proposed times stay out of general audit metadata.
+- Export includes own requests, currently managed requests and own issue reports.
+  Erasure removes buyer requests, cancels incoming agreements for erased listing
+  managers, and clears own report text/review notes while retaining anonymized
+  report metadata. Shared records are not falsely promised absolute deletion.

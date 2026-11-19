@@ -51,6 +51,7 @@ router = APIRouter(prefix="/privacy", tags=["Privacy"])
 # legally required to keep or cannot delete without destroying another person's
 # record — see app/services/privacy.py for the reasoning.
 RETAINED_AFTER_DELETION = [
+    "Listing issue report metadata; your report text and review notes are removed",
     "Deal rooms and deal messages you exchanged with a counterparty",
     "Escrow, payment and milestone references recorded in Teyrano workspaces (not proof of partner-held funds)",
     "Wallet top-up and promotion-credit ledger entries tied to payments",

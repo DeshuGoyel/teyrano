@@ -165,6 +165,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     {
       title: 'TRANSACTION & BROKER OS',
       items: [
+        { id: 'listing-requests', label: 'Viewing Requests & Reports', icon: Handshake, tag: 'Requests' },
         { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' },
         { id: 'deal-room', label: 'Deal Room & Milestones', icon: Handshake, tag: 'Records' },
       ],

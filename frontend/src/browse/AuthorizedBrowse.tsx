@@ -26,7 +26,10 @@ function ListingCard({ item, navigate, saved, toggle }: {
     </div>
     <div className="live-card-actions"><button type="button" className="live-secondary" aria-pressed={saved}
       aria-label={saved ? `Remove ${item.title} from shortlist` : `Save ${item.title} to shortlist`}
-      onClick={() => toggle(item.id)}>{saved ? 'Remove' : 'Save'}</button></div>
+      onClick={() => toggle(item.id)}>{saved ? 'Remove' : 'Save'}</button>
+      <a className="live-secondary" href={`/app.html?listing=${encodeURIComponent(item.id)}&form=viewing#/listing-requests`}>Request viewing</a>
+      <a className="live-secondary" href={`/app.html?listing=${encodeURIComponent(item.id)}&form=report#/listing-requests`}>Report listing</a>
+    </div>
   </article>;
 }
 
