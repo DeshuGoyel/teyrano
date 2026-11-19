@@ -559,6 +559,75 @@ class ApiClient {
     return await this.request<unknown>(`/deals/rooms/${id}`);
   }
 
+  // Digital Offers & LOI Negotiation (Option 1)
+  async createOffer(payload: {
+    listing_id: string;
+    offer_amount: number;
+    currency?: string;
+    conditions?: string[];
+    financing_type?: string;
+    mortgage_pre_approval?: boolean;
+    earnest_money_amount?: number;
+    validity_hours?: number;
+  }): Promise<unknown> {
+    return await this.request<unknown>('/deals/offers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getMyOffers(): Promise<unknown[]> {
+    return await this.request<unknown[]>('/deals/offers/my');
+  }
+
+  async respondToOffer(id: string, accept: boolean, note?: string): Promise<unknown> {
+    const params = new URLSearchParams({ accept: String(accept) });
+    if (note) params.set('note', note);
+    return await this.request<unknown>(`/deals/offers/${id}/respond?${params.toString()}`, {
+      method: 'PUT',
+    });
+  }
+
+  async counterOffer(
+    id: string,
+    payload: {
+      offer_amount: number;
+      conditions?: string[];
+      response_note?: string;
+      validity_hours?: number;
+    },
+  ): Promise<unknown> {
+    return await this.request<unknown>(`/deals/offers/${id}/counter`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // Conveyancing & Title Search Coordination Desk (Option 2)
+  async createConveyanceRequest(payload: {
+    property_id: string;
+    deal_room_id?: string;
+    service_type: string;
+    urgency?: string;
+    notes?: string;
+  }): Promise<unknown> {
+    return await this.request<unknown>('/verifications/conveyance-requests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getConveyanceRequests(params?: {
+    deal_room_id?: string;
+    property_id?: string;
+  }): Promise<unknown[]> {
+    const q = new URLSearchParams();
+    if (params?.deal_room_id) q.set('deal_room_id', params.deal_room_id);
+    if (params?.property_id) q.set('property_id', params.property_id);
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    return await this.request<unknown[]>(`/verifications/conveyance-requests${qs}`);
+  }
+
   /**
    * Post a text message into a deal room. Hits the real party-scoped
    * POST /deals/rooms/{id}/messages (the server rejects anyone who is not a

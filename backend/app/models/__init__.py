@@ -93,6 +93,10 @@ from app.models.escrow import (
     EscrowStatus,
 )
 
+from app.models.conveyancing import (
+    ConveyanceRequest,
+)
+
 from app.models.verification import (
     VerificationRecord,
 )
@@ -195,6 +199,7 @@ __all__ = [
     "EscrowStatus",
     # Evidence vault
     "VerificationRecord",
+    "ConveyanceRequest",
     # Wallet / monetization credits
     "Wallet",
     "WalletTransaction",

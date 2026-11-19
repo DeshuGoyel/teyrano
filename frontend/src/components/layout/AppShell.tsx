@@ -192,19 +192,27 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       return [
         {
           title: 'BROKER OS & PIPELINE',
-          items: [{ ...itemCrm, highlight: true }, itemProperties, itemDealRoom],
+          items: [
+            { ...itemCrm, label: 'Leads CRM (Kanban)', highlight: true },
+            { ...itemDealRoom, label: 'Deals & Inbound Offers' },
+            { ...itemProperties, label: 'Property Catalogue & Listings' },
+          ],
         },
         {
-          title: 'BROKER GROWTH & AI',
-          items: [itemAiAgent, itemMonetization, itemReports],
+          title: 'CLOSING & ADVISORY',
+          items: [
+            { ...itemSafetyDesk, label: 'Legal & Title Search Desk' },
+            { ...itemAiAgent, label: 'Broker Co-Pilot Assistant' },
+            { ...itemDashboard, label: 'Market Signals & Telemetry' },
+          ],
         },
         {
-          title: 'CLIENT DESK & ADVISORY',
-          items: [itemFamilyRoom, itemSafetyDesk, itemInvest],
-        },
-        {
-          title: 'TELEMETRY & OPERATIONS',
-          items: [itemDashboard, itemLibrary, itemAutomations, itemMemory, itemSettings],
+          title: 'REVENUE & WORKSPACE',
+          items: [
+            { ...itemMonetization, label: 'Plans, Wallet & Credits', isPrimary: true },
+            { ...itemReports, label: 'Valuation & Reports' },
+            { ...itemSettings, label: 'Brokerage Settings & Team' },
+          ],
         },
         {
           title: 'ACCOUNT',
@@ -216,16 +224,20 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     if (role === 'seller' || role === 'builder') {
       return [
         {
-          title: 'PROPERTY OWNER PORTAL',
-          items: [{ ...itemProperties, highlight: true }, itemDealRoom, itemLibrary, itemSafetyDesk, itemReports, itemAiAgent],
+          title: 'PROPERTY OWNER DESK',
+          items: [
+            { ...itemProperties, label: 'My Properties & Passports', highlight: true },
+            { ...itemDealRoom, label: 'Buyer Offers & Escrow' },
+            { ...itemLibrary, label: 'Deeds & Document Vault' },
+            { ...itemSafetyDesk, label: 'Verification Status' },
+          ],
         },
         {
-          title: 'COMMERCIAL & DEALS',
-          items: [itemCrm, itemMonetization, itemInvest, itemFamilyRoom],
-        },
-        {
-          title: 'OPERATIONS & TELEMETRY',
-          items: [itemDashboard, itemAutomations, itemMemory, itemSettings],
+          title: 'TOOLS & PLANS',
+          items: [
+            { ...itemAiAgent, label: 'Property Advisor Assistant' },
+            { ...itemMonetization, label: 'Wallet & Plans' },
+          ],
         },
         {
           title: 'ACCOUNT',
@@ -234,19 +246,30 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       ];
     }
 
-    // Default: buyer, investor, and standard visitors
+    // Default: buyer, investor, and home seekers
     return [
       {
-        title: 'HOME BUYER JOURNEY',
-        items: [{ ...itemProperties, highlight: true }, itemFamilyRoom, itemAiAgent, itemDealRoom, itemSafetyDesk, itemInvest],
+        title: 'HOME BUYER DISCOVERY',
+        items: [
+          { ...itemProperties, label: 'Verified Homes & Search', highlight: true },
+          { ...itemFamilyRoom, label: 'Saved Homes & Shortlists' },
+        ],
       },
       {
-        title: 'VALUATION & REPORTS',
-        items: [itemReports, itemMonetization],
+        title: 'DEALS, OFFERS & ESCROW',
+        items: [
+          { ...itemDealRoom, label: 'My Offers & Escrow' },
+          { ...itemSafetyDesk, label: 'Trust & Verification Desk' },
+          { ...itemInvest, label: 'Cross-Border & FX Desk' },
+        ],
       },
       {
-        title: 'WORKSPACE & TOOLS',
-        items: [itemLibrary, itemMemory, itemSettings],
+        title: 'ADVISORY & REPORTS',
+        items: [
+          { ...itemAiAgent, label: 'AI Home Assistant' },
+          { ...itemReports, label: 'Valuation & Legal Reports' },
+          { ...itemMonetization, label: 'Wallet & Credits' },
+        ],
       },
       {
         title: 'ACCOUNT',
@@ -295,19 +318,45 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="flex items-center space-x-2">
                 <h1 className="text-[15px] font-extrabold tracking-[-0.03em] text-[#1D1F1E]">Teyrano</h1>
                 <span className="rounded bg-[#E5F3EC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0A6346]">
-                  Console
+                  {teyranoRole === 'agent'
+                    ? 'Broker CRM'
+                    : teyranoRole === 'admin'
+                    ? 'Admin'
+                    : teyranoRole === 'seller' || teyranoRole === 'builder'
+                    ? 'Owner Desk'
+                    : 'Buyer Portal'}
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#5C615D]">Property OS</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[#5C615D]">
+                {teyranoRole === 'agent'
+                  ? 'Agent Pipeline & Deals'
+                  : teyranoRole === 'admin'
+                  ? 'Governance & Moderation'
+                  : teyranoRole === 'seller' || teyranoRole === 'builder'
+                  ? 'Property Passports'
+                  : 'Verified Home Journey'}
+              </p>
             </div>
           </a>
-          <a
-            href="/browse.html"
-            title="Open the Teyrano buyer app - sample data, no live listings"
-            className="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-2 text-[12px] font-bold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50"
-          >
-            Open the buyer app
-          </a>
+          {teyranoRole === 'agent' ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab('crm')}
+              className="mt-3 inline-flex w-full items-center justify-center space-x-1.5 rounded-lg bg-[#0E7A55] px-3 py-2 text-[12px] font-bold text-[#E6FBF3] transition-colors hover:bg-[#0A6346]"
+            >
+              <Kanban className="w-3.5 h-3.5" />
+              <span>Open CRM Pipeline</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setActiveTab('properties')}
+              className="mt-3 inline-flex w-full items-center justify-center space-x-1.5 rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-[12px] font-bold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50 hover:bg-[#E5F3EC]/50"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Explore Verified Homes</span>
+            </button>
+          )}
         </div>
 
         {/* Global Hub & Currency Bar */}
@@ -456,7 +505,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 setRoleSwitcherOpen(!roleSwitcherOpen);
                 setHubSwitcherOpen(false);
               }}
-              aria-label="Change workspace role"
+              aria-label="Change workspace portal"
               aria-haspopup="true"
               aria-expanded={roleSwitcherOpen}
               className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55]/50 text-xs transition-colors"
@@ -464,7 +513,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="flex items-center space-x-2 truncate">
                 <span className="w-2 h-2 rounded-full bg-[#0E7A55]" />
                 <div className="text-left truncate">
-                  <span className="text-[10px] uppercase tracking-wider text-[#5C615D] block leading-tight">Workspace View</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#5C615D] block leading-tight">Active Portal</span>
                   <span className="font-semibold text-[#4A4F4C] truncate block">{currentRole.label}</span>
                 </div>
               </div>
@@ -474,8 +523,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             {roleSwitcherOpen && (
               <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1 max-h-72 overflow-y-auto">
                 <div className="px-2 py-1 border-b border-[#E8E6E1]">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1F1E] block">Switch Workspace</span>
-                  <span className="text-[9px] text-[#5C615D] block">Select role perspective & navigation</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1F1E] block">Switch Workspace Portal</span>
+                  <span className="text-[9px] text-[#5C615D] block">Switch between Buyer, Broker CRM &amp; Owner portals</span>
                 </div>
                 {roles.map((r) => (
                   <button
@@ -492,7 +541,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                         setActiveTab('properties');
                       }
                       setRoleSwitcherOpen(false);
-                      showToast(`Switched workspace view to: ${r.label}`, 'info');
+                      showToast(`Switched workspace portal to: ${r.label}`, 'info');
                     }}
                     className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
                       teyranoRole === r.id
@@ -712,7 +761,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <TeyranoMark size={26} />
                 <h3 className="text-sm font-extrabold tracking-[-0.02em] text-[#1D1F1E]">Teyrano</h3>
                 <span className="rounded bg-[#E5F3EC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0A6346]">
-                  Console
+                  {teyranoRole === 'agent'
+                    ? 'Broker CRM'
+                    : teyranoRole === 'admin'
+                    ? 'Admin'
+                    : teyranoRole === 'seller' || teyranoRole === 'builder'
+                    ? 'Owner Desk'
+                    : 'Buyer Portal'}
                 </span>
               </div>
               <button
@@ -819,7 +874,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             {/* Mobile Role Switcher */}
             <div className="pt-3 border-t border-[#E8E6E1]">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block">Switch Workspace</span>
+                <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block">Switch Workspace Portal</span>
                 {user && (
                   <button
                     type="button"

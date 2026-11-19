@@ -35,6 +35,7 @@ import {
   LayoutGrid,
   Map,
   Images,
+  Handshake,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -294,6 +295,64 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [reportDetails, setReportDetails] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+
+  // Digital Offer (LOI) State (Option 1)
+  const [showOfferModal, setShowOfferModal] = useState(false);
+  const [offerListing, setOfferListing] = useState<ListingItem | null>(null);
+  const [offerAmount, setOfferAmount] = useState<number>(0);
+  const [earnestPercent, setEarnestPercent] = useState<number>(10);
+  const [financingType, setFinancingType] = useState<'cash' | 'mortgage' | 'mixed'>('mortgage');
+  const [mortgagePreApproved, setMortgagePreApproved] = useState(false);
+  const [validityHours, setValidityHours] = useState(72);
+  const [offerConditions, setOfferConditions] = useState<string[]>([
+    'Subject to 7-Check Sourced Title Report passing',
+    'Subject to Physical On-Site Inspection clearance',
+  ]);
+  const [offerNotes, setOfferNotes] = useState('');
+  const [offerSubmitting, setOfferSubmitting] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+
+  const openOfferModal = (listing: ListingItem) => {
+    setOfferListing(listing);
+    setOfferAmount(listing.asking_price);
+    setEarnestPercent(10);
+    setFinancingType('mortgage');
+    setMortgagePreApproved(false);
+    setValidityHours(72);
+    setOfferNotes('');
+    setOfferError(null);
+    setShowOfferModal(true);
+  };
+
+  const handleSubmitOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!offerListing) return;
+    if (offerAmount <= 0) {
+      setOfferError('Offer amount must be greater than zero');
+      return;
+    }
+    setOfferSubmitting(true);
+    setOfferError(null);
+    try {
+      const earnestAmount = Math.round((offerAmount * earnestPercent) / 100);
+      await api.createOffer({
+        listing_id: offerListing.id,
+        offer_amount: offerAmount,
+        currency: offerListing.currency,
+        conditions: offerConditions,
+        financing_type: financingType,
+        mortgage_pre_approval: mortgagePreApproved,
+        earnest_money_amount: earnestAmount,
+        validity_hours: validityHours,
+      });
+      showToast('Formal Digital Offer (LOI) submitted! Track progress in your Deal Room.', 'success');
+      setShowOfferModal(false);
+    } catch (err) {
+      setOfferError(errorMessage(err, 'Failed to submit offer. Please check your session.'));
+    } finally {
+      setOfferSubmitting(false);
+    }
+  };
 
   const loadListings = useCallback(async () => {
     try {
@@ -1265,6 +1324,14 @@ export const PropertyDiscoveryView: React.FC = () => {
                           <span>Rent vs Buy</span>
                         </button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => openOfferModal(active)}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1.5 transition-colors"
+                      >
+                        <Handshake className="w-3.5 h-3.5" />
+                        <span>Make Digital Offer (LOI)</span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -1542,6 +1609,16 @@ export const PropertyDiscoveryView: React.FC = () => {
                   >
                     <FileCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
                     <span>Shared Deal Assumptions &amp; Brief</span>
+                  </button>
+
+                  {/* Digital Offer (LOI) Action */}
+                  <button
+                    type="button"
+                    onClick={() => openOfferModal(l)}
+                    className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition-all focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <Handshake className="w-3.5 h-3.5" />
+                    <span>Make Digital Offer (LOI)</span>
                   </button>
                 </div>
 
@@ -3227,6 +3304,221 @@ export const PropertyDiscoveryView: React.FC = () => {
                   className="px-5 py-2 rounded-xl bg-[#C03A2B] text-white text-xs font-bold hover:bg-[#A93226] shadow-sm disabled:opacity-50"
                 >
                   {reportSubmitting ? 'Submitting…' : 'Submit Report'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Digital Offer (LOI) Submission Modal */}
+      {showOfferModal && offerListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Handshake className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Make a Digital Offer (LOI)</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOfferModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+              <span className="text-[10px] uppercase font-bold text-[#5C615D] tracking-wider block">Target Property</span>
+              <h4 className="font-bold text-sm text-[#1D1F1E]">
+                {offerListing.property?.title || `Listing ${offerListing.id.slice(0, 8)}`}
+              </h4>
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-[#E8E6E1]">
+                <span className="text-[#5C615D]">Official Asking Price:</span>
+                <span className="font-bold text-[#1D1F1E]">
+                  {formatMoney(offerListing.asking_price, offerListing.currency)}
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmitOffer} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Your Offer Amount ({offerListing.currency}) *
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={offerAmount}
+                    onChange={(e) => setOfferAmount(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono font-bold focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                  {offerListing.asking_price > 0 && offerAmount > 0 && (
+                    <span
+                      className={`absolute right-3 top-2.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                        offerAmount >= offerListing.asking_price
+                          ? 'bg-[#E5F3EC] text-[#0A6346]'
+                          : 'bg-[#FDF2E2] text-[#8A5200]'
+                      }`}
+                    >
+                      {offerAmount === offerListing.asking_price
+                        ? '100% of Ask'
+                        : `${Math.round(((offerAmount - offerListing.asking_price) / offerListing.asking_price) * 100)}% vs Ask`}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Earnest Money Escrow Deposit */}
+              <div className="p-3 bg-[#E5F3EC]/40 border border-[#AFD5C6] rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#0A6346]">Earnest Escrow Deposit</span>
+                  <span className="font-mono font-bold text-xs text-[#0A6346]">
+                    {formatMoney(Math.round((offerAmount * earnestPercent) / 100), offerListing.currency)} ({earnestPercent}%)
+                  </span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  {[5, 10, 15, 20].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setEarnestPercent(pct)}
+                      className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        earnestPercent === pct
+                          ? 'bg-[#0E7A55] text-white border-[#0E7A55]'
+                          : 'bg-white text-[#4A4F4C] border-[#AFD5C6] hover:bg-[#E5F3EC]'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-[#0A6346] leading-relaxed">
+                  <strong>Non-custodial rule:</strong> Earnest money is deposited ONLY with a licensed escrow partner upon seller acceptance. Teyrano never holds customer funds.
+                </p>
+              </div>
+
+              {/* Financing Type */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Financing Mode</label>
+                  <select
+                    value={financingType}
+                    onChange={(e) => setFinancingType(e.target.value as typeof financingType)}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                  >
+                    <option value="cash">All Cash (No Loan)</option>
+                    <option value="mortgage">Bank Mortgage Loan</option>
+                    <option value="mixed">Mixed (Cash + Loan)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Offer Validity</label>
+                  <select
+                    value={validityHours}
+                    onChange={(e) => setValidityHours(Number(e.target.value))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                  >
+                    <option value={24}>24 Hours</option>
+                    <option value={48}>48 Hours</option>
+                    <option value={72}>72 Hours (Standard)</option>
+                    <option value={168}>7 Days</option>
+                  </select>
+                </div>
+              </div>
+
+              {financingType !== 'cash' && (
+                <div className="flex items-center space-x-2">
+                  <input
+                    id="mortgage-preapproved"
+                    type="checkbox"
+                    checked={mortgagePreApproved}
+                    onChange={(e) => setMortgagePreApproved(e.target.checked)}
+                    className="rounded text-[#0E7A55] focus:ring-[#0E7A55]"
+                  />
+                  <label htmlFor="mortgage-preapproved" className="text-xs text-[#1D1F1E]">
+                    I have a formal bank mortgage pre-approval letter
+                  </label>
+                </div>
+              )}
+
+              {/* Contingencies & Conditions */}
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1.5">
+                  Standard Protection Contingencies
+                </label>
+                <div className="space-y-1.5 bg-[#F7F6F3] p-2.5 rounded-xl border border-[#E8E6E1]">
+                  {[
+                    'Subject to 7-Check Sourced Title Report passing',
+                    'Subject to Physical On-Site Inspection clearance',
+                    'Subject to Bank Mortgage Approval within 21 days',
+                  ].map((cond) => {
+                    const isChecked = offerConditions.includes(cond);
+                    return (
+                      <label key={cond} className="flex items-center space-x-2 text-[11px] text-[#4A4F4C]">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setOfferConditions((prev) => [...prev, cond]);
+                            } else {
+                              setOfferConditions((prev) => prev.filter((c) => c !== cond));
+                            }
+                          }}
+                          className="rounded text-[#0E7A55] focus:ring-[#0E7A55]"
+                        />
+                        <span>{cond}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Buyer Notes &amp; Special Conditions (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Target possession by end of next quarter, request furniture inclusion..."
+                  value={offerNotes}
+                  onChange={(e) => setOfferNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {offerError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {offerError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowOfferModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D] hover:bg-[#E8E6E1]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={offerSubmitting || offerAmount <= 0}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 disabled:opacity-50"
+                >
+                  {offerSubmitting ? (
+                    <span>Submitting Offer…</span>
+                  ) : (
+                    <>
+                      <Handshake className="w-3.5 h-3.5" />
+                      <span>Submit Digital Offer</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>

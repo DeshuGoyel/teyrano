@@ -34,6 +34,7 @@ from app.core.rbac import (
     get_active_workspace,
     log_audit_event,
 )
+from app.models.conveyancing import ConveyanceRequest
 from app.models.models import User, Membership, RoleEnum
 from app.models.listing_import import ListingImport
 from app.models.property import Property
@@ -49,6 +50,38 @@ router = APIRouter(prefix="/verifications", tags=["Paralegal Verification Desk"]
 # ============================================================================
 # Schemas
 # ============================================================================
+class ConveyanceRequestCreate(BaseModel):
+    property_id: str
+    deal_room_id: Optional[str] = None
+    service_type: str = Field(
+        default="title_search",
+        description="title_search | encumbrance_certificate | sale_agreement_drafting | full_conveyance_pack",
+    )
+    urgency: str = Field(default="standard", description="standard | priority")
+    notes: Optional[str] = None
+
+
+class ConveyanceRequestResponse(BaseModel):
+    id: str
+    workspace_id: str
+    property_id: str
+    deal_room_id: Optional[str] = None
+    requested_by: str
+    service_type: str
+    urgency: str
+    status: str
+    partner_name: str
+    partner_reference: Optional[str] = None
+    fee_amount: float
+    currency: str
+    notes: Optional[str] = None
+    report_file_url: Optional[str] = None
+    report_summary: Optional[str] = None
+    disclaimer: str
+    created_at: datetime
+    updated_at: datetime
+
+
 class BadgeAuditUpdate(BaseModel):
     property_id: str
     badge_number: int = Field(..., ge=1, le=7, description="Badge number 1 to 7")
@@ -383,3 +416,101 @@ async def get_verification_certificate(
         "qr_verify_url": f"https://teyrano.com/verify/{property_id}?seal={digest[:12]}",
         "issued_at": _stamp(),
     }
+
+
+# ============================================================================
+# 5. Conveyancing & Title Search Coordination Desk
+# ============================================================================
+FEE_TABLE = {
+    ("IN", "title_search"): (9500.0, "INR"),
+    ("IN", "encumbrance_certificate"): (4500.0, "INR"),
+    ("IN", "sale_agreement_drafting"): (15000.0, "INR"),
+    ("IN", "full_conveyance_pack"): (24000.0, "INR"),
+    ("AE", "title_search"): (450.0, "AED"),
+    ("AE", "encumbrance_certificate"): (300.0, "AED"),
+    ("AE", "sale_agreement_drafting"): (1200.0, "AED"),
+    ("AE", "full_conveyance_pack"): (1800.0, "AED"),
+    ("GB", "title_search"): (120.0, "GBP"),
+    ("GB", "encumbrance_certificate"): (80.0, "GBP"),
+    ("GB", "sale_agreement_drafting"): (350.0, "GBP"),
+    ("GB", "full_conveyance_pack"): (500.0, "GBP"),
+}
+
+
+@router.post("/conveyance-requests", response_model=ConveyanceRequestResponse, status_code=status.HTTP_201_CREATED)
+async def create_conveyance_request(
+    payload: ConveyanceRequestCreate,
+    current_user: User = Depends(get_current_user),
+    workspace: Any = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+):
+    """Request licensed partner conveyancing or title search coordination.
+    Teyrano is a technology coordinator, never a law firm or legal guarantor."""
+    # Ensure property exists
+    prop = (await db.execute(select(Property).where(Property.id == payload.property_id))).scalar_one_or_none()
+    if not prop:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+
+    country = (prop.country_code or "IN").upper()
+    fee, currency = FEE_TABLE.get((country, payload.service_type), (9500.0, "INR"))
+    if payload.urgency == "priority":
+        fee = round(fee * 1.25, 2)
+
+    partner_ref = f"CNV-{uuid.uuid4().hex[:8].upper()}"
+
+    req = ConveyanceRequest(
+        workspace_id=workspace.id,
+        property_id=payload.property_id,
+        deal_room_id=payload.deal_room_id,
+        requested_by=current_user.id,
+        service_type=payload.service_type,
+        urgency=payload.urgency,
+        status="requested",
+        partner_name="Teyrano Licensed Conveyancing Desk",
+        partner_reference=partner_ref,
+        fee_amount=fee,
+        currency=currency,
+        notes=payload.notes,
+        disclaimer="Teyrano coordinates with licensed conveyancers. Teyrano does not provide direct legal advice or guarantee clean title.",
+    )
+    db.add(req)
+    await db.commit()
+    await db.refresh(req)
+
+    await log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        action="conveyance_request.created",
+        entity=f"property:{req.property_id}",
+        metadata_info={
+            "conveyance_id": req.id,
+            "property_id": req.property_id,
+            "workspace_id": workspace.id,
+            "service_type": req.service_type,
+            "partner_ref": partner_ref,
+            "fee": fee,
+            "currency": currency,
+        },
+    )
+
+    return req
+
+
+@router.get("/conveyance-requests", response_model=List[ConveyanceRequestResponse])
+async def list_conveyance_requests(
+    deal_room_id: Optional[str] = None,
+    property_id: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    workspace: Any = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+):
+    """List conveyancing requests scoped to the caller's active workspace or matching deal room / property."""
+    query = select(ConveyanceRequest).where(ConveyanceRequest.workspace_id == workspace.id)
+    if deal_room_id:
+        query = query.where(ConveyanceRequest.deal_room_id == deal_room_id)
+    if property_id:
+        query = query.where(ConveyanceRequest.property_id == property_id)
+    query = query.order_by(ConveyanceRequest.created_at.desc())
+    results = (await db.execute(query)).scalars().all()
+    return results
+

@@ -165,12 +165,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTeyranoRoleState(roleToSet);
     localStorage.setItem('teyrano_role', roleToSet);
 
-    if (roleToSet === 'admin' || (isAdmin && !preferredRole)) {
-      setActiveTab('settings');
-    } else if (roleToSet === 'agent') {
-      setActiveTab('crm');
+    if (preferredRole) {
+      if (roleToSet === 'admin') {
+        setActiveTab('settings');
+      } else if (roleToSet === 'agent') {
+        setActiveTab('crm');
+      } else {
+        setActiveTab('properties');
+      }
     } else {
-      setActiveTab('properties');
+      const hashTab = initialTabFromHash(window.location.hash);
+      if (window.location.hash && hashTab && hashTab !== 'properties') {
+        setActiveTab(hashTab);
+      } else if (roleToSet === 'admin') {
+        setActiveTab('settings');
+      } else if (roleToSet === 'agent') {
+        setActiveTab('crm');
+      } else {
+        setActiveTab('properties');
+      }
     }
   }, [setCurrentWorkspace]);
 
