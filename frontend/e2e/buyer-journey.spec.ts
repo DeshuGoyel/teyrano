@@ -47,7 +47,7 @@ test('only explicit availability is shown and no checks are invented', async ({ 
   await page.goto('/browse.html');
   await expect(page.getByText('Status: available', { exact: true })).toBeVisible();
   await expect(page.getByText('Abhi koi check record nahi hua.')).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByRole('article').getByRole('listitem')).toHaveCount(0);
 });
 test('shows a loading spinner before the response arrives', async ({ page }) => {
   let release!: () => void;

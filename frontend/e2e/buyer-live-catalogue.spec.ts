@@ -72,7 +72,7 @@ test('an invalid live buyer route has a not-found state and an Explore recovery 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore homes' })).toHaveAttribute('href', '#/');
   await page.getByRole('link', { name: 'Explore homes' }).click();
-  await expect(page.getByRole('heading', { name: 'Browse homes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Browse homes', exact: true })).toBeVisible();
 });
 
 test('listing-detail 429 without Retry-After gives manual retry guidance without inventing a cooldown', async ({ page }) => {
@@ -118,7 +118,7 @@ test('shortlist saves only a listing ID locally and refreshes it from the public
   expect(stored).toBe('["listing-canal-1"]');
   expect(stored).not.toContain('Canal View');
 
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Shortlist (1)' }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Saved homes (1)' }).click();
   await expect(page.getByRole('heading', { name: 'Your shortlist' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Canal View Home' })).toBeVisible();
   await expect(page.getByText(/not synced to another browser or device/)).toBeVisible();
@@ -305,7 +305,7 @@ test('offer plans stay local and never submit a bid or seller message', async ({
   await stubAuthorizedListings(page, [item]);
   await page.goto('/browse.html#/');
   await page.getByRole('button', { name: 'Save Canal View Home to shortlist' }).click();
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Shortlist (1)' }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Saved homes (1)' }).click();
   await expect(page.getByRole('heading', { name: 'Private offer plan' })).toBeVisible();
   await page.getByLabel('Private planned amount in AED').fill('2250000');
   await page.getByLabel('Private planning note (optional)').fill('Check title and service charges before deciding.');
@@ -430,7 +430,7 @@ test('malformed detail URL remains usable instead of crashing the buyer app', as
   await expect(page.getByText('This home is not in the active catalogue.')).toBeVisible();
   expect(pageErrors).toEqual([]);
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Explore', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Browse homes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Browse homes', exact: true })).toBeVisible();
 });
 
 test('live catalogue and detail have matching button names, accessible markup and contained layouts', async ({ page }) => {
@@ -462,6 +462,34 @@ test('live catalogue and detail have matching button names, accessible markup an
   await page.getByRole('button', { name: '← Back to catalogue', exact: true }).click();
   await expect(page.locator('.live-card')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('buyer tools are discoverable from the root site and unavailable workflows are not clickable', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Buyer tools' }))
+    .toHaveAttribute('href', '/browse.html');
+  await expect(page.locator('body')).not.toContainText('.hero-actions{');
+  await expect(page.getByRole('link', { name: 'Open rent vs buy calculator' }))
+    .toHaveAttribute('href', '/browse.html#/costs');
+  await expect(page.getByRole('switch', { name: 'Illustrative passport lens' })).toBeVisible();
+  await expect(page.locator('.eligibility-note')).toContainText('not a verified eligibility check or buying decision');
+
+  await page.route('**/api/v1/markets/catalogue/search**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response([])) }),
+  );
+  await stubAuthorizedListings(page, []);
+  await page.goto('/browse.html');
+  const hub = page.getByRole('region', { name: 'Explore what you can do' });
+  await expect(hub.locator('.live-tool-card')).toHaveCount(5);
+  await expect(hub.getByRole('link', { name: /Market map/ })).toHaveAttribute('href', '/map.html');
+  const unavailable = page.getByRole('region', { name: 'Not available in this buyer app' });
+  await expect(unavailable.getByText(/Buyer requirement matching/)).toBeVisible();
+  await expect(unavailable.getByText(/Viewing requests or seller contact/)).toBeVisible();
+  await expect(unavailable.getByText(/Listing issue reports/)).toBeVisible();
+  await expect(unavailable.getByRole('link')).toHaveCount(0);
+  await hub.getByRole('link', { name: /Cost & rent-vs-buy calculator/ }).click();
+  await expect(page.getByRole('heading', { name: 'Rent vs buy & purchase cost calculator' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('unavailable and failed listing details keep a page heading and accessible navigation', async ({ page }) => {

@@ -13,6 +13,7 @@ import {
 import { CollectionDetailView, CollectionsView, CompareView, ShortlistView, compareIdsFromQuery, useDeviceBuyerPlan, useDevicePropertyCollections, useDeviceShortlist } from './Shortlist';
 import { CostEstimator } from './CostEstimator';
 import { getCataloguePricePresentation } from './listingPrice';
+import { BuyerToolsHub } from './BuyerToolsHub';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type RequestFailure = { status: number; retryAt: number | null };
@@ -67,9 +68,9 @@ function LiveHeader({ navigate, savedCount, collectionsCount }: { navigate: (to:
         <nav aria-label="Primary navigation" className="live-nav">
           <a href="#/" onClick={(event) => { event.preventDefault(); navigate('/'); }}>Explore</a>
           <a href="/map.html">Market map</a>
-          <a href="#/shortlist" onClick={(event) => { event.preventDefault(); navigate('/shortlist'); }}>Shortlist{savedCount ? ` (${savedCount})` : ''}</a>
+          <a href="#/shortlist" onClick={(event) => { event.preventDefault(); navigate('/shortlist'); }}>Saved homes{savedCount ? ` (${savedCount})` : ''}</a>
           <a href="#/collections" onClick={(event) => { event.preventDefault(); navigate('/collections'); }}>Collections{collectionsCount ? ` (${collectionsCount})` : ''}</a>
-          <a href="#/costs" onClick={(event) => { event.preventDefault(); navigate('/costs'); }}>Costs</a>
+          <a href="#/costs" onClick={(event) => { event.preventDefault(); navigate('/costs'); }}>Cost calculator</a>
         </nav>
       </div>
     </header>
@@ -186,14 +187,14 @@ function LiveDetail({ id, navigate, isSaved, toggleShortlist }: {
       <section className="live-panel live-next-steps" aria-labelledby="live-next-steps-heading">
         <h2 id="live-next-steps-heading">Next steps</h2>
         <p>{pricePresentation.showAllInEstimate
-          ? "Save this home to your browser shortlist, then add another catalogue home and select both to compare. The cost estimator can use this listing's price and currency; every figure remains an estimate."
+          ? "Save this home, then add another catalogue home and select both in Saved homes to compare. The cost estimator can use this listing's price and currency; every figure remains an estimate."
           : pricePresentation.kind === 'rental'
-            ? 'Save this home to your browser shortlist, then add another catalogue home and select both to compare. A rent period is shown only when the listing states one.'
+            ? 'Save this home, then add another catalogue home and select both in Saved homes to compare. A rent period is shown only when the listing states one.'
             : pricePresentation.kind === 'sale'
               ? 'You can compare the listed prices. Acquisition-cost rules are unavailable for this market.'
-              : 'Save this home to your browser shortlist, then add another catalogue home and select both to compare. The transaction type is not stated, so no sale estimate is shown.'}</p>
+              : 'Save this home, then add another catalogue home and select both in Saved homes to compare. The transaction type is not stated, so no sale estimate is shown.'}</p>
         <div className="live-next-step-actions">
-          <button className="live-secondary" type="button" onClick={() => navigate('/shortlist')}>Open shortlist to compare homes</button>
+          <button className="live-secondary" type="button" onClick={() => navigate('/shortlist')}>Open saved homes to compare homes</button>
         </div>
       </section>
       <p className="live-footnote">Passport eligibility has not been assessed. No viewing booking, seller contact, offer submission, or payment is connected here.</p>
@@ -232,6 +233,7 @@ function LiveRoutes() {
   const route = qIndex < 0 ? path : path.slice(0, qIndex);
   const query = new URLSearchParams(qIndex < 0 ? '' : path.slice(qIndex + 1));
   const segments = route.split('/').filter(Boolean);
+  const isCatalogueRoute = segments.length === 0 || (segments[0] === 'search' && segments.length === 1);
   useEffect(() => { window.scrollTo(0, 0); }, [route]);
   const page = segments[0] === 'costs' && segments.length === 1
     ? <CostEstimator key={`${query.get('price') ?? ''}:${query.get('currency') ?? ''}`} initialPrice={query.get('price')} initialCurrency={query.get('currency')} />
@@ -258,6 +260,7 @@ function LiveRoutes() {
     {shortlist.error && <p className="live-storage-error" role="alert">{shortlist.error}</p>}
     {collections.error && <p className="live-storage-error" role="alert">{collections.error}</p>}
     {buyerPlan.error && <p className="live-storage-error" role="alert">{buyerPlan.error}</p>}
+    {isCatalogueRoute && <BuyerToolsHub navigate={navigate} savedCount={shortlist.ids.length} collectionsCount={collections.collections.length} />}
     {page}
   </div>;
 }

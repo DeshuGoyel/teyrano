@@ -79,7 +79,7 @@ test('a buyer can create a private group, add shortlist homes, and reopen it aft
   await expect(page.getByRole('heading', { name: 'Dubai options' })).toBeVisible();
   await expect(page.getByText('Collection created on this browser.')).toBeVisible();
 
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: /Shortlist/ }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: /Saved homes/ }).click();
   const savedHome = page.locator('.live-shortlist-card').filter({ has: page.getByRole('heading', { name: 'Canal View Home' }) });
   await expect(savedHome.getByLabel('Choose a collection for Canal View Home')).toBeVisible();
   await savedHome.getByLabel('Choose a collection for Canal View Home').selectOption({ label: 'Dubai options' });

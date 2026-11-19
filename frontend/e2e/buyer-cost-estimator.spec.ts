@@ -56,8 +56,8 @@ test('buyer-entered estimate stays in one currency and is not persisted', async 
   });
 
   await page.goto('/browse.html#/costs');
-  await expect(page.getByRole('heading', { name: 'Estimate purchase costs and monthly budget' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Costs' }))
+  await expect(page.getByRole('heading', { name: 'Rent vs buy & purchase cost calculator' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Cost calculator' }))
     .toHaveAttribute('href', '#/costs');
 
   await page.locator('#estimator-currency').fill('usd');
@@ -76,7 +76,7 @@ test('buyer-entered estimate stays in one currency and is not persisted', async 
   await expect(page.getByText('USD 105,000')).toBeVisible();
   await expect(page.getByTestId('monthly-budget-result')).toContainText('Within your entered monthly budget by USD 33.33');
   await expect(page.getByText(/all amounts stay in this currency and are not converted/)).toBeVisible();
-  await expect(page.getByText(/entered cost, financing, and budget assumptions stay in this page session/i)).toBeVisible();
+  await expect(page.getByText(/rent-vs-buy inputs also stay in this page session/i)).toBeVisible();
   expect(apiRequests).toEqual([]);
 
   const storage = await page.evaluate(() => JSON.stringify(Object.fromEntries(
@@ -94,6 +94,38 @@ test('buyer-entered estimate stays in one currency and is not persisted', async 
   await expect(page.getByRole('status')).toContainText('Enter a currency');
 });
 
+test('rent-versus-buy compares only entered values in one currency without sending or saving them', async ({ page }) => {
+  const apiRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) apiRequests.push(request.url());
+  });
+  await page.goto('/browse.html#/costs');
+  await page.locator('#estimator-currency').fill('USD');
+  await page.locator('#estimator-price').fill('100000');
+  await page.locator('#estimator-one-off').fill('5000');
+  await page.locator('#estimator-down-payment').fill('20');
+  await page.locator('#estimator-interest').fill('0');
+  await page.locator('#estimator-term').fill('10');
+  await page.locator('#estimator-monthly-costs').fill('100');
+  await page.locator('#estimator-monthly-rent').fill('900');
+  await page.locator('#estimator-renter-costs').fill('50');
+  await page.locator('#estimator-comparison-years').fill('10');
+
+  await expect(page.getByTestId('rent-vs-buy-rent-costs')).toHaveText('USD 114,000');
+  await expect(page.getByTestId('rent-vs-buy-buy-costs')).toHaveText('USD 17,000');
+  await expect(page.getByTestId('rent-vs-buy-difference')).toHaveText('Modeled rent costs are USD 97,000 higher than modeled buying costs.');
+  await expect(page.getByText(/not a recommendation/)).toBeVisible();
+  expect(apiRequests).toEqual([]);
+  const storage = await page.evaluate(() => JSON.stringify(Object.fromEntries(
+    Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index)!;
+      return [key, localStorage.getItem(key)];
+    }),
+  )));
+  expect(storage).not.toContain('900');
+  expect(storage).not.toContain('100000');
+});
+
 test('loan term accepts only half-year increments from the stated 0.5-year minimum', async ({ page }) => {
   await page.goto('/browse.html#/costs');
   await page.locator('#estimator-currency').fill('USD');
@@ -105,7 +137,7 @@ test('loan term accepts only half-year increments from the stated 0.5-year minim
   const term = page.locator('#estimator-term');
   await expect(term).toHaveAttribute('min', '0.5');
   await expect(term).toHaveAttribute('step', '0.5');
-  await expect(page.getByText(/Minimum 0\.5 years; use half-year increments/)).toBeVisible();
+  await expect(page.locator('label[for="estimator-term"]').getByText(/Minimum 0\.5 years; use half-year increments/)).toBeVisible();
 
   await term.fill('0.5');
   await expect(page.getByText('USD 1,333.33', { exact: true })).toBeVisible();

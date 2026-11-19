@@ -242,10 +242,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           </a>
           <a
             href="/browse.html"
-            title="Open the Teyrano buyer app - sample data, no live listings"
+            title="Open Teyrano's public buyer catalogue and buyer tools"
             className="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-2 text-[12px] font-bold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50"
           >
-            Open the buyer app
+            Open buyer catalogue
           </a>
         </div>
 

@@ -148,7 +148,7 @@ test.describe('public site', () => {
     await stubFeeds(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Buy' }).click();
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Buy', exact: true }).click();
     await expect(page).toHaveURL(/#homes$/);
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
 

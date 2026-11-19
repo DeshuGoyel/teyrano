@@ -348,14 +348,13 @@ test.describe('public catalogue @1280px', () => {
   });
 
   test('the lens bar states the lens once', async ({ page }) => {
-    // The eligibility rule used to be written three times on one screen: the lens bar, the
-    // per-card chip and the calculator note. It now reads once where a number is attached
-    // to it, so this asserts the lens bar carries no second copy.
+    // The root-page passport filter is illustrative client-side guidance, not an eligibility decision.
     await stub(page, { catalogue: twoMarketsSnapshot(false) });
     await page.goto('/');
     const lens = (await page.locator('.lens').innerText()).replace(/\s+/g, ' ').trim();
     expect(lens).toContain('Viewing as Indian (NRI)');
-    expect(lens).not.toMatch(/illustrative|legal advice/i);
+    expect(lens).toContain('Illustrative passport lens');
+    await expect(page.locator('.eligibility-note')).toContainText('not a verified eligibility check or buying decision');
     await expect(page.locator('#ppChange')).toHaveCount(0);
   });
 

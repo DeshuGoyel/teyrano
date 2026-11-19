@@ -110,6 +110,7 @@ select.sel{display:inline-block;max-width:240px;cursor:pointer}
 .hin .kick{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.3);padding:6px 13px;border-radius:99px;font-size:13.5px;font-weight:600}
 .hin h1{font-size:clamp(38px,5.6vw,72px);line-height:1.02;letter-spacing:-.025em;font-weight:800;margin:16px 0 12px;max-width:840px;text-wrap:balance}
 .hin p{font-size:18px;max-width:620px;opacity:.96}
+.eligibility-note{padding:9px 20px;border-top:1px solid #f0dfbf;background:#fff7e8;color:#6e4300;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
 
 /* section heads */
 .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:52px 0 20px;flex-wrap:wrap}
@@ -311,6 +312,8 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   .calc-bar .seg button{flex:1 1 0;min-width:0;padding:0 8px;font-size:13px;white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hero-actions .btn{min-height:46px}
 </style>
 <script>
 /* Theme boot for the public marketing pages. A saved choice wins over the
@@ -355,7 +358,7 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
   <a class="logo" href="/"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0e7a55"/><path d="M7.5 12.8 Q16 7.2 24.5 12.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 25.5v-8.2a3 3 0 0 1 6 0v8.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>teyrano</a>
   <button class="sel mobile-nav-toggle" id="mobileNavToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Open menu">Menu</button>
   <nav class="nav" id="primaryNav" aria-label="Primary">
-    <a href="#homes">Buy</a><a href="#map-sec">Map</a><a href="#trust">How we verify</a><a href="#cost">Costs</a><a href="#agents">For agents</a>
+    <a href="#homes">Buy</a><a href="#map-sec">Map</a><a href="#trust">How we verify</a><a href="#cost">Costs</a><a href="/browse.html">Buyer tools</a><a href="#agents">For agents</a>
   </nav>
   <div class="hr">
     <button class="sel" id="themeBtn" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle dark mode">&#9789;</button>
@@ -367,11 +370,11 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
 </div>
 <div class="lens"><div class="wrap">
   <span>👁 Viewing as <b id="lensWho">🇮🇳 Indian (NRI)</b></span>
-  <!-- One sentence, one control. The eligibility rule is stated in full where a number is
-       attached to it (the calculator note and the per-card chip); repeating it here, beside a
-       "Change" link that only cycled the same chip, was three ways to say one thing. -->
-  <span class="sw" role="switch" id="onlySw" aria-checked="false" tabindex="0"><span class="tg" id="onlyTg"></span>Only homes I can buy</span>
+  <!-- This client-side lens is illustrative only; it is not a verified eligibility decision. -->
+  <span class="sw" role="switch" id="onlySw" aria-checked="false" tabindex="0"><span class="tg" id="onlyTg"></span>Illustrative passport lens</span>
 </div></div></header>
+
+<div class="eligibility-note" role="note">This filter hides listings the illustrative lens marks “not open”. It is not a verified eligibility check or buying decision; confirm current rules for the jurisdiction.</div>
 
 <div id="noticeSlot"></div>
 
@@ -382,6 +385,10 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
       <span class="kick">Current Teyrano catalogue · recorded details only</span>
       <h1>Explore homes in Teyrano’s current catalogue.</h1>
       <p>Check records, sources and dates appear only where available. Unfiled checks remain not checked; a recorded result is not independent verification.</p>
+      <div class="hero-actions">
+        <a class="btn p" href="/browse.html">Explore buyer tools</a>
+        <a class="btn o" href="/browse.html#/costs">Open rent vs buy calculator</a>
+      </div>
     </div>
   </div>
 </div></section>
@@ -631,7 +638,7 @@ function renderGrid(){
     return;
   }
   grid.innerHTML = f.length ? f.map(card).join('')
-    : '<div class="empty"><b>Nothing matches your filter yet</b><br>Try turning off "Only homes I can buy" or switching city. No example homes are inserted to fill this space.</div>';
+    : '<div class="empty"><b>Nothing matches your filter yet</b><br>Try turning off the illustrative passport lens or switching city. No example homes are inserted to fill this space.</div>';
 }
 
 /* ---- map (markets, not homes) ---- */

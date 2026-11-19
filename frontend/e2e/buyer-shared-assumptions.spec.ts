@@ -100,7 +100,7 @@ test('the same session assumptions drive estimate and comparison, with currency 
     await page.getByRole('button', { name: `Save ${home.title} to shortlist` }).click();
   }
 
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Costs' }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Cost calculator' }).click();
   await page.locator('#estimator-currency').fill('AED');
   await page.locator('#estimator-price').fill('120000');
   await page.locator('#estimator-one-off').fill('0');
@@ -112,7 +112,7 @@ test('the same session assumptions drive estimate and comparison, with currency 
   await page.locator('#estimator-rent-period').selectOption('month');
   await expect(page.getByText('AED 900', { exact: true })).toBeVisible();
 
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: /Shortlist/ }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: /Saved homes/ }).click();
   await expect(page.getByRole('heading', { name: 'Your shortlist' })).toBeVisible();
   const compareOptions = page.getByLabel('Compare this home');
   await expect(compareOptions).toHaveCount(3);

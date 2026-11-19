@@ -248,3 +248,35 @@
   .live-rank-controls .live-secondary, .live-offer-actions > button { width: 100%; }
   .live-private-plan-notice { padding: 12px; font-size: 13px; }
 }
+
+.live-buyer-tools { margin: 28px auto 0; padding-top: 24px; padding-bottom: 10px; }
+.live-buyer-tools-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+.live-buyer-tools-heading h2 { margin: 4px 0 5px; font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.03em; }
+.live-buyer-tools-heading p:last-child { max-width: 740px; color: var(--b-ink-2); font-size: 14px; }
+.live-tools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.live-tool-card { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px; border: 1px solid var(--b-line); border-radius: 16px; background: #fff; box-shadow: var(--b-shadow-sm); text-decoration: none !important; transition: border-color .15s ease, transform .15s ease; }
+.live-tool-card:hover { border-color: var(--b-brand); transform: translateY(-1px); }
+.live-tool-card:focus-visible { outline: 3px solid var(--b-brand); outline-offset: 3px; }
+.live-tool-kicker { color: var(--b-brand-hover); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.live-tool-card h3 { color: var(--b-ink); font-size: 17px; line-height: 1.25; font-weight: 800; }
+.live-tool-card p { color: var(--b-ink-2); font-size: 13px; line-height: 1.5; }
+.live-tool-action { align-self: end; margin-top: 4px; color: var(--b-brand-hover); font-size: 13px; font-weight: 800; }
+.live-tool-card-featured { border-color: var(--b-brand); background: var(--b-brand-soft); }
+.live-tools-unavailable { margin-top: 16px; padding: 14px 16px; border-left: 4px solid var(--b-amber); border-radius: 0 12px 12px 0; background: var(--b-amber-soft); color: var(--b-amber-ink); }
+.live-tools-unavailable h3 { margin-bottom: 6px; font-size: 15px; font-weight: 800; }
+.live-tools-unavailable ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 18px; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
+.live-estimator-instruction { max-width: 760px; color: var(--b-ink-2); font-size: 16px; line-height: 1.55; }
+.live-rent-comparison { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--b-line); }
+.live-rent-comparison h3 { margin-bottom: 9px; font-size: 18px; font-weight: 800; }
+.live-rent-period { margin: -4px 0 12px; color: var(--b-muted); font-size: 13px; }
+.live-rent-comparison .live-estimator-disclaimer { margin-top: 13px; }
+@media (max-width: 900px) {
+  .live-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .live-buyer-tools { margin-top: 16px; padding-top: 18px; }
+  .live-tools-grid, .live-tools-unavailable ul { grid-template-columns: 1fr; }
+  .live-tool-card { padding: 15px; }
+  .live-estimator-instruction { font-size: 15px; }
+  .live-rent-comparison { margin-top: 18px; padding-top: 16px; }
+}
