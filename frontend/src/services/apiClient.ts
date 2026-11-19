@@ -619,15 +619,15 @@ class ApiClient {
     return await this.request<unknown>(`/properties/${propertyId}`);
   }
 
-  async createProperty(data: Record<string, unknown>): Promise<any> {
-    return await this.request<any>('/properties/', {
+  async createProperty(data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return await this.request<Record<string, unknown>>('/properties/', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
-  async updateProperty(propertyId: string, data: Record<string, unknown>): Promise<any> {
-    return await this.request<any>(`/properties/${propertyId}`, {
+  async updateProperty(propertyId: string, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return await this.request<Record<string, unknown>>(`/properties/${propertyId}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
@@ -639,15 +639,15 @@ class ApiClient {
     });
   }
 
-  async createListing(data: Record<string, unknown>): Promise<any> {
-    return await this.request<any>('/listings/', {
+  async createListing(data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return await this.request<Record<string, unknown>>('/listings/', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
-  async updateListing(listingId: string, data: Record<string, unknown>): Promise<any> {
-    return await this.request<any>(`/listings/${listingId}`, {
+  async updateListing(listingId: string, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return await this.request<Record<string, unknown>>(`/listings/${listingId}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });

@@ -22,7 +22,7 @@ const LOGO = (
 );
 
 export function Header({ navigate }: { navigate: (to: string) => void }) {
-  const { passport, setPassport, currency, setCurrency, toast } = useBuyer();
+  const { passport, setPassport, currency, setCurrency } = useBuyer();
   return (
     <header className="bheader">
       <div className="w">

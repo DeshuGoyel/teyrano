@@ -58,7 +58,7 @@ interface AppContextType {
   setSelectedCurrency: (curr: CurrencyCode) => void;
   setCurrentWorkspace: (ws: Workspace | null) => void;
   setRole: (role: Role) => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, preferredRole?: TeyranoRole) => Promise<void>;
   register: (
     email: string,
     name: string,
@@ -68,7 +68,8 @@ interface AppContextType {
       accepted_privacy_notice?: boolean;
       optional_ai_memory_opt_in?: boolean;
       optional_marketing_opt_in?: boolean;
-    }
+    },
+    preferredRole?: TeyranoRole
   ) => Promise<void>;
   loginAs: (role: Role) => Promise<void>;
   updateProfile: (patch: { name?: string; phone?: string }) => Promise<void>;
@@ -84,7 +85,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // the app shows a real sign-in gate instead of pretending to be logged in.
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role>('viewer');
-  const [teyranoRole, setTeyranoRole] = useState<TeyranoRole>('agent');
+  const [teyranoRole, setTeyranoRoleState] = useState<TeyranoRole>(() => {
+    return (localStorage.getItem('teyrano_role') as TeyranoRole) || 'agent';
+  });
   const [selectedHub, setSelectedHub] = useState<GlobalHub>('all');
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -100,6 +103,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3500);
   };
 
+  const setTeyranoRole = useCallback((newRole: TeyranoRole, targetTab?: NavTab) => {
+    setTeyranoRoleState(newRole);
+    localStorage.setItem('teyrano_role', newRole);
+    if (targetTab) {
+      setActiveTab(targetTab);
+    } else {
+      setActiveTab((currTab) => {
+        if (currTab === 'profile' || currTab === 'settings' || currTab === 'memory' || currTab === 'dashboard') {
+          return currTab;
+        }
+        if (newRole === 'agent' && currTab !== 'crm' && currTab !== 'deal-room') {
+          return 'crm';
+        }
+        if ((newRole === 'buyer' || newRole === 'investor') && currTab === 'crm') {
+          return 'properties';
+        }
+        if ((newRole === 'seller' || newRole === 'builder') && currTab === 'crm') {
+          return 'properties';
+        }
+        return currTab;
+      });
+    }
+  }, []);
+
   /**
    * The one place a tenant is switched. The role is re-derived from the
    * membership the API returned, and the API client is told which workspace to
@@ -112,12 +139,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     api.setActiveWorkspace(ws?.id ?? null);
   }, []);
 
-  const applySession = useCallback((profile: User, wsList: Workspace[]) => {
+  const applySession = useCallback((profile: User, wsList: Workspace[], preferredRole?: TeyranoRole) => {
     setUser(profile);
     setWorkspaces(wsList);
-    // The role comes from the caller's actual workspace membership, never a
-    // client-side guess. Least privilege when no workspace exists.
     setCurrentWorkspace(wsList[0] ?? null);
+
+    let roleToSet: TeyranoRole = preferredRole || 'buyer';
+    if (!preferredRole) {
+      const lowerEmail = (profile.email || '').toLowerCase();
+      if (lowerEmail.includes('agent') || lowerEmail.includes('broker')) {
+        roleToSet = 'agent';
+      } else if (lowerEmail.includes('owner') || lowerEmail.includes('seller') || lowerEmail.includes('builder')) {
+        roleToSet = 'seller';
+      } else if (lowerEmail.includes('buyer') || lowerEmail.includes('investor')) {
+        roleToSet = 'buyer';
+      } else if (profile.is_admin) {
+        roleToSet = 'agent';
+      } else {
+        roleToSet = (localStorage.getItem('teyrano_role') as TeyranoRole) || 'buyer';
+      }
+    }
+
+    setTeyranoRoleState(roleToSet);
+    localStorage.setItem('teyrano_role', roleToSet);
+    if (roleToSet === 'agent') {
+      setActiveTab('crm');
+    } else {
+      setActiveTab('properties');
+    }
   }, [setCurrentWorkspace]);
 
   useEffect(() => {
@@ -141,10 +190,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     restore();
   }, [applySession]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, preferredRole?: TeyranoRole) => {
     await api.login(email, password);
     const [profile, wsList] = await Promise.all([api.getMe(), api.getWorkspaces()]);
-    applySession(profile, wsList);
+    applySession(profile, wsList, preferredRole);
   };
 
   const register = async (
@@ -156,21 +205,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       accepted_privacy_notice?: boolean;
       optional_ai_memory_opt_in?: boolean;
       optional_marketing_opt_in?: boolean;
-    }
+    },
+    preferredRole?: TeyranoRole
   ) => {
     await api.register(email, name, password, consent);
     const profile = await api.getMe();
     let wsList = await api.getWorkspaces();
     if (wsList.length === 0) {
-      // A brand-new account starts with no workspace. Create one so the
-      // workspace-scoped surfaces (tasks, reports, documents) are usable.
       try {
         wsList = [await api.createWorkspace(`${name || 'Personal'} Workspace`)];
       } catch (e) {
         console.warn('[auth] Could not create a default workspace:', e);
       }
     }
-    applySession(profile, wsList);
+    applySession(profile, wsList, preferredRole);
   };
 
   const loginAs = async (selectedRole: Role) => {

@@ -62,6 +62,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     activeTab,
     setActiveTab,
     toast,
+    showToast,
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -146,55 +147,91 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: 'investor', label: 'NRI / Cross-Border Buyer', badge: 'Investor', desc: 'Comparing markets and currencies' },
   ];
 
-  const navSections: NavSectionDef[] = [
-    {
-      title: 'ACCOUNT',
-      items: [{ id: 'profile', label: 'Profile & Account', icon: UserRound }],
-    },
-    {
-      title: 'DISCOVERY & MATCHING',
-      items: [
-        // In demo mode the catalogue is fixtures, so the entry point must not claim
-        // the data is live.
-        { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK },
-        // This surface answers from keyword-matched templates, so the entry point does
-        // not lead with "AI"; the view states its own provenance on screen.
-        { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true },
-      ],
-    },
-    {
-      title: 'TRANSACTION & BROKER OS',
-      items: [
-        { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' },
-        { id: 'deal-room', label: 'Deal Room & Escrow', icon: Handshake, tag: 'Escrow' },
-      ],
-    },
-    {
-      title: 'MONETIZATION & CAPITAL',
-      items: [
-        { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true },
-        { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' },
-      ],
-    },
-    {
-      title: 'FAMILY & TRUST SAFETY',
-      items: [
-        { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' },
-        { id: 'safety-desk', label: 'Trust & Safety Desk', icon: ShieldCheck, tag: 'Verification' },
-      ],
-    },
-    {
-      title: 'TELEMETRY & SETTINGS',
-      items: [
-        { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard },
-        { id: 'reports', label: 'Valuation & Legal Reports', icon: FileText },
-        { id: 'library', label: 'Verification Vault', icon: FolderGit2 },
-        { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' },
-        { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' },
-        { id: 'settings', label: 'Compliance & Settings', icon: Settings },
-      ],
-    },
-  ];
+  const getNavSections = (role: TeyranoRole): NavSectionDef[] => {
+    const itemProfile: NavItemDef = { id: 'profile', label: 'Profile & Account', icon: UserRound };
+    const itemProperties: NavItemDef = { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK };
+    const itemAiAgent: NavItemDef = { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true };
+    const itemCrm: NavItemDef = { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' };
+    const itemDealRoom: NavItemDef = { id: 'deal-room', label: 'Deal Room & Escrow', icon: Handshake, tag: 'Escrow' };
+    const itemMonetization: NavItemDef = { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true };
+    const itemInvest: NavItemDef = { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' };
+    const itemFamilyRoom: NavItemDef = { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' };
+    const itemSafetyDesk: NavItemDef = { id: 'safety-desk', label: 'Trust & Safety Desk', icon: ShieldCheck, tag: 'Verification' };
+    const itemDashboard: NavItemDef = { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard };
+    const itemReports: NavItemDef = { id: 'reports', label: 'Valuation & Legal Reports', icon: FileText };
+    const itemLibrary: NavItemDef = { id: 'library', label: 'Verification Vault', icon: FolderGit2 };
+    const itemAutomations: NavItemDef = { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' };
+    const itemMemory: NavItemDef = { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' };
+    const itemSettings: NavItemDef = { id: 'settings', label: 'Compliance & Settings', icon: Settings };
+
+    if (role === 'agent') {
+      return [
+        {
+          title: 'BROKER OS & PIPELINE',
+          items: [{ ...itemCrm, highlight: true }, itemProperties, itemDealRoom],
+        },
+        {
+          title: 'BROKER GROWTH & AI',
+          items: [itemAiAgent, itemMonetization, itemReports],
+        },
+        {
+          title: 'CLIENT DESK & ADVISORY',
+          items: [itemFamilyRoom, itemSafetyDesk, itemInvest],
+        },
+        {
+          title: 'TELEMETRY & OPERATIONS',
+          items: [itemDashboard, itemLibrary, itemAutomations, itemMemory, itemSettings],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [itemProfile],
+        },
+      ];
+    }
+
+    if (role === 'seller' || role === 'builder') {
+      return [
+        {
+          title: 'PROPERTY OWNER PORTAL',
+          items: [{ ...itemProperties, highlight: true }, itemDealRoom, itemLibrary, itemSafetyDesk, itemReports, itemAiAgent],
+        },
+        {
+          title: 'COMMERCIAL & DEALS',
+          items: [itemCrm, itemMonetization, itemInvest, itemFamilyRoom],
+        },
+        {
+          title: 'OPERATIONS & TELEMETRY',
+          items: [itemDashboard, itemAutomations, itemMemory, itemSettings],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [itemProfile],
+        },
+      ];
+    }
+
+    // Default: buyer, investor, and standard visitors
+    return [
+      {
+        title: 'HOME BUYER JOURNEY',
+        items: [{ ...itemProperties, highlight: true }, itemFamilyRoom, itemAiAgent, itemDealRoom, itemSafetyDesk, itemInvest],
+      },
+      {
+        title: 'VALUATION & REPORTS',
+        items: [itemReports, itemMonetization],
+      },
+      {
+        title: 'WORKSPACE & TOOLS',
+        items: [itemCrm, itemDashboard, itemLibrary, itemAutomations, itemMemory, itemSettings],
+      },
+      {
+        title: 'ACCOUNT',
+        items: [itemProfile],
+      },
+    ];
+  };
+
+  const navSections: NavSectionDef[] = getNavSections(teyranoRole);
 
   // R1: views whose labs module is off are absent from the nav, not dimmed - a
   // greyed entry still advertises a capability this build does not ship.
@@ -377,6 +414,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 setRoleSwitcherOpen(!roleSwitcherOpen);
                 setHubSwitcherOpen(false);
               }}
+              aria-label="Change workspace role"
+              aria-haspopup="true"
+              aria-expanded={roleSwitcherOpen}
               className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55]/50 text-xs transition-colors"
             >
               <div className="flex items-center space-x-2 truncate">
@@ -398,6 +438,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     onClick={() => {
                       setTeyranoRole(r.id);
                       setRoleSwitcherOpen(false);
+                      showToast(`Switched workspace view to: ${r.label}`, 'info');
                     }}
                     className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
                       teyranoRole === r.id
@@ -524,13 +565,30 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Mobile Bottom Navigation (<768px, fixed bottom) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-lg border-t border-[#E8E6E1] px-3 py-1.5 flex items-center justify-around">
-        {[
-          { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
-          { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot, highlight: true },
-          { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
-          { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
-          { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
-        ]
+        {(teyranoRole === 'agent'
+          ? [
+              { id: 'crm' as NavTab, label: 'CRM', icon: Kanban, highlight: true },
+              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
+              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
+              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
+              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
+            ]
+          : teyranoRole === 'seller' || teyranoRole === 'builder'
+          ? [
+              { id: 'properties' as NavTab, label: 'My Homes', icon: Building2, highlight: true },
+              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
+              { id: 'library' as NavTab, label: 'Vault', icon: FolderGit2 },
+              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
+              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
+            ]
+          : [
+              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2, highlight: true },
+              { id: 'family-room' as NavTab, label: 'Family', icon: Users2 },
+              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
+              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
+              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
+            ]
+        )
           // Same gate as the sidebar: a tab that opens a disabled module is not shown.
           .filter((tab) => isViewEnabled(tab.id))
           .map((tab) => {
@@ -695,6 +753,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     onClick={() => {
                       setTeyranoRole(r.id);
                       closeMobileMenu();
+                      showToast(`Switched workspace view to: ${r.label}`, 'info');
                     }}
                     className={`py-2 px-3 rounded-xl border text-xs text-left font-medium transition-all ${
                       teyranoRole === r.id
