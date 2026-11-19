@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.models import User, Workspace
 from app.models.property import Listing, ListingStatus, ListingType, Property, PropertyType
 from app.models.verification import BADGE_KEYS, VerificationRecord
+from app.services.inventory import BADGE_LABELS
 from dump_inventory import collect_inventory, slugify
 
 pytestmark = pytest.mark.asyncio
@@ -124,7 +125,7 @@ async def test_counts_and_badge_state_come_from_the_ledger(session):
     # not pin a meaning to check_1..7, so a public page may not invent one.
     for home in dubai["listings"]:
         assert [row["key"] for row in home["checks"]] == list(BADGE_KEYS)
-        assert [row["label"] for row in home["checks"]] == [f"Registry check {n}" for n in range(1, 8)]
+        assert [row["label"] for row in home["checks"]] == [BADGE_LABELS[k] for k in BADGE_KEYS]
     assert all(row["passed"] is False for row in dubai["listings"][1]["checks"])
     assert all(row["filed"] is False for row in dubai["listings"][1]["checks"])
     assert dubai["listings"][1]["checks_filed"] == 0

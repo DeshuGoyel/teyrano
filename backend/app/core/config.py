@@ -252,6 +252,15 @@ class Settings(BaseSettings):
             )
         return cleaned
 
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        if v.startswith("postgres://"):
+            return v.replace("postgres://", "postgresql+asyncpg://", 1)
+        if v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return v
+
     @field_validator("SECRET_KEY")
     @classmethod
     def guard_production_secret(cls, v: str, info) -> str:
