@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teyrano Investor Pitch Deck | Cross-Border Home-Buying</title>
+  <meta name="description" content="Teyrano investor pitch deck: Cross-border real estate trust and transaction engine connecting India and UAE with verified registry records and escrow.">
+  <link rel="canonical" href="https://teyrano.com/pitch.html">
+  <meta property="og:title" content="Teyrano Investor Pitch Deck">
+  <meta property="og:description" content="Cross-border real estate trust and transaction engine connecting India and UAE with verified registry records and escrow.">
+  <meta property="og:url" content="https://teyrano.com/pitch.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      --bg: #0A0F0D;
+      --card-bg: #111A16;
+      --card-border: #1E2E28;
+      --primary: #0E7A55;
+      --primary-light: #10B981;
+      --accent: #F59E0B;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Top Floating Action Bar */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: rgba(10, 15, 13, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 1000;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.05em;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      background: rgba(14, 122, 85, 0.25);
+      color: var(--primary-light);
+      border: 1px solid var(--primary);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      background: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: var(--card-border);
+      color: #FFFFFF;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: #0B6445;
+    }
+
+    .slide-counter {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    /* Presentation Container */
+    .deck-container {
+      margin-top: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+      padding: 24px 16px 80px;
+    }
+
+    /* Individual Slide */
+    .slide {
+      width: 100%;
+      max-width: 1100px;
+      aspect-ratio: 16 / 9;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 44px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      scroll-margin-top: 76px;
+    }
+
+    /* Slide Header */
+    .slide-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary-light);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .slide-title {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .slide-subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Slide Body Content */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    /* Grid Layouts */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    /* Content Cards */
+    .feature-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .feature-card.highlight {
+      border-color: var(--primary);
+      background: rgba(14, 122, 85, 0.08);
+    }
+
+    .card-num {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Metrics / Big Numbers */
+    .stat-box {
+      text-align: center;
+      padding: 24px 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+    }
+
+    .stat-val {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary-light);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-val.accent {
+      color: var(--accent);
+    }
+
+    .stat-lbl {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .table-container {
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.05);
+      color: #FFFFFF;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.hl {
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    td.win {
+      color: var(--primary-light);
+      font-weight: 700;
+    }
+
+    /* Slide Footer */
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding-top: 14px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .slide-footer .logo {
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.05em;
+    }
+
+    /* Hero Slide Special */
+    .hero-slide {
+      text-align: center;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, rgba(14, 122, 85, 0.2) 0%, rgba(17, 26, 22, 1) 75%);
+    }
+
+    .hero-title {
+      font-size: 3.2rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .hero-tagline {
+      font-size: 1.4rem;
+      color: var(--primary-light);
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      display: flex;
+      gap: 16px;
+      margin-top: 24px;
+      justify-content: center;
+    }
+
+    .hero-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 16px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+      }
+
+      .top-bar {
+        display: none !important;
+      }
+
+      .deck-container {
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+      }
+
+      .slide {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: none !important;
+        aspect-ratio: auto !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        page-break-after: always;
+        break-after: page;
+        padding: 40px 60px !important;
+        box-sizing: border-box;
+      }
+
+      .slide-title, .hero-title, .card-title, .stat-lbl, td.hl {
+        color: #111827 !important;
+      }
+
+      .slide-subtitle, .card-desc, .stat-sub, td, .slide-footer {
+        color: #4B5563 !important;
+      }
+
+      .feature-card, .stat-box {
+        background: #F9FAFB !important;
+        border: 1px solid #E5E7EB !important;
+      }
+
+      .table-container {
+        border-color: #E5E7EB !important;
+      }
+
+      th {
+        background: #F3F4F6 !important;
+        color: #111827 !important;
+        border-bottom-color: #E5E7EB !important;
+      }
+
+      td {
+        border-bottom-color: #F3F4F6 !important;
+      }
+
+      .hero-slide {
+        background: #FFFFFF !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .slide {
+        aspect-ratio: auto;
+        min-height: 520px;
+        padding: 28px 20px;
+      }
+      .grid-3, .grid-4, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .hero-title {
+        font-size: 2.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Navigation Controls -->
+  <header class="top-bar">
+    <div class="brand-title">
+      TEYRANO
+      <span class="brand-badge">Pre-Seed Deck</span>
+    </div>
+    <div class="deck-controls">
+      <span class="slide-counter" id="slideIndicator">Slide 1 of 10</span>
+      <button class="btn" onclick="prevSlide()" title="Previous slide (Left Arrow)">Previous</button>
+      <button class="btn" onclick="nextSlide()" title="Next slide (Right Arrow)">Next</button>
+      <button class="btn btn-primary" onclick="window.print()" title="Print to PDF (Ctrl + P)">Save as PDF</button>
+      <a href="/Teyrano_Investor_Pitch_Deck.pptx" download class="btn" title="Download editable PowerPoint">Download PPTX</a>
+    </div>
+  </header>
+
+  <!-- Presentation Slides -->
+  <main class="deck-container">
+
+    <!-- Slide 1: Cover -->
+    <section class="slide hero-slide" id="slide-1">
+      <div>
+        <div class="slide-tag">Confidential Investor Presentation</div>
+        <h1 class="hero-title">TEYRANO</h1>
+        <p class="hero-tagline">"Buy a home anywhere. Know everything before you pay."</p>
+        <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto; font-size: 1.05rem;">
+          Cross-Border Real Estate Trust & Transaction Engine connecting India and UAE.
+        </p>
+        <div class="hero-meta">
+          <span class="hero-pill">Launch Corridor: Mumbai · Bengaluru · Dubai</span>
+          <span class="hero-pill">Pre-Seed Round: $500,000</span>
+          <span class="hero-pill">Tech Platform (Non-Custodial)</span>
+        </div>
+      </div>
+      <div class="slide-footer" style="width: 100%;">
+        <span>teyrano.com</span>
+        <span>Slide 1 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 2: The Problem -->
+    <section class="slide" id="slide-2">
+      <div>
+        <div class="slide-tag">Problem Statement</div>
+        <h2 class="slide-title">The $20B Cross-Border Trust Gap</h2>
+        <p class="slide-subtitle">Cross-border buyers face fragmented data, opaque registries, and deposit fraud.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="feature-card">
+            <div class="card-num">Pain 01</div>
+            <h3 class="card-title">Asymmetric Information</h3>
+            <p class="card-desc">
+              Non-resident buyers cannot verify physical encumbrances, pending municipal litigation, or forged title deeds across foreign land registries.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div class="card-num">Pain 02</div>
+            <h3 class="card-title">Opaque "All-In" Taxes</h3>
+            <p class="card-desc">
+              Cross-border home purchases incur complex localized stamp duties, registration fees, DLD transfers, FEMA / RBI regulations, and currency risk.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div class="card-num">Pain 03</div>
+            <h3 class="card-title">High Deposit Risk</h3>
+            <p class="card-desc">
+              Buyers are forced to pay direct "token / biyana" advances without institutional legal safeguards or milestone-based money protection.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 2 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 3: The Solution -->
+    <section class="slide" id="slide-3">
+      <div>
+        <div class="slide-tag">Solution</div>
+        <h2 class="slide-title">The Cross-Border Trust & Transaction Engine</h2>
+        <p class="slide-subtitle">Full transparency before a single rupee or dirham leaves the buyer's account.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="feature-card highlight">
+            <div class="card-num">Pillar 01</div>
+            <h3 class="card-title">7 Sourced Registry Checks</h3>
+            <p class="card-desc">
+              Title ownership, owner identity, encumbrance / no dues, municipal permits, RERA broker license, registry price check, and geotagged on-site verification.
+            </p>
+          </div>
+          <div class="feature-card highlight">
+            <div class="card-num">Pillar 02</div>
+            <h3 class="card-title">Exact All-In Cost Engine</h3>
+            <p class="card-desc">
+              Deterministic calculation of government stamp duty, transfer fees, legal diligence, and nationality-specific taxes with zero guesswork.
+            </p>
+          </div>
+          <div class="feature-card highlight">
+            <div class="card-num">Pillar 03</div>
+            <h3 class="card-title">Licensed Milestone Escrow</h3>
+            <p class="card-desc">
+              Teyrano is a technology platform that never holds customer funds. Token deposits go directly to licensed escrow partners released only upon verified milestones.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 3 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 4: Product Built & Verified -->
+    <section class="slide" id="slide-4">
+      <div>
+        <div class="slide-tag">Traction & Architecture</div>
+        <h2 class="slide-title">Built, Tested, and Production-Ready</h2>
+        <p class="slide-subtitle">A fully realized multi-role platform with automated verification and strict security guarantees.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="stat-box">
+            <div class="stat-val">420</div>
+            <div class="stat-lbl">Backend Tests</div>
+            <div class="stat-sub">100% pytest suite passing</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">78</div>
+            <div class="stat-lbl">Frontend Tests</div>
+            <div class="stat-sub">Vitest & Playwright e2e</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">0</div>
+            <div class="stat-lbl">Audit Findings</div>
+            <div class="stat-sub">Design & SEO audit zero errors</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">360px</div>
+            <div class="stat-lbl">Mobile Responsive</div>
+            <div class="stat-sub">Zero horizontal overflow</div>
+          </div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 12px; justify-content: center;">
+          <span class="hero-pill">Buyer Discovery Portal</span>
+          <span class="hero-pill">Broker Deal Room & Anti-Poaching</span>
+          <span class="hero-pill">Owner Direct Verification Intake</span>
+          <span class="hero-pill">Role-Based Access Control</span>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 4 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 5: Market Opportunity -->
+    <section class="slide" id="slide-5">
+      <div>
+        <div class="slide-tag">Market Size</div>
+        <h2 class="slide-title">$400B Global TAM / $20B Corridor SOM</h2>
+        <p class="slide-subtitle">Non-resident capital allocation into Indian and UAE real estate is accelerating rapidly.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-val accent">$400B+</div>
+            <div class="stat-lbl">Global TAM</div>
+            <div class="stat-sub">Annual cross-border residential real estate volume worldwide</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">$20B+</div>
+            <div class="stat-lbl">Corridor SAM</div>
+            <div class="stat-sub">India ↔ UAE annual residential capital inflow & diaspora purchases</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val accent">$100M+</div>
+            <div class="stat-lbl">Year 1–3 SOM</div>
+            <div class="stat-sub">Target corridor transaction volume in Mumbai, Bengaluru, and Dubai</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 5 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 6: Business Model -->
+    <section class="slide" id="slide-6">
+      <div>
+        <div class="slide-tag">Business Model & Monetization</div>
+        <h2 class="slide-title">High-Take-Rate Transaction & SaaS Model</h2>
+        <p class="slide-subtitle">Monetizing closed transactions, premium verification packs, and enterprise broker software.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="feature-card">
+            <div class="card-num">Stream 01</div>
+            <h3 class="card-title">Success Platform Fee</h3>
+            <p class="card-desc">
+              <strong>1.0% to 1.5%</strong> of property transaction value upon successful conveyance and milestone escrow completion.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div class="card-num">Stream 02</div>
+            <h3 class="card-title">Comprehensive Verification Pack</h3>
+            <p class="card-desc">
+              <strong>₹25,000 / $300</strong> per in-depth property dossier (advocate deed title search + municipal records + physical survey).
+            </p>
+          </div>
+          <div class="feature-card">
+            <div class="card-num">Stream 03</div>
+            <h3 class="card-title">Broker CRM & Deal Room SaaS</h3>
+            <p class="card-desc">
+              <strong>₹9,999 / month</strong> per agency for cross-border lead routing, RERA license badge, and protected deal rooms.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 6 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 7: Competitive Moat -->
+    <section class="slide" id="slide-7">
+      <div>
+        <div class="slide-tag">Competitive Advantage</div>
+        <h2 class="slide-title">Why Existing Portals Cannot Cross Borders</h2>
+        <p class="slide-subtitle">Local classified portals rely on high-volume low-trust ad listings. Teyrano is transaction-first.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature / Dimension</th>
+                <th>Traditional Classifieds (99acres, Bayut)</th>
+                <th>Domestic Tech (Zillow, Property Finder)</th>
+                <th>TEYRANO</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="hl">Registry Verification</td>
+                <td>Self-reported broker claim</td>
+                <td>Automated domestic public tax records</td>
+                <td class="win">7 Sourced Registry & Legal Checks</td>
+              </tr>
+              <tr>
+                <td class="hl">Deposit Safety</td>
+                <td>None (Direct cash / token advance)</td>
+                <td>Domestic title company escrow only</td>
+                <td class="win">Licensed Cross-Border Milestone Escrow</td>
+              </tr>
+              <tr>
+                <td class="hl">Nationality-Specific Tax</td>
+                <td>Not supported</td>
+                <td>Domestic tax estimations only</td>
+                <td class="win">Exact Corridor Tax & FX Rules Engine</td>
+              </tr>
+              <tr>
+                <td class="hl">Lead Anti-Poaching</td>
+                <td>Open broker directories (scraped)</td>
+                <td>Standard lead distribution</td>
+                <td class="win">Encrypted Direct Lead Routing</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 7 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 8: Go-To-Market -->
+    <section class="slide" id="slide-8">
+      <div>
+        <div class="slide-tag">Go-To-Market Strategy</div>
+        <h2 class="slide-title">Corridor Density: UAE Expats & NRI Networks</h2>
+        <p class="slide-subtitle">Direct, high-intent corridor marketing without burning cash on nationwide billboard campaigns.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="feature-card">
+            <div class="card-num">Phase 01</div>
+            <h3 class="card-title">Founding 50 Broker Alliances</h3>
+            <p class="card-desc">
+              Onboard 50 premier RERA-licensed brokers across Dubai, Mumbai, and Bengaluru with zero listing fee in exchange for verified inventory exclusivity.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div class="card-num">Phase 02</div>
+            <h3 class="card-title">High-Intent NRI Communities</h3>
+            <p class="card-desc">
+              Direct distribution through UAE Indian business councils, corporate NRI wealth desks, and tech diaspora networks in Dubai & Singapore.
+            </p>
+          </div>
+          <div class="feature-card">
+            <div class="card-num">Phase 03</div>
+            <h3 class="card-title">Programmatic SEO Dossiers</h3>
+            <p class="card-desc">
+              Capture search demand through automated market reports ("Can UAE expats buy property in Whitefield Bangalore", "Dubai Golden Visa property laws").
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 8 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 9: Financial Projections -->
+    <section class="slide" id="slide-9">
+      <div>
+        <div class="slide-tag">Financial Plan</div>
+        <h2 class="slide-title">Unit Economics & 3-Year Projections</h2>
+        <p class="slide-subtitle">Targeting cash-flow positivity in Year 1 with high transaction operating leverage.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric / Year</th>
+                <th>Year 1 (Corridor Pilot)</th>
+                <th>Year 2 (India ↔ UAE Scale)</th>
+                <th>Year 3 (London Expansion)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="hl">Closed Transactions</td>
+                <td>80 Homes</td>
+                <td>350 Homes</td>
+                <td>1,100 Homes</td>
+              </tr>
+              <tr>
+                <td class="hl">Gross Transaction Value (GMV)</td>
+                <td>₹240 Cr ($29M)</td>
+                <td>₹1,120 Cr ($135M)</td>
+                <td>₹4,000 Cr ($480M)</td>
+              </tr>
+              <tr>
+                <td class="hl">Net Revenue</td>
+                <td class="win">₹3.77 Cr ($450K)</td>
+                <td class="win">₹16.80 Cr ($2.02M)</td>
+                <td class="win">₹58.50 Cr ($7.05M)</td>
+              </tr>
+              <tr>
+                <td class="hl">Operating Expenses</td>
+                <td>₹1.77 Cr ($212K)</td>
+                <td>₹6.50 Cr ($780K)</td>
+                <td>₹18.20 Cr ($2.19M)</td>
+              </tr>
+              <tr>
+                <td class="hl">Net Profit (EBITDA)</td>
+                <td class="win" style="color: var(--accent);">₹2.00 Cr ($238K)</td>
+                <td class="win" style="color: var(--accent);">₹10.30 Cr ($1.24M)</td>
+                <td class="win" style="color: var(--accent);">₹40.30 Cr ($4.86M)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 9 / 10</span>
+      </div>
+    </section>
+
+    <!-- Slide 10: The Ask -->
+    <section class="slide" id="slide-10">
+      <div>
+        <div class="slide-tag">Investment Opportunity</div>
+        <h2 class="slide-title">$500,000 Pre-Seed Capital Raise</h2>
+        <p class="slide-subtitle">18 months of runway to dominate the India ↔ UAE corridor and scale to ₹3.77 Cr ARR.</p>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="feature-card highlight">
+            <div class="card-num">40% ($200K)</div>
+            <h3 class="card-title">Engineering & Security</h3>
+            <p class="card-desc">
+              Automated registry API scrapers, CERSAI bank loan integrations, smart milestone escrow contract infrastructure, and security hardening.
+            </p>
+          </div>
+          <div class="feature-card highlight">
+            <div class="card-num">35% ($175K)</div>
+            <h3 class="card-title">Corridor GTM & Acquisition</h3>
+            <p class="card-desc">
+              UAE NRI community partnerships, targeted programmatic search marketing, luxury broker recruitment, and diaspora wealth roadshows.
+            </p>
+          </div>
+          <div class="feature-card highlight">
+            <div class="card-num">25% ($125K)</div>
+            <h3 class="card-title">Legal, Compliance & Ops</h3>
+            <p class="card-desc">
+              Escrow regulatory compliance, advocate network panel setup across Mumbai/Bengaluru/Dubai, and on-site physical survey operations.
+            </p>
+          </div>
+        </div>
+        <div style="text-align: center; margin-top: 24px;">
+          <p style="font-size: 1.1rem; font-weight: 700; color: #FFFFFF;">
+            Join us in building the trust protocol for global home ownership.
+          </p>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
+            Contact: founders@teyrano.com · teyrano.com/pitch.html
+          </p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="logo">TEYRANO</span>
+        <span>Slide 10 / 10</span>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 10;
+
+    function updateIndicator() {
+      const indicator = document.getElementById('slideIndicator');
+      if (indicator) {
+        indicator.textContent = `Slide ${currentSlide} of ${totalSlides}`;
+      }
+    }
+
+    function goToSlide(n) {
+      if (n < 1) n = 1;
+      if (n > totalSlides) n = totalSlides;
+      currentSlide = n;
+      const target = document.getElementById(`slide-${currentSlide}`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+      updateIndicator();
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) {
+        goToSlide(currentSlide + 1);
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) {
+        goToSlide(currentSlide - 1);
+      }
+    }
+
+    // Keyboard navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // Intersection observer to track active slide on scroll
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          const num = parseInt(id.replace('slide-', ''), 10);
+          if (!isNaN(num)) {
+            currentSlide = num;
+            updateIndicator();
+          }
+        }
+      });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.slide').forEach(slide => observer.observe(slide));
+  </script>
+</body>
+</html>
