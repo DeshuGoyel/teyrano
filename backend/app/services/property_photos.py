@@ -16,6 +16,7 @@ import warnings
 from PIL import Image, ImageEnhance, ImageOps, UnidentifiedImageError
 
 from app.core.config import settings
+from app.services import supabase_storage as remote
 
 MAX_PROPERTY_PHOTO_BYTES = 8 * 1024 * 1024
 MAX_PROPERTY_PHOTO_PIXELS = 30_000_000
@@ -150,8 +151,8 @@ def _canonical_uuid(value: str) -> str:
 
 
 def _photo_directory(property_id: str, media_id: str) -> Path:
-    if settings.STORAGE_BACKEND != "local":
-        raise PropertyPhotoStorageUnavailable("Only local property photo storage is implemented.")
+    if settings.STORAGE_BACKEND not in ("local", "supabase"):
+        raise PropertyPhotoStorageUnavailable("Selected property photo storage is not implemented.")
     base = Path(settings.LOCAL_STORAGE_DIR or "./storage_data").resolve()
     root = base / "property-photos"
     property_dir = root / _canonical_uuid(property_id)
@@ -166,8 +167,21 @@ def _photo_directory(property_id: str, media_id: str) -> Path:
     return media_dir
 
 
-def store_property_photo(property_id: str, media_id: str, photo: ProcessedPropertyPhoto) -> None:
+def store_property_photo(property_id: str, media_id: str, photo: ProcessedPropertyPhoto) -> tuple[str, str] | None:
     """Store original and derivative in a private, non-static local directory."""
+    if settings.STORAGE_BACKEND == 'supabase':
+        prefix = f'property-photos/{_canonical_uuid(property_id)}/{_canonical_uuid(media_id)}/'
+        original = remote.reference(prefix+'original.'+photo.original_extension)
+        display = remote.reference(prefix+'display.jpg')
+        try:
+            remote.put(original, photo.original, photo.original_mime)
+            remote.put(display, photo.display, 'image/jpeg')
+        except remote.StorageUnavailable:
+            for ref in (original, display):
+                try: remote.delete(ref)
+                except remote.StorageUnavailable: pass
+            raise PropertyPhotoStorageUnavailable('Private photo storage unavailable; upload was not completed.') from None
+        return original, display
     directory = _photo_directory(property_id, media_id)
     files = (
         (directory / f"original.{photo.original_extension}", photo.original),
@@ -183,7 +197,10 @@ def store_property_photo(property_id: str, media_id: str, photo: ProcessedProper
         raise PropertyPhotoStorageUnavailable("Could not persist the property photo locally.") from exc
 
 
-def read_property_photo_display(property_id: str, media_id: str) -> bytes | None:
+def read_property_photo_display(property_id: str, media_id: str, storage_path: str | None = None) -> bytes | None:
+    if storage_path:
+        try: return remote.read(storage_path)
+        except remote.StorageUnavailable: raise PropertyPhotoStorageUnavailable('Private photo preview unavailable.') from None
     directory = _photo_directory(property_id, media_id)
     path = directory / "display.jpg"
     try:
@@ -192,7 +209,15 @@ def read_property_photo_display(property_id: str, media_id: str) -> bytes | None
         raise PropertyPhotoStorageUnavailable("Could not read the local photo preview.") from exc
 
 
-def read_property_photo_original(property_id: str, media_id: str) -> tuple[bytes, str, str] | None:
+def read_property_photo_original(property_id: str, media_id: str, storage_path: str | None = None) -> tuple[bytes, str, str] | None:
+    if storage_path:
+        try:
+            content = remote.read(storage_path)
+            extension = storage_path.rsplit('.', 1)[-1]
+            mime = {'jpg':'image/jpeg','png':'image/png','webp':'image/webp'}.get(extension)
+            if not mime: raise remote.StorageUnavailable('Invalid original photo type.')
+            return (content, mime, extension) if content is not None else None
+        except remote.StorageUnavailable: raise PropertyPhotoStorageUnavailable('Private photo original unavailable.') from None
     directory = _photo_directory(property_id, media_id)
     for extension, mime in (("jpg", "image/jpeg"), ("png", "image/png"), ("webp", "image/webp")):
         path = directory / f"original.{extension}"
@@ -209,8 +234,13 @@ def property_photo_display_exists(property_id: str, media_id: str) -> bool:
     return (directory / "display.jpg").is_file()
 
 
-def delete_property_photo(property_id: str, media_id: str) -> None:
+def delete_property_photo(property_id: str, media_id: str, refs: tuple[str, str] | None = None) -> None:
     """Remove only the generated UUID-scoped photo directory after a failed DB write."""
+    if refs:
+        for ref in refs:
+            try: remote.delete(ref)
+            except remote.StorageUnavailable: pass
+        return
     directory = _photo_directory(property_id, media_id)
     try:
         shutil.rmtree(directory, ignore_errors=True)

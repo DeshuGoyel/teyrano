@@ -1,7 +1,7 @@
 import json
 from typing import Annotated, List, Optional, Union, Literal
 from urllib.parse import urlsplit
-from pydantic import AnyHttpUrl, field_validator, model_validator
+from pydantic import AnyHttpUrl, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _DEV_SECRET_MARKER = "change-in-production"
@@ -138,8 +138,27 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_URL: Optional[str] = None
 
-    # Local is implemented. S3 is an explicit, fail-closed selection until its adapter ships.
-    STORAGE_BACKEND: str = "local"  # "local" or "s3"
+    # Private Supabase is opt-in; S3 remains an unsupported, fail-closed selection.
+    STORAGE_BACKEND: str = "local"  # local | supabase | s3 (unsupported)
+    SUPABASE_URL: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "teyrano-private"
+    SUPABASE_SERVICE_ROLE_KEY: str = Field(default="", repr=False)
+
+    @model_validator(mode="after")
+    def validate_private_storage(self):
+        if self.STORAGE_BACKEND != 'supabase':
+            return self
+        import re
+        target = urlsplit(self.SUPABASE_URL)
+        if (target.scheme != 'https' or not re.fullmatch(r'[a-z0-9-]{1,63}\.supabase\.co', target.hostname or '')
+            or target.port or target.username or target.password or target.path not in ('', '/') or target.query or target.fragment):
+            raise ValueError('SUPABASE_URL must be the hosted project HTTPS origin.')
+        if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}', self.SUPABASE_STORAGE_BUCKET):
+            raise ValueError('SUPABASE_STORAGE_BUCKET must name a private bucket.')
+        if len(self.SUPABASE_SERVICE_ROLE_KEY.strip()) < 32 or _is_placeholder(self.SUPABASE_SERVICE_ROLE_KEY):
+            raise ValueError('SUPABASE_SERVICE_ROLE_KEY requires a real server-only credential.')
+        return self
+
     LOCAL_STORAGE_DIR: str = "./storage_data"
     S3_ENDPOINT_URL: str = "http://localhost:9000"
     S3_ACCESS_KEY: str = "minioadmin"
@@ -267,8 +286,8 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_storage_backend(cls, v: str) -> str:
         backend = (v or "").strip().lower()
-        if backend not in {"local", "s3"}:
-            raise ValueError("STORAGE_BACKEND must be either 'local' or 's3'.")
+        if backend not in {"local", "supabase", "s3"}:
+            raise ValueError("STORAGE_BACKEND must be either local, supabase or s3.")
         return backend
 
     @field_validator("LABS_MODULES", mode="before")

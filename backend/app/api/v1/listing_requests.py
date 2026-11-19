@@ -7,6 +7,7 @@ from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
+from app.services.notifications import notify, administrators
 from app.core.database import get_db
 from app.core.rbac import get_current_user, require_platform_admin, log_audit_event
 from app.models.models import User
@@ -101,6 +102,7 @@ async def create_viewing(listing_id: Identifier, payload: ViewingCreate,
                             proposed_by=current_user.id, proposed_at=payload.proposed_at)
     db.add(record)
     await unique_flush(db)
+    await notify(db,[listing.seller_id,listing.agent_id],current_user.id,f'viewing:{record.id}:1','A buyer requested a viewing','listing-requests')
     await log_audit_event(db, current_user.id, 'viewing.requested', 'viewing_request',
                           {'request_id': record.id, 'listing_id': listing.id, 'version': record.version})
     return viewing_item(await own_viewing(db, record.id, current_user.id), current_user.id)
@@ -181,6 +183,7 @@ async def respond_viewing(request_id: Identifier, payload: ViewingAction,
     if result.rowcount != 1:
         await db.rollback()
         raise HTTPException(409, 'Request or listing changed; refresh before responding')
+    await notify(db,[record.buyer_id,listing.seller_id,listing.agent_id],current_user.id,f'viewing:{record.id}:{payload.version+1}','A viewing request has an update','listing-requests')
     await log_audit_event(db, current_user.id, 'viewing.' + payload.action, 'viewing_request',
                           {'request_id': record.id, 'version': payload.version + 1})
     await db.refresh(record)
@@ -194,6 +197,7 @@ async def create_issue(listing_id: Identifier, payload: IssueCreate,
     record = ListingIssueReport(listing_id=listing.id, reporter_id=current_user.id, **payload.model_dump())
     db.add(record)
     await unique_flush(db)
+    await notify(db,await administrators(db),current_user.id,f'issue:{record.id}:1','A private listing report awaits review','settings')
     await log_audit_event(db, current_user.id, 'listing.issue_reported', 'listing_issue_report',
                           {'report_id': record.id, 'listing_id': listing.id, 'category': record.category})
     return record
@@ -242,6 +246,7 @@ async def review_issue(report_id: Identifier, payload: IssueReview,
     if result.rowcount != 1:
         await db.rollback()
         raise HTTPException(409, 'Report changed; refresh the queue')
+    await notify(db,[record.reporter_id],current_admin.id,f'issue:{record.id}:{payload.version+1}','Your listing report has a review update','listing-requests')
     await log_audit_event(db, current_admin.id, 'listing.issue_reviewed', 'listing_issue_report',
                           {'report_id': report_id, 'status': payload.status, 'version': payload.version + 1})
     await db.refresh(record)

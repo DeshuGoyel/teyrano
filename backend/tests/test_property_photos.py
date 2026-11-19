@@ -209,3 +209,40 @@ async def test_photo_upload_does_not_change_the_evidence_document_route(async_cl
         document_rows = (await session.execute(select(PropertyDocument).where(PropertyDocument.property_id == property_id))).scalars().all()
         assert len(document_rows) == 1
         assert document_rows[0].id != photo.json()["id"]
+
+async def test_private_supabase_photo_preserves_original_and_public_derivative_authorization(async_client, monkeypatch):
+    """Real API/DB/image processing, mocked remote HTTP, no local fallback."""
+    import httpx
+    from pathlib import Path
+    from app.core.config import settings
+    from app.services import supabase_storage as remote
+    owner, _ = await _register(async_client, 'remote.photo.owner@example.com')
+    stranger, _ = await _register(async_client, 'remote.photo.stranger@example.com')
+    property_id = await _make_property(async_client, owner)
+    monkeypatch.setattr(settings, 'STORAGE_BACKEND', 'supabase')
+    monkeypatch.setattr(settings, 'SUPABASE_URL', 'https://synthetic.supabase.co')
+    monkeypatch.setattr(settings, 'SUPABASE_STORAGE_BUCKET', 'private-test')
+    monkeypatch.setattr(settings, 'SUPABASE_SERVICE_ROLE_KEY', 'synthetic-server-only-secret')
+    objects = {}
+    def handler(request):
+        if '/bucket/' in request.url.path:
+            return httpx.Response(200, json={'id':'private-test','public':False})
+        if request.method == 'POST':
+            objects[request.url.path] = request.content
+            return httpx.Response(200, json={'Key':'private'})
+        return httpx.Response(200, content=objects[request.url.path])
+    monkeypatch.setattr(remote, '_client', lambda: httpx.Client(base_url=settings.SUPABASE_URL+'/storage/v1', transport=httpx.MockTransport(handler)))
+    original=_image_bytes(orientation=6)
+    response=await async_client.post(f'{PROPERTIES}/{property_id}/photos', headers=owner, files={'file':('room.jpg',original,'image/jpeg')})
+    assert response.status_code==201,response.text
+    assert 'supabase://' not in response.text and 'storage_path' not in response.text
+    assert len(objects)==2
+    assert not (Path(settings.LOCAL_STORAGE_DIR)/'property-photos').exists()
+    media=response.json()['id']
+    endpoint=f'{PROPERTIES}/{property_id}/photos/{media}/original'
+    assert (await async_client.get(endpoint,headers=stranger)).status_code==403
+    assert (await async_client.get(endpoint,headers=owner)).content==original
+    display=await async_client.get(response.json()['url'],headers=owner)
+    assert display.status_code==200
+    with Image.open(BytesIO(display.content)) as image:
+        assert not image.getexif()

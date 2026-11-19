@@ -15,6 +15,7 @@ Hardening notes (this replaces an earlier fully-open version):
   not a way to create one.
 """
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -265,7 +266,7 @@ async def upload_deed_document(
     sha256 = hashlib.sha256(content).hexdigest()
     ext = (file.filename or "").rsplit(".", 1)[-1] if file.filename and "." in (file.filename or "") else "bin"
     file_key = f"verif-{uuid.uuid4()}"
-    storage_path = store_document(content, file_key, ext)
+    storage_path = await asyncio.to_thread(store_document, content, file_key, ext)
 
     record = await _get_or_create_record(db, prop, workspace_id, current_user)
     record.documents = (record.documents or []) + [{

@@ -201,6 +201,8 @@ class PropertyMedia(Base):
     media_type = Column(SQLEnum(MediaType), nullable=False)
     url = Column(Text, nullable=False)
     thumbnail_url = Column(String(500), nullable=True)
+    original_storage_path = Column(String(1024), nullable=True)
+    display_storage_path = Column(String(1024), nullable=True)
     caption = Column(String(500), nullable=True)
     sort_order = Column(Integer, default=0, nullable=False)
     is_primary = Column(Boolean, default=False, nullable=False)

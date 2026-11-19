@@ -47,6 +47,7 @@ retained categories are named to the member in the response and in
 """
 
 from __future__ import annotations
+import asyncio
 
 import enum
 import hashlib
@@ -60,6 +61,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
 from app.models.listing_requests import ViewingRequest, ListingIssueReport
+from app.models.owner_intake import OwnerIntake
+from app.models.notifications import AppNotification
 from app.models.agent_profile import (
     AgentAction,
     AgentProfile,
@@ -282,6 +285,13 @@ async def build_export_payload(db: AsyncSession, user: User) -> tuple[dict, dict
     await collect("audit_log", select(AuditLog).where(AuditLog.user_id == uid).order_by(AuditLog.created_at), _AUDIT_FIELDS)
     await collect("deletion_requests", select(DeletionRequest).where(DeletionRequest.user_id == uid).order_by(DeletionRequest.requested_at), _DELETION_REQUEST_FIELDS)
 
+    await collect('owner_intakes', select(OwnerIntake).where(OwnerIntake.user_id == uid), ('id','details','status','version','rights_asserted_at','review_note','created_at','updated_at'))
+
+    for exported_intake, intake_record in zip(sections['owner_intakes'], (await db.execute(select(OwnerIntake).where(OwnerIntake.user_id == uid))).scalars().all()):
+        exported_intake['files'] = [{k: entry[k] for k in ('id','purpose','size')} for entry in intake_record.files]
+
+    await collect('app_notifications',select(AppNotification).where(AppNotification.user_id==uid),('id','title','target_tab','created_at','read_at'))
+
     viewing_fields = ('id', 'listing_id', 'buyer_id', 'proposed_by', 'proposed_at', 'status', 'version', 'confirmed_at', 'created_at', 'updated_at')
     await collect('viewing_requests_as_buyer', select(ViewingRequest).where(ViewingRequest.buyer_id == uid), viewing_fields)
     await collect('viewing_requests_as_manager', select(ViewingRequest).join(Listing, ViewingRequest.listing_id == Listing.id).where(
@@ -465,6 +475,15 @@ async def erase_account(db: AsyncSession, user: User) -> dict:
     uid = user.id
     scope: dict[str, Any] = {}
 
+    intake_records = (await db.execute(select(OwnerIntake).where(OwnerIntake.user_id == uid))).scalars().all()
+    for intake_record in intake_records:
+        for entry in intake_record.files:
+            await asyncio.to_thread(storage.delete_document, entry['storage_path'])
+    scope['app_notifications_removed'] = await _count(db,select(func.count(AppNotification.id)).where(AppNotification.user_id==uid))
+    await db.execute(delete(AppNotification).where(AppNotification.user_id==uid))
+    scope['owner_intakes_removed'] = await _count(db, select(func.count(OwnerIntake.id)).where(OwnerIntake.user_id == uid))
+    await db.execute(delete(OwnerIntake).where(OwnerIntake.user_id == uid))
+
     scope['viewing_requests_removed'] = await _count(db, select(func.count(ViewingRequest.id)).where(ViewingRequest.buyer_id == uid))
     await db.execute(delete(ViewingRequest).where(ViewingRequest.buyer_id == uid))
     managed = select(Listing.id).where(or_(Listing.seller_id == uid, Listing.agent_id == uid))
@@ -514,7 +533,7 @@ async def erase_account(db: AsyncSession, user: User) -> dict:
             await db.execute(delete(Chunk).where(Chunk.document_id.in_(doc_ids)))
         removed_files = 0
         for doc in docs:
-            if storage.delete_document(doc.storage_path):
+            if await asyncio.to_thread(storage.delete_document, doc.storage_path):
                 removed_files += 1
             await db.delete(doc)
         scope["documents_deleted"] = len(docs)
@@ -529,7 +548,7 @@ async def erase_account(db: AsyncSession, user: User) -> dict:
     # ---- 2. export copies must not outlive the person ----------------------
     jobs = list((await db.execute(select(ExportJob).where(ExportJob.user_id == uid))).scalars().all())
     for job in jobs:
-        storage.delete_document(job.storage_path)
+        await asyncio.to_thread(storage.delete_document, job.storage_path)
     await db.execute(delete(ExportJob).where(ExportJob.user_id == uid))
     scope["export_files_removed"] = len(jobs)
 

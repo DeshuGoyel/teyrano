@@ -12,6 +12,7 @@ holder *or* a platform operator (support ticket, deceased account, court
 request), never an arbitrary workspace role.
 """
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timedelta, timezone
@@ -108,7 +109,7 @@ async def create_export(
     await db.flush()  # the row id names the stored file
 
     try:
-        job.storage_path = storage.store_document(blob, job.id, "json")
+        job.storage_path = await asyncio.to_thread(storage.store_document, blob, job.id, "json")
     except OSError as exc:
         # No file, so no receipt: roll the row back rather than advertise an
         # export that cannot be downloaded.
@@ -166,7 +167,7 @@ async def download_export(
     expires = aware_dt(job.expires_at)
     if expires is not None and expires <= _now():
         if job.storage_path:
-            storage.delete_document(job.storage_path)
+            await asyncio.to_thread(storage.delete_document, job.storage_path)
         job.storage_path = None
         job.error = f"Removed after the {settings.EXPORT_RETENTION_DAYS}-day retention window."
         await log_audit_event(
@@ -181,7 +182,7 @@ async def download_export(
             ),
         )
 
-    blob = storage.read_document(job.storage_path) if job.storage_path else None
+    blob = await asyncio.to_thread(storage.read_document, job.storage_path) if job.storage_path else None
     if blob is None:
         # Honest distinction: the row says completed but there is nothing to
         # serve. That is a storage fault, not an empty export.
@@ -204,7 +205,7 @@ async def delete_export(
 ):
     """Withdraw an export copy before it expires."""
     job = await _own_export(db, current_user, job_id)
-    removed = storage.delete_document(job.storage_path)
+    removed = await asyncio.to_thread(storage.delete_document, job.storage_path)
     await log_audit_event(
         db, current_user.id, "privacy.export_deleted", "export_job",
         {"job_id": job.id, "file_removed": removed},

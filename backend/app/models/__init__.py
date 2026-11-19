@@ -209,3 +209,6 @@ __all__ = [
     "OAuthIdentity",
     "OAuthLoginTransaction",
 ]
+
+from app.models.owner_intake import OwnerIntake
+from app.models.notifications import AppNotification

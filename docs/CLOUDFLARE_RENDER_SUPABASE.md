@@ -86,9 +86,11 @@ disabled until their actual settings and delivery/provider checks exist.
 Storage at `/tmp/teyrano-staging-storage` is **ephemeral**. Use synthetic files only.
 Do not upload real listing evidence, identity documents or customer records. A
 Render free instance cannot supply the persistent disk required for this existing
-local-storage adapter. Supabase Storage and S3/R2 are not wired into the app merely
-because a database project exists. Production needs a supported persistent storage
-path and actual restore proof, with its cost approved separately.
+local-storage adapter. A private Supabase Storage adapter is now available, but a
+DB project does not configure it automatically. Follow [private storage setup](PRIVATE_STORAGE_ONBOARDING.md)
+before switching the backend. S3/R2 transport remains unsupported. Production needs
+actual private upload/download/erasure and restore proof; code tests alone do not
+prove hosted storage availability or backup recovery.
 
 ## 3. Prepare Cloudflare Pages
 

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -50,9 +51,10 @@ async def health_check(request: Request, db: AsyncSession = Depends(get_db)):
     if sentry_state is None:
         sentry_state = "on" if settings.SENTRY_DSN else "off"
 
-    healthy = db_state == "connected" and settings.STORAGE_BACKEND == "local"
+    from app.services.storage import storage_health
+    storage_ok, storage_state = await asyncio.to_thread(storage_health)
+    healthy = db_state == "connected" and storage_ok
     redis_state = await check_redis_health()
-    storage_state = "local" if settings.STORAGE_BACKEND == "local" else "unsupported:s3"
     payload = HealthResponse(
         status="healthy" if healthy else "degraded",
         environment=settings.ENVIRONMENT,

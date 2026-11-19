@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from app.core.config import settings
-from app.api.v1 import publication_review, listing_requests
+from app.api.v1 import publication_review, listing_requests, owner_intake, notifications
 from app.api.v1 import (
     auth,
     google_auth,
@@ -35,6 +35,8 @@ from app.api.v1 import (
 api_router = APIRouter()
 api_router.include_router(publication_review.router)
 api_router.include_router(listing_requests.router)
+api_router.include_router(owner_intake.router)
+api_router.include_router(notifications.router)
 
 # R1 refocus: these imports stay unconditional (services and tests import them the
 # same way), but ROUTE REGISTRATION is gated. With a module off, its URLs fall to

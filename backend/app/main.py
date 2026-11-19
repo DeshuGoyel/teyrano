@@ -153,6 +153,14 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 app.include_router(public_listings_router)
 
 
+from app.services.storage import StorageUnavailable
+
+
+@app.exception_handler(StorageUnavailable)
+async def private_storage_unavailable(request: Request, exc: StorageUnavailable):
+    return JSONResponse(status_code=503, content={"detail": "Private file storage unavailable. Please retry."})
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     """Log the failure and return a clean shape, never a stack trace."""

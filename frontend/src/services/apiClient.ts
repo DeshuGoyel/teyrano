@@ -1,3 +1,4 @@
+import type { IntakeDetails, OwnerIntake } from '../types/ownerIntake';
 import type { ViewingRequestItem, ListingIssueItem, AdminIssueItem, RequestPage, ViewingAction, IssueCategory } from '../types/listingRequests';
 import type { PublicationDecision, PublicationReviewItem, PublicationReviewQueue } from '../types/publicationReview';
 import {
@@ -261,6 +262,46 @@ class ApiClient {
       return mockCall();
     }
     throw cause;
+  }
+
+  async getNotifications(page = 1): Promise<{ items: { id: string; title: string; target_tab: string; created_at: string; read_at: string | null }[]; page: number; total: number; unread_count: number; email_enabled: boolean }> {
+    const data = await this.request<{ items: { id: string; title: string; target_tab: string; created_at: string; read_at: string | null }[]; page: number; total: number; unread_count: number; email_enabled: boolean }>(`/notifications?page=${page}`);
+    if (!data || !Array.isArray(data.items) || !Number.isSafeInteger(data.unread_count) || data.unread_count < 0) throw new Error('Notifications response is invalid. Retry.');
+    return data;
+  }
+  markNotificationRead(id: string): Promise<unknown> {
+    return this.request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' });
+  }
+  async getOwnerIntakes(page = 1, admin = false): Promise<OwnerIntake[]> {
+    const items = await this.request<OwnerIntake[]>(`${admin ? '/admin' : ''}/owner-intakes?page=${page}`);
+    if (!Array.isArray(items)) throw new Error('Onboarding response is invalid. Retry.');
+    return items;
+  }
+  saveOwnerIntake(details: IntakeDetails, item?: OwnerIntake): Promise<OwnerIntake> {
+    return this.request(`/owner-intakes${item ? '/' + encodeURIComponent(item.id) : ''}`, {
+      method: item ? 'PATCH' : 'POST', body: JSON.stringify(item ? { ...details, version: item.version } : details),
+    });
+  }
+  uploadOwnerIntakeFile(item: OwnerIntake, file: File, purpose: 'photo' | 'permission'): Promise<OwnerIntake> {
+    const body = new FormData(); body.append('file', file); body.append('purpose', purpose);
+    body.append('version', String(item.version)); body.append('rights_confirmed', 'true');
+    return this.request(`/owner-intakes/${encodeURIComponent(item.id)}/files`, { method: 'POST', body });
+  }
+  async downloadOwnerIntakeFile(item: OwnerIntake, id: string): Promise<Blob> {
+    const endpoint = `/owner-intakes/${encodeURIComponent(item.id)}/files/${encodeURIComponent(id)}`;
+    const response = await fetch(`${BASE_URL}${endpoint}`, { headers: this.buildHeaders() });
+    if (!response.ok) throw new Error('Private file could not be downloaded. Sign in again and retry.');
+    return response.blob();
+  }
+  submitOwnerIntake(item: OwnerIntake): Promise<OwnerIntake> {
+    return this.request(`/owner-intakes/${encodeURIComponent(item.id)}/submit`, {
+      method: 'POST', body: JSON.stringify({ version: item.version, rights_confirmed: true }),
+    });
+  }
+  reviewOwnerIntake(item: OwnerIntake, decision: string, note: string): Promise<OwnerIntake> {
+    return this.request(`/admin/owner-intakes/${encodeURIComponent(item.id)}`, {
+      method: 'PATCH', body: JSON.stringify({ version: item.version, decision, note }),
+    });
   }
 
   private async listingRequestPage<T>(endpoint: string): Promise<RequestPage<T>> {

@@ -228,3 +228,33 @@ user B's id and must get 403/404, never B's data).
   Erasure removes buyer requests, cancels incoming agreements for erased listing
   managers, and clears own report text/review notes while retaining anonymized
   report metadata. Shared records are not falsely promised absolute deletion.
+
+
+## Private onboarding and in-app notifications (S38)
+
+Owner/agent applications are separate from public Property/Listing rows. Creation
+and reads derive `user_id` solely from the bearer account. Other users receive 404
+for application updates and file downloads. A platform administrator may read the
+private review queue and evidence, but cannot review their own application. Drafts
+can be saved before rights are available. Uploads require an explicit rights
+assertion; submission additionally requires one real uploaded photo and permission
+file. These are assertions/uploads, not verification events. Review approval never
+publishes inventory or creates property checks. Versioned CAS mutations and the
+audit entry commit together; stale requests return 409.
+
+The private bucket is verified on every remote operation; server credentials and
+object references never enter onboarding/public photo DTOs. All onboarding files
+are attachments served through an authorized API with no-store and nosniff. Private
+photo originals remain owner/admin-only; published photo derivatives use their
+existing visibility rule. Explicit old local references remain local, with path
+containment; provider failures never trigger a local fallback.
+
+Notifications are inserted inside the business mutation transaction for current
+parties or active platform admins, excluding the actor. Titles contain generic
+activity summaries, not addresses, times, report text or evidence. Inbox queries
+and read receipts are filtered by the session account; read acknowledgments are
+idempotent and audited. Email dispatch is not implemented for these alerts and no
+external message is sent. Account exports include own onboarding/notification
+metadata; erasure removes own applications, private uploaded files and inbox rows.
+New PostgreSQL tables enable RLS with no direct non-owner policies; API/migration
+connections must use the protected backend role, never browser service credentials.

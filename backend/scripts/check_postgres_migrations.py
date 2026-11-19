@@ -51,6 +51,11 @@ async def schema_checks(engine):
             "SELECT count(*) FROM pg_policy WHERE polrelid IN ('viewing_requests'::regclass, 'listing_issue_reports'::regclass)"))
     check('private follow-up tables have PostgreSQL row security enabled', len(private) == 2 and all(row[1] for row in private))
     check('no direct non-owner row policies expose private follow-up data', policies == 0)
+    async with engine.connect() as connection:
+        onboarding = (await connection.execute(sa.text("SELECT relname, relrowsecurity FROM pg_class WHERE oid IN ('owner_intakes'::regclass, 'app_notifications'::regclass)"))).all()
+        direct = await connection.scalar(sa.text("SELECT count(*) FROM pg_policy WHERE polrelid IN ('owner_intakes'::regclass, 'app_notifications'::regclass)"))
+    check('onboarding and notifications have PostgreSQL row security enabled', len(onboarding)==2 and all(row[1] for row in onboarding))
+    check('no direct row policies expose private onboarding or notifications', direct==0)
     core = {item['name']: item['labels'] for item in enums}
     check('core enum labels match ORM names', all(all(value == value.upper() for value in core[name])
           for name in ('roleenum', 'documentstatus', 'jobstatus', 'taskstatus')))
@@ -87,6 +92,12 @@ async def api_checks():
         async with AsyncSessionLocal() as session:
             jobs = (await session.scalars(sa.select(Job.status))).all()
             check('Postgres completed job status readable by ORM', jobs == [JobStatus.COMPLETED])
+        application = await client.post('/api/v1/owner-intakes', headers=headers, json={'provider_role':'owner','title':'Synthetic private onboarding','country':'IN','city':'Pune','property_type':'apartment','asking_price':100000,'currency':'INR'})
+        check('Postgres private onboarding draft persisted', application.status_code==201 and application.json()['status']=='draft')
+        private_applications=await client.get('/api/v1/owner-intakes',headers=headers)
+        check('Postgres onboarding JSON reads without fabricated availability', private_applications.status_code==200 and private_applications.json()[0]['details']['availability']=='unknown')
+        inbox=await client.get('/api/v1/notifications',headers=headers)
+        check('Postgres private notification inbox returns genuine empty state', inbox.status_code==200 and inbox.json()['unread_count']==0)
         # Synthetic follow-up records in this disposable local database only.
         from datetime import datetime, timedelta, timezone
         from app.models.property import Listing, ListingStatus

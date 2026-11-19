@@ -1,3 +1,4 @@
+import asyncio
 """Owner-authorized listing-photo upload, private originals and public previews.
 
 This router is intentionally separate from the legal/verification document routes.
@@ -65,13 +66,13 @@ async def upload_property_photo(
 ):
     """Accept an image only from the property owner (or platform admin).
 
-    The upload is stored in local-only photo storage, never in the evidence vault.
+    The upload uses the configured private photo store, separate from the evidence vault.
     The original is preserved byte-for-byte; a separate derivative is returned for
     display. This does not publish or verify a listing.
     """
     prop = await _owned_property_or_404(db, property_id, current_user)
-    if settings.STORAGE_BACKEND != "local":
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Local photo storage is not enabled.")
+    if settings.STORAGE_BACKEND not in ("local", "supabase"):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Selected photo storage is not enabled.")
 
     photo_count = (await db.execute(
         select(func.count(PropertyMedia.id)).where(
@@ -86,7 +87,7 @@ async def upload_property_photo(
     if len(content) > MAX_PROPERTY_PHOTO_BYTES:
         raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Photo exceeds the 8 MiB upload limit.")
     try:
-        processed = process_property_photo(content, file.content_type)
+        processed = await asyncio.to_thread(process_property_photo, content, file.content_type)
     except PropertyPhotoTooLarge as exc:
         raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=str(exc)) from exc
     except PropertyPhotoInvalid as exc:
@@ -107,7 +108,9 @@ async def upload_property_photo(
         geo_tagged=False,
     )
     try:
-        store_property_photo(prop.id, media_id, processed)
+        refs = await asyncio.to_thread(store_property_photo, prop.id, media_id, processed)
+        if refs:
+            media.original_storage_path, media.display_storage_path = refs
     except PropertyPhotoStorageUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
@@ -117,7 +120,7 @@ async def upload_property_photo(
         await db.refresh(media)
     except Exception:
         await db.rollback()
-        delete_property_photo(prop.id, media_id)
+        await asyncio.to_thread(delete_property_photo, prop.id, media_id, refs)
         raise
 
     await log_audit_event(
@@ -175,7 +178,7 @@ async def get_property_photo_display(
     if media is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     try:
-        content = read_property_photo_display(property_id, media_id)
+        content = await asyncio.to_thread(read_property_photo_display, property_id, media_id, media.display_storage_path)
     except PropertyPhotoStorageUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if content is None:
@@ -207,7 +210,7 @@ async def get_property_photo_original(
     if media is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     try:
-        stored = read_property_photo_original(prop.id, media_id)
+        stored = await asyncio.to_thread(read_property_photo_original, prop.id, media_id, media.original_storage_path)
     except PropertyPhotoStorageUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if stored is None:

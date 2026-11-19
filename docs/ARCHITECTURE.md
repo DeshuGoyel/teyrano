@@ -14,7 +14,7 @@ Teyrano is a two-app system: a **FastAPI backend** (single API service) and a
 | Auth | Custom JWT (python-jose) + bcrypt (passlib) | access + refresh tokens, lockout, reset |
 | Cache/queue | none wired | `REDIS_URL` is configured but no client connects; `/health` reports `not_configured` — honest signal |
 | Rate limiting | in-process sliding window per worker (`core/middleware.py`) | bounded (stale IPs swept) and documented per-process; production logs the limitation once |
-| Storage | S3-compatible (Cloudflare R2) or `local` | `STORAGE_BACKEND` |
+| Storage | Explicit `local` or private Supabase REST transport; S3/R2 remains unsupported | `STORAGE_BACKEND`; server-only credential, authenticated API downloads |
 | LLM/embeddings | adapter w/ openai·anthropic·ollama·`mock` | `mock` is dev-only; prod refuses to boot on it |
 | Frontend | React 18 + Vite 5 + TS + Tailwind 3 + TanStack Query | `frontend/` |
 | Public site | Hand-written SPA in `frontend/index.html` | hash-routed; `HOMES`/`LEADS` are labelled fixtures; market pages are prerendered files, not routes |

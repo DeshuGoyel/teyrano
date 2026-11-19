@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from typing import List, Optional
@@ -114,7 +115,7 @@ async def upload_document(
     await db.flush()
 
     # Persist the raw upload so reindex / re-embed can read it back later.
-    document.storage_path = store_document(content, document.id, file_type)
+    document.storage_path = await asyncio.to_thread(store_document, content, document.id, file_type)
 
     job = Job(
         type="ingest_document",
@@ -182,7 +183,7 @@ async def delete_document(
     await log_audit_event(
         db, current_user.id, "document.delete", "document", {"document_id": id, "title": document.title}
     )
-    delete_stored_file(document.storage_path)
+    await asyncio.to_thread(delete_stored_file, document.storage_path)
     await db.delete(document)
     await db.commit()
     return {"message": "Document and associated embeddings deleted successfully"}
@@ -202,7 +203,7 @@ async def reindex_document(
     )
 
     # Read the persisted original so re-extraction reflects the real content.
-    content = read_document(document.storage_path)
+    content = await asyncio.to_thread(read_document, document.storage_path)
     if content is None:
         raise HTTPException(
             status_code=409,

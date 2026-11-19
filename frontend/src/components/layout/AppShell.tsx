@@ -149,7 +149,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const navSections: NavSectionDef[] = [
     {
       title: 'ACCOUNT',
-      items: [{ id: 'profile', label: 'Profile & Account', icon: UserRound }],
+      items: [{ id: 'profile', label: 'Profile & Account', icon: UserRound }, { id: 'notifications', label: 'Notifications', icon: Handshake }],
     },
     {
       title: 'DISCOVERY & MATCHING',
@@ -165,6 +165,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     {
       title: 'TRANSACTION & BROKER OS',
       items: [
+        { id: 'owner-intake', label: 'Owner / Agent Onboarding', icon: Handshake, tag: 'Drafts' },
         { id: 'listing-requests', label: 'Viewing Requests & Reports', icon: Handshake, tag: 'Requests' },
         { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' },
         { id: 'deal-room', label: 'Deal Room & Milestones', icon: Handshake, tag: 'Records' },

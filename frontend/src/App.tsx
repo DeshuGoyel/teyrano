@@ -1,3 +1,5 @@
+import { NotificationsView } from './components/views/NotificationsView';
+import { OwnerIntakeView } from './components/views/OwnerIntakeView';
 import React, { useState } from 'react';
 import { ListingRequestsView } from './components/views/ListingRequestsView';
 import { useApp } from './context/AppContext';
@@ -61,6 +63,10 @@ export const App: React.FC = () => {
         return <PropertyDiscoveryView />;
       case 'ai-agent':
         return <AIAgentChatView />;
+      case 'notifications':
+        return <NotificationsView />;
+      case 'owner-intake':
+        return <OwnerIntakeView />;
       case 'listing-requests':
         return <ListingRequestsView />;
       case 'crm':
