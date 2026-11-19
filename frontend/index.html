@@ -368,7 +368,7 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
     <!-- No flag emoji in any label: Windows ships no flag font, so the regional-indicator
          pair renders as the two letters "IN" and the chip read "IN Indian · NRI". -->
     <select class="sel" id="ppBtn" aria-label="The passport you would buy with" title="Choose the passport you would buy with"></select>
-    <a class="btn o sm" href="/browse.html">Buyer App</a>
+    <a class="btn o sm" href="#homes">Browse Homes</a>
     <a class="btn d sm" href="/app.html">Sign in</a>
   </div>
 </div>
@@ -390,7 +390,7 @@ footer a{display:block;padding:4px 0}footer a:hover{text-decoration:underline}
       <h1>Find a home abroad you can actually trust.</h1>
       <p>Every home carries the registry checks a reviewer has actually filed, with their source and date. No invented badges.</p>
       <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-        <a class="btn p" href="/browse.html">Browse Verified Homes</a>
+        <a class="btn p" href="#homes">Browse Verified Homes</a>
         <a class="btn o" href="#cost" style="background:rgba(255,255,255,.9);color:#191c1b">Calculate All-In Costs</a>
         <a class="btn d" href="/app.html">Deal Room Console</a>
       </div>
@@ -1214,16 +1214,31 @@ function openCmp(){
   var hs=S.cmp.map(function(id){return S.cards.filter(function(c){return c.id===id;})[0];}).filter(Boolean);
   if(!hs.length){ closeM(); return; }
   var row=function(l,cells){return '<tr><th>'+l+'</th>'+cells.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';};
-  var fxLine = (S.fx&&S.fx.as_of) ? '<p class="mute" style="font-size:12.5px">Totals in ₹ use the reference FX (USD basis) as of '+esc(fmtDate(S.fx.as_of))+' — source: '+esc(S.fx.source)+'.</p>'
-                                   : '<p class="mute" style="font-size:12.5px">FX reference not loaded; ₹ totals shown only where the home is already priced in ₹.</p>';
+  var fxLine = (S.fx&&S.fx.as_of) ? '<p class="mute" style="font-size:12.5px;margin-top:4px">Totals in ₹ use reference FX rates as of '+esc(fmtDate(S.fx.as_of))+' (source: '+esc(S.fx.source)+').</p>'
+                                   : '<p class="mute" style="font-size:12.5px;margin-top:4px">FX reference not loaded; ₹ totals shown where home is priced in ₹.</p>';
   byId('md').innerHTML='<button class="x" onclick="closeM()" aria-label="Close">✕</button>'
-    +'<div style="padding:22px 26px 6px"><h3 style="font-size:22px;letter-spacing:-.03em">Side by side, all-in</h3>'+fxLine+'</div>'
-    +'<div style="overflow-x:auto;padding:0 12px 20px"><table class="ctable">'
-    +row('Home', hs.map(function(h){return '<b>'+esc(h.title)+'</b><div class="mute">'+esc(h.city)+'</div>';}))
-    +row('Checks', hs.map(function(h){return '<b style="color:'+(h.checks_passed===h.checks_total?'var(--gt)':'var(--amber)')+'">'+(h.checks_passed||0)+'/'+(h.checks_total||7)+'</b>';}))
-    +row('List price', hs.map(function(h){return money(h.price,h.currency);}))
-    +row('All-in (own currency)', hs.map(function(h){return '<b>'+money(h.all_in?h.all_in.total:h.price, h.all_in?h.all_in.currency:h.currency)+'</b>';}))
-    +row('All-in in ₹', hs.map(function(h){ var t=toINR(h.all_in?h.all_in.total:h.price, h.all_in?h.all_in.currency:h.currency); return t==null?'—':money(t,'INR'); }))
+    +'<div style="padding:22px 26px 10px"><h3 style="font-size:22px;letter-spacing:-.03em">Side by Side All-In Comparison</h3>'+fxLine+'</div>'
+    +'<div style="overflow-x:auto;padding:0 16px 24px"><table class="ctable">'
+    +row('Home', hs.map(function(h){
+      return '<div style="display:flex;flex-direction:column;gap:6px">'
+        +'<img src="'+esc(getHomePhoto(h))+'" alt="'+esc(h.title)+'" style="width:100%;height:100px;object-fit:cover;border-radius:10px" />'
+        +'<b style="font-size:14px;line-height:1.3">'+esc(h.title)+'</b>'
+        +'<div class="mute" style="font-size:12px">'+(h.bedrooms?h.bedrooms+' bed · ':'')+(h.bathrooms?h.bathrooms+' bath · ':'')+esc(h.city)+'</div>'
+        +'</div>';
+    }))
+    +row('Legal Checks', hs.map(function(h){
+      var full = h.checks_passed === h.checks_total;
+      return '<span class="cb '+(full?'y':'m')+'">'+(h.checks_passed||0)+'/'+(h.checks_total||7)+' checks verified</span>';
+    }))
+    +row('List Price', hs.map(function(h){return '<b style="font-size:16px">'+money(h.price,h.currency)+'</b>';}))
+    +row('All-In (Estimated)', hs.map(function(h){return '<b style="font-size:16px;color:var(--gt)">'+money(h.all_in?h.all_in.total:h.price, h.all_in?h.all_in.currency:h.currency)+'</b>';}))
+    +row('All-In (in ₹)', hs.map(function(h){ var t=toINR(h.all_in?h.all_in.total:h.price, h.all_in?h.all_in.currency:h.currency); return t==null?'—':'<b style="font-size:15px;color:var(--gt)">'+money(t,'INR')+'</b>'; }))
+    +row('Actions', hs.map(function(h){
+      return '<div style="display:flex;flex-direction:column;gap:6px">'
+        +'<button class="btn p sm" style="width:100%" onclick="openM(\''+esc(h.id)+'\')">View Details</button>'
+        +'<button class="btn o sm" style="width:100%" onclick="toggleCmp(\''+esc(h.id)+'\');openCmp()">Remove</button>'
+        +'</div>';
+    }))
     +'</table></div>';
   byId('ov').classList.add('on'); document.body.style.overflow='hidden';
 }
