@@ -6,9 +6,16 @@ import {
   Calendar,
   Plus,
   TrendingUp,
+  Video,
+  MapPin,
+  Check,
+  Building2,
+  CalendarCheck,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
+import { ViewingRequest } from '../../types/api';
+import { useApp } from '../../context/AppContext';
 
 type CRMStage = 'new' | 'contacted' | 'visit' | 'negotiation' | 'won';
 
@@ -111,10 +118,18 @@ function mapLead(lead: CrmLead, contact?: CrmContact): CRMLead | null {
 }
 
 export const RealEstateCRMView: React.FC = () => {
+  const { setActiveTab, showToast } = useApp();
   const [leads, setLeads] = useState<CRMLead[]>([]);
   const [stats, setStats] = useState<{ activeLeads: number; siteVisits: number; conversion: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Slice B: Viewing Requests (Human-Gated Workflow)
+  const [viewings, setViewings] = useState<ViewingRequest[]>([]);
+  const [busyViewingId, setBusyViewingId] = useState<string | null>(null);
+  const [rescheduleSlot, setRescheduleSlot] = useState('');
+  const [reschedulingId, setReschedulingId] = useState<string | null>(null);
+
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [selectedLead, setSelectedLead] = useState<CRMLead | null>(null);
   // Booking state for the wired POST /crm/site-visits call. A visit that the
@@ -133,11 +148,12 @@ export const RealEstateCRMView: React.FC = () => {
     let cancelled = false;
     (async () => {
       try {
-        const [dash, contacts, rawLeads, visits] = await Promise.all([
+        const [dash, contacts, rawLeads, visits, rawViewings] = await Promise.all([
           api.getCrmDashboard(),
           api.getCrmContacts(),
           api.getCrmLeads(),
           api.getCrmSiteVisits(),
+          api.getViewings('host').catch(() => []),
         ]);
         if (cancelled) return;
 
@@ -150,6 +166,7 @@ export const RealEstateCRMView: React.FC = () => {
           .filter((l): l is CRMLead => l !== null);
 
         setLeads(mapped);
+        setViewings(rawViewings as ViewingRequest[]);
         const d = dash as CrmDashboard;
         setStats({
           activeLeads: d.active_leads,
@@ -166,6 +183,25 @@ export const RealEstateCRMView: React.FC = () => {
       cancelled = true;
     };
   }, []);
+
+  const handleUpdateViewing = async (id: string, status: 'accepted' | 'rescheduled' | 'declined', customSlot?: string) => {
+    setBusyViewingId(id);
+    try {
+      const updated = await api.updateViewingStatus(id, {
+        status,
+        confirmed_slot: customSlot || undefined,
+        host_notes: status === 'accepted' ? 'Accepted by host.' : status === 'declined' ? 'Declined by host.' : 'Rescheduled slot offered.',
+      });
+      setViewings((prev) => prev.map((v) => (v.id === id ? updated : v)));
+      showToast(`Viewing request ${status}`, 'success');
+      setReschedulingId(null);
+      setRescheduleSlot('');
+    } catch (e) {
+      showToast(errorMessage(e, 'Failed to update viewing request'), 'error');
+    } finally {
+      setBusyViewingId(null);
+    }
+  };
 
   const stages = [
     { id: 'new', label: 'New Inquiries', color: 'border-[#B9D9D4] text-[#0F766E]' },
@@ -269,13 +305,23 @@ export const RealEstateCRMView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => { setLeadError(null); setShowLeadModal(true); }}
-          className="self-start md:self-auto py-2.5 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-[#0E7A55]/10"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Lead / Contact</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('properties')}
+            className="py-2.5 px-4 rounded-xl bg-[#FFFFFF] border border-[#0E7A55] text-[#0A6346] hover:bg-[#E5F3EC] font-semibold text-xs flex items-center space-x-2 shadow-sm transition-colors"
+          >
+            <Building2 className="w-4 h-4 text-[#0E7A55]" />
+            <span>Manage / Add Listings</span>
+          </button>
+          <button
+            onClick={() => { setLeadError(null); setShowLeadModal(true); }}
+            className="py-2.5 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-[#0E7A55]/10"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Lead / Contact</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -335,6 +381,142 @@ export const RealEstateCRMView: React.FC = () => {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Inbound Viewing Requests — Slice B Human-Gated Workflow */}
+      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] shadow-md space-y-3">
+        <div className="flex items-center justify-between pb-2.5 border-b border-[#E8E6E1]">
+          <div className="flex items-center space-x-2">
+            <CalendarCheck className="w-4 h-4 text-[#0E7A55]" />
+            <h3 className="font-bold text-sm text-[#1D1F1E]">Inbound Viewing Requests</h3>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+              Human-Gated · Zero Auto-Booking
+            </span>
+          </div>
+          <span className="text-xs text-[#5C615D] font-mono">
+            {viewings.length} {viewings.length === 1 ? 'request' : 'requests'}
+          </span>
+        </div>
+
+        {viewings.length === 0 ? (
+          <p className="text-xs text-[#5C615D] py-2">
+            No pending viewing requests right now. When buyers request an in-person or video walk-through, it will appear here for you to accept, reschedule, or decline.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {viewings.map((v) => (
+              <div
+                key={v.id}
+                className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-2 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-[10px] font-bold text-[#4A4F4C] bg-white px-1.5 py-0.5 rounded border border-[#E8E6E1]">
+                      Listing {v.listing_id.slice(0, 8)}…
+                    </span>
+                    <div className="flex items-center space-x-1 mt-1 text-[11px] text-[#0E7A55] font-semibold">
+                      {v.viewing_type === 'virtual_video' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
+                      <span>{v.viewing_type === 'virtual_video' ? 'Virtual Video Walk' : 'In-Person Visit'}</span>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      v.status === 'pending'
+                        ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                        : v.status === 'accepted'
+                        ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                        : 'bg-[#FBE9E6] text-[#C03A2B] border border-[#E7BDB7]'
+                    }`}
+                  >
+                    {v.status}
+                  </span>
+                </div>
+
+                <div className="space-y-1 text-[11px] text-[#4A4F4C]">
+                  <div>
+                    <span className="text-[#5C615D] font-medium">Slot 1: </span>
+                    <span className="font-semibold">{new Date(v.preferred_slot_1).toLocaleString()}</span>
+                  </div>
+                  {v.preferred_slot_2 && (
+                    <div>
+                      <span className="text-[#5C615D] font-medium">Slot 2: </span>
+                      <span>{new Date(v.preferred_slot_2).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {v.confirmed_slot && (
+                    <div className="text-[#0A6346] font-bold">
+                      <span>Confirmed: {new Date(v.confirmed_slot).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {v.buyer_notes && (
+                    <p className="italic text-[#5C615D] pt-0.5">&quot;{v.buyer_notes}&quot;</p>
+                  )}
+                </div>
+
+                {v.status === 'pending' && (
+                  <div className="pt-2 border-t border-[#E8E6E1] space-y-1.5">
+                    {reschedulingId === v.id ? (
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-[#5C615D]">Propose Alternate Time:</label>
+                        <input
+                          type="datetime-local"
+                          value={rescheduleSlot}
+                          onChange={(e) => setRescheduleSlot(e.target.value)}
+                          className="w-full text-xs p-1.5 rounded-lg border border-[#D4D0C7] bg-white text-[#1D1F1E]"
+                        />
+                        <div className="flex space-x-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateViewing(v.id, 'rescheduled', rescheduleSlot)}
+                            disabled={!rescheduleSlot || busyViewingId === v.id}
+                            className="flex-1 py-1 rounded-lg bg-[#0E7A55] text-white text-[11px] font-bold disabled:opacity-50"
+                          >
+                            Send Slot
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReschedulingId(null)}
+                            className="px-2 py-1 rounded-lg bg-white border border-[#D4D0C7] text-[#5C615D] text-[11px]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateViewing(v.id, 'accepted', v.preferred_slot_1)}
+                          disabled={busyViewingId === v.id}
+                          className="flex-1 py-1 rounded-lg bg-[#0E7A55] text-white text-[11px] font-bold hover:bg-[#0A6346] flex items-center justify-center space-x-1 disabled:opacity-50"
+                        >
+                          <Check className="w-3 h-3" />
+                          <span>Accept</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setReschedulingId(v.id); setRescheduleSlot(v.preferred_slot_2 || v.preferred_slot_1); }}
+                          disabled={busyViewingId === v.id}
+                          className="py-1 px-2 rounded-lg bg-white border border-[#D4D0C7] text-[#4A4F4C] text-[11px] font-semibold hover:bg-[#F7F6F3]"
+                        >
+                          Reschedule
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateViewing(v.id, 'declined')}
+                          disabled={busyViewingId === v.id}
+                          className="py-1 px-2 rounded-lg bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-[11px] font-semibold hover:bg-[#F8D7DA]"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Kanban Board */}

@@ -32,6 +32,18 @@ import {
   EscrowAttestRequest,
   ListingPromotionStatus,
   PromotionBenchmark,
+  BuyerCollection,
+  BuyerCollectionCreate,
+  RentVsBuyParams,
+  RentVsBuyResponse,
+  PropertyBrief,
+  PropertyBriefCreate,
+  ViewingRequest,
+  ViewingRequestCreate,
+  ViewingStatusUpdate,
+  ListingReport,
+  ListingReportCreate,
+  ListingReportReview,
 } from '../types/api';
 import {
   ReindexResult,
@@ -896,6 +908,106 @@ class ApiClient {
 
   async getPromotionBenchmark(city: string): Promise<PromotionBenchmark> {
     return await this.request<PromotionBenchmark>(`/listings/promotion-benchmark?city=${encodeURIComponent(city)}`);
+  }
+
+  // --- Slice A: Buyer Collections & Folders ---
+  async getCollections(): Promise<BuyerCollection[]> {
+    return await this.request<BuyerCollection[]>('/collections');
+  }
+
+  async createCollection(payload: BuyerCollectionCreate): Promise<BuyerCollection> {
+    return await this.request<BuyerCollection>('/collections', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateCollection(collectionId: string, payload: BuyerCollectionCreate): Promise<BuyerCollection> {
+    return await this.request<BuyerCollection>(`/collections/${collectionId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteCollection(collectionId: string): Promise<void> {
+    await this.request<void>(`/collections/${collectionId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async assignListingCollection(listingId: string, collectionId: string | null): Promise<void> {
+    await this.request<void>(`/saved-homes/${listingId}/collection`, {
+      method: 'PATCH',
+      body: JSON.stringify({ collection_id: collectionId }),
+    });
+  }
+
+  // --- Slice A: Rent-vs-Buy Calculator ---
+  async calculateRentVsBuy(payload: RentVsBuyParams): Promise<RentVsBuyResponse> {
+    return await this.request<RentVsBuyResponse>('/calculator/rent-vs-buy', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice A: Property Brief & Shared Assumptions ---
+  async getPropertyBriefs(listingId?: string): Promise<PropertyBrief[]> {
+    const q = listingId ? `?listing_id=${encodeURIComponent(listingId)}` : '';
+    return await this.request<PropertyBrief[]>(`/property-briefs${q}`);
+  }
+
+  async createPropertyBrief(payload: PropertyBriefCreate): Promise<PropertyBrief> {
+    return await this.request<PropertyBrief>('/property-briefs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePropertyBrief(id: string, payload: Partial<PropertyBriefCreate> & { status?: string }): Promise<PropertyBrief> {
+    return await this.request<PropertyBrief>(`/property-briefs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice B: Human-Gated Viewing Workflow ---
+  async getViewings(roleView?: 'buyer' | 'host' | 'all'): Promise<ViewingRequest[]> {
+    const q = roleView ? `?role_view=${encodeURIComponent(roleView)}` : '';
+    return await this.request<ViewingRequest[]>(`/viewings${q}`);
+  }
+
+  async createViewingRequest(payload: ViewingRequestCreate): Promise<ViewingRequest> {
+    return await this.request<ViewingRequest>('/viewings', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateViewingStatus(id: string, payload: ViewingStatusUpdate): Promise<ViewingRequest> {
+    return await this.request<ViewingRequest>(`/viewings/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice C: Moderation Queue ---
+  async createListingReport(payload: ListingReportCreate): Promise<ListingReport> {
+    return await this.request<ListingReport>('/moderation/reports', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getModerationReports(status?: string): Promise<ListingReport[]> {
+    const q = status ? `?status=${encodeURIComponent(status)}` : '';
+    return await this.request<ListingReport[]>(`/moderation/reports${q}`);
+  }
+
+  async reviewModerationReport(id: string, payload: ListingReportReview): Promise<ListingReport> {
+    return await this.request<ListingReport>(`/moderation/reports/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   }
 }
 

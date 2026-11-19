@@ -26,10 +26,21 @@ import {
   Plus,
   Trash2,
   Edit,
+  Folder,
+  FolderPlus,
+  Flag,
+  CalendarCheck,
+  FileCheck,
+  Percent,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
-import { SavedListingItem, SavedHomesComparisonResponse } from '../../types/api';
+import {
+  SavedListingItem,
+  SavedHomesComparisonResponse,
+  BuyerCollection,
+  RentVsBuyResponse,
+} from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
 interface ListingPropertyBrief {
@@ -47,6 +58,11 @@ interface ListingPropertyBrief {
   furnishing?: string | null;
   society_name?: string | null;
   rera_id?: string | null;
+  rera_authority?: string | null;
+  rera_verified_date?: string | null;
+  rera_verification_source?: string | null;
+  project_approvals?: string[] | null;
+  handover_timeline?: string | null;
   oc_cc_status?: string | null;
   is_verified: boolean;
   verification_level: string;
@@ -217,6 +233,57 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [comparisonData, setComparisonData] = useState<SavedHomesComparisonResponse | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
 
+  // Slice A: Private Collections & Folders
+  const [collections, setCollections] = useState<BuyerCollection[]>([]);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
+  const [showNewCollectionModal, setShowNewCollectionModal] = useState(false);
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [newCollectionDesc, setNewCollectionDesc] = useState('');
+  const [collectionLoading, setCollectionLoading] = useState(false);
+
+  // Slice A: Rent-vs-Buy Calculator
+  const [showRentVsBuyModal, setShowRentVsBuyModal] = useState(false);
+  const [rentVsBuyListing, setRentVsBuyListing] = useState<ListingItem | null>(null);
+  const [rentInputs, setRentInputs] = useState({
+    monthlyRent: 45000,
+    downPaymentPct: 20,
+    loanRatePct: 8.5,
+    tenureYears: 20,
+    maintenanceCost: 3500,
+  });
+  const [rentVsBuyResult, setRentVsBuyResult] = useState<RentVsBuyResponse | null>(null);
+  const [rentVsBuyLoading, setRentVsBuyLoading] = useState(false);
+  const [rentVsBuyError, setRentVsBuyError] = useState<string | null>(null);
+
+  // Slice A: Property Brief & Shared Assumptions
+  const [showBriefModal, setShowBriefModal] = useState(false);
+  const [briefListing, setBriefListing] = useState<ListingItem | null>(null);
+  const [briefConsideration, setBriefConsideration] = useState<number>(0);
+  const [briefDepositPct, setBriefDepositPct] = useState<number>(10);
+  const [briefHandover, setBriefHandover] = useState('');
+  const [briefInventory, setBriefInventory] = useState('Modular Kitchen, Air Conditioning, Built-in Wardrobes, 1 Reserved Covered Parking');
+  const [briefNotes, setBriefNotes] = useState('');
+  const [briefSaving, setBriefSaving] = useState(false);
+  const [briefError, setBriefError] = useState<string | null>(null);
+
+  // Slice B: Human-Gated Viewing Workflow
+  const [showViewingModal, setShowViewingModal] = useState(false);
+  const [viewingListing, setViewingListing] = useState<ListingItem | null>(null);
+  const [viewingSlot1, setViewingSlot1] = useState('');
+  const [viewingSlot2, setViewingSlot2] = useState('');
+  const [viewingType, setViewingType] = useState<'in_person' | 'virtual_video'>('in_person');
+  const [viewingNotes, setViewingNotes] = useState('');
+  const [viewingSending, setViewingSending] = useState(false);
+  const [viewingError, setViewingError] = useState<string | null>(null);
+
+  // Slice C: Buyer "Report Listing" Modal
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportingListing, setReportingListing] = useState<ListingItem | null>(null);
+  const [reportCategory, setReportCategory] = useState<'misleading_pricing' | 'fake_photos' | 'wrong_status' | 'unauthorized_broker' | 'title_dispute' | 'other'>('misleading_pricing');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+
   const loadListings = useCallback(async () => {
     try {
       const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
@@ -279,10 +346,194 @@ export const PropertyDiscoveryView: React.FC = () => {
       }
     })();
 
+    // Load collections
+    api.getCollections().then((cols) => {
+      if (!cancelled) setCollections(cols);
+    }).catch(() => {});
+
     return () => {
       cancelled = true;
     };
   }, [loadListings]);
+
+  // Collection Handlers
+  const handleCreateCollection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCollectionName.trim()) return;
+    setCollectionLoading(true);
+    try {
+      const col = await api.createCollection({
+        name: newCollectionName.trim(),
+        description: newCollectionDesc.trim() || undefined,
+      });
+      setCollections((prev) => [...prev, col]);
+      setSelectedCollectionId(col.id);
+      setShowNewCollectionModal(false);
+      setNewCollectionName('');
+      setNewCollectionDesc('');
+      showToast(`Created collection "${col.name}"`, 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to create collection'), 'error');
+    } finally {
+      setCollectionLoading(false);
+    }
+  };
+
+  const handleAssignCollection = async (listingId: string, colId: string | null) => {
+    try {
+      await api.assignListingCollection(listingId, colId);
+      setSavedMap((prev) => {
+        const existing = prev[listingId];
+        if (!existing) return prev;
+        return { ...prev, [listingId]: { ...existing, collection_id: colId } };
+      });
+      showToast(colId ? 'Moved to collection' : 'Removed from collection', 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to assign collection'), 'error');
+    }
+  };
+
+  // Rent-vs-Buy Handlers
+  const openRentVsBuy = (l: ListingItem) => {
+    setRentVsBuyListing(l);
+    setRentInputs({
+      monthlyRent: Math.round(l.asking_price * 0.0035),
+      downPaymentPct: 20,
+      loanRatePct: 8.5,
+      tenureYears: 20,
+      maintenanceCost: Math.round(l.asking_price * 0.0003),
+    });
+    setRentVsBuyResult(null);
+    setRentVsBuyError(null);
+    setShowRentVsBuyModal(true);
+  };
+
+  const handleComputeRentVsBuy = async () => {
+    if (!rentVsBuyListing) return;
+    setRentVsBuyLoading(true);
+    setRentVsBuyError(null);
+    try {
+      const res = await api.calculateRentVsBuy({
+        property_price: rentVsBuyListing.asking_price,
+        monthly_rent: rentInputs.monthlyRent,
+        down_payment_pct: rentInputs.downPaymentPct,
+        loan_interest_rate_pct: rentInputs.loanRatePct,
+        loan_tenure_years: rentInputs.tenureYears,
+        monthly_maintenance_cost: rentInputs.maintenanceCost,
+        country: rentVsBuyListing.property?.country_code || undefined,
+        city: rentVsBuyListing.property?.city || undefined,
+      });
+      setRentVsBuyResult(res);
+    } catch (err) {
+      setRentVsBuyError(errorMessage(err, 'Could not calculate Rent vs Buy projection.'));
+    } finally {
+      setRentVsBuyLoading(false);
+    }
+  };
+
+  // Viewing Request Handlers (Human-Gated)
+  const openViewingModal = (l: ListingItem) => {
+    setViewingListing(l);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(11, 0, 0, 0);
+    setViewingSlot1(tomorrow.toISOString().slice(0, 16));
+    setViewingSlot2('');
+    setViewingType('in_person');
+    setViewingNotes('');
+    setViewingError(null);
+    setShowViewingModal(true);
+  };
+
+  const handleSendViewingRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewingListing || !viewingSlot1) return;
+    setViewingSending(true);
+    setViewingError(null);
+    try {
+      await api.createViewingRequest({
+        listing_id: viewingListing.id,
+        preferred_slot_1: new Date(viewingSlot1).toISOString(),
+        preferred_slot_2: viewingSlot2 ? new Date(viewingSlot2).toISOString() : undefined,
+        viewing_type: viewingType,
+        buyer_notes: viewingNotes.trim() || undefined,
+      });
+      setShowViewingModal(false);
+      showToast('Viewing request sent! Host will review and confirm or reschedule.', 'success');
+    } catch (err) {
+      setViewingError(errorMessage(err, 'Failed to submit viewing request'));
+    } finally {
+      setViewingSending(false);
+    }
+  };
+
+  // Property Brief Handlers
+  const openBriefModal = (l: ListingItem) => {
+    setBriefListing(l);
+    setBriefConsideration(l.asking_price);
+    setBriefDepositPct(10);
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    setBriefHandover(nextMonth.toISOString().slice(0, 10));
+    setBriefInventory('Modular Kitchen, Air Conditioning, Fitted Wardrobes, 1 Reserved Covered Parking Slot');
+    setBriefNotes('');
+    setBriefError(null);
+    setShowBriefModal(true);
+  };
+
+  const handleSaveBrief = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!briefListing) return;
+    setBriefSaving(true);
+    setBriefError(null);
+    try {
+      await api.createPropertyBrief({
+        listing_id: briefListing.id,
+        target_consideration: briefConsideration || briefListing.asking_price,
+        currency: briefListing.currency,
+        deposit_agreed_pct: briefDepositPct,
+        proposed_handover_date: briefHandover || undefined,
+        included_inventory: briefInventory.split(',').map((s) => s.trim()).filter(Boolean),
+        maintenance_dues_cleared_by: 'seller_prior_to_escrow_closing',
+        notes: briefNotes.trim() || undefined,
+      });
+      setShowBriefModal(false);
+      showToast('Property Brief saved to shared assumptions ledger!', 'success');
+    } catch (err) {
+      setBriefError(errorMessage(err, 'Failed to save deal brief'));
+    } finally {
+      setBriefSaving(false);
+    }
+  };
+
+  // Report Listing Handlers
+  const openReportModal = (l: ListingItem) => {
+    setReportingListing(l);
+    setReportCategory('misleading_pricing');
+    setReportDetails('');
+    setReportError(null);
+    setShowReportModal(true);
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportingListing || !reportDetails.trim()) return;
+    setReportSubmitting(true);
+    setReportError(null);
+    try {
+      await api.createListingReport({
+        listing_id: reportingListing.id,
+        reason_category: reportCategory,
+        details: reportDetails.trim(),
+      });
+      setShowReportModal(false);
+      showToast('Report submitted to moderation queue. Listings are never auto-hidden to prevent griefing.', 'info');
+    } catch (err) {
+      setReportError(errorMessage(err, 'Failed to submit report'));
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
 
   // Handler for adding listing
   const handleOpenAdd = () => {
@@ -564,6 +815,10 @@ export const PropertyDiscoveryView: React.FC = () => {
     const term = searchTerm.trim().toLowerCase();
     return listings.filter((l) => {
       if (showSavedOnly && !savedMap[l.id]) return false;
+      if (selectedCollectionId) {
+        const item = savedMap[l.id];
+        if (!item || item.collection_id !== selectedCollectionId) return false;
+      }
       const p = l.property;
       if (selectedCity !== 'All' && (p?.city ?? '') !== selectedCity) return false;
       if (selectedBhk !== 'All' && String(p?.bedrooms ?? '') !== selectedBhk) return false;
@@ -573,7 +828,7 @@ export const PropertyDiscoveryView: React.FC = () => {
       }
       return true;
     });
-  }, [listings, selectedCity, selectedBhk, searchTerm, showSavedOnly, savedMap]);
+  }, [listings, selectedCity, selectedBhk, searchTerm, showSavedOnly, selectedCollectionId, savedMap]);
 
   // Label by data, not by build: the marker keys off what the rows themselves say —
   // loaded inventory in which not one home carries an auditor-verified badge. It is not
@@ -886,6 +1141,21 @@ export const PropertyDiscoveryView: React.FC = () => {
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   )}
+                  {/* Report Listing Flag Button */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openReportModal(l);
+                    }}
+                    title="Report issue with listing"
+                    aria-label={`Report issue with ${p?.title || 'property'}`}
+                    className="p-1.5 rounded-lg bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#5C615D] hover:text-[#C03A2B] border border-[#E8E6E1] shadow-sm transition-all focus:ring-2 focus:ring-[#C03A2B] focus:ring-offset-1"
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                  </button>
+
+                  {/* Bookmark Button */}
                   <button
                     type="button"
                     onClick={(e) => {
@@ -937,6 +1207,17 @@ export const PropertyDiscoveryView: React.FC = () => {
                     </span>
                   </p>
 
+                  {/* RERA / Authority Badge (Slice C) */}
+                  <div className="mt-2.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[10.5px]">
+                    <span className="text-[#5C615D] font-medium flex items-center space-x-1">
+                      <ShieldCheck className="w-3 h-3 text-[#0E7A55]" />
+                      <span>RERA / Authority:</span>
+                    </span>
+                    <span className="font-semibold text-[#1D1F1E] font-mono truncate max-w-[170px]">
+                      {p?.rera_id ? `${p.rera_authority || 'RERA'} #${p.rera_id}` : 'Unregistered / Not Checked'}
+                    </span>
+                  </div>
+
                   {/* Specs */}
                   <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[#4A4F4C] text-xs">
                     <div className="flex items-center space-x-1.5 justify-center">
@@ -969,6 +1250,26 @@ export const PropertyDiscoveryView: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Assign to Collection Dropdown (Slice A) */}
+                  {isSaved && collections.length > 0 && (
+                    <div className="mt-2.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#E5F3EC]/40 border border-[#AFD5C6] text-[10.5px]">
+                      <span className="text-[#0A6346] font-semibold flex items-center space-x-1">
+                        <Folder className="w-3 h-3 text-[#0E7A55]" />
+                        <span>Collection:</span>
+                      </span>
+                      <select
+                        value={savedItem?.collection_id || ''}
+                        onChange={(e) => handleAssignCollection(l.id, e.target.value || null)}
+                        className="bg-white border border-[#AFD5C6] rounded px-1.5 py-0.5 text-xs text-[#1D1F1E] font-medium"
+                      >
+                        <option value="">General Wishlist</option>
+                        {collections.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   {/* Saved Wishlist Note Preview */}
                   {savedItem?.notes && (
                     <div className="mt-3 p-2 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-start space-x-1.5">
@@ -981,24 +1282,57 @@ export const PropertyDiscoveryView: React.FC = () => {
                   )}
                 </div>
 
-                {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E8E6E1]">
-                  <button
-                    type="button"
-                    onClick={() => openPassport(l)}
-                    className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <QrCode className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>Passport</span>
-                  </button>
+                {/* Primary Action Buttons */}
+                <div className="space-y-2 pt-2 border-t border-[#E8E6E1]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openPassport(l)}
+                      className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-[#0E7A55]" />
+                      <span>Passport</span>
+                    </button>
 
+                    <button
+                      type="button"
+                      onClick={() => openCost(l)}
+                      className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>All-In Cost</span>
+                    </button>
+                  </div>
+
+                  {/* Secondary Buyer Tools (Rent vs Buy & Viewing Request) */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openRentVsBuy(l)}
+                      className="py-1.5 px-2.5 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <Percent className="w-3.5 h-3.5 text-[#0E7A55]" />
+                      <span>Rent vs Buy</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openViewingModal(l)}
+                      className="py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                    >
+                      <CalendarCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
+                      <span>Request Viewing</span>
+                    </button>
+                  </div>
+
+                  {/* Property Brief & Shared Assumptions */}
                   <button
                     type="button"
-                    onClick={() => openCost(l)}
-                    className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
+                    onClick={() => openBriefModal(l)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#FFFFFF] hover:bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] font-semibold text-[#5C615D] flex items-center justify-center space-x-1 transition-colors"
                   >
-                    <Calculator className="w-3.5 h-3.5" />
-                    <span>All-In Cost</span>
+                    <FileCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Shared Deal Assumptions &amp; Brief</span>
                   </button>
                 </div>
 
@@ -1979,6 +2313,490 @@ export const PropertyDiscoveryView: React.FC = () => {
                 >
                   {editLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
                   <span>Save Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 1: New Collection / Folder Modal (Slice A) */}
+      {showNewCollectionModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FolderPlus className="w-4 h-4 text-[#0E7A55]" />
+                <h3 className="font-bold text-sm text-[#1D1F1E]">Create Private Collection</h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close collection modal"
+                onClick={() => setShowNewCollectionModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateCollection} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Collection Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Mumbai Shortlist, Downtown Dubai Picks"
+                  value={newCollectionName}
+                  onChange={(e) => setNewCollectionName(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes / Description (Optional)</label>
+                <textarea
+                  rows={2}
+                  placeholder="Private criteria for this folder..."
+                  value={newCollectionDesc}
+                  onChange={(e) => setNewCollectionDesc(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewCollectionModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={collectionLoading || !newCollectionName.trim()}
+                  className="px-4 py-1.5 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] disabled:opacity-50"
+                >
+                  {collectionLoading ? 'Creating…' : 'Create Folder'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Rent-vs-Buy Calculator Modal (Slice A) */}
+      {showRentVsBuyModal && rentVsBuyListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Percent className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Rent vs. Buy Financial Analysis</h3>
+                  <span className="text-[11px] text-[#5C615D]">{rentVsBuyListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close rent vs buy modal"
+                onClick={() => setShowRentVsBuyModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs">
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Estimated Rent / Mo</label>
+                <input
+                  type="number"
+                  value={rentInputs.monthlyRent}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, monthlyRent: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Down Payment %</label>
+                <input
+                  type="number"
+                  value={rentInputs.downPaymentPct}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, downPaymentPct: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Loan Interest %</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={rentInputs.loanRatePct}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, loanRatePct: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Tenure (Years)</label>
+                <input
+                  type="number"
+                  value={rentInputs.tenureYears}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, tenureYears: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Maintenance / Mo</label>
+                <input
+                  type="number"
+                  value={rentInputs.maintenanceCost}
+                  onChange={(e) => setRentInputs((prev) => ({ ...prev, maintenanceCost: Number(e.target.value) }))}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={handleComputeRentVsBuy}
+                  disabled={rentVsBuyLoading}
+                  className="w-full py-1.5 px-3 rounded-lg bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
+                >
+                  {rentVsBuyLoading ? 'Calculating…' : 'Compute'}
+                </button>
+              </div>
+            </div>
+
+            {rentVsBuyError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                {rentVsBuyError}
+              </div>
+            )}
+
+            {rentVsBuyResult && (
+              <div className="space-y-3 animate-in fade-in">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6]">
+                    <span className="text-[10px] font-bold uppercase text-[#0A6346] block">Monthly EMI</span>
+                    <span className="text-base font-extrabold text-[#1D1F1E] font-mono">
+                      {formatMoney(rentVsBuyResult.monthly_emi, rentVsBuyListing.currency)}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Total Monthly Cost</span>
+                    <span className="text-base font-extrabold text-[#1D1F1E] font-mono">
+                      {formatMoney(rentVsBuyResult.total_monthly_buy_cost, rentVsBuyListing.currency)}
+                    </span>
+                    <span className="text-[10px] text-[#5C615D] block">(EMI + Maintenance)</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Breakeven Year</span>
+                    <span className="text-base font-extrabold text-[#0E7A55] font-mono">
+                      {rentVsBuyResult.breakeven_year ? `Year ${rentVsBuyResult.breakeven_year}` : 'Beyond 10 Years'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-xs space-y-1">
+                  <span className="font-bold text-[#1D1F1E] block">Recommendation:</span>
+                  <p className="text-[#4A4F4C]">{rentVsBuyResult.recommendation}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[11px] text-[#8A5200]">
+                  <strong>Statutory Caveat:</strong> {rentVsBuyResult.caveat}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Request Viewing Modal (Slice B) */}
+      {showViewingModal && viewingListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <CalendarCheck className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Request a Viewing</h3>
+                  <span className="text-[11px] text-[#5C615D]">{viewingListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close viewing request modal"
+                onClick={() => setShowViewingModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#E5F3EC]/60 border border-[#AFD5C6] text-[11px] text-[#0A6346]">
+              <strong>Human-Gated Workflow:</strong> Zero auto-booking. Your request is sent directly to the licensed host agent to confirm, reschedule, or decline.
+            </div>
+
+            <form onSubmit={handleSendViewingRequest} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Viewing Format</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewingType('in_person')}
+                    className={`p-2 rounded-xl border text-center font-semibold transition-all ${
+                      viewingType === 'in_person'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
+                    }`}
+                  >
+                    In-Person Site Visit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewingType('virtual_video')}
+                    className={`p-2 rounded-xl border text-center font-semibold transition-all ${
+                      viewingType === 'virtual_video'
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
+                    }`}
+                  >
+                    Virtual Video Walk
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Preferred Slot 1 *</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={viewingSlot1}
+                  onChange={(e) => setViewingSlot1(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Alternate Slot 2 (Optional)</label>
+                <input
+                  type="datetime-local"
+                  value={viewingSlot2}
+                  onChange={(e) => setViewingSlot2(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes for Host Agent</label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Please arrange access to the terrace and parking bay."
+                  value={viewingNotes}
+                  onChange={(e) => setViewingNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {viewingError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {viewingError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowViewingModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={viewingSending || !viewingSlot1}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
+                >
+                  {viewingSending ? 'Submitting…' : 'Submit Viewing Request'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 4: Property Brief & Shared Assumptions Modal (Slice A) */}
+      {showBriefModal && briefListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FileCheck className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Shared Deal Assumptions &amp; Brief</h3>
+                  <span className="text-[11px] text-[#5C615D]">{briefListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close deal brief modal"
+                onClick={() => setShowBriefModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBrief} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Target Consideration</label>
+                  <input
+                    type="number"
+                    value={briefConsideration}
+                    onChange={(e) => setBriefConsideration(Number(e.target.value))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Earnest Deposit %</label>
+                  <input
+                    type="number"
+                    value={briefDepositPct}
+                    onChange={(e) => setBriefDepositPct(Number(e.target.value))}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Proposed Handover Date</label>
+                <input
+                  type="date"
+                  value={briefHandover}
+                  onChange={(e) => setBriefHandover(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Included Inventory (Comma separated)</label>
+                <textarea
+                  rows={2}
+                  value={briefInventory}
+                  onChange={(e) => setBriefInventory(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Private Negotiation Notes</label>
+                <textarea
+                  rows={2}
+                  placeholder="Shared conditions or prerequisites..."
+                  value={briefNotes}
+                  onChange={(e) => setBriefNotes(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {briefError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {briefError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBriefModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={briefSaving}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
+                >
+                  {briefSaving ? 'Saving…' : 'Record Deal Assumptions'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 5: Report Listing Modal (Slice C Anti-Griefing) */}
+      {showReportModal && reportingListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Flag className="w-5 h-5 text-[#C03A2B]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Report Listing</h3>
+                  <span className="text-[11px] text-[#5C615D]">{reportingListing.property?.title}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close report modal"
+                onClick={() => setShowReportModal(false)}
+                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346]">
+              <strong>Anti-Griefing Guard:</strong> Submitting a report queues it for human platform review. It will NEVER automatically hide the listing.
+            </div>
+
+            <form onSubmit={handleSubmitReport} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Reason Category *</label>
+                <select
+                  value={reportCategory}
+                  onChange={(e) => setReportCategory(e.target.value as typeof reportCategory)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                >
+                  <option value="misleading_pricing">Misleading Pricing</option>
+                  <option value="fake_photos">Fake or Irrelevant Photos</option>
+                  <option value="wrong_status">Wrong Status (Already Sold / Unavailable)</option>
+                  <option value="unauthorized_broker">Unauthorized Broker / Agent</option>
+                  <option value="title_dispute">Suspected Title / Legal Dispute</option>
+                  <option value="other">Other Issue</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Details &amp; Evidence *</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Describe specifically what is incorrect or misleading..."
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
+                />
+              </div>
+
+              {reportError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {reportError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reportSubmitting || !reportDetails.trim()}
+                  className="px-5 py-2 rounded-xl bg-[#C03A2B] text-white text-xs font-bold hover:bg-[#A93226] shadow-sm disabled:opacity-50"
+                >
+                  {reportSubmitting ? 'Submitting…' : 'Submit Report'}
                 </button>
               </div>
             </form>

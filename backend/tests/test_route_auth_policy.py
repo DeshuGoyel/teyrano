@@ -62,6 +62,7 @@ PUBLIC_ALLOWLIST = {
     ("agent_profiles.py", "/founding-apply"),
     # Stateless calculators / curated public market content (no DB mutation, no PII).
     ("ai_agent.py", "/all-in-cost"),
+    ("calculator.py", "/rent-vs-buy"),
     ("ai_agent.py", "/generate-listing"),
     ("ai_agent.py", "/market-insights"),
     ("search_engine.py", "/properties"),

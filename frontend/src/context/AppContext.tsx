@@ -86,7 +86,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role>('viewer');
   const [teyranoRole, setTeyranoRoleState] = useState<TeyranoRole>(() => {
-    return (localStorage.getItem('teyrano_role') as TeyranoRole) || 'agent';
+    return (localStorage.getItem('teyrano_role') as TeyranoRole) || 'buyer';
   });
   const [selectedHub, setSelectedHub] = useState<GlobalHub>('all');
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('INR');
@@ -145,16 +145,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentWorkspace(wsList[0] ?? null);
 
     let roleToSet: TeyranoRole = preferredRole || 'buyer';
+    const lowerEmail = (profile.email || '').toLowerCase();
+    const isAdmin = Boolean(profile.is_admin || lowerEmail.includes('admin'));
+
     if (!preferredRole) {
-      const lowerEmail = (profile.email || '').toLowerCase();
-      if (lowerEmail.includes('agent') || lowerEmail.includes('broker')) {
+      if (isAdmin) {
+        roleToSet = 'admin';
+      } else if (lowerEmail.includes('agent') || lowerEmail.includes('broker')) {
         roleToSet = 'agent';
       } else if (lowerEmail.includes('owner') || lowerEmail.includes('seller') || lowerEmail.includes('builder')) {
         roleToSet = 'seller';
       } else if (lowerEmail.includes('buyer') || lowerEmail.includes('investor')) {
         roleToSet = 'buyer';
-      } else if (profile.is_admin) {
-        roleToSet = 'agent';
       } else {
         roleToSet = (localStorage.getItem('teyrano_role') as TeyranoRole) || 'buyer';
       }
@@ -162,7 +164,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setTeyranoRoleState(roleToSet);
     localStorage.setItem('teyrano_role', roleToSet);
-    if (roleToSet === 'agent') {
+
+    if (roleToSet === 'admin' || (isAdmin && !preferredRole)) {
+      setActiveTab('settings');
+    } else if (roleToSet === 'agent') {
       setActiveTab('crm');
     } else {
       setActiveTab('properties');

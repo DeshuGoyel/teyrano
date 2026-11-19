@@ -85,11 +85,11 @@ const PORTALS: PortalOption[] = [
   {
     id: 'admin',
     title: 'Platform Admin',
-    role: 'agent',
+    role: 'admin',
     icon: UserRound,
     tag: 'Governance',
-    destination: 'Platform Governance · Audit & Full Controls',
-    detail: 'Full audit trails, system moderation, listing reviews & workspace controls.',
+    destination: 'Platform Governance · Moderation & Full Controls',
+    detail: 'Full audit trails, listing moderation queue, safety reviews & workspace controls.',
     sampleEmail: 'admin@teyrano.com',
     samplePass: 'admin123',
   },
@@ -133,6 +133,21 @@ export const LoginView: React.FC = () => {
   const handleFillSampleCreds = () => {
     setEmail(activePortal.sampleEmail);
     setPassword(activePortal.samplePass);
+  };
+
+  const handleQuickLogin = async (portal: PortalOption) => {
+    setSelectedPortal(portal.id);
+    setEmail(portal.sampleEmail);
+    setPassword(portal.samplePass);
+    setError(null);
+    setLoading(true);
+    try {
+      await login(portal.sampleEmail, portal.samplePass, portal.role);
+    } catch (err) {
+      setError(errorMessage(err, 'Sign-in failed. Check credentials.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -280,6 +295,27 @@ export const LoginView: React.FC = () => {
                   >
                     Auto-fill Demo
                   </button>
+                </div>
+
+                {/* 1-Click Instant Sign-In Bar */}
+                <div className="pt-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C615D] block mb-1.5">
+                    ⚡ 1-Click Instant Demo Login:
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {PORTALS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleQuickLogin(p)}
+                        disabled={loading}
+                        className="px-2 py-1.5 text-[11px] font-bold rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] hover:bg-[#E5F3EC] hover:border-[#0E7A55] text-[#1D1F1E] hover:text-[#0A6346] transition-all shadow-sm flex items-center justify-center space-x-1 disabled:opacity-50"
+                      >
+                        <span>{p.title.split(' ')[0]}</span>
+                        <ArrowRight className="w-3 h-3 text-[#0E7A55]" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

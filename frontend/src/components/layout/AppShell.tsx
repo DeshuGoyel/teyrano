@@ -28,6 +28,7 @@ import {
   UserRound,
   Moon,
   Sun,
+  LogOut,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -54,6 +55,7 @@ interface NavSectionDef {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const {
     user,
+    logout,
     teyranoRole,
     setTeyranoRole,
     selectedHub,
@@ -141,6 +143,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: 'buyer', label: 'Buyer / Explorer', badge: 'Buyer', desc: 'Searching and comparing homes' },
     { id: 'seller', label: 'Property Owner', badge: 'Seller', desc: 'Listing a property for sale' },
     DEFAULT_ROLE,
+    { id: 'admin', label: 'Platform Admin', badge: 'Admin', desc: 'Platform governance & moderation' },
     { id: 'builder', label: 'Developer', badge: 'Builder', desc: 'Reviewing catalogue inventory' },
     { id: 'lawyer', label: 'Conveyancer', badge: 'Lawyer', desc: 'Reading documents and reports' },
     { id: 'lender', label: 'Mortgage Desk', badge: 'Banker', desc: "Reviewing a buyer's file" },
@@ -163,6 +166,27 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const itemAutomations: NavItemDef = { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' };
     const itemMemory: NavItemDef = { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' };
     const itemSettings: NavItemDef = { id: 'settings', label: 'Compliance & Settings', icon: Settings };
+
+    if (role === 'admin') {
+      return [
+        {
+          title: 'PLATFORM GOVERNANCE',
+          items: [{ ...itemSettings, label: 'Governance & Moderation', highlight: true }, itemProperties, itemCrm, itemDealRoom],
+        },
+        {
+          title: 'INTELLIGENCE & AUDIT',
+          items: [itemDashboard, itemSafetyDesk, itemReports],
+        },
+        {
+          title: 'OPERATIONS & VAULT',
+          items: [itemAutomations, itemLibrary, itemMemory],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [itemProfile],
+        },
+      ];
+    }
 
     if (role === 'agent') {
       return [
@@ -222,7 +246,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       },
       {
         title: 'WORKSPACE & TOOLS',
-        items: [itemCrm, itemDashboard, itemLibrary, itemAutomations, itemMemory, itemSettings],
+        items: [itemLibrary, itemMemory, itemSettings],
       },
       {
         title: 'ACCOUNT',
@@ -397,17 +421,35 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </nav>
 
         {/* Footer Role Switcher */}
-        <div className="p-3 border-t border-[#E8E6E1] bg-[#FFFFFF]">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            aria-pressed={theme === 'dark'}
-            className="mb-2 w-full flex items-center justify-center space-x-2 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50 hover:text-[#1D1F1E]"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-[#0E7A55]" /> : <Moon className="w-4 h-4 text-[#5C615D]" />}
-            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-          </button>
+        <div className="p-3 border-t border-[#E8E6E1] bg-[#FFFFFF] space-y-2">
+          {/* User Account Info & Quick Sign Out */}
+          {user && (
+            <div className="p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] flex items-center justify-between gap-1.5">
+              <div className="flex items-center space-x-2 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-[#0E7A55] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                  {user.name?.slice(0, 2).toUpperCase() || 'TY'}
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-[#1D1F1E] truncate block leading-tight">
+                    {user.name || user.email?.split('@')[0]}
+                  </span>
+                  <span className="text-[10px] text-[#5C615D] truncate block font-mono">
+                    {user.email}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                title="Sign out of workspace"
+                aria-label="Sign out"
+                className="shrink-0 p-1.5 text-[#5C615D] hover:text-[#1D1F1E] hover:bg-[#E8E6E1] rounded-lg transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <div className="relative">
             <button
               onClick={() => {
@@ -422,7 +464,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="flex items-center space-x-2 truncate">
                 <span className="w-2 h-2 rounded-full bg-[#0E7A55]" />
                 <div className="text-left truncate">
-                  <span className="text-[10px] uppercase tracking-wider text-[#5C615D] block leading-tight">View as</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#5C615D] block leading-tight">Workspace View</span>
                   <span className="font-semibold text-[#4A4F4C] truncate block">{currentRole.label}</span>
                 </div>
               </div>
@@ -430,13 +472,25 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </button>
 
             {roleSwitcherOpen && (
-              <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C615D] px-2 py-1 block">View as — label only</span>
+              <div className="absolute bottom-full left-0 w-full mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#D4D0C7] rounded-xl shadow-lg z-50 space-y-1 max-h-72 overflow-y-auto">
+                <div className="px-2 py-1 border-b border-[#E8E6E1]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1F1E] block">Switch Workspace</span>
+                  <span className="text-[9px] text-[#5C615D] block">Select role perspective & navigation</span>
+                </div>
                 {roles.map((r) => (
                   <button
                     key={r.id}
                     onClick={() => {
                       setTeyranoRole(r.id);
+                      if (r.id === 'agent') {
+                        setActiveTab('crm');
+                      } else if (r.id === 'admin') {
+                        setActiveTab('settings');
+                      } else if (r.id === 'buyer' || r.id === 'investor') {
+                        setActiveTab('properties');
+                      } else if (r.id === 'seller' || r.id === 'builder') {
+                        setActiveTab('properties');
+                      }
                       setRoleSwitcherOpen(false);
                       showToast(`Switched workspace view to: ${r.label}`, 'info');
                     }}
@@ -456,6 +510,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-pressed={theme === 'dark'}
+            className="w-full flex items-center justify-center space-x-2 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50 hover:text-[#1D1F1E]"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#0E7A55]" /> : <Moon className="w-3.5 h-3.5 text-[#5C615D]" />}
+            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+          </button>
         </div>
       </aside>
 
@@ -565,7 +630,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Mobile Bottom Navigation (<768px, fixed bottom) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-lg border-t border-[#E8E6E1] px-3 py-1.5 flex items-center justify-around">
-        {(teyranoRole === 'agent'
+        {(teyranoRole === 'admin'
+          ? [
+              { id: 'settings' as NavTab, label: 'Admin', icon: Settings, highlight: true },
+              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
+              { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
+              { id: 'deal-room' as NavTab, label: 'Escrow', icon: Handshake },
+              { id: 'dashboard' as NavTab, label: 'Audit', icon: LayoutDashboard },
+            ]
+          : teyranoRole === 'agent'
           ? [
               { id: 'crm' as NavTab, label: 'CRM', icon: Kanban, highlight: true },
               { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
@@ -745,13 +818,36 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {/* Mobile Role Switcher */}
             <div className="pt-3 border-t border-[#E8E6E1]">
-              <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block mb-2">View as — label only</span>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block">Switch Workspace</span>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMobileMenu();
+                      logout();
+                    }}
+                    className="text-xs font-semibold text-[#5C615D] hover:text-[#1D1F1E] hover:underline"
+                  >
+                    Sign out
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {roles.map((r) => (
                   <button
                     key={r.id}
                     onClick={() => {
                       setTeyranoRole(r.id);
+                      if (r.id === 'agent') {
+                        setActiveTab('crm');
+                      } else if (r.id === 'admin') {
+                        setActiveTab('settings');
+                      } else if (r.id === 'buyer' || r.id === 'investor') {
+                        setActiveTab('properties');
+                      } else if (r.id === 'seller' || r.id === 'builder') {
+                        setActiveTab('properties');
+                      }
                       closeMobileMenu();
                       showToast(`Switched workspace view to: ${r.label}`, 'info');
                     }}

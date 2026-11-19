@@ -8,11 +8,12 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy import func as sa_func, update as sa_update
 
 from app.core.database import get_db
 from app.core.rbac import get_current_user, get_active_workspace, log_audit_event
 from app.models.models import User, Membership
-from app.models.property import Listing, Property, SavedListing
+from app.models.property import Listing, Property, SavedListing, BuyerCollection
 from app.models.verification import VerificationRecord
 from app.services.country_packs import resolve_pack, build_all_in_cost
 from app.schemas.saved_listing import (
@@ -20,6 +21,10 @@ from app.schemas.saved_listing import (
     SavedListingUpdateNotes,
     SavedListingStatus,
     SavedListingItem,
+    BuyerCollectionCreate,
+    BuyerCollectionUpdate,
+    BuyerCollectionOut,
+    AssignCollectionRequest,
     SavedHomesComparisonRequest,
     SavedHomesComparisonResponse,
     ComparisonPropertyItem,
@@ -48,6 +53,7 @@ def _to_saved_item(
     listing: Listing,
     prop: Property,
     record: Optional[VerificationRecord],
+    col: Optional[BuyerCollection] = None,
 ) -> SavedListingItem:
     checks = record.checks if record and record.checks else {}
     passed = sum(1 for c in checks.values() if isinstance(c, dict) and c.get("passed"))
@@ -67,6 +73,8 @@ def _to_saved_item(
         carpet_area_sqft=prop.carpet_area_sqft,
         status=listing.status.value if hasattr(listing.status, "value") else str(listing.status),
         notes=saved.notes,
+        collection_id=saved.collection_id,
+        collection_name=col.name if col else None,
         checks_passed=passed,
         checks_filed=filed,
         checks_total=7,
@@ -75,26 +83,152 @@ def _to_saved_item(
     )
 
 
+@router.get("/collections", response_model=List[BuyerCollectionOut])
+async def list_buyer_collections(
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+) -> List[BuyerCollectionOut]:
+    """List private folders/collections created by the buyer."""
+    stmt = (
+        select(BuyerCollection)
+        .where(
+            BuyerCollection.workspace_id == membership.workspace_id,
+            BuyerCollection.user_id == current_user.id,
+        )
+        .order_by(BuyerCollection.created_at.asc())
+    )
+    cols = (await db.execute(stmt)).scalars().all()
+    out = []
+    for c in cols:
+        count_stmt = select(sa_func.count(SavedListing.id)).where(SavedListing.collection_id == c.id)
+        item_count = (await db.execute(count_stmt)).scalar() or 0
+        out.append(BuyerCollectionOut(
+            id=c.id,
+            name=c.name,
+            description=c.description,
+            color=c.color,
+            item_count=item_count,
+            created_at=c.created_at,
+        ))
+    return out
+
+
+@router.post("/collections", response_model=BuyerCollectionOut, status_code=status.HTTP_201_CREATED)
+async def create_buyer_collection(
+    payload: BuyerCollectionCreate,
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+) -> BuyerCollectionOut:
+    """Create a new private collection folder for saved homes."""
+    col = BuyerCollection(
+        workspace_id=membership.workspace_id,
+        user_id=current_user.id,
+        name=payload.name.strip(),
+        description=payload.description.strip() if payload.description else None,
+        color=payload.color or "emerald",
+    )
+    db.add(col)
+    await db.commit()
+    await db.refresh(col)
+    return BuyerCollectionOut(
+        id=col.id,
+        name=col.name,
+        description=col.description,
+        color=col.color,
+        item_count=0,
+        created_at=col.created_at,
+    )
+
+
+@router.put("/collections/{collection_id}", response_model=BuyerCollectionOut)
+async def update_buyer_collection(
+    collection_id: str,
+    payload: BuyerCollectionUpdate,
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+) -> BuyerCollectionOut:
+    """Update name, color, or description of a collection folder."""
+    stmt = select(BuyerCollection).where(
+        BuyerCollection.id == collection_id,
+        BuyerCollection.workspace_id == membership.workspace_id,
+        BuyerCollection.user_id == current_user.id,
+    )
+    col = (await db.execute(stmt)).scalar_one_or_none()
+    if not col:
+        raise HTTPException(status_code=404, detail="Collection not found")
+    if payload.name is not None:
+        col.name = payload.name.strip()
+    if payload.description is not None:
+        col.description = payload.description.strip() if payload.description else None
+    if payload.color is not None:
+        col.color = payload.color
+    await db.commit()
+    await db.refresh(col)
+    count_stmt = select(sa_func.count(SavedListing.id)).where(SavedListing.collection_id == col.id)
+    item_count = (await db.execute(count_stmt)).scalar() or 0
+    return BuyerCollectionOut(
+        id=col.id,
+        name=col.name,
+        description=col.description,
+        color=col.color,
+        item_count=item_count,
+        created_at=col.created_at,
+    )
+
+
+@router.delete("/collections/{collection_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_buyer_collection(
+    collection_id: str,
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete a collection folder without deleting the saved homes inside it."""
+    stmt = select(BuyerCollection).where(
+        BuyerCollection.id == collection_id,
+        BuyerCollection.workspace_id == membership.workspace_id,
+        BuyerCollection.user_id == current_user.id,
+    )
+    col = (await db.execute(stmt)).scalar_one_or_none()
+    if not col:
+        raise HTTPException(status_code=404, detail="Collection not found")
+    await db.execute(
+        sa_update(SavedListing)
+        .where(SavedListing.collection_id == collection_id)
+        .values(collection_id=None)
+    )
+    await db.delete(col)
+    await db.commit()
+    return None
+
+
 @router.get("", response_model=List[SavedListingItem])
 async def list_saved_homes(
+    collection_id: Optional[str] = None,
     current_user: User = Depends(get_current_user),
     membership: Membership = Depends(get_active_workspace),
     db: AsyncSession = Depends(get_db),
 ) -> List[SavedListingItem]:
-    """List all saved listings for the authenticated user within their active workspace."""
+    """List all saved listings for the authenticated user within their active workspace, optionally filtered by collection."""
     stmt = (
-        select(SavedListing, Listing, Property, VerificationRecord)
+        select(SavedListing, Listing, Property, VerificationRecord, BuyerCollection)
         .join(Listing, SavedListing.listing_id == Listing.id)
         .join(Property, Listing.property_id == Property.id)
         .outerjoin(VerificationRecord, Property.id == VerificationRecord.property_id)
+        .outerjoin(BuyerCollection, SavedListing.collection_id == BuyerCollection.id)
         .where(
             SavedListing.workspace_id == membership.workspace_id,
             SavedListing.user_id == current_user.id,
         )
-        .order_by(SavedListing.created_at.desc())
     )
+    if collection_id:
+        stmt = stmt.where(SavedListing.collection_id == collection_id)
+    stmt = stmt.order_by(SavedListing.created_at.desc())
     rows = (await db.execute(stmt)).all()
-    return [_to_saved_item(s, l, p, r) for s, l, p, r in rows]
+    return [_to_saved_item(s, l, p, r, c) for s, l, p, r, c in rows]
 
 
 @router.get("/{listing_id}/status", response_model=SavedListingStatus)
@@ -113,7 +247,12 @@ async def get_saved_status(
     saved = (await db.execute(stmt)).scalar_one_or_none()
     if not saved:
         return SavedListingStatus(is_saved=False)
-    return SavedListingStatus(is_saved=True, saved_at=saved.created_at, notes=saved.notes)
+    return SavedListingStatus(
+        is_saved=True,
+        saved_at=saved.created_at,
+        notes=saved.notes,
+        collection_id=saved.collection_id,
+    )
 
 
 @router.post("/compare", response_model=SavedHomesComparisonResponse)
@@ -310,17 +449,34 @@ async def save_listing(
     existing = (await db.execute(stmt_saved)).scalar_one_or_none()
 
     notes = payload.notes if payload else None
+    col_id = payload.collection_id if payload else None
+    col = None
+    if col_id:
+        c_stmt = select(BuyerCollection).where(
+            BuyerCollection.id == col_id,
+            BuyerCollection.workspace_id == membership.workspace_id,
+            BuyerCollection.user_id == current_user.id,
+        )
+        col = (await db.execute(c_stmt)).scalar_one_or_none()
+
     if existing:
+        changed = False
         if notes is not None and notes != existing.notes:
             existing.notes = notes
+            changed = True
+        if col_id is not None and col_id != existing.collection_id:
+            existing.collection_id = col_id
+            changed = True
+        if changed:
             await db.commit()
             await db.refresh(existing)
-        return _to_saved_item(existing, listing, prop, record)
+        return _to_saved_item(existing, listing, prop, record, col)
 
     saved = SavedListing(
         workspace_id=membership.workspace_id,
         user_id=current_user.id,
         listing_id=listing_id,
+        collection_id=col.id if col else None,
         notes=notes,
     )
     db.add(saved)
@@ -335,7 +491,7 @@ async def save_listing(
         metadata_info={"workspace_id": membership.workspace_id, "listing_id": listing_id},
     )
 
-    return _to_saved_item(saved, listing, prop, record)
+    return _to_saved_item(saved, listing, prop, record, col)
 
 
 @router.patch("/{listing_id}/notes", response_model=SavedListingItem)
@@ -366,10 +522,59 @@ async def update_saved_notes(
         )
     saved, listing, prop, record = row
     saved.notes = payload.notes
+    if payload.collection_id is not None:
+        saved.collection_id = payload.collection_id
     await db.commit()
     await db.refresh(saved)
 
-    return _to_saved_item(saved, listing, prop, record)
+    col = None
+    if saved.collection_id:
+        c_stmt = select(BuyerCollection).where(BuyerCollection.id == saved.collection_id)
+        col = (await db.execute(c_stmt)).scalar_one_or_none()
+
+    return _to_saved_item(saved, listing, prop, record, col)
+
+
+@router.patch("/{listing_id}/collection", response_model=SavedListingItem)
+async def assign_saved_collection(
+    listing_id: str,
+    payload: AssignCollectionRequest,
+    current_user: User = Depends(get_current_user),
+    membership: Membership = Depends(get_active_workspace),
+    db: AsyncSession = Depends(get_db),
+) -> SavedListingItem:
+    """Assign or move a saved listing to a collection."""
+    stmt = (
+        select(SavedListing, Listing, Property, VerificationRecord)
+        .join(Listing, SavedListing.listing_id == Listing.id)
+        .join(Property, Listing.property_id == Property.id)
+        .outerjoin(VerificationRecord, Property.id == VerificationRecord.property_id)
+        .where(
+            SavedListing.workspace_id == membership.workspace_id,
+            SavedListing.user_id == current_user.id,
+            SavedListing.listing_id == listing_id,
+        )
+    )
+    row = (await db.execute(stmt)).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Saved listing not found")
+    saved, listing, prop, record = row
+    col = None
+    if payload.collection_id:
+        c_stmt = select(BuyerCollection).where(
+            BuyerCollection.id == payload.collection_id,
+            BuyerCollection.workspace_id == membership.workspace_id,
+            BuyerCollection.user_id == current_user.id,
+        )
+        col = (await db.execute(c_stmt)).scalar_one_or_none()
+        if not col:
+            raise HTTPException(status_code=404, detail="Collection not found")
+        saved.collection_id = col.id
+    else:
+        saved.collection_id = None
+    await db.commit()
+    await db.refresh(saved)
+    return _to_saved_item(saved, listing, prop, record, col)
 
 
 @router.delete("/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -9,6 +9,7 @@ import {
   UsageStats,
   WorkspaceMember,
   WorkspaceStats,
+  ListingReport,
 } from '../../types/api';
 import {
   Activity,
@@ -25,6 +26,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  ShieldAlert,
 } from 'lucide-react';
 import { errorMessage } from '../../lib/errors';
 
@@ -69,6 +71,14 @@ export const AdminSettingsView: React.FC = () => {
   // loading / empty / error state.
   const [applications, setApplications] = useState<FoundingApplication[] | null>(null);
   const [appsError, setAppsError] = useState<string | null>(null);
+
+  // Listing moderation queue (Slice C) — reports from buyers with anti-griefing protection
+  const [reports, setReports] = useState<ListingReport[] | null>(null);
+  const [reportsError, setReportsError] = useState<string | null>(null);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportFilter, setReportFilter] = useState<'all' | 'pending' | 'resolved' | 'dismissed'>('all');
+  const [busyReportId, setBusyReportId] = useState<string | null>(null);
+  const [reportNotes, setReportNotes] = useState<Record<string, string>>({});
 
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<Role>('editor');
@@ -150,6 +160,44 @@ export const AdminSettingsView: React.FC = () => {
       cancelled = true;
     };
   }, [isPlatformAdmin]);
+
+  const loadReports = useCallback(async () => {
+    if (!isPlatformAdmin) return;
+    setReportsLoading(true);
+    try {
+      const data = await api.getModerationReports();
+      setReports(data);
+      setReportsError(null);
+    } catch (err) {
+      setReportsError(errorMessage(err, 'Could not load listing moderation reports'));
+    } finally {
+      setReportsLoading(false);
+    }
+  }, [isPlatformAdmin]);
+
+  useEffect(() => {
+    if (isPlatformAdmin) {
+      loadReports();
+    }
+  }, [isPlatformAdmin, loadReports]);
+
+  const handleUpdateReport = async (reportId: string, status: 'reviewed' | 'resolved' | 'dismissed') => {
+    setBusyReportId(reportId);
+    try {
+      const note = reportNotes[reportId] || undefined;
+      const updated = await api.reviewModerationReport(reportId, {
+        status,
+        admin_notes: note,
+        action_taken: `Report marked as ${status} by admin`,
+      });
+      setReports((prev) => (prev ? prev.map((r) => (r.id === reportId ? updated : r)) : null));
+      showToast(`Report updated to ${status}`, 'success');
+    } catch (err) {
+      showToast(errorMessage(err, 'Failed to update moderation report'), 'error');
+    } finally {
+      setBusyReportId(null);
+    }
+  };
 
   useEffect(() => {
     if (!isPlatformAdmin) return;
@@ -628,6 +676,148 @@ export const AdminSettingsView: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Listing Moderation Queue — Slice C Anti-Griefing Safe Moderation */}
+      {isPlatformAdmin && (
+        <div className="p-5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] shadow-md space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E8E6E1] gap-2">
+            <div className="flex items-center space-x-2">
+              <ShieldAlert className="w-4 h-4 text-[#C03A2B]" />
+              <div>
+                <h3 className="font-semibold text-sm text-[#1D1F1E]">Listing Moderation & Safety Queue</h3>
+                <span className="text-[10px] text-[#5C615D]">Buyer issue reports requiring platform review</span>
+              </div>
+            </div>
+            <div className="flex items-center space-x-1.5">
+              {(['all', 'pending', 'resolved', 'dismissed'] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setReportFilter(filter)}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+                    reportFilter === filter
+                      ? 'bg-[#0E7A55] text-white shadow-sm'
+                      : 'bg-white border border-[#D4D0C7] text-[#5C615D] hover:text-[#1D1F1E]'
+                  }`}
+                >
+                  {filter}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={loadReports}
+                disabled={reportsLoading}
+                className="p-1.5 rounded-lg border border-[#D4D0C7] bg-white text-[#5C615D] hover:text-[#0E7A55]"
+                title="Refresh reports"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-center space-x-2">
+            <Shield className="w-4 h-4 shrink-0 text-[#0E7A55]" />
+            <span>
+              <strong>Anti-Griefing Guard Active:</strong> Submitting a report queues it for human review; it NEVER automatically hides or delists a property.
+            </span>
+          </div>
+
+          {reportsError && (
+            <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{reportsError}</span>
+            </div>
+          )}
+
+          {!reportsError && reports === null && (
+            <p className="text-xs text-[#5C615D]">Loading moderation queue…</p>
+          )}
+
+          {!reportsError && reports !== null && reports.length === 0 && (
+            <p className="text-xs text-[#5C615D] py-2">No listing reports in the queue. All clear!</p>
+          )}
+
+          {!reportsError && reports !== null && reports.length > 0 && (
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {reports
+                .filter((r) => reportFilter === 'all' || r.status === reportFilter)
+                .map((r) => (
+                  <div
+                    key={r.id}
+                    className="p-3.5 rounded-xl bg-white border border-[#E8E6E1] space-y-2 shadow-sm text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-mono text-[10px] bg-[#F7F6F3] px-1.5 py-0.5 rounded border border-[#E8E6E1] font-bold text-[#4A4F4C]">
+                            Listing: {r.listing_id.slice(0, 12)}…
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FBE9E6] text-[#C03A2B] border border-[#E7BDB7]">
+                            {r.reason_category.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <p className="text-[#1D1F1E] font-medium mt-1">{r.details}</p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            r.status === 'pending'
+                              ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                              : r.status === 'resolved'
+                              ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                              : 'bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]'
+                          }`}
+                        >
+                          {r.status}
+                        </span>
+                        <span className="text-[10px] text-[#5C615D] block mt-0.5 font-mono">
+                          {new Date(r.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {r.admin_notes && (
+                      <div className="p-2 rounded-lg bg-[#F7F6F3] text-[11px] text-[#4A4F4C] border border-[#E8E6E1]">
+                        <span className="font-bold block text-[10px] uppercase text-[#5C615D]">Admin Notes:</span>
+                        {r.admin_notes}
+                      </div>
+                    )}
+
+                    {r.status === 'pending' && (
+                      <div className="pt-2 border-t border-[#E8E6E1] flex flex-wrap items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          placeholder="Add admin note..."
+                          value={reportNotes[r.id] || ''}
+                          onChange={(e) => setReportNotes((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          className="flex-1 min-w-[180px] text-xs px-2.5 py-1 rounded-lg border border-[#D4D0C7] bg-[#F7F6F3] text-[#1D1F1E]"
+                        />
+                        <div className="flex items-center space-x-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateReport(r.id, 'resolved')}
+                            disabled={busyReportId === r.id}
+                            className="px-2.5 py-1 rounded-lg bg-[#0E7A55] text-white text-[11px] font-bold hover:bg-[#0A6346] disabled:opacity-50"
+                          >
+                            Resolve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateReport(r.id, 'dismissed')}
+                            disabled={busyReportId === r.id}
+                            className="px-2.5 py-1 rounded-lg bg-[#F7F6F3] border border-[#D4D0C7] text-[#5C615D] text-[11px] font-semibold hover:text-[#1D1F1E] disabled:opacity-50"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
             </div>
           )}
         </div>

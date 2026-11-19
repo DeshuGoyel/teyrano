@@ -8116,13 +8116,264 @@
         }
       }
     },
+    "/api/v1/saved-homes/collections": {
+      "get": {
+        "tags": [
+          "Saved Homes"
+        ],
+        "summary": "List Buyer Collections",
+        "description": "List private folders/collections created by the buyer.",
+        "operationId": "list_buyer_collections_api_v1_saved_homes_collections_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerCollectionOut"
+                  },
+                  "title": "Response List Buyer Collections Api V1 Saved Homes Collections Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Saved Homes"
+        ],
+        "summary": "Create Buyer Collection",
+        "description": "Create a new private collection folder for saved homes.",
+        "operationId": "create_buyer_collection_api_v1_saved_homes_collections_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerCollectionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerCollectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/saved-homes/collections/{collection_id}": {
+      "put": {
+        "tags": [
+          "Saved Homes"
+        ],
+        "summary": "Update Buyer Collection",
+        "description": "Update name, color, or description of a collection folder.",
+        "operationId": "update_buyer_collection_api_v1_saved_homes_collections__collection_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Collection Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerCollectionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerCollectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Saved Homes"
+        ],
+        "summary": "Delete Buyer Collection",
+        "description": "Delete a collection folder without deleting the saved homes inside it.",
+        "operationId": "delete_buyer_collection_api_v1_saved_homes_collections__collection_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Collection Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/saved-homes": {
       "get": {
         "tags": [
           "Saved Homes"
         ],
         "summary": "List Saved Homes",
-        "description": "List all saved listings for the authenticated user within their active workspace.",
+        "description": "List all saved listings for the authenticated user within their active workspace, optionally filtered by collection.",
         "operationId": "list_saved_homes_api_v1_saved_homes_get",
         "security": [
           {
@@ -8130,6 +8381,22 @@
           }
         ],
         "parameters": [
+          {
+            "name": "collection_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection Id"
+            }
+          },
           {
             "name": "X-Workspace-Id",
             "in": "header",
@@ -8497,6 +8764,764 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SavedListingItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/saved-homes/{listing_id}/collection": {
+      "patch": {
+        "tags": [
+          "Saved Homes"
+        ],
+        "summary": "Assign Saved Collection",
+        "description": "Assign or move a saved listing to a collection.",
+        "operationId": "assign_saved_collection_api_v1_saved_homes__listing_id__collection_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignCollectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedListingItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calculator/rent-vs-buy": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Compute Rent Vs Buy",
+        "operationId": "compute_rent_vs_buy_api_v1_calculator_rent_vs_buy_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentVsBuyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentVsBuyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/property-briefs": {
+      "post": {
+        "tags": [
+          "Property Briefs"
+        ],
+        "summary": "Create Property Brief",
+        "description": "Create a new Property Brief & Shared Assumptions record.",
+        "operationId": "create_property_brief_api_v1_property_briefs_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyBriefCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyBriefOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/property-briefs/listing/{listing_id}": {
+      "get": {
+        "tags": [
+          "Property Briefs"
+        ],
+        "summary": "Get Briefs By Listing",
+        "description": "Retrieve all brief records associated with a specific listing.",
+        "operationId": "get_briefs_by_listing_api_v1_property_briefs_listing__listing_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PropertyBriefOut"
+                  },
+                  "title": "Response Get Briefs By Listing Api V1 Property Briefs Listing  Listing Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/property-briefs/{brief_id}": {
+      "get": {
+        "tags": [
+          "Property Briefs"
+        ],
+        "summary": "Get Property Brief",
+        "description": "Retrieve a single property brief by ID.",
+        "operationId": "get_property_brief_api_v1_property_briefs__brief_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brief_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Brief Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyBriefOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Property Briefs"
+        ],
+        "summary": "Update Property Brief",
+        "description": "Update deal parameters on an existing property brief.",
+        "operationId": "update_property_brief_api_v1_property_briefs__brief_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brief_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Brief Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyBriefUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyBriefOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/viewings": {
+      "post": {
+        "tags": [
+          "Viewing Requests"
+        ],
+        "summary": "Create Viewing Request",
+        "description": "Buyer submits a viewing request with 1 or 2 preferred slots.",
+        "operationId": "create_viewing_request_api_v1_viewings_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewingRequestCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewingRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Viewing Requests"
+        ],
+        "summary": "List Viewing Requests",
+        "description": "List viewing requests for the current user.\nIf role_view == 'inbound' (or user is agent/seller), lists inbound viewing requests for their listings.\nOtherwise, lists requests created by the buyer.",
+        "operationId": "list_viewing_requests_api_v1_viewings_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role View"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ViewingRequestOut"
+                  },
+                  "title": "Response List Viewing Requests Api V1 Viewings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/viewings/{viewing_id}/status": {
+      "patch": {
+        "tags": [
+          "Viewing Requests"
+        ],
+        "summary": "Update Viewing Status",
+        "description": "Agent or Host accepts, reschedules, or declines a viewing request.",
+        "operationId": "update_viewing_status_api_v1_viewings__viewing_id__status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "viewing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Viewing Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewingStatusUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewingRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/reports": {
+      "post": {
+        "tags": [
+          "Moderation & Trust"
+        ],
+        "summary": "Submit Listing Report",
+        "description": "Submit a report against a listing. Never auto-hides the listing.",
+        "operationId": "submit_listing_report_api_v1_moderation_reports_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingReportCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Moderation & Trust"
+        ],
+        "summary": "List Moderation Reports",
+        "description": "Admin-only: list all reported listings queue for human review.",
+        "operationId": "list_moderation_reports_api_v1_moderation_reports_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status_filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListingReportOut"
+                  },
+                  "title": "Response List Moderation Reports Api V1 Moderation Reports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/reports/{report_id}": {
+      "patch": {
+        "tags": [
+          "Moderation & Trust"
+        ],
+        "summary": "Review Moderation Report",
+        "description": "Admin-only: review and resolve a listing report.",
+        "operationId": "review_moderation_report_api_v1_moderation_reports__report_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingReportReviewUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingReportOut"
                 }
               }
             }
@@ -11933,6 +12958,24 @@
         ],
         "title": "AllInCostResponse"
       },
+      "AssignCollectionRequest": {
+        "properties": {
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
+          }
+        },
+        "type": "object",
+        "title": "AssignCollectionRequest"
+      },
       "AuditLogResponse": {
         "properties": {
           "id": {
@@ -12145,6 +13188,134 @@
           "file"
         ],
         "title": "Body_upload_document_api_v1_workspaces__id__documents_upload_post"
+      },
+      "BuyerCollectionCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color",
+            "default": "emerald"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "BuyerCollectionCreate"
+      },
+      "BuyerCollectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "default": "emerald"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "title": "BuyerCollectionOut"
+      },
+      "BuyerCollectionUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "title": "BuyerCollectionUpdate"
       },
       "CampaignCreate": {
         "properties": {
@@ -18898,6 +20069,164 @@
         "title": "ListingPublicItem",
         "description": "A listing as it may appear on a public, unauthenticated endpoint.\n\nSame fields as ``ListingResponse`` minus ``seller_id``: a stable user id lets\nan anonymous caller correlate a seller's whole portfolio."
       },
+      "ListingReportCreate": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "reason_category": {
+            "type": "string",
+            "title": "Reason Category",
+            "description": "'incorrect_price', 'fake_photos', 'expired_permit', 'unresponsive_seller', 'other'"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "reason_category",
+          "details"
+        ],
+        "title": "ListingReportCreate"
+      },
+      "ListingReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "reporter_id": {
+            "type": "string",
+            "title": "Reporter Id"
+          },
+          "reason_category": {
+            "type": "string",
+            "title": "Reason Category"
+          },
+          "details": {
+            "type": "string",
+            "title": "Details"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "admin_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "listing_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Title"
+          },
+          "property_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property City"
+          },
+          "reporter_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listing_id",
+          "reporter_id",
+          "reason_category",
+          "details",
+          "status",
+          "created_at"
+        ],
+        "title": "ListingReportOut"
+      },
+      "ListingReportReviewUpdate": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "'reviewed', 'dismissed', or 'action_taken'"
+          },
+          "admin_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Notes"
+          },
+          "suspend_listing": {
+            "type": "boolean",
+            "title": "Suspend Listing",
+            "description": "If True and action_taken, sets listing status to SUSPENDED",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ListingReportReviewUpdate"
+      },
       "ListingResponse": {
         "properties": {
           "id": {
@@ -20762,6 +22091,311 @@
         ],
         "title": "PromotionBenchmarkResponse",
         "description": "City/market level benchmark for agents to see the leading bid to beat."
+      },
+      "PropertyBriefCreate": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "agreed_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Agreed Price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "default": "INR"
+          },
+          "target_handover_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Handover Date"
+          },
+          "earnest_deposit_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Earnest Deposit Pct",
+            "default": 10.0
+          },
+          "included_inventory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Included Inventory"
+          },
+          "maintenance_dues_cleared": {
+            "type": "boolean",
+            "title": "Maintenance Dues Cleared",
+            "default": false
+          },
+          "buyer_assumptions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Assumptions"
+          },
+          "seller_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Notes"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Status",
+            "default": "draft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "agreed_price"
+        ],
+        "title": "PropertyBriefCreate"
+      },
+      "PropertyBriefOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "workspace_id": {
+            "type": "string",
+            "title": "Workspace Id"
+          },
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "created_by_user_id": {
+            "type": "string",
+            "title": "Created By User Id"
+          },
+          "agreed_price": {
+            "type": "number",
+            "title": "Agreed Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "target_handover_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Handover Date"
+          },
+          "earnest_deposit_pct": {
+            "type": "number",
+            "title": "Earnest Deposit Pct"
+          },
+          "included_inventory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Included Inventory"
+          },
+          "maintenance_dues_cleared": {
+            "type": "boolean",
+            "title": "Maintenance Dues Cleared"
+          },
+          "buyer_assumptions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Assumptions"
+          },
+          "seller_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Notes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "workspace_id",
+          "listing_id",
+          "created_by_user_id",
+          "agreed_price",
+          "currency",
+          "earnest_deposit_pct",
+          "included_inventory",
+          "maintenance_dues_cleared",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PropertyBriefOut"
+      },
+      "PropertyBriefUpdate": {
+        "properties": {
+          "agreed_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreed Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "target_handover_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Handover Date"
+          },
+          "earnest_deposit_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnest Deposit Pct"
+          },
+          "included_inventory": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included Inventory"
+          },
+          "maintenance_dues_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Dues Cleared"
+          },
+          "buyer_assumptions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Assumptions"
+          },
+          "seller_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Notes"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "PropertyBriefUpdate"
       },
       "PropertyCreate": {
         "properties": {
@@ -23082,6 +24716,219 @@
         ],
         "title": "ReindexResponse"
       },
+      "RentVsBuyRequest": {
+        "properties": {
+          "property_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Property Price",
+            "description": "Purchase price of the property"
+          },
+          "monthly_rent": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Monthly Rent",
+            "description": "Current or expected monthly rent for comparable home"
+          },
+          "down_payment_pct": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 5.0,
+            "title": "Down Payment Pct",
+            "description": "Down payment percentage",
+            "default": 20.0
+          },
+          "loan_interest_pct": {
+            "type": "number",
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Loan Interest Pct",
+            "description": "Annual home loan interest rate %",
+            "default": 8.5
+          },
+          "loan_tenure_years": {
+            "type": "integer",
+            "maximum": 35.0,
+            "minimum": 1.0,
+            "title": "Loan Tenure Years",
+            "description": "Loan tenure in years",
+            "default": 20
+          },
+          "annual_maintenance_pct": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Annual Maintenance Pct",
+            "description": "Annual maintenance/society fee %",
+            "default": 1.0
+          },
+          "country_code": {
+            "type": "string",
+            "maxLength": 5,
+            "title": "Country Code",
+            "description": "ISO country code (e.g. IN, AE, GB)",
+            "default": "IN"
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code",
+            "description": "State/province code if applicable",
+            "default": "MH"
+          },
+          "expected_stay_years": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Expected Stay Years",
+            "description": "Planned stay or horizon duration in years",
+            "default": 7
+          },
+          "annual_rent_inflation_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Annual Rent Inflation Pct",
+            "description": "Expected annual rent escalation %",
+            "default": 5.0
+          },
+          "annual_property_appreciation_pct": {
+            "type": "number",
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "Annual Property Appreciation Pct",
+            "description": "Expected annual home appreciation %",
+            "default": 6.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_price",
+          "monthly_rent"
+        ],
+        "title": "RentVsBuyRequest"
+      },
+      "RentVsBuyResponse": {
+        "properties": {
+          "monthly_emi": {
+            "type": "number",
+            "title": "Monthly Emi"
+          },
+          "monthly_maintenance": {
+            "type": "number",
+            "title": "Monthly Maintenance"
+          },
+          "initial_down_payment": {
+            "type": "number",
+            "title": "Initial Down Payment"
+          },
+          "acquisition_statutory_costs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Statutory Costs"
+          },
+          "statutory_tax_verified": {
+            "type": "boolean",
+            "title": "Statutory Tax Verified"
+          },
+          "statutory_tax_caveat": {
+            "type": "string",
+            "title": "Statutory Tax Caveat"
+          },
+          "total_initial_buy_cost": {
+            "type": "number",
+            "title": "Total Initial Buy Cost"
+          },
+          "first_year_monthly_buy_outflow": {
+            "type": "number",
+            "title": "First Year Monthly Buy Outflow"
+          },
+          "first_year_monthly_rent_outflow": {
+            "type": "number",
+            "title": "First Year Monthly Rent Outflow"
+          },
+          "total_buy_outflow_over_horizon": {
+            "type": "number",
+            "title": "Total Buy Outflow Over Horizon"
+          },
+          "total_rent_outflow_over_horizon": {
+            "type": "number",
+            "title": "Total Rent Outflow Over Horizon"
+          },
+          "estimated_property_value_at_horizon": {
+            "type": "number",
+            "title": "Estimated Property Value At Horizon"
+          },
+          "estimated_loan_balance_at_horizon": {
+            "type": "number",
+            "title": "Estimated Loan Balance At Horizon"
+          },
+          "net_equity_at_horizon": {
+            "type": "number",
+            "title": "Net Equity At Horizon"
+          },
+          "net_benefit_buying": {
+            "type": "number",
+            "title": "Net Benefit Buying"
+          },
+          "breakeven_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breakeven Years"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "provenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monthly_emi",
+          "monthly_maintenance",
+          "initial_down_payment",
+          "statutory_tax_verified",
+          "statutory_tax_caveat",
+          "total_initial_buy_cost",
+          "first_year_monthly_buy_outflow",
+          "first_year_monthly_rent_outflow",
+          "total_buy_outflow_over_horizon",
+          "total_rent_outflow_over_horizon",
+          "estimated_property_value_at_horizon",
+          "estimated_loan_balance_at_horizon",
+          "net_equity_at_horizon",
+          "net_benefit_buying",
+          "breakeven_years",
+          "verdict",
+          "provenance"
+        ],
+        "title": "RentVsBuyResponse"
+      },
       "ReportCreate": {
         "properties": {
           "type": {
@@ -23642,6 +25489,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
           }
         },
         "type": "object",
@@ -23740,6 +25599,28 @@
             ],
             "title": "Notes"
           },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
+          },
+          "collection_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Name"
+          },
           "checks_passed": {
             "type": "integer",
             "title": "Checks Passed",
@@ -23815,6 +25696,17 @@
               }
             ],
             "title": "Notes"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
           }
         },
         "type": "object",
@@ -23836,6 +25728,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
           }
         },
         "type": "object",
@@ -25392,6 +27296,226 @@
         ],
         "title": "VerificationQueueResponse",
         "description": "The queue, and an honest length.\n\nThis is scoped to one workspace, so the whole set is returned and\n``queue_length == len(items)`` is true here rather than a claim about the platform."
+      },
+      "ViewingRequestCreate": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "viewing_type": {
+            "type": "string",
+            "title": "Viewing Type",
+            "description": "'in_person' or 'virtual'",
+            "default": "in_person"
+          },
+          "preferred_slot_1": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 4,
+            "title": "Preferred Slot 1"
+          },
+          "preferred_slot_2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Slot 2"
+          },
+          "buyer_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "preferred_slot_1"
+        ],
+        "title": "ViewingRequestCreate"
+      },
+      "ViewingRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "workspace_id": {
+            "type": "string",
+            "title": "Workspace Id"
+          },
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "buyer_id": {
+            "type": "string",
+            "title": "Buyer Id"
+          },
+          "host_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host User Id"
+          },
+          "viewing_type": {
+            "type": "string",
+            "title": "Viewing Type"
+          },
+          "preferred_slot_1": {
+            "type": "string",
+            "title": "Preferred Slot 1"
+          },
+          "preferred_slot_2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Slot 2"
+          },
+          "buyer_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Notes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "confirmed_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Slot"
+          },
+          "host_response_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Response Notes"
+          },
+          "listing_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Title"
+          },
+          "property_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property City"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "workspace_id",
+          "listing_id",
+          "buyer_id",
+          "viewing_type",
+          "preferred_slot_1",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ViewingRequestOut"
+      },
+      "ViewingStatusUpdate": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "'accepted', 'rescheduled', or 'declined'"
+          },
+          "confirmed_slot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Slot"
+          },
+          "host_response_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Response Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ViewingStatusUpdate"
       },
       "WebhookPayload": {
         "properties": {
