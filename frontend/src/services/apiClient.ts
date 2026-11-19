@@ -720,6 +720,13 @@ class ApiClient {
     });
   }
 
+  async addPropertyMedia(propertyId: string, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return await this.request<Record<string, unknown>>(`/properties/${propertyId}/media`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   async createListing(data: Record<string, unknown>): Promise<Record<string, unknown>> {
     return await this.request<Record<string, unknown>>('/listings/', {
       method: 'POST',

@@ -170,6 +170,7 @@ export const RealEstateCRMView: React.FC = () => {
     carpet_area_sqft: 1350,
     rera_id: '',
     description: '',
+    image_url: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
     is_sponsored: false,
   });
 
@@ -224,6 +225,20 @@ export const RealEstateCRMView: React.FC = () => {
       };
       await api.createListing(listingPayload);
 
+      if (intakeForm.image_url.trim()) {
+        try {
+          await api.addPropertyMedia((createdProp as { id: string }).id, {
+            property_id: (createdProp as { id: string }).id,
+            media_type: 'photo',
+            url: intakeForm.image_url.trim(),
+            caption: 'Primary property view',
+            is_primary: true,
+          });
+        } catch {
+          // Non-blocking media attachment
+        }
+      }
+
       const nextRemaining = Math.max(0, pilotFreeRemaining - 1);
       setPilotFreeRemaining(nextRemaining);
       localStorage.setItem('teyrano_pilot_free', String(nextRemaining));
@@ -245,6 +260,7 @@ export const RealEstateCRMView: React.FC = () => {
         carpet_area_sqft: 1350,
         rera_id: '',
         description: '',
+        image_url: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
         is_sponsored: false,
       });
     } catch (err) {
@@ -1077,8 +1093,56 @@ export const RealEstateCRMView: React.FC = () => {
                 </div>
               </div>
 
+              {/* Property Image Attachment */}
+              <div>
+                <label htmlFor="intake-image" className="block font-semibold text-[#1D1F1E] mb-1">
+                  Property Photo / Image URL
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="intake-image"
+                    type="url"
+                    placeholder="https://images.unsplash.com/photo-..."
+                    value={intakeForm.image_url}
+                    onChange={(e) => setIntakeForm((f) => ({ ...f, image_url: e.target.value }))}
+                    className="flex-1 px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  />
+                  {intakeForm.image_url ? (
+                    <img
+                      src={intakeForm.image_url}
+                      alt="Property preview"
+                      className="w-10 h-10 rounded-lg object-cover border border-[#E8E6E1] shrink-0"
+                    />
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span className="text-[11px] text-[#5C615D]">Quick presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => setIntakeForm((f) => ({ ...f, image_url: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80' }))}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55] text-[#4A4F4C] hover:text-[#0E7A55] font-semibold"
+                  >
+                    Dubai Marina
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIntakeForm((f) => ({ ...f, image_url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80' }))}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55] text-[#4A4F4C] hover:text-[#0E7A55] font-semibold"
+                  >
+                    Modern Villa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIntakeForm((f) => ({ ...f, image_url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80' }))}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55] text-[#4A4F4C] hover:text-[#0E7A55] font-semibold"
+                  >
+                    Luxury Penthouse
+                  </button>
+                </div>
+              </div>
+
               {/* Commercial Bid Placement Option */}
-              <div className="p-3 bg-[#FDF2E2]/60 border border-[#EBD3A8] rounded-xl flex items-start space-x-2">
+              <div className="p-3 bg-[#FDF2E2]/70 border border-[#EBD3A8] rounded-xl flex items-start space-x-2.5">
                 <input
                   id="intake-sponsor"
                   type="checkbox"
@@ -1086,10 +1150,17 @@ export const RealEstateCRMView: React.FC = () => {
                   onChange={(e) => setIntakeForm((f) => ({ ...f, is_sponsored: e.target.checked }))}
                   className="mt-0.5 rounded text-[#0E7A55] focus:ring-[#0E7A55]"
                 />
-                <label htmlFor="intake-sponsor" className="text-xs text-[#8A5200]">
-                  <strong className="block">Bid for Featured Top-of-Feed Slot (Pilot Preview)</strong>
-                  Listing displays a transparent <code>SPONSORED</code> badge. Organic trust verification score remains 100% independent.
-                </label>
+                <div className="text-xs text-[#8A5200]">
+                  <label htmlFor="intake-sponsor" className="font-bold cursor-pointer block">
+                    Bid for Featured Top-of-Feed Slot (Pilot Preview)
+                  </label>
+                  <p className="mt-0.5 text-[11px] text-[#8A5200]/90">
+                    Listing displays a transparent <code>SPONSORED</code> badge. Organic trust verification score remains 100% independent.
+                  </p>
+                  <div className="mt-2 p-2 bg-[#FFF9F0] border border-[#F0D5AC] rounded-lg text-[11px] text-[#A64B00] font-medium">
+                    ⚠️ <strong>Notice:</strong> Bid &amp; promotion fees are strictly <u>non-refundable</u> (ye paise wapas nahi aayenge). Placement does not alter legal verification scores.
+                  </div>
+                </div>
               </div>
 
               <div className="pt-2 flex items-center justify-end space-x-2">

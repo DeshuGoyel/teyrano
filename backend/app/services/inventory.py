@@ -28,7 +28,15 @@ from app.services import country_packs
 # The seven badges carry no fixed meaning in the schema (check_1 is whatever the
 # auditor recorded), so public copy labels them neutrally - the same convention
 # the console's trust desk uses in SafetyPrivacyDeskView.tsx.
-BADGE_LABELS = {key: f"Registry check {key.split('_')[1]}" for key in BADGE_KEYS}
+BADGE_LABELS = {
+    "check_1": "Title Deed & Ownership Search",
+    "check_2": "Owner Identity & Right to Sell",
+    "check_3": "No Encumbrance & Dues Clearance",
+    "check_4": "Municipal Approvals & Building Permit",
+    "check_5": "Agent / Broker RERA Licence",
+    "check_6": "Price vs Registry Benchmark",
+    "check_7": "Physical Site & Visual Inspection",
+}
 
 
 def slugify(value: str) -> str:

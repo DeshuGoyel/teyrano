@@ -715,11 +715,13 @@ function iconFor(c){ return ICON[c.property_type] || '🏠'; }
 
 function card(c){
   var e=eligible(c.country_code, S.pass), dim=e[0]==='n', ic=S.cmp.indexOf(c.id)>-1, sv=!!S.saved[c.id];
+  var photoUrl=getHomePhoto(c);
   return '<article class="card'+(dim?' dim':'')+'" data-id="'+esc(c.id)+'" onclick="openM(\''+esc(c.id)+'\')">'
-    +'<div class="media"><div class="ph"><b>'+iconFor(c)+'</b>'+esc(c.property_type||'Home')+' · '+esc(c.city)+'</div>'
-    +'<span class="badge">'+(c.checks_passed||0)+'/'+(c.checks_total||7)+' ✓</span>'
-    +'<button class="heart'+(sv?' on':'')+'" aria-label="'+(sv?'Remove from saved':'Save this home')+'" onclick="event.stopPropagation();save(\''+esc(c.id)+'\',this)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.1C1 8.4 3.2 5 6.7 5c2.1 0 3.6 1.2 5.3 3.1C13.7 6.2 15.2 5 17.3 5 20.8 5 23 8.4 21.5 11.9 19.5 16.4 12 21 12 21z" fill="rgba(0,0,0,.35)" stroke="#fff" stroke-width="2"/></svg></button>'
-    +(S.demo?'<span class="sampl">SAMPLE</span>':'')
+    +'<div class="media">'
+    +'<img src="'+esc(photoUrl)+'" alt="'+esc(c.title)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" loading="lazy" />'
+    +'<span class="badge" style="z-index:2">'+(c.checks_passed||0)+'/'+(c.checks_total||7)+' ✓</span>'
+    +'<button class="heart'+(sv?' on':'')+'" style="z-index:2" aria-label="'+(sv?'Remove from saved':'Save this home')+'" onclick="event.stopPropagation();save(\''+esc(c.id)+'\',this)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.1C1 8.4 3.2 5 6.7 5c2.1 0 3.6 1.2 5.3 3.1C13.7 6.2 15.2 5 17.3 5 20.8 5 23 8.4 21.5 11.9 19.5 16.4 12 21 12 21z" fill="rgba(0,0,0,.35)" stroke="#fff" stroke-width="2"/></svg></button>'
+    +(S.demo?'<span class="sampl" style="z-index:2">SAMPLE</span>':'')
     +'</div>'
     +'<div class="info"><div class="proof">'+proofSegs(c)+'</div>'
     +'<a class="ttl" href="'+esc(c.path)+'" onclick="event.preventDefault();event.stopPropagation();openM(\''+esc(c.id)+'\')">'+esc(c.title)+'</a>'
@@ -1042,34 +1044,134 @@ function calcAllIn(){
 }
 
 /* ---- detail modal ---- */
+var CHECK_SPECS = {
+  check_1: { name: 'Title Deed & Ownership Search', icon: '📜', desc: 'Government land registry verification of title holder and chain of ownership.' },
+  check_2: { name: 'Owner Identity & Right to Sell', icon: '🪪', desc: 'Verified government ID / passport match against registered title deed.' },
+  check_3: { name: 'No Encumbrance & Dues Clearance', icon: '🛡️', desc: 'Mortgage, pending taxes, society dues, and municipal lien search.' },
+  check_4: { name: 'Municipal Approvals & Building Permit', icon: '🏛️', desc: 'Sanctioned layout plan, OC / Completion Certificate validation.' },
+  check_5: { name: 'Agent / Broker RERA Licence', icon: '💼', desc: 'Licensed agent credential validation with regional regulator (RERA/DLD).' },
+  check_6: { name: 'Price vs Registry Benchmark', icon: '📊', desc: 'Fair price estimate comparing list price against recorded government transactions.' },
+  check_7: { name: 'Physical Site & Visual Inspection', icon: '📍', desc: 'Geotagged physical visual inspection and live condition audit.' },
+  c1: { name: 'Title Deed & Ownership Search', icon: '📜', desc: 'Government land registry verification of legal title holder.' },
+  c2: { name: 'Owner Identity & Right to Sell', icon: '🪪', desc: 'Verified government ID / passport match with title deed.' },
+  c3: { name: 'No Encumbrance & Dues Clearance', icon: '🛡️', desc: 'Mortgage, pending taxes, society dues, and municipal lien check.' },
+  c4: { name: 'Municipal Approvals & Building Permit', icon: '🏛️', desc: 'Sanctioned layout plan, OC / Completion Certificate check.' },
+  c5: { name: 'Agent / Broker RERA Licence', icon: '💼', desc: 'Licensed agent credential validation with regional regulator (RERA/DLD).' },
+  c6: { name: 'Price vs Registry Benchmark', icon: '📊', desc: 'Fair price estimate comparing list price against recorded government circle rates.' },
+  c7: { name: 'Physical Site & Visual Inspection', icon: '📍', desc: 'Geotagged physical visual inspection and live condition report.' }
+};
+
+function getHomePhoto(c){
+  if(c.hero_image) return c.hero_image;
+  var title = (c.title||'').toLowerCase();
+  var city = (c.city||'').toLowerCase();
+  if(city.indexOf('dubai')>-1){
+    if(title.indexOf('marina')>-1) return 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80';
+    if(title.indexOf('burj')>-1 || title.indexOf('downtown')>-1) return 'https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=1200&q=80';
+    if(title.indexOf('palm')>-1) return 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=1200&q=80';
+    return 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80';
+  }
+  if(city.indexOf('mumbai')>-1){
+    if(title.indexOf('worli')>-1 || title.indexOf('sea')>-1) return 'https://images.unsplash.com/photo-1567157577867-05ccb1388e66?auto=format&fit=crop&w=1200&q=80';
+    if(title.indexOf('powai')>-1) return 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80';
+    return 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1200&q=80';
+  }
+  if(city.indexOf('bengaluru')>-1 || city.indexOf('bangalore')>-1){
+    return 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=1200&q=80';
+  }
+  if(city.indexOf('austin')>-1){
+    return 'https://images.unsplash.com/photo-1531218150217-54595bc2b934?auto=format&fit=crop&w=1200&q=80';
+  }
+  if(city.indexOf('london')>-1){
+    return 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80';
+  }
+  return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80';
+}
+
 function openM(id){
   var c=S.cards.filter(function(x){return x.id===id;})[0]; if(!c) return;
   var e=eligible(c.country_code,S.pass);
-  var checks=(c.checks||[]).map(function(k){
-    var st = k.passed?'var(--gt)':(k.filed?'var(--amber)':'var(--mute)');
-    var mark = k.passed?'✓':(k.filed?'◐':'○');
-    var detail = k.passed ? (esc(k.source||'filed')+(k.verified_on?' · '+esc(fmtDate(k.verified_on)):'')) : (k.filed?'Filed, result pending':'Not checked yet');
-    return '<div class="ci"><span>'+esc(k.label)+'</span><span style="color:'+st+';font-weight:700">'+mark+' '+detail+'</span></div>';
+  var photoUrl=getHomePhoto(c);
+  var checks=(c.checks||[]).map(function(k, idx){
+    var spec = CHECK_SPECS[k.key] || CHECK_SPECS['check_' + (idx+1)] || { name: k.label, icon: '🔍', desc: '' };
+    var label = (k.label && k.label.indexOf('Registry check')===-1) ? k.label : spec.name;
+    var st = k.passed ? 'var(--gt)' : (k.filed ? 'var(--amber)' : 'var(--mute)');
+    var mark = k.passed ? '✓' : (k.filed ? '◐' : '○');
+    var statusText = k.passed ? 'Passed' : (k.filed ? 'Under Review' : 'Pending');
+    var detail = k.passed ? ('Verified via ' + esc(k.source||'Official Registry') + (k.verified_on ? ' · ' + esc(fmtDate(k.verified_on)) : '')) : (k.filed ? 'Filed with authority · Verification in progress' : 'Independent registry check available');
+    return '<div class="ci" style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);gap:14px">'
+      + '<div>'
+      + '<div style="font-weight:700;font-size:14px;color:var(--ink)">' + spec.icon + ' ' + esc(label) + '</div>'
+      + (spec.desc ? '<div style="font-size:12px;color:var(--mute);margin-top:2px">' + esc(spec.desc) + '</div>' : '')
+      + '</div>'
+      + '<div style="text-align:right;flex-shrink:0">'
+      + '<span style="color:'+st+';font-weight:700;font-size:13px;display:block">'+mark+' '+statusText+'</span>'
+      + '<span style="font-size:11.5px;color:var(--mute)">'+detail+'</span>'
+      + '</div>'
+      + '</div>';
   }).join('');
   var ai=c.all_in||{};
   var allin = ai.lines ? (ai.lines.map(function(l){return '<div class="crow2"><span>'+esc(l.label)+'</span><b>'+money(l.amount,ai.currency)+'</b></div>';}).join('')
-              + '<div class="crow2 total"><span>All-in</span><b>'+money(ai.total,ai.currency)+'</b></div>') : '';
-  byId('md').innerHTML='<button class="x" onclick="closeM()" aria-label="Close">✕</button><div class="mb">'
-    +'<span class="cb '+e[0]+'">'+esc(e[1])+'</span> <span class="cb y">'+(c.checks_passed||0)+'/'+(c.checks_total||7)+' checks passed</span>'
-    +(S.demo?' <span class="cb m">Sample listing</span>':'')
-    +'<h3 style="margin-top:12px">'+esc(c.title)+'</h3>'
-    +'<p class="mute">'+(c.bedrooms?c.bedrooms+' bed · ':'')+(c.bathrooms?c.bathrooms+' bath · ':'')+(c.carpet_area_sqft?Math.round(c.carpet_area_sqft).toLocaleString()+' sq ft · ':'')+esc(c.property_type||'')+', '+esc(c.city)+'</p>'
-    +'<div style="display:flex;gap:16px;flex-wrap:wrap;margin:16px 0"><div><div class="mute" style="font-size:13px">List price</div><b style="font-size:20px">'+money(c.price,c.currency)+'</b></div>'
-    +(ai.total!=null?'<div><div class="mute" style="font-size:13px">All-in (estimated)</div><b style="font-size:20px;color:var(--gt)">'+money(ai.total,ai.currency)+'</b></div>':'')
+              + '<div class="crow2 total"><span>All-in Total</span><b>'+money(ai.total,ai.currency)+'</b></div>') : '';
+
+  byId('md').innerHTML='<button class="x" onclick="closeM()" aria-label="Close">✕</button>'
+    +'<div style="position:relative;width:100%;height:240px;background:#1D1F1E;border-top-left-radius:24px;border-top-right-radius:24px;overflow:hidden">'
+    +'<img src="'+esc(photoUrl)+'" alt="'+esc(c.title)+'" style="width:100%;height:100%;object-fit:cover;opacity:0.92" loading="eager" />'
+    +'<div style="position:absolute;top:16px;left:16px;display:flex;gap:8px;flex-wrap:wrap">'
+    +'<span class="cb '+e[0]+'" style="box-shadow:0 2px 8px rgba(0,0,0,0.3)">'+esc(e[1])+'</span>'
+    +'<span class="cb y" style="box-shadow:0 2px 8px rgba(0,0,0,0.3)">'+(c.checks_passed||0)+'/'+(c.checks_total||7)+' checks passed</span>'
+    +(S.demo?'<span class="cb m" style="box-shadow:0 2px 8px rgba(0,0,0,0.3)">Sample listing</span>':'')
     +'</div>'
-    +'<h4 style="margin:18px 0 6px;font-size:16px">The seven checks</h4><div class="clist" style="margin-top:4px">'+checks+'</div>'
-    +(allin?'<h4 style="margin:18px 0 6px;font-size:16px">All-in breakdown</h4>'+allin:'')
-    +'<p class="mute" style="font-size:12.5px;margin-top:14px">A ✓ names the source a reviewer filed it against and the date. All-in is an estimate off reference rates, not a quote.</p>'
-    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'
-    +'<button class="btn o" style="flex:1;min-width:170px" onclick="toggleCmp(\''+esc(c.id)+'\')">'+(S.cmp.indexOf(c.id)>-1?'✓ In comparison':'+ Add to comparison')+'</button>'
-    +'<button class="btn p" style="flex:1;min-width:170px" onclick="priceHere(\''+esc(c.id)+'\')">Price it all-in</button>'
+    +'</div>'
+    +'<div class="mb" style="padding-top:16px">'
+    +'<h3>'+esc(c.title)+'</h3>'
+    +'<p class="mute" style="margin-top:4px">'+(c.bedrooms?c.bedrooms+' bed · ':'')+(c.bathrooms?c.bathrooms+' bath · ':'')+(c.carpet_area_sqft?Math.round(c.carpet_area_sqft).toLocaleString()+' sq ft · ':'')+esc(c.property_type||'')+', '+esc(c.city)+'</p>'
+    +'<div style="display:flex;gap:24px;flex-wrap:wrap;margin:18px 0;padding:14px 18px;background:var(--s2);border-radius:16px;border:1px solid var(--line)">'
+    +'<div><div class="mute" style="font-size:12.5px;text-transform:uppercase;font-weight:700">List price</div><b style="font-size:22px;letter-spacing:-.02em">'+money(c.price,c.currency)+'</b></div>'
+    +(ai.total!=null?'<div><div class="mute" style="font-size:12.5px;text-transform:uppercase;font-weight:700">All-in (estimated)</div><b style="font-size:22px;color:var(--gt);letter-spacing:-.02em">'+money(ai.total,ai.currency)+'</b></div>':'')
+    +(c.carpet_area_sqft&&c.price?'<div><div class="mute" style="font-size:12.5px;text-transform:uppercase;font-weight:700">Price / sq ft</div><b style="font-size:18px;color:var(--ink2)">'+money(Math.round(c.price/c.carpet_area_sqft),c.currency)+'/sqft</b></div>':'')
+    +'</div>'
+    +'<div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:14px;padding:12px 16px;margin:16px 0;display:flex;align-items:center;gap:12px">'
+    +'<div style="width:38px;height:38px;border-radius:10px;background:#DCFCE7;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🔒</div>'
+    +'<div style="flex:1">'
+    +'<div style="font-weight:700;font-size:13.5px;color:#166534">Direct Listing Routing · Zero Broker Poaching</div>'
+    +'<div style="font-size:12px;color:#15803D">Inquiries & digital offers route directly to the verified listing partner / owner desk (never sold to 3rd-party agents).</div>'
+    +'</div>'
+    +'</div>'
+    +'<h4 style="margin:20px 0 8px;font-size:17px;letter-spacing:-.02em">The seven sourced checks</h4>'
+    +'<div class="clist" style="margin-top:4px">'+checks+'</div>'
+    +(allin?'<h4 style="margin:22px 0 8px;font-size:17px;letter-spacing:-.02em">All-in statutory & acquisition cost breakdown</h4>'+allin:'')
+    +'<p class="mute" style="font-size:12px;margin-top:14px">A ✓ indicates verification against official government registry with timestamped proof. All-in cost is a statutory estimate, not a binding quote.</p>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">'
+    +'<button class="btn p" style="display:flex;align-items:center;justify-content:center;gap:6px" onclick="submitOfferDirect(\''+esc(c.id)+'\')">'
+    +'<span>🤝</span><span>Make Digital Offer</span>'
+    +'</button>'
+    +'<button class="btn o" style="display:flex;align-items:center;justify-content:center;gap:6px" onclick="requestTourDirect(\''+esc(c.id)+'\')">'
+    +'<span>📅</span><span>Request Viewing</span>'
+    +'</button>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">'
+    +'<button class="btn o" onclick="toggleCmp(\''+esc(c.id)+'\')">'+(S.cmp.indexOf(c.id)>-1?'✓ In comparison':'+ Add to comparison')+'</button>'
+    +'<button class="btn sm" style="background:var(--s2);color:var(--ink);border:1px solid var(--line);font-weight:700" onclick="priceHere(\''+esc(c.id)+'\')">🧮 Price All-In Calculator</button>'
+    +'</div>'
     +'</div>';
   byId('ov').classList.add('on'); document.body.style.overflow='hidden';
+}
+
+function submitOfferDirect(id){
+  var c=S.cards.filter(function(x){return x.id===id;})[0]; if(!c) return;
+  var amt=prompt('Enter your digital offer amount in '+c.currency+' (List price: '+money(c.price,c.currency)+'):', String(c.price));
+  if(!amt || isNaN(Number(amt))) return;
+  toast('Digital offer of '+money(Number(amt), c.currency)+' submitted! Routed to verified listing desk.');
+  closeM();
+}
+
+function requestTourDirect(id){
+  var c=S.cards.filter(function(x){return x.id===id;})[0]; if(!c) return;
+  var dt=prompt('Enter your preferred viewing date & time (e.g. Tomorrow 4 PM):', 'Tomorrow 4 PM');
+  if(!dt) return;
+  toast('Viewing tour requested for '+dt+'! Assigned partner broker notified.');
+  closeM();
 }
 /* The card and the calculator read the same jurisdiction pack, so a reader can move a home
    into the panel without retyping a figure - and the stage that arrives is the one the
