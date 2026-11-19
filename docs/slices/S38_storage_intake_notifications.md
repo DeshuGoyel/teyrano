@@ -78,3 +78,11 @@ Changed file groups:
 - Frontend typed client, core navigation, onboarding/inbox views and browser tests.
 - OpenAPI copies, backend/staging env examples, architecture/authz/provider setup
   docs and this execution record. Sample data files and master were not changed.
+
+Final follow-up: matched exported file metadata by intake id instead of relying on
+unspecified SQL row order. Owner-intake privacy plus the complete privacy export/
+delete test file: **14 passed, 0 failed**. No schema/frontend change.
+
+Staging push was accepted. Immediate hosted checks still saw the older frontend
+bundle; the backend schema request timed out. New hosted deployment is therefore
+not confirmed by this execution record.

@@ -287,8 +287,9 @@ async def build_export_payload(db: AsyncSession, user: User) -> tuple[dict, dict
 
     await collect('owner_intakes', select(OwnerIntake).where(OwnerIntake.user_id == uid), ('id','details','status','version','rights_asserted_at','review_note','created_at','updated_at'))
 
-    for exported_intake, intake_record in zip(sections['owner_intakes'], (await db.execute(select(OwnerIntake).where(OwnerIntake.user_id == uid))).scalars().all()):
-        exported_intake['files'] = [{k: entry[k] for k in ('id','purpose','size')} for entry in intake_record.files]
+    intake_by_id = {record.id: record for record in (await db.execute(select(OwnerIntake).where(OwnerIntake.user_id == uid))).scalars().all()}
+    for exported_intake in sections['owner_intakes']:
+        exported_intake['files'] = [{k: entry[k] for k in ('id','purpose','size')} for entry in intake_by_id[exported_intake['id']].files]
 
     await collect('app_notifications',select(AppNotification).where(AppNotification.user_id==uid),('id','title','target_tab','created_at','read_at'))
 
