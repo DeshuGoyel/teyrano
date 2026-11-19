@@ -120,7 +120,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (targetTab) {
       setActiveTab(targetTab);
     } else {
-      setActiveTab((currTab) => {
+      setActiveTabState((currTab) => {
         if (currTab === 'profile' || currTab === 'settings' || currTab === 'memory' || currTab === 'dashboard') {
           return currTab;
         }

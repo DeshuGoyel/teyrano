@@ -152,6 +152,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const getNavSections = (role: TeyranoRole): NavSectionDef[] => {
     const itemProfile: NavItemDef = { id: 'profile', label: 'Profile & Account', icon: UserRound };
+    const itemNotifications: NavItemDef = { id: 'notifications', label: 'Notifications', icon: Handshake };
+    const itemOwnerIntake: NavItemDef = { id: 'owner-intake', label: 'Owner / Agent Onboarding', icon: Handshake, tag: 'Drafts' };
+    const itemListingRequests: NavItemDef = { id: 'listing-requests', label: 'Viewing Requests & Reports', icon: Handshake, tag: 'Requests' };
     const itemProperties: NavItemDef = { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK };
     const itemAiAgent: NavItemDef = { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true };
     const itemCrm: NavItemDef = { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' };
@@ -183,7 +186,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         },
         {
           title: 'ACCOUNT',
-          items: [itemProfile],
+          items: [itemProfile, itemNotifications],
         },
       ];
     }
@@ -195,6 +198,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           items: [
             { ...itemCrm, label: 'Leads CRM (Kanban)', highlight: true },
             { ...itemDealRoom, label: 'Deals & Inbound Offers' },
+            itemOwnerIntake,
+            itemListingRequests,
             { ...itemProperties, label: 'Property Catalogue & Listings' },
           ],
         },
@@ -216,7 +221,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         },
         {
           title: 'ACCOUNT',
-          items: [itemProfile],
+          items: [itemProfile, itemNotifications],
         },
       ];
     }
@@ -227,6 +232,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           title: 'PROPERTY OWNER DESK',
           items: [
             { ...itemProperties, label: 'My Properties & Passports', highlight: true },
+            itemOwnerIntake,
             { ...itemDealRoom, label: 'Buyer Offers & Escrow' },
             { ...itemLibrary, label: 'Deeds & Document Vault' },
             { ...itemSafetyDesk, label: 'Verification Status' },
@@ -241,7 +247,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         },
         {
           title: 'ACCOUNT',
-          items: [itemProfile],
+          items: [itemProfile, itemNotifications],
         },
       ];
     }
@@ -273,7 +279,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       },
       {
         title: 'ACCOUNT',
-        items: [itemProfile],
+        items: [itemProfile, itemNotifications],
       },
     ];
   };

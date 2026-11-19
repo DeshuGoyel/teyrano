@@ -327,9 +327,17 @@ class ApiClient {
   getViewingRequests(scope: 'mine' | 'incoming', page = 1): Promise<RequestPage<ViewingRequestItem>> {
     return this.listingRequestPage(`/viewing-requests?scope=${scope}&page=${page}`);
   }
-  createViewingRequest(listingId: string, proposedAt: string): Promise<ViewingRequestItem> {
-    return this.request(`/listings/${encodeURIComponent(listingId)}/viewing-requests`, {
-      method: 'POST', body: JSON.stringify({ proposed_at: proposedAt }),
+  createViewingRequest(listingId: string, proposedAt: string): Promise<ViewingRequestItem>;
+  createViewingRequest(payload: ViewingRequestCreate): Promise<ViewingRequest>;
+  createViewingRequest(arg1: string | ViewingRequestCreate, arg2?: string): Promise<ViewingRequestItem | ViewingRequest> {
+    if (typeof arg1 === 'string') {
+      return this.request<ViewingRequestItem>(`/listings/${encodeURIComponent(arg1)}/viewing-requests`, {
+        method: 'POST', body: JSON.stringify({ proposed_at: arg2 }),
+      });
+    }
+    return this.request<ViewingRequest>('/viewings', {
+      method: 'POST',
+      body: JSON.stringify(arg1),
     });
   }
   respondViewing(id: string, action: ViewingAction): Promise<ViewingRequestItem> {
@@ -1330,12 +1338,6 @@ class ApiClient {
     return await this.request<ViewingRequest[]>(`/viewings${q}`);
   }
 
-  async createViewingRequest(payload: ViewingRequestCreate): Promise<ViewingRequest> {
-    return await this.request<ViewingRequest>('/viewings', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
 
   async updateViewingStatus(id: string, payload: ViewingStatusUpdate): Promise<ViewingRequest> {
     return await this.request<ViewingRequest>(`/viewings/${id}/status`, {

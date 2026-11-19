@@ -10,8 +10,8 @@ import {
   searchPublicCatalogue,
   type PublicCatalogueCard,
 } from './publicCatalogue';
-import { CollectionDetailView, CollectionsView, CompareView, ShortlistView, compareIdsFromQuery, useDeviceBuyerPlan, useDevicePropertyCollections, useDeviceShortlist } from './Shortlist';
-import { CostEstimator } from './CostEstimator';
+import { CollectionDetailView, CollectionsView, CompareView, ShortlistView, compareIdsFromQuery, useDeviceBuyerPlan, useDevicePropertyCollections, useDeviceShortlist } from './ShortlistView';
+import { CostEstimator } from './CostEstimatorView';
 import { getCataloguePricePresentation } from './listingPrice';
 import { BuyerToolsHub } from './BuyerToolsHub';
 
@@ -243,14 +243,14 @@ function LiveRoutes() {
     ? <CostEstimator key={`${query.get('price') ?? ''}:${query.get('currency') ?? ''}`} initialPrice={query.get('price')} initialCurrency={query.get('currency')} />
     : segments[0] === 'shortlist' && segments.length === 1
     ? <ShortlistView ids={shortlist.ids} toggle={toggleShortlist} navigate={navigate} collections={collections.collections}
-      addToCollection={(collectionId, listingId) => collections.setListing(collectionId, listingId, true)} buyerPlan={buyerPlan.plan}
+      addToCollection={(collectionId: string, listingId: string) => collections.setListing(collectionId, listingId, true)} buyerPlan={buyerPlan.plan}
       moveRanked={buyerPlan.move} saveOffer={buyerPlan.saveOffer} clearOffer={buyerPlan.clearOffer} />
     : segments[0] === 'collections' && segments.length === 1
       ? <CollectionsView collections={collections.collections} createCollection={collections.create} renameCollection={collections.rename}
         deleteCollection={collections.remove} navigate={navigate} />
       : segments[0] === 'collections' && segments.length === 2 && segments[1]
-        ? <CollectionDetailView collection={collections.collections.find((collection) => collection.id === decodeListingId(segments[1] ?? '')) ?? null}
-          removeListing={(collectionId, listingId) => collections.setListing(collectionId, listingId, false)} navigate={navigate} />
+        ? <CollectionDetailView collection={collections.collections.find((collection: { id: string }) => collection.id === decodeListingId(segments[1] ?? '')) ?? null}
+          removeListing={(collectionId: string, listingId: string) => collections.setListing(collectionId, listingId, false)} navigate={navigate} />
     : segments[0] === 'compare' && segments.length === 1
       ? <CompareView ids={compareIdsFromQuery(query)} navigate={navigate} />
       : segments[0] === 'home' && segments.length === 2 && segments[1]
