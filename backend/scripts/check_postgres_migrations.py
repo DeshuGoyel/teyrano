@@ -46,10 +46,10 @@ async def schema_checks(engine):
           and fk['referred_table'] == 'ai_conversations' and fk['options'].get('ondelete') == 'SET NULL' for fk in foreign_keys))
     async with engine.connect() as connection:
         private = (await connection.execute(sa.text(
-            "SELECT relname, relrowsecurity FROM pg_class WHERE oid IN ('viewing_agreements'::regclass, 'listing_issue_reports'::regclass)"))).all()
+            "SELECT relname, relrowsecurity FROM pg_class WHERE oid IN ('viewing_requests'::regclass, 'viewing_agreements'::regclass, 'listing_issue_reports'::regclass)"))).all()
         policies = await connection.scalar(sa.text(
-            "SELECT count(*) FROM pg_policy WHERE polrelid IN ('viewing_agreements'::regclass, 'listing_issue_reports'::regclass)"))
-    check('private follow-up tables have PostgreSQL row security enabled', len(private) == 2 and all(row[1] for row in private))
+            "SELECT count(*) FROM pg_policy WHERE polrelid IN ('viewing_requests'::regclass, 'viewing_agreements'::regclass, 'listing_issue_reports'::regclass)"))
+    check('private follow-up tables have PostgreSQL row security enabled', len(private) == 3 and all(row[1] for row in private))
     check('no direct non-owner row policies expose private follow-up data', policies == 0)
     async with engine.connect() as connection:
         onboarding = (await connection.execute(sa.text("SELECT relname, relrowsecurity FROM pg_class WHERE oid IN ('owner_intakes'::regclass, 'app_notifications'::regclass)"))).all()

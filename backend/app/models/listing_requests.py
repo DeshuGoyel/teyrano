@@ -9,7 +9,7 @@ def now():
     return datetime.now(timezone.utc)
 
 
-class ViewingAgreement(Base):
+class ViewingRequest(Base):
     __tablename__ = 'viewing_agreements'
     id = Column(String(36), primary_key=True, default=generate_uuid)
     listing_id = Column(String(36), ForeignKey('listings.id', ondelete='CASCADE'), nullable=False, index=True)
@@ -23,15 +23,11 @@ class ViewingAgreement(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now)
     __table_args__ = (
-        UniqueConstraint('listing_id', 'buyer_id', 'active_slot', name='uq_viewing_agreement_open'),
-        CheckConstraint("status IN ('requested','proposed','confirmed','declined','cancelled')", name='ck_viewing_agreement_status'),
-        CheckConstraint("(status IN ('requested','proposed','confirmed') AND active_slot IS NOT NULL AND active_slot = 'open') OR (status IN ('declined','cancelled') AND active_slot IS NULL)", name='ck_viewing_agreement_slot'),
-        CheckConstraint('version >= 1', name='ck_viewing_agreement_version'),
+        UniqueConstraint('listing_id', 'buyer_id', 'active_slot', name='uq_viewing_open'),
+        CheckConstraint("status IN ('requested','proposed','confirmed','declined','cancelled')", name='ck_viewing_status'),
+        CheckConstraint("(status IN ('requested','proposed','confirmed') AND active_slot IS NOT NULL AND active_slot = 'open') OR (status IN ('declined','cancelled') AND active_slot IS NULL)", name='ck_viewing_slot'),
+        CheckConstraint('version >= 1', name='ck_viewing_version'),
     )
-
-
-# Backwards-compatible alias for slice 37 imports
-ViewingRequest = ViewingAgreement
 
 
 class ListingIssueReport(Base):
