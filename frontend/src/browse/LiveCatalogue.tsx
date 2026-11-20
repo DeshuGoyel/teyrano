@@ -12,6 +12,8 @@ import {
 } from './publicCatalogue';
 import { CollectionDetailView, CollectionsView, CompareView, ShortlistView, compareIdsFromQuery, useDeviceBuyerPlan, useDevicePropertyCollections, useDeviceShortlist } from './ShortlistView';
 import { CostEstimator } from './CostEstimatorView';
+import { TransparencyConsole } from './TransparencyConsole';
+import './transparencyConsole.css';
 import { getCataloguePricePresentation } from './listingPrice';
 import { BuyerToolsHub } from './BuyerToolsHub';
 
@@ -239,7 +241,9 @@ function LiveRoutes() {
   const segments = route.split('/').filter(Boolean);
   const isCatalogueRoute = segments.length === 0 || (segments[0] === 'search' && segments.length === 1);
   useEffect(() => { window.scrollTo(0, 0); }, [route]);
-  const page = segments[0] === 'costs' && segments.length === 1
+  const page = segments[0] === 'console' && segments.length === 1
+    ? <TransparencyConsole />
+    : segments[0] === 'costs' && segments.length === 1
     ? <CostEstimator key={`${query.get('price') ?? ''}:${query.get('currency') ?? ''}`} initialPrice={query.get('price')} initialCurrency={query.get('currency')} />
     : segments[0] === 'shortlist' && segments.length === 1
     ? <ShortlistView ids={shortlist.ids} toggle={toggleShortlist} navigate={navigate} collections={collections.collections}

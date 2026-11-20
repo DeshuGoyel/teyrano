@@ -1035,10 +1035,11 @@ class ApiClient {
   }
 
   // Jurisdiction-accurate all-in acquisition cost (server-side country pack)
-  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string): Promise<AllInCostResponse> {
+  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string, construction?: 'ready' | 'under_construction'): Promise<AllInCostResponse> {
     const q = new URLSearchParams({ price: String(price), country_code: countryCode });
     if (city) q.set('city', city);
     if (stateCode) q.set('state_code', stateCode);
+    if (construction) q.set('construction', construction);
     return await this.request<AllInCostResponse>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
   }
 

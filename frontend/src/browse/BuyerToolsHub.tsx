@@ -46,7 +46,13 @@ export function BuyerToolsHub({ navigate, savedCount, collectionsCount }: BuyerT
           <p>Group catalogue homes on this browser. Collections do not sync to an account or another device.</p>
           <span className="live-tool-action">Open collections <span aria-hidden="true">→</span></span>
         </a>
-        <a className="live-tool-card live-tool-card-featured" href="#/costs" onClick={internalLink('/costs')}>
+        <a className="live-tool-card live-tool-card-featured" href="#/console" onClick={internalLink('/console')}>
+          <span className="live-tool-kicker">Transparency Console</span>
+          <h3>Every rupee, every check, one screen</h3>
+          <p>All-in cost matrix, payment milestones and verification status on one page — nothing behind a phone number.</p>
+          <span className="live-tool-action">Open console <span aria-hidden="true">→</span></span>
+        </a>
+        <a className="live-tool-card" href="#/costs" onClick={internalLink('/costs')}>
           <span className="live-tool-kicker">Plan costs</span>
           <h3>Cost &amp; rent-vs-buy calculator</h3>
           <p>Enter purchase, loan, rent, and holding-period numbers. No fee rules or currency conversion are guessed.</p>
