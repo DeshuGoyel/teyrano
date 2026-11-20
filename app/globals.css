@@ -429,3 +429,100 @@ td.diff {
     flex: 1;
   }
 }
+
+.advisor {
+  grid-column: 1 / -1;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-top: 8px;
+}
+
+.advisor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.advisor-head h2 {
+  font-size: 18px;
+}
+
+.advisor-scope {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.advisor-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.advisor-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  padding: 9px 12px;
+}
+
+.advisor-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.advisor-examples {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.advisor-examples .chip {
+  cursor: pointer;
+  background: none;
+  font: inherit;
+}
+
+.advisor-examples .chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.advisor-examples .chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.advisor-answer {
+  margin-top: 14px;
+  border-left: 3px solid var(--accent);
+  padding: 4px 0 4px 14px;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.advisor-meta {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.advisor-error {
+  margin: 14px 0 0;
+  color: var(--fail);
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .advisor-form {
+    flex-direction: column;
+  }
+}

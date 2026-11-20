@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { PROPERTIES } from "@/lib/data";
 import { computeMetrics, shortMoney } from "@/lib/metrics";
 import PropertyComparisonModal from "./PropertyComparisonModal";
+import AdvisorPanel from "./AdvisorPanel";
 
 export default function ShortlistClient() {
   const [selected, setSelected] = useState<string[]>([]);
@@ -87,6 +88,8 @@ export default function ShortlistClient() {
             );
           })}
         </div>
+
+        <AdvisorPanel ids={selected} />
       </main>
 
       <div className="compare-bar">

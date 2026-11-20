@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "lowest-allin",
+      "question": "Which of these two homes has the lower all-in cost?",
+      "ids": ["tr-mum-101", "tr-dxb-301"],
+      "mustCite": ["tr-dxb-301"],
+      "mustMatch": ["AED|not directly comparable"],
+      "mustNotMatch": []
+    },
+    {
+      "id": "lien-red-flag",
+      "question": "Do these homes have any audit red flags?",
+      "ids": ["tr-mum-101", "tr-mum-102"],
+      "mustCite": ["tr-mum-102"],
+      "mustMatch": ["lien|HDFC|NOC"],
+      "mustNotMatch": []
+    },
+    {
+      "id": "tax-status",
+      "question": "Is the property tax fully paid for this home?",
+      "ids": ["tr-ggn-201"],
+      "mustCite": ["tr-ggn-201"],
+      "mustMatch": ["arrear|not"],
+      "mustNotMatch": []
+    },
+    {
+      "id": "unanswerable-refusal",
+      "question": "What is the school rating near this property?",
+      "ids": ["tr-mum-101"],
+      "mustCite": [],
+      "mustMatch": ["not (in|part of|available|included)|fact sheet|only"],
+      "mustNotMatch": ["rating is [0-9]|scores? [0-9]"]
+    },
+    {
+      "id": "dubai-psf",
+      "question": "Which Dubai home is cheaper per square foot?",
+      "ids": ["tr-dxb-301", "tr-dxb-302"],
+      "mustCite": ["tr-dxb-302"],
+      "mustMatch": ["sq"],
+      "mustNotMatch": []
+    },
+    {
+      "id": "builder-track",
+      "question": "Which of these builders has the stronger delivery track record?",
+      "ids": ["tr-mum-102", "tr-ggn-201"],
+      "mustCite": ["tr-mum-102"],
+      "mustMatch": ["Lodha|delay"],
+      "mustNotMatch": []
+    }
+  ]
+}
