@@ -7,10 +7,12 @@ import {
   Info,
   RefreshCw,
   TrendingUp,
+  Calculator,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { FxRates } from '../../types/api';
 import { errorMessage } from '../../lib/errors';
+import { FinancialScheduleView } from './FinancialScheduleView';
 
 interface ListingPropertyBrief {
   id: string;
@@ -128,6 +130,7 @@ export const GlobalInvestmentView: React.FC = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const [amount, setAmount] = useState('1000000');
   const [currency, setCurrency] = useState('INR');
+  const [activeSection, setActiveSection] = useState<'portfolio' | 'financial_schedule'>('portfolio');
 
   const rates = fx?.usd_per_unit ?? null;
 
@@ -276,7 +279,49 @@ export const GlobalInvestmentView: React.FC = () => {
         </button>
       </div>
 
-      {/* Real counters */}
+      {/* Section Switcher Tabs */}
+      <div className="flex border-b border-[#E8E6E1] space-x-6">
+        <button
+          type="button"
+          onClick={() => setActiveSection('portfolio')}
+          className={`pb-3 text-sm font-extrabold flex items-center space-x-2 transition-colors relative ${
+            activeSection === 'portfolio'
+              ? 'text-[#0E7A55]'
+              : 'text-[#5C615D] hover:text-[#1D1F1E]'
+          }`}
+        >
+          <Globe2 className="w-4 h-4" />
+          <span>Cross-Border Exposure &amp; FX Reference</span>
+          {activeSection === 'portfolio' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0E7A55] rounded-full" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('financial_schedule')}
+          className={`pb-3 text-sm font-extrabold flex items-center space-x-2 transition-colors relative ${
+            activeSection === 'financial_schedule'
+              ? 'text-[#0E7A55]'
+              : 'text-[#5C615D] hover:text-[#1D1F1E]'
+          }`}
+        >
+          <Calculator className="w-4 h-4" />
+          <span>Payment Plans &amp; Registry Price Benchmark</span>
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#E5F3EC] text-[#0A6346] uppercase">
+            Square Yards Engine
+          </span>
+          {activeSection === 'financial_schedule' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0E7A55] rounded-full" />
+          )}
+        </button>
+      </div>
+
+      {activeSection === 'financial_schedule' ? (
+        <FinancialScheduleView />
+      ) : (
+        <>
+          {/* Real counters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1]">
           <span className="text-[10px] uppercase font-bold text-[#5C615D] font-mono block">
@@ -585,6 +630,8 @@ export const GlobalInvestmentView: React.FC = () => {
           </ul>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };

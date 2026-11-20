@@ -509,8 +509,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={logout}
-                title="Sign out of workspace"
-                aria-label="Sign out"
+                title="Quick sign out"
+                aria-label="Quick sign out"
                 className="shrink-0 p-1.5 text-[#5C615D] hover:text-[#1D1F1E] hover:bg-[#E8E6E1] rounded-lg transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />

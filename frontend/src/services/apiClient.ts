@@ -50,6 +50,10 @@ import {
   ListingReport,
   ListingReportCreate,
   ListingReportReview,
+  PaymentScheduleRequest,
+  PaymentScheduleResponse,
+  PriceBenchmarkRequest,
+  PriceBenchmarkResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1307,6 +1311,21 @@ class ApiClient {
   // --- Slice A: Rent-vs-Buy Calculator ---
   async calculateRentVsBuy(payload: RentVsBuyParams): Promise<RentVsBuyResponse> {
     return await this.request<RentVsBuyResponse>('/calculator/rent-vs-buy', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S39: Financial Schedules & Price Benchmarks ---
+  async getPaymentSchedule(payload: PaymentScheduleRequest): Promise<PaymentScheduleResponse> {
+    return await this.request<PaymentScheduleResponse>('/calculator/payment-schedule', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getPriceBenchmark(payload: PriceBenchmarkRequest): Promise<PriceBenchmarkResponse> {
+    return await this.request<PriceBenchmarkResponse>('/calculator/price-benchmark', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

@@ -46,6 +46,7 @@ import {
   RentVsBuyResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
+import { FinancialScheduleView } from './FinancialScheduleView';
 
 interface ListingPropertyBrief {
   id: string;
@@ -266,6 +267,15 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [rentVsBuyResult, setRentVsBuyResult] = useState<RentVsBuyResponse | null>(null);
   const [rentVsBuyLoading, setRentVsBuyLoading] = useState(false);
   const [rentVsBuyError, setRentVsBuyError] = useState<string | null>(null);
+
+  // Slice S39: Square Yards-Style Financial Schedule & Price Benchmark Engine
+  const [showFinancialScheduleModal, setShowFinancialScheduleModal] = useState(false);
+  const [financialScheduleListing, setFinancialScheduleListing] = useState<ListingItem | null>(null);
+
+  const openFinancialSchedule = (l: ListingItem) => {
+    setFinancialScheduleListing(l);
+    setShowFinancialScheduleModal(true);
+  };
 
   // Slice A: Property Brief & Shared Assumptions
   const [showBriefModal, setShowBriefModal] = useState(false);
@@ -1326,6 +1336,14 @@ export const PropertyDiscoveryView: React.FC = () => {
                       </div>
                       <button
                         type="button"
+                        onClick={() => openFinancialSchedule(active)}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors"
+                      >
+                        <Calculator className="w-3.5 h-3.5 text-[#0E7A55]" />
+                        <span>Payment Plan &amp; Benchmarks</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openOfferModal(active)}
                         className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1.5 transition-colors"
                       >
@@ -1600,6 +1618,16 @@ export const PropertyDiscoveryView: React.FC = () => {
                       <span>Request Viewing</span>
                     </button>
                   </div>
+
+                  {/* Square Yards Engine: Payment Milestones & Submarket Benchmark */}
+                  <button
+                    type="button"
+                    onClick={() => openFinancialSchedule(l)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <Calculator className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Payment Plan &amp; Benchmarks</span>
+                  </button>
 
                   {/* Property Brief & Shared Assumptions */}
                   <button
@@ -2884,6 +2912,22 @@ export const PropertyDiscoveryView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Financial Schedule & Price Benchmark Modal (Slice S39) */}
+      {showFinancialScheduleModal && financialScheduleListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-4xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
+            <FinancialScheduleView
+              initialPrice={financialScheduleListing.asking_price}
+              initialCurrency={financialScheduleListing.currency || 'INR'}
+              initialCountry={financialScheduleListing.property?.country_code || 'IN'}
+              initialCity={financialScheduleListing.property?.city || 'Mumbai'}
+              initialAreaSqft={financialScheduleListing.property?.built_up_area_sqft || financialScheduleListing.property?.carpet_area_sqft || 1200}
+              onClose={() => setShowFinancialScheduleModal(false)}
+            />
           </div>
         </div>
       )}

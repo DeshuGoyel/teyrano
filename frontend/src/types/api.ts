@@ -655,3 +655,68 @@ export interface ListingReportReview {
   action_taken?: string | null;
 }
 
+export interface PaymentMilestone {
+  milestone_index: number;
+  title: string;
+  description: string;
+  percentage: number;
+  base_amount: number;
+  estimated_gst: number;
+  total_due: number;
+  cumulative_percentage: number;
+  cumulative_total: number;
+  estimated_timeline_month: number;
+}
+
+export interface PaymentScheduleRequest {
+  total_price: number;
+  currency?: string;
+  plan_type?: string;
+  country_code?: string;
+  state_code?: string | null;
+  construction_stage?: string;
+  possession_months?: number;
+}
+
+export interface PaymentScheduleResponse {
+  plan_type: string;
+  plan_name: string;
+  total_base_price: number;
+  total_statutory_gst: number;
+  total_milestone_payable: number;
+  currency: string;
+  milestones: PaymentMilestone[];
+  statutory_disclaimer: string;
+  provenance: string[];
+}
+
+export interface YearlyPriceTrend {
+  year: number;
+  registry_rate_sqft: number;
+  appreciation_yoy_pct?: number | null;
+}
+
+export interface PriceBenchmarkRequest {
+  asking_price: number;
+  built_up_sqft: number;
+  city: string;
+  submarket?: string | null;
+  currency?: string;
+}
+
+export interface PriceBenchmarkResponse {
+  city: string;
+  submarket: string;
+  currency: string;
+  asking_price_total: number;
+  built_up_sqft: number;
+  asking_price_per_sqft: number;
+  submarket_registry_median_sqft: number;
+  premium_vs_registry_pct: number;
+  valuation_status: 'at_market' | 'below_market' | 'premium';
+  valuation_summary: string;
+  historical_trend_3yr: YearlyPriceTrend[];
+  provenance_note: string;
+}
+
+

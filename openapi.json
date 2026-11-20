@@ -10794,6 +10794,90 @@
         }
       }
     },
+    "/api/v1/calculator/payment-schedule": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Get Payment Schedule",
+        "description": "Generate construction-linked or milestone payment schedule.",
+        "operationId": "get_payment_schedule_api_v1_calculator_payment_schedule_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calculator/price-benchmark": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Get Price Benchmark",
+        "description": "Compare asking rate against official submarket registered median.",
+        "operationId": "get_price_benchmark_api_v1_calculator_price_benchmark_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceBenchmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceBenchmarkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/property-briefs": {
       "post": {
         "tags": [
@@ -25023,6 +25107,195 @@
         ],
         "title": "PasswordResetRequest"
       },
+      "PaymentMilestone": {
+        "properties": {
+          "milestone_index": {
+            "type": "integer",
+            "title": "Milestone Index",
+            "description": "1-based sequence index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Milestone stage title (e.g. Booking, Plinth, 5th Slab)"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Details on what construction stage triggers payment"
+          },
+          "percentage": {
+            "type": "number",
+            "title": "Percentage",
+            "description": "Percentage of base consideration due at this stage"
+          },
+          "base_amount": {
+            "type": "number",
+            "title": "Base Amount",
+            "description": "Base consideration amount due"
+          },
+          "estimated_gst": {
+            "type": "number",
+            "title": "Estimated Gst",
+            "description": "Statutory GST applicable on this stage if under-construction",
+            "default": 0.0
+          },
+          "total_due": {
+            "type": "number",
+            "title": "Total Due",
+            "description": "Total outflow for this milestone including statutory GST"
+          },
+          "cumulative_percentage": {
+            "type": "number",
+            "title": "Cumulative Percentage",
+            "description": "Cumulative percentage paid to date"
+          },
+          "cumulative_total": {
+            "type": "number",
+            "title": "Cumulative Total",
+            "description": "Cumulative total amount paid to date"
+          },
+          "estimated_timeline_month": {
+            "type": "integer",
+            "title": "Estimated Timeline Month",
+            "description": "Estimated month from booking when milestone occurs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "milestone_index",
+          "title",
+          "description",
+          "percentage",
+          "base_amount",
+          "total_due",
+          "cumulative_percentage",
+          "cumulative_total",
+          "estimated_timeline_month"
+        ],
+        "title": "PaymentMilestone"
+      },
+      "PaymentScheduleRequest": {
+        "properties": {
+          "total_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Total Price",
+            "description": "Base consideration / asking price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "description": "ISO Currency code",
+            "default": "INR"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type",
+            "description": "standard_clp, possession_linked_20_80, ready_lump_sum",
+            "default": "standard_clp"
+          },
+          "country_code": {
+            "type": "string",
+            "maxLength": 5,
+            "title": "Country Code",
+            "description": "ISO Country code",
+            "default": "IN"
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code",
+            "description": "State/province code"
+          },
+          "construction_stage": {
+            "type": "string",
+            "title": "Construction Stage",
+            "description": "ready or under_construction",
+            "default": "under_construction"
+          },
+          "possession_months": {
+            "type": "integer",
+            "maximum": 72.0,
+            "minimum": 1.0,
+            "title": "Possession Months",
+            "description": "Projected construction duration in months",
+            "default": 36
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_price"
+        ],
+        "title": "PaymentScheduleRequest"
+      },
+      "PaymentScheduleResponse": {
+        "properties": {
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "total_base_price": {
+            "type": "number",
+            "title": "Total Base Price"
+          },
+          "total_statutory_gst": {
+            "type": "number",
+            "title": "Total Statutory Gst"
+          },
+          "total_milestone_payable": {
+            "type": "number",
+            "title": "Total Milestone Payable"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentMilestone"
+            },
+            "type": "array",
+            "title": "Milestones"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "provenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_type",
+          "plan_name",
+          "total_base_price",
+          "total_statutory_gst",
+          "total_milestone_payable",
+          "currency",
+          "milestones",
+          "statutory_disclaimer",
+          "provenance"
+        ],
+        "title": "PaymentScheduleResponse"
+      },
       "PipelineCreate": {
         "properties": {
           "name": {
@@ -25225,6 +25498,124 @@
           "custom"
         ],
         "title": "PipelineType"
+      },
+      "PriceBenchmarkRequest": {
+        "properties": {
+          "asking_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Asking Price",
+            "description": "Listing asking price"
+          },
+          "built_up_sqft": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Built Up Sqft",
+            "description": "Total built up area in square feet"
+          },
+          "city": {
+            "type": "string",
+            "title": "City",
+            "description": "Target city (e.g. Dubai, Mumbai, Bengaluru, Austin, London)"
+          },
+          "submarket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submarket",
+            "description": "Submarket neighborhood (e.g. Downtown Dubai, Whitefield, Bandra West)"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "description": "ISO Currency code",
+            "default": "AED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asking_price",
+          "built_up_sqft",
+          "city"
+        ],
+        "title": "PriceBenchmarkRequest"
+      },
+      "PriceBenchmarkResponse": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "submarket": {
+            "type": "string",
+            "title": "Submarket"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "asking_price_total": {
+            "type": "number",
+            "title": "Asking Price Total"
+          },
+          "built_up_sqft": {
+            "type": "number",
+            "title": "Built Up Sqft"
+          },
+          "asking_price_per_sqft": {
+            "type": "number",
+            "title": "Asking Price Per Sqft"
+          },
+          "submarket_registry_median_sqft": {
+            "type": "number",
+            "title": "Submarket Registry Median Sqft"
+          },
+          "premium_vs_registry_pct": {
+            "type": "number",
+            "title": "Premium Vs Registry Pct"
+          },
+          "valuation_status": {
+            "type": "string",
+            "title": "Valuation Status"
+          },
+          "valuation_summary": {
+            "type": "string",
+            "title": "Valuation Summary"
+          },
+          "historical_trend_3yr": {
+            "items": {
+              "$ref": "#/components/schemas/YearlyPriceTrend"
+            },
+            "type": "array",
+            "title": "Historical Trend 3Yr"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "submarket",
+          "currency",
+          "asking_price_total",
+          "built_up_sqft",
+          "asking_price_per_sqft",
+          "submarket_registry_median_sqft",
+          "premium_vs_registry_pct",
+          "valuation_status",
+          "valuation_summary",
+          "historical_trend_3yr",
+          "provenance_note"
+        ],
+        "title": "PriceBenchmarkResponse"
       },
       "PrivateFile": {
         "properties": {
@@ -31568,6 +31959,35 @@
         },
         "type": "object",
         "title": "WorkspaceUpdate"
+      },
+      "YearlyPriceTrend": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "registry_rate_sqft": {
+            "type": "number",
+            "title": "Registry Rate Sqft"
+          },
+          "appreciation_yoy_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appreciation Yoy Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "registry_rate_sqft"
+        ],
+        "title": "YearlyPriceTrend"
       },
       "YouTubeCreate": {
         "properties": {

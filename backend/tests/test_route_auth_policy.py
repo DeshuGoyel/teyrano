@@ -77,6 +77,8 @@ PUBLIC_ALLOWLIST = {
     # Stateless calculators / curated public market content (no DB mutation, no PII).
     ("ai_agent.py", "/all-in-cost"),
     ("calculator.py", "/rent-vs-buy"),
+    ("calculator.py", "/payment-schedule"),
+    ("calculator.py", "/price-benchmark"),
     ("ai_agent.py", "/generate-listing"),
     ("ai_agent.py", "/market-insights"),
     ("search_engine.py", "/properties"),

@@ -341,3 +341,84 @@ describe('platform-admin agent license review API', () => {
     });
   });
 });
+
+describe('Square Yards financial schedule and price benchmark APIs', () => {
+  it('posts payment schedule calculation request and parses milestones', async () => {
+    const { api } = await loadClient();
+    const fakeSchedule = {
+      plan_type: 'standard_clp',
+      plan_name: 'Standard Construction-Linked Plan (CLP)',
+      currency: 'INR',
+      total_base_price: 10000000,
+      total_statutory_gst: 500000,
+      total_milestone_payable: 10500000,
+      milestones: [
+        {
+          milestone_index: 1,
+          title: 'Earnest Booking',
+          description: 'On booking application',
+          percentage: 10.0,
+          base_amount: 1000000,
+          estimated_gst: 50000,
+          total_due: 1050000,
+          cumulative_percentage: 10.0,
+          cumulative_total: 1050000,
+          estimated_timeline_month: 1,
+        },
+      ],
+      statutory_disclaimer: '5% GST applied · Estimate only',
+      provenance: ['Government GST Notification No. 03/2019'],
+    };
+    const { calls } = stubFetch(() => json(fakeSchedule));
+
+    const result = await api.getPaymentSchedule({
+      total_price: 10000000,
+      currency: 'INR',
+      plan_type: 'standard_clp',
+      country_code: 'IN',
+    });
+
+    const call = onlyCall(calls);
+    expect(call.url).toBe('/api/v1/calculator/payment-schedule');
+    expect(call.method).toBe('POST');
+    expect(result.total_milestone_payable).toBe(10500000);
+    expect(result.milestones).toHaveLength(1);
+  });
+
+  it('posts submarket registry price benchmark request and parses metrics', async () => {
+    const { api } = await loadClient();
+    const fakeBenchmark = {
+      city: 'Dubai',
+      submarket: 'Downtown Dubai',
+      currency: 'AED',
+      asking_price_total: 3000000,
+      built_up_sqft: 1000,
+      asking_price_per_sqft: 3000.0,
+      submarket_registry_median_sqft: 2650.0,
+      premium_vs_registry_pct: 13.2,
+      valuation_status: 'premium',
+      valuation_summary: 'Asking rate is 13.2% above submarket median',
+      historical_trend_3yr: [
+        { year: 2022, registry_rate_sqft: 2000, appreciation_yoy_pct: null },
+        { year: 2025, registry_rate_sqft: 2650, appreciation_yoy_pct: 7.5 },
+      ],
+      provenance_note: 'Dubai Land Department (DLD) registered deed median',
+    };
+    const { calls } = stubFetch(() => json(fakeBenchmark));
+
+    const result = await api.getPriceBenchmark({
+      city: 'Dubai',
+      submarket: 'Downtown Dubai',
+      asking_price: 3000000,
+      built_up_sqft: 1000,
+      currency: 'AED',
+    });
+
+    const call = onlyCall(calls);
+    expect(call.url).toBe('/api/v1/calculator/price-benchmark');
+    expect(call.method).toBe('POST');
+    expect(result.asking_price_per_sqft).toBe(3000.0);
+    expect(result.valuation_status).toBe('premium');
+    expect(result.provenance_note).toContain('Dubai Land Department');
+  });
+});
