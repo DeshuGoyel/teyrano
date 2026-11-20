@@ -158,7 +158,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const itemProperties: NavItemDef = { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK };
     const itemAiAgent: NavItemDef = { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true };
     const itemCrm: NavItemDef = { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' };
-    const itemDealRoom: NavItemDef = { id: 'deal-room', label: 'Deal Room & Escrow', icon: Handshake, tag: 'Escrow' };
+    const itemDealRoom: NavItemDef = { id: 'deal-room', label: 'Deal Room & Milestones', icon: Handshake, tag: 'Escrow' };
     const itemMonetization: NavItemDef = { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true };
     const itemInvest: NavItemDef = { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' };
     const itemFamilyRoom: NavItemDef = { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' };
@@ -174,7 +174,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       return [
         {
           title: 'PLATFORM GOVERNANCE',
-          items: [{ ...itemSettings, label: 'Governance & Moderation', highlight: true }, itemProperties, itemCrm, itemDealRoom],
+          items: [{ ...itemSettings, highlight: true }, itemProperties, itemCrm, itemDealRoom],
         },
         {
           title: 'INTELLIGENCE & AUDIT',
@@ -196,27 +196,27 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         {
           title: 'BROKER OS & PIPELINE',
           items: [
-            { ...itemCrm, label: 'Leads CRM (Kanban)', highlight: true },
-            { ...itemDealRoom, label: 'Deals & Inbound Offers' },
+            { ...itemCrm, highlight: true },
+            itemDealRoom,
             itemOwnerIntake,
             itemListingRequests,
-            { ...itemProperties, label: 'Property Catalogue & Listings' },
+            itemProperties,
           ],
         },
         {
           title: 'CLOSING & ADVISORY',
           items: [
-            { ...itemSafetyDesk, label: 'Legal & Title Search Desk' },
-            { ...itemAiAgent, label: 'Broker Co-Pilot Assistant' },
-            { ...itemDashboard, label: 'Market Signals & Telemetry' },
+            itemSafetyDesk,
+            itemAiAgent,
+            itemDashboard,
           ],
         },
         {
           title: 'REVENUE & WORKSPACE',
           items: [
-            { ...itemMonetization, label: 'Plans, Wallet & Credits', isPrimary: true },
-            { ...itemReports, label: 'Valuation & Reports' },
-            { ...itemSettings, label: 'Brokerage Settings & Team' },
+            { ...itemMonetization, isPrimary: true },
+            itemReports,
+            itemSettings,
           ],
         },
         {
@@ -231,18 +231,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         {
           title: 'PROPERTY OWNER DESK',
           items: [
-            { ...itemProperties, label: 'My Properties & Passports', highlight: true },
+            { ...itemProperties, highlight: true },
             itemOwnerIntake,
-            { ...itemDealRoom, label: 'Buyer Offers & Escrow' },
-            { ...itemLibrary, label: 'Deeds & Document Vault' },
-            { ...itemSafetyDesk, label: 'Verification Status' },
+            itemDealRoom,
+            itemLibrary,
+            itemSafetyDesk,
           ],
         },
         {
           title: 'TOOLS & PLANS',
           items: [
-            { ...itemAiAgent, label: 'Property Advisor Assistant' },
-            { ...itemMonetization, label: 'Wallet & Plans' },
+            itemAiAgent,
+            itemMonetization,
           ],
         },
         {
@@ -252,29 +252,35 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       ];
     }
 
-    // Default: buyer, investor, and home seekers
+    // Default: buyer, investor, and standard visitors
     return [
       {
         title: 'HOME BUYER DISCOVERY',
         items: [
-          { ...itemProperties, label: 'Verified Homes & Search', highlight: true },
-          { ...itemFamilyRoom, label: 'Saved Homes & Shortlists' },
-        ],
-      },
-      {
-        title: 'DEALS, OFFERS & ESCROW',
-        items: [
-          { ...itemDealRoom, label: 'My Offers & Escrow' },
-          { ...itemSafetyDesk, label: 'Trust & Verification Desk' },
-          { ...itemInvest, label: 'Cross-Border & FX Desk' },
+          { ...itemProperties, highlight: true },
+          itemFamilyRoom,
+          itemDealRoom,
+          itemSafetyDesk,
+          itemInvest,
         ],
       },
       {
         title: 'ADVISORY & REPORTS',
         items: [
-          { ...itemAiAgent, label: 'AI Home Assistant' },
-          { ...itemReports, label: 'Valuation & Legal Reports' },
-          { ...itemMonetization, label: 'Wallet & Credits' },
+          itemAiAgent,
+          itemReports,
+          itemMonetization,
+        ],
+      },
+      {
+        title: 'WORKSPACE & TOOLS',
+        items: [
+          itemCrm,
+          itemDashboard,
+          itemLibrary,
+          itemAutomations,
+          itemMemory,
+          itemSettings,
         ],
       },
       {

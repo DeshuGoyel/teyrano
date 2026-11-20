@@ -40,6 +40,9 @@ def cosine_similarity(v1: List[float], v2: List[float]) -> float:
     return dot / (norm1 * norm2)
 
 
+RAG_MAX_CANDIDATE_CHUNKS = 500  # Cap candidates fetched into memory for similarity scoring
+
+
 async def retrieve_relevant_chunks(
     db: AsyncSession,
     workspace_id: str,
@@ -49,11 +52,13 @@ async def retrieve_relevant_chunks(
     """Retrieve top-k chunks in workspace by semantic cosine similarity."""
     query_vector = await embedding_adapter.get_embedding(query)
 
-    # Fetch all chunks in workspace's indexed documents
+    # Fetch candidate chunks in workspace's indexed documents (capped for memory bounds)
     stmt = (
         select(Chunk, Document)
         .join(Document, Chunk.document_id == Document.id)
         .where(Document.workspace_id == workspace_id)
+        .order_by(Chunk.created_at.desc())
+        .limit(RAG_MAX_CANDIDATE_CHUNKS)
     )
     result = await db.execute(stmt)
     records = result.all()

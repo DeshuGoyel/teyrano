@@ -449,7 +449,7 @@ export const RealEstateCRMView: React.FC = () => {
             className="py-2.5 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#D4D0C7] hover:border-[#0E7A55]/50 text-[#4A4F4C] hover:text-[#0E7A55] font-semibold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
           >
             <Users className="w-4 h-4 text-[#5C615D]" />
-            <span>New Lead</span>
+            <span>New Lead / Contact</span>
           </button>
         </div>
       </div>

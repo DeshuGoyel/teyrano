@@ -65,10 +65,11 @@ def note_production_limitation() -> None:
     if _production_note_logged:
         return
     _production_note_logged = True
-    logger.warning(
-        "Rate limiting is per-process (in-memory): each worker and replica enforces "
-        "its own budget. Run a single instance, or wire a shared store, before scaling out."
-    )
+    if not getattr(settings, "REDIS_URL", None):
+        logger.warning(
+            "Rate limiting is per-process (in-memory): each worker and replica enforces "
+            "its own budget. Set REDIS_URL to share rate limits across multi-replica deployments."
+        )
 
 
 class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
@@ -133,6 +134,15 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; "
+            "img-src 'self' data: https: blob:; "
+            "connect-src 'self' https: wss:; "
+            "frame-ancestors 'none';"
+        )
         if settings.ENVIRONMENT == "production":
             # Only meaningful behind TLS; instruct browsers to stay on HTTPS.
             response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
