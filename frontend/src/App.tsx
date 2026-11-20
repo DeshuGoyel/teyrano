@@ -1,15 +1,25 @@
 import { NotificationsView } from './components/views/NotificationsView';
 import { OwnerIntakeView } from './components/views/OwnerIntakeView';
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
+
+// The three heaviest views load on demand: DealRoom and CRM pull collaboration
+// and kanban code most sessions never open, and PropertyDiscovery duplicates the
+// public browse surface. Suspense keeps the shell mounted while they stream in.
+const PropertyDiscoveryView = React.lazy(() =>
+  import('./components/views/PropertyDiscoveryView').then((m) => ({ default: m.PropertyDiscoveryView })),
+);
+const RealEstateCRMView = React.lazy(() =>
+  import('./components/views/RealEstateCRMView').then((m) => ({ default: m.RealEstateCRMView })),
+);
+const DealRoomView = React.lazy(() =>
+  import('./components/views/DealRoomView').then((m) => ({ default: m.DealRoomView })),
+);
 import { ListingRequestsView } from './components/views/ListingRequestsView';
 import { useApp } from './context/AppContext';
 import { AppShell } from './components/layout/AppShell';
 import { isViewEnabled } from './lib/labs';
 import { NotEnabledView } from './components/views/NotEnabledView';
-import { PropertyDiscoveryView } from './components/views/PropertyDiscoveryView';
 import { AIAgentChatView } from './components/views/AIAgentChatView';
-import { RealEstateCRMView } from './components/views/RealEstateCRMView';
-import { DealRoomView } from './components/views/DealRoomView';
 import { MonetizationEngineView } from './components/views/MonetizationEngineView';
 import { FamilyDecisionRoomView } from './components/views/FamilyDecisionRoomView';
 import { SafetyPrivacyDeskView } from './components/views/SafetyPrivacyDeskView';
@@ -106,5 +116,17 @@ export const App: React.FC = () => {
     }
   };
 
-  return <AppShell>{renderActiveView()}</AppShell>;
+  return (
+    <AppShell>
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center p-10" role="status" aria-live="polite">
+            <span className="text-sm text-slate-500">Loading…</span>
+          </div>
+        }
+      >
+        {renderActiveView()}
+      </Suspense>
+    </AppShell>
+  );
 };

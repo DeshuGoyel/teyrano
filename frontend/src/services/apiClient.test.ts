@@ -24,6 +24,7 @@ interface RecordedCall {
   url: string;
   method: string;
   body?: BodyInit | null;
+  credentials?: RequestCredentials;
   headers: Record<string, string>;
 }
 
@@ -35,6 +36,7 @@ function stubFetch(handler: (call: RecordedCall) => unknown) {
       url: String(input),
       method: init.method ?? 'GET',
       body: init.body,
+      credentials: init.credentials,
       headers: (init.headers ?? {}) as Record<string, string>,
     };
     calls.push(call);
@@ -147,7 +149,9 @@ describe('auth sessions', () => {
     expect(calls).toHaveLength(4);
     expect(calls[1]?.headers.Authorization).toBe('Bearer access-old');
     expect(calls[2]?.url).toBe('/api/v1/auth/refresh');
-    expect(JSON.parse(String(calls[2]?.body))).toEqual({ refresh_token: 'refresh-old' });
+    // Refresh rides on the HttpOnly cookie: no body, credentials included.
+    expect(calls[2]?.body).toBeUndefined();
+    expect(calls[2]?.credentials).toBe('include');
     expect(calls[3]?.headers.Authorization).toBe('Bearer access-new');
     expect(localStorage.getItem('teyrano_token')).toBe('access-new');
     expect(localStorage.getItem('teyrano_refresh_token')).toBeNull();
@@ -166,7 +170,9 @@ describe('auth sessions', () => {
     expect(calls[1]?.url).toBe('/api/v1/auth/logout');
     expect(calls[1]?.method).toBe('POST');
     expect(calls[1]?.headers.Authorization).toBe('Bearer access-live');
-    expect(JSON.parse(String(calls[1]?.body))).toEqual({ refresh_token: 'refresh-live' });
+    // Logout relies on the cookie; no token value in the body.
+    expect(calls[1]?.body).toBeUndefined();
+    expect(calls[1]?.credentials).toBe('include');
     expect(localStorage.getItem('teyrano_token')).toBeNull();
     expect(localStorage.getItem('nexus_token')).toBeNull();
   });
