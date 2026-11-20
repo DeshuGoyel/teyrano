@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -77,6 +77,37 @@ def _new_refresh_record(user: User, user_agent: str | None) -> tuple[RefreshToke
     return record, raw_refresh
 
 
+REFRESH_COOKIE = "teyrano_refresh"
+
+
+def _set_refresh_cookie(response: Response, raw_refresh: str) -> None:
+    """Store the refresh token in an HttpOnly cookie: invisible to JavaScript,
+    so an XSS payload cannot exfiltrate it. SameSite=Lax keeps it attached to
+    top-level navigations to the API origin but not to cross-site posts."""
+    response.set_cookie(
+        key=REFRESH_COOKIE,
+        value=raw_refresh,
+        httponly=True,
+        secure=settings.ENVIRONMENT.lower() in ("production", "prod"),
+        samesite="lax",
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
+        path="/api/v1/auth",
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(key=REFRESH_COOKIE, path="/api/v1/auth")
+
+
+def _presented_refresh(payload: RefreshRequest | None, request: Request) -> str | None:
+    """An explicit body token wins (the caller asked for that exact session);
+    the HttpOnly cookie is the ambient fallback once clients stop sending the
+    body. Either way only a hashed, persisted row is honoured."""
+    if payload and payload.refresh_token:
+        return payload.refresh_token
+    return request.cookies.get(REFRESH_COOKIE)
+
+
 def _token_response(user: User, raw_refresh: str) -> TokenResponse:
     return TokenResponse(
         access_token=create_access_token(user.id),
@@ -95,7 +126,7 @@ async def _issue_session(
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(payload: UserRegister, request: Request, db: AsyncSession = Depends(get_db)):
+async def register(payload: UserRegister, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """Register a new user, automatically creates default personal workspace with Owner role."""
     try:
         consent_record = validate_and_record_signup_consent(
@@ -154,6 +185,7 @@ async def register(payload: UserRegister, request: Request, db: AsyncSession = D
     pipeline = await create_initial_pipeline(db, workspace.id)
 
     token = await _issue_session(db, user, request.headers.get("user-agent"))
+    _set_refresh_cookie(response, token.refresh_token)
     await log_audit_event(
         db,
         user.id,
@@ -173,7 +205,7 @@ async def register(payload: UserRegister, request: Request, db: AsyncSession = D
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(payload: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
+async def login(payload: UserLogin, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """Authenticate with email and password to receive an access/refresh pair.
 
     Repeated failures lock the account for LOGIN_LOCKOUT_MINUTES to blunt
@@ -216,19 +248,26 @@ async def login(payload: UserLogin, request: Request, db: AsyncSession = Depends
     user.failed_login_attempts = 0
     user.locked_until = None
     token = await _issue_session(db, user, request.headers.get("user-agent"))
+    _set_refresh_cookie(response, token.refresh_token)
     await log_audit_event(db, user.id, "auth.login", "user")
     await db.commit()
     return token
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh(payload: RefreshRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def refresh(request: Request, response: Response, payload: RefreshRequest | None = None, db: AsyncSession = Depends(get_db)):
     """Exchange a refresh token for a new pair. Tokens rotate on every use:
     the presented row is revoked and linked to its replacement. Replaying an
     already-rotated token is treated as theft and revokes every session for
     that user (forced re-login everywhere)."""
+    presented = _presented_refresh(payload, request)
+    if not presented:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing refresh token",
+        )
     record = await db.execute(
-        select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(payload.refresh_token))
+        select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(presented))
     )
     stored = record.scalar_one_or_none()
 
@@ -299,6 +338,7 @@ async def refresh(payload: RefreshRequest, request: Request, db: AsyncSession = 
 
     db.add(replacement)
     token = _token_response(user, raw_refresh)
+    _set_refresh_cookie(response, raw_refresh)
     await log_audit_event(db, user.id, "auth.refresh", "user")
     await db.commit()
     return token
@@ -306,6 +346,8 @@ async def refresh(payload: RefreshRequest, request: Request, db: AsyncSession = 
 
 @router.post("/logout")
 async def logout(
+    request: Request,
+    response: Response,
     payload: LogoutRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -313,6 +355,7 @@ async def logout(
     """Revoke the presented refresh session, or every active session when no
     token is given. Access JWTs stay valid only for their short remaining life."""
     now = datetime.now(timezone.utc)
+    cookie_token = request.cookies.get(REFRESH_COOKIE)
     if payload and payload.refresh_token:
         await db.execute(
             update(RefreshToken)
@@ -323,12 +366,23 @@ async def logout(
             )
             .values(revoked_at=now)
         )
+    elif cookie_token:
+        await db.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.user_id == current_user.id,
+                RefreshToken.token_hash == hash_refresh_token(cookie_token),
+                RefreshToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
     else:
         await db.execute(
             update(RefreshToken)
             .where(RefreshToken.user_id == current_user.id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=now)
         )
+    _clear_refresh_cookie(response)
     await log_audit_event(db, current_user.id, "auth.logout", "user")
     await db.commit()
     return {"message": "Successfully logged out"}

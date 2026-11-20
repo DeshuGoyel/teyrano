@@ -74,7 +74,9 @@ def note_production_limitation() -> None:
 
 class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if settings.ENVIRONMENT.lower() in ("production", "prod"):
+        if settings.ENVIRONMENT.lower() in ("production", "prod") and get_redis_client() is None:
+            # Only true when the limiter really is per-process; a connected Redis
+            # store shares the budget across workers and replicas.
             note_production_limitation()
 
         # 1. Basic IP-based rate limiting

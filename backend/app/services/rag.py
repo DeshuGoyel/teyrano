@@ -52,13 +52,23 @@ async def retrieve_relevant_chunks(
     """Retrieve top-k chunks in workspace by semantic cosine similarity."""
     query_vector = await embedding_adapter.get_embedding(query)
 
-    # Fetch candidate chunks in workspace's indexed documents (capped for memory bounds)
+    # Candidate cap: score only the most recent chunks of the workspace's indexed
+    # documents instead of loading the whole workspace. The embedding column is a
+    # JSON array (no pgvector index), so retrieval cost grows with the scan size;
+    # this bounds it per query. Documents are ordered by their id so the cap is
+    # deterministic within a workspace. RAG_MAX_CANDIDATE_CHUNKS keeps the fetched
+    # chunk set bounded for memory.
+    doc_ids = (
+        select(Document.id)
+        .where(Document.workspace_id == workspace_id)
+        .order_by(Document.created_at.desc(), Document.id)
+        .limit(RAG_MAX_CANDIDATE_CHUNKS)
+        .scalar_subquery()
+    )
     stmt = (
         select(Chunk, Document)
         .join(Document, Chunk.document_id == Document.id)
-        .where(Document.workspace_id == workspace_id)
-        .order_by(Chunk.created_at.desc())
-        .limit(RAG_MAX_CANDIDATE_CHUNKS)
+        .where(Document.id.in_(doc_ids))
     )
     result = await db.execute(stmt)
     records = result.all()
