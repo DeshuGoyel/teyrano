@@ -1,14 +1,14 @@
 """Conveyance requests table for licensed partner title search and conveyancing.
 
 Revision ID: 025_conveyance_requests
-Revises: 024_buyer_tools_viewings_moderation
+Revises: 024_buyer_tools_viewings
 Create Date: 2026-11-19
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "025_conveyance_requests"
-down_revision = "024_buyer_tools_viewings_moderation"
+down_revision = "024_buyer_tools_viewings"
 branch_labels = None
 depends_on = None
 

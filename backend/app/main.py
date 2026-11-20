@@ -64,6 +64,23 @@ async def lifespan(app: FastAPI):
         schema_error = e
         logger.warning(f"Database schema initialization deferred: {e}")
 
+    if (settings.ENVIRONMENT or "").lower() in ("production", "prod"):
+        if settings.SECRET_KEY in (
+            "teyrano-development-secret-key-change-in-production-min-32-chars-long",
+            "your-secret-key-here-must-be-at-least-32-characters-long",
+        ) or len(settings.SECRET_KEY) < 32:
+            raise RuntimeError(
+                "Refusing to start in production: SECRET_KEY is set to default development key or is under 32 characters. "
+                "Set a secure SECRET_KEY in the environment before deploying."
+            )
+        if getattr(settings, "STORAGE_BACKEND", "local") == "s3" and (
+            settings.S3_ACCESS_KEY == "minioadmin" or settings.S3_SECRET_KEY == "minioadmin"
+        ):
+            raise RuntimeError(
+                "Refusing to start in production: S3 credentials are set to default 'minioadmin'. "
+                "Set production S3/R2 credentials in the environment."
+            )
+
     if not schema_ready and (settings.ENVIRONMENT or "").lower() in ("production", "prod"):
         # There is nothing to serve from: every sign-in would be rejected and every
         # write would fail. A deploy that stops is honest; one that answers 401s from an

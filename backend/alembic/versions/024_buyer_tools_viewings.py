@@ -1,13 +1,13 @@
 """Buyer tools, viewing requests, moderation reports, RERA and project intelligence.
 
-Revision ID: 024_buyer_tools_viewings_moderation
+Revision ID: 024_buyer_tools_viewings
 Revises: 023_agent_actions_property_fk
 Create Date: 2026-11-19
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "024_buyer_tools_viewings_moderation"
+revision = "024_buyer_tools_viewings"
 down_revision = "023_agent_actions_property_fk"
 branch_labels = None
 depends_on = None
@@ -72,7 +72,7 @@ def upgrade() -> None:
             sa.Column("target_handover_date", sa.String(length=50), nullable=True),
             sa.Column("earnest_deposit_pct", sa.Float(), nullable=False, server_default="10.0"),
             sa.Column("included_inventory", sa.JSON(), nullable=False, server_default="[]"),
-            sa.Column("maintenance_dues_cleared", sa.Boolean(), nullable=False, server_default=sa.text("0")),
+            sa.Column("maintenance_dues_cleared", sa.Boolean(), nullable=False, server_default=sa.false()),
             sa.Column("buyer_assumptions", sa.Text(), nullable=True),
             sa.Column("seller_notes", sa.Text(), nullable=True),
             sa.Column("status", sa.String(length=50), nullable=False, server_default="draft"),

@@ -13,7 +13,7 @@ from app.core.rbac import get_current_user, require_platform_admin, log_audit_ev
 from app.models.models import User
 from app.models.property import Listing, ListingStatus, Property
 from app.models.listing_publication import ListingPublication
-from app.models.listing_requests import ViewingRequest, ListingIssueReport
+from app.models.listing_requests import ViewingAgreement, ListingIssueReport
 from app.schemas.listing_requests import (
     ViewingCreate, ViewingAction, ViewingItem, ViewingPage, IssueCreate, IssueReview,
     IssueItem, IssueAdminItem, IssuePage, IssueAdminPage,
@@ -58,8 +58,8 @@ async def intake_listing(db, listing_id, user):
 
 
 def viewing_query():
-    return select(ViewingRequest, Listing, Property, ListingPublication).join(
-        Listing, ViewingRequest.listing_id == Listing.id).join(Property, Listing.property_id == Property.id).outerjoin(
+    return select(ViewingAgreement, Listing, Property, ListingPublication).join(
+        Listing, ViewingAgreement.listing_id == Listing.id).join(Property, Listing.property_id == Property.id).outerjoin(
         ListingPublication, ListingPublication.listing_id == Listing.id)
 
 
@@ -78,7 +78,7 @@ def viewing_item(row, uid):
 
 
 async def own_viewing(db, request_id, uid):
-    row = (await db.execute(viewing_query().where(ViewingRequest.id == request_id))).first()
+    row = (await db.execute(viewing_query().where(ViewingAgreement.id == request_id))).first()
     if not row or (row[0].buyer_id != uid and not manager(row[1], uid)):
         raise HTTPException(404, 'Viewing request not found')
     return row
@@ -98,7 +98,7 @@ async def create_viewing(listing_id: Identifier, payload: ViewingCreate,
     listing, publication = await intake_listing(db, listing_id, current_user)
     if publication.is_available is False:
         raise HTTPException(409, 'Listing is explicitly unavailable for viewing requests')
-    record = ViewingRequest(listing_id=listing.id, buyer_id=current_user.id,
+    record = ViewingAgreement(listing_id=listing.id, buyer_id=current_user.id,
                             proposed_by=current_user.id, proposed_at=payload.proposed_at)
     db.add(record)
     await unique_flush(db)
@@ -112,13 +112,13 @@ async def create_viewing(listing_id: Identifier, payload: ViewingCreate,
 async def list_viewings(scope: Literal['mine', 'incoming'] = 'mine', page: int = Query(1, ge=1),
                         limit: int = Query(20, ge=1, le=50), current_user: User = Depends(get_current_user),
                         db: AsyncSession = Depends(get_db)):
-    condition = ViewingRequest.buyer_id == current_user.id if scope == 'mine' else or_(
+    condition = ViewingAgreement.buyer_id == current_user.id if scope == 'mine' else or_(
         Listing.seller_id == current_user.id, Listing.agent_id == current_user.id)
     query = viewing_query().where(condition)
     total = await db.scalar(select(func.count()).select_from(query.subquery()))
     offset = (page - 1) * limit
     rows = [] if offset >= total else (await db.execute(query.order_by(
-        ViewingRequest.created_at.desc(), ViewingRequest.id).offset(offset).limit(limit))).all()
+        ViewingAgreement.created_at.desc(), ViewingAgreement.id).offset(offset).limit(limit))).all()
     return ViewingPage(items=[viewing_item(row, current_user.id) for row in rows], page=page, total=total)
 
 
@@ -160,25 +160,25 @@ async def respond_viewing(request_id: Identifier, payload: ViewingAction,
     else:
         values.update(status='cancelled', active_slot=None)
     # Re-check current parties in the write, not just in the preceding read.
-    party = or_(ViewingRequest.buyer_id == current_user.id, exists(select(Listing.id).where(
-        Listing.id == ViewingRequest.listing_id,
+    party = or_(ViewingAgreement.buyer_id == current_user.id, exists(select(Listing.id).where(
+        Listing.id == ViewingAgreement.listing_id,
         or_(Listing.seller_id == current_user.id, Listing.agent_id == current_user.id))))
-    stmt = update(ViewingRequest).where(ViewingRequest.id == record.id,
-                                       ViewingRequest.version == payload.version, party)
+    stmt = update(ViewingAgreement).where(ViewingAgreement.id == record.id,
+                                       ViewingAgreement.version == payload.version, party)
     if payload.action in ('accept', 'propose'):
         stmt = stmt.where(exists(select(Listing.id).join(ListingPublication,
-            ListingPublication.listing_id == Listing.id).where(Listing.id == ViewingRequest.listing_id,
-            Listing.status == ListingStatus.ACTIVE, Listing.seller_id != ViewingRequest.buyer_id,
-            or_(Listing.agent_id.is_(None), Listing.agent_id != ViewingRequest.buyer_id),
+            ListingPublication.listing_id == Listing.id).where(Listing.id == ViewingAgreement.listing_id,
+            Listing.status == ListingStatus.ACTIVE, Listing.seller_id != ViewingAgreement.buyer_id,
+            or_(Listing.agent_id.is_(None), Listing.agent_id != ViewingAgreement.buyer_id),
             ListingPublication.consent_verified.is_(True),
             ListingPublication.is_demo.is_(False), or_(ListingPublication.is_available.is_(None),
                                                        ListingPublication.is_available.is_(True)))))
     if payload.action == 'accept':
         if record.buyer_id == current_user.id:
-            stmt = stmt.where(exists(select(Listing.id).where(Listing.id == ViewingRequest.listing_id,
-                or_(ViewingRequest.proposed_by == Listing.seller_id, ViewingRequest.proposed_by == Listing.agent_id))))
+            stmt = stmt.where(exists(select(Listing.id).where(Listing.id == ViewingAgreement.listing_id,
+                or_(ViewingAgreement.proposed_by == Listing.seller_id, ViewingAgreement.proposed_by == Listing.agent_id))))
         else:
-            stmt = stmt.where(ViewingRequest.proposed_by == ViewingRequest.buyer_id)
+            stmt = stmt.where(ViewingAgreement.proposed_by == ViewingAgreement.buyer_id)
     result = await db.execute(stmt.values(**values).execution_options(synchronize_session=False))
     if result.rowcount != 1:
         await db.rollback()

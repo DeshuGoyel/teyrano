@@ -60,7 +60,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
-from app.models.listing_requests import ViewingRequest, ListingIssueReport
+from app.models.listing_requests import ViewingAgreement, ListingIssueReport
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification
 from app.models.agent_profile import (
@@ -294,8 +294,8 @@ async def build_export_payload(db: AsyncSession, user: User) -> tuple[dict, dict
     await collect('app_notifications',select(AppNotification).where(AppNotification.user_id==uid),('id','title','target_tab','created_at','read_at'))
 
     viewing_fields = ('id', 'listing_id', 'buyer_id', 'proposed_by', 'proposed_at', 'status', 'version', 'confirmed_at', 'created_at', 'updated_at')
-    await collect('viewing_requests_as_buyer', select(ViewingRequest).where(ViewingRequest.buyer_id == uid), viewing_fields)
-    await collect('viewing_requests_as_manager', select(ViewingRequest).join(Listing, ViewingRequest.listing_id == Listing.id).where(
+    await collect('viewing_requests_as_buyer', select(ViewingAgreement).where(ViewingAgreement.buyer_id == uid), viewing_fields)
+    await collect('viewing_requests_as_manager', select(ViewingAgreement).join(Listing, ViewingAgreement.listing_id == Listing.id).where(
         or_(Listing.seller_id == uid, Listing.agent_id == uid)), viewing_fields)
     await collect('listing_issue_reports', select(ListingIssueReport).where(ListingIssueReport.reporter_id == uid),
         ('id', 'listing_id', 'category', 'description', 'status', 'version', 'created_at', 'updated_at'))
@@ -485,12 +485,12 @@ async def erase_account(db: AsyncSession, user: User) -> dict:
     scope['owner_intakes_removed'] = await _count(db, select(func.count(OwnerIntake.id)).where(OwnerIntake.user_id == uid))
     await db.execute(delete(OwnerIntake).where(OwnerIntake.user_id == uid))
 
-    scope['viewing_requests_removed'] = await _count(db, select(func.count(ViewingRequest.id)).where(ViewingRequest.buyer_id == uid))
-    await db.execute(delete(ViewingRequest).where(ViewingRequest.buyer_id == uid))
+    scope['viewing_requests_removed'] = await _count(db, select(func.count(ViewingAgreement.id)).where(ViewingAgreement.buyer_id == uid))
+    await db.execute(delete(ViewingAgreement).where(ViewingAgreement.buyer_id == uid))
     managed = select(Listing.id).where(or_(Listing.seller_id == uid, Listing.agent_id == uid))
-    await db.execute(update(ViewingRequest).where(ViewingRequest.listing_id.in_(managed),
-        ViewingRequest.status.in_(('requested', 'proposed', 'confirmed'))).values(
-        status='cancelled', active_slot=None, updated_at=now, version=ViewingRequest.version + 1))
+    await db.execute(update(ViewingAgreement).where(ViewingAgreement.listing_id.in_(managed),
+        ViewingAgreement.status.in_(('requested', 'proposed', 'confirmed'))).values(
+        status='cancelled', active_slot=None, updated_at=now, version=ViewingAgreement.version + 1))
     scope['listing_issue_reports_anonymised'] = await _count(db, select(func.count(ListingIssueReport.id)).where(ListingIssueReport.reporter_id == uid))
     await db.execute(update(ListingIssueReport).where(ListingIssueReport.reporter_id == uid).values(
         description='', status='dismissed', active_slot=None, review_note=None, reviewed_by=None,

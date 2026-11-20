@@ -1,4 +1,4 @@
-from app.models.listing_requests import ViewingRequest, ListingIssueReport
+from app.models.listing_requests import ViewingAgreement, ListingIssueReport
 from app.models.models import (
     User,
     Workspace,
