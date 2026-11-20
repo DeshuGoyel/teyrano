@@ -32,6 +32,7 @@ import {
   CalendarCheck,
   FileCheck,
   Percent,
+  Scale,
   LayoutGrid,
   Map,
   Images,
@@ -47,6 +48,7 @@ import {
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 import { FinancialScheduleView } from './FinancialScheduleView';
+import { TitleChainGraphModal } from './TitleChainGraphModal';
 
 interface ListingPropertyBrief {
   id: string;
@@ -275,6 +277,12 @@ export const PropertyDiscoveryView: React.FC = () => {
   const openFinancialSchedule = (l: ListingItem) => {
     setFinancialScheduleListing(l);
     setShowFinancialScheduleModal(true);
+  };
+
+  // Slice S40: Landeed & TEAL Style 15-Year Chain of Title & Encumbrance Graph
+  const [titleChainListing, setTitleChainListing] = useState<ListingItem | null>(null);
+  const openTitleChain = (l: ListingItem) => {
+    setTitleChainListing(l);
   };
 
   // Slice A: Property Brief & Shared Assumptions
@@ -1337,10 +1345,18 @@ export const PropertyDiscoveryView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openFinancialSchedule(active)}
-                        className="w-full py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors"
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
                       >
                         <Calculator className="w-3.5 h-3.5 text-[#0E7A55]" />
                         <span>Payment Plan &amp; Benchmarks</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openTitleChain(active)}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                      >
+                        <Scale className="w-3.5 h-3.5 text-[#0E7A55]" />
+                        <span>15-Yr Chain of Title &amp; Liens</span>
                       </button>
                       <button
                         type="button"
@@ -1627,6 +1643,16 @@ export const PropertyDiscoveryView: React.FC = () => {
                   >
                     <Calculator className="w-3.5 h-3.5 text-[#0E7A55]" />
                     <span>Payment Plan &amp; Benchmarks</span>
+                  </button>
+
+                  {/* Landeed / TEAL Spec: 15-Year Chain of Title & Liens */}
+                  <button
+                    type="button"
+                    onClick={() => openTitleChain(l)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <Scale className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>15-Yr Chain of Title &amp; Liens</span>
                   </button>
 
                   {/* Property Brief & Shared Assumptions */}
@@ -2930,6 +2956,17 @@ export const PropertyDiscoveryView: React.FC = () => {
             />
           </div>
         </div>
+      )}
+
+      {/* Modal: 15-Year Chain-of-Title & Encumbrance Graph (Slice S40) */}
+      {titleChainListing && (
+        <TitleChainGraphModal
+          isOpen={!!titleChainListing}
+          propertyId={titleChainListing.property?.id || titleChainListing.id}
+          propertyTitle={titleChainListing.property?.title}
+          city={titleChainListing.property?.city || undefined}
+          onClose={() => setTitleChainListing(null)}
+        />
       )}
 
       {/* Modal 2: Rent-vs-Buy Calculator Modal (Slice A) */}

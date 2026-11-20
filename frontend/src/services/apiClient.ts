@@ -54,6 +54,7 @@ import {
   PaymentScheduleResponse,
   PriceBenchmarkRequest,
   PriceBenchmarkResponse,
+  TitleChainResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -748,6 +749,10 @@ class ApiClient {
 
   async getVerificationCertificate(propertyId: string): Promise<VerificationCertificate> {
     return await this.request<VerificationCertificate>(`/verifications/${propertyId}/certificate`);
+  }
+
+  async getTitleChain(propertyId: string): Promise<TitleChainResponse> {
+    return await this.request<TitleChainResponse>(`/verifications/${propertyId}/title-chain`);
   }
 
   // CRM (Property OS) — real workspace-scoped endpoints

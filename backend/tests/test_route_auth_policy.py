@@ -88,6 +88,7 @@ PUBLIC_ALLOWLIST = {
     ("search_engine.py", "/wanted"),
     # Buyer-facing public artifact + shared-secret inbound automation.
     ("verifications.py", "/{property_id}/certificate"),
+    ("verifications.py", "/{property_id}/title-chain"),
     ("webhooks.py", "/webhooks/n8n/{workspace_id}"),
     # Public, non-sensitive FX reference data (no DB mutation, no PII).
     ("fx_rates.py", "/latest"),

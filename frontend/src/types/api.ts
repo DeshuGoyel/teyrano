@@ -719,4 +719,55 @@ export interface PriceBenchmarkResponse {
   provenance_note: string;
 }
 
+export interface TitleChainNode {
+  node_id: string;
+  sequence_order: number;
+  year: number;
+  registration_date: string;
+  deed_type: string;
+  grantor_anonymized: string;
+  grantee_anonymized: string;
+  document_reference: string;
+  sub_registrar_office: string;
+  is_encumbered: boolean;
+  verification_status: 'verified' | 'discrepancy' | 'unverified';
+  notes?: string | null;
+}
+
+export interface EncumbranceRecord {
+  record_id: string;
+  financial_institution: string;
+  charge_nature: string;
+  registered_year: number;
+  amount?: number | null;
+  currency: string;
+  satisfaction_status: 'discharged_noc' | 'active_charge' | 'nil_encumbrance';
+  satisfaction_date?: string | null;
+  noc_document_ref?: string | null;
+}
+
+export interface StatutoryClearance {
+  property_tax_status: string;
+  tax_receipt_ref?: string | null;
+  society_noc_status: string;
+  utility_dues_status: string;
+  last_verified_date: string;
+}
+
+export interface TitleChainResponse {
+  property_id: string;
+  property_title?: string | null;
+  city: string;
+  search_period_years: number;
+  chain_continuity_verified: boolean;
+  verdict: 'clear_and_marketable' | 'conditional_pending_noc' | 'defect_detected';
+  verdict_headline: string;
+  nodes: TitleChainNode[];
+  encumbrances: EncumbranceRecord[];
+  statutory_clearance: StatutoryClearance;
+  provenance_note: string;
+  is_sample: boolean;
+}
+
+
 

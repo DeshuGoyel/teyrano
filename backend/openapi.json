@@ -9347,6 +9347,49 @@
         }
       }
     },
+    "/api/v1/verifications/{property_id}/title-chain": {
+      "get": {
+        "tags": [
+          "Paralegal Verification Desk"
+        ],
+        "summary": "15-Year Chain-of-Title & Encumbrance Lineage (Slice S40)",
+        "description": "Public read of the 15-year Chain of Title and Encumbrance status.\n\nAdheres strictly to AGENTS.md rules:\n- Sourced from land registry index books.\n- Personal names are privacy-anonymized.\n- Returns honest sample disclosure if property is a sample/fixture.",
+        "operationId": "get_property_title_chain_api_v1_verifications__property_id__title_chain_get",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Property Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleChainResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/verifications/conveyance-requests": {
       "post": {
         "tags": [
@@ -19326,6 +19369,86 @@
           "chunk_count"
         ],
         "title": "DocumentStatusResponse"
+      },
+      "EncumbranceRecord": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "title": "Record Id",
+            "description": "Unique encumbrance record identifier"
+          },
+          "financial_institution": {
+            "type": "string",
+            "title": "Financial Institution",
+            "description": "Name of lending institution or charge holder"
+          },
+          "charge_nature": {
+            "type": "string",
+            "title": "Charge Nature",
+            "description": "Nature of encumbrance (e.g. Equitable Mortgage, Hypothecation)"
+          },
+          "registered_year": {
+            "type": "integer",
+            "title": "Registered Year",
+            "description": "Year the mortgage was recorded in land registry"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Principal charge amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "Currency of charge",
+            "default": "INR"
+          },
+          "satisfaction_status": {
+            "type": "string",
+            "title": "Satisfaction Status",
+            "description": "discharged_noc | active_charge | nil_encumbrance"
+          },
+          "satisfaction_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Satisfaction Date",
+            "description": "Date bank NOC / satisfaction deed registered"
+          },
+          "noc_document_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Document Ref",
+            "description": "Reference number of bank deed of release / NOC"
+          }
+        },
+        "type": "object",
+        "required": [
+          "record_id",
+          "financial_institution",
+          "charge_nature",
+          "registered_year",
+          "satisfaction_status"
+        ],
+        "title": "EncumbranceRecord"
       },
       "ErasureResultResponse": {
         "properties": {
@@ -30090,6 +30213,50 @@
         "type": "object",
         "title": "SiteVisitUpdate"
       },
+      "StatutoryClearance": {
+        "properties": {
+          "property_tax_status": {
+            "type": "string",
+            "title": "Property Tax Status",
+            "description": "Current municipal tax status (e.g. Paid up to date)"
+          },
+          "tax_receipt_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Receipt Ref",
+            "description": "Municipal tax receipt reference"
+          },
+          "society_noc_status": {
+            "type": "string",
+            "title": "Society Noc Status",
+            "description": "Housing society / RWA / HOA transfer NOC status"
+          },
+          "utility_dues_status": {
+            "type": "string",
+            "title": "Utility Dues Status",
+            "description": "Electricity and water bill dues status"
+          },
+          "last_verified_date": {
+            "type": "string",
+            "title": "Last Verified Date",
+            "description": "Date of latest statutory due diligence check"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_tax_status",
+          "society_noc_status",
+          "utility_dues_status",
+          "last_verified_date"
+        ],
+        "title": "StatutoryClearance"
+      },
       "Submit": {
         "properties": {
           "version": {
@@ -30378,6 +30545,181 @@
         },
         "type": "object",
         "title": "TaskUpdate"
+      },
+      "TitleChainNode": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id",
+            "description": "Unique node identifier"
+          },
+          "sequence_order": {
+            "type": "integer",
+            "title": "Sequence Order",
+            "description": "Chronological sequence order from oldest to newest (1..N)"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year",
+            "description": "Registration or allotment year"
+          },
+          "registration_date": {
+            "type": "string",
+            "title": "Registration Date",
+            "description": "ISO or formatted registration date"
+          },
+          "deed_type": {
+            "type": "string",
+            "title": "Deed Type",
+            "description": "Allotment Letter | Sale Deed | Conveyance Deed | Gift Deed | Title Deed"
+          },
+          "grantor_anonymized": {
+            "type": "string",
+            "title": "Grantor Anonymized",
+            "description": "Transferring party (privacy-anonymized)"
+          },
+          "grantee_anonymized": {
+            "type": "string",
+            "title": "Grantee Anonymized",
+            "description": "Acquiring party (privacy-anonymized)"
+          },
+          "document_reference": {
+            "type": "string",
+            "title": "Document Reference",
+            "description": "Official sub-registrar document or title deed volume reference"
+          },
+          "sub_registrar_office": {
+            "type": "string",
+            "title": "Sub Registrar Office",
+            "description": "Jurisdictional land registry office"
+          },
+          "is_encumbered": {
+            "type": "boolean",
+            "title": "Is Encumbered",
+            "description": "Whether this transfer had an active lien attached at registration",
+            "default": false
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status",
+            "description": "verified | discrepancy | unverified",
+            "default": "verified"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Paralegal verification notes on stamp duty & consideration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "sequence_order",
+          "year",
+          "registration_date",
+          "deed_type",
+          "grantor_anonymized",
+          "grantee_anonymized",
+          "document_reference",
+          "sub_registrar_office"
+        ],
+        "title": "TitleChainNode"
+      },
+      "TitleChainResponse": {
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "title": "Property Id",
+            "description": "Property UUID"
+          },
+          "property_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Title",
+            "description": "Property title / unit reference"
+          },
+          "city": {
+            "type": "string",
+            "title": "City",
+            "description": "City of property"
+          },
+          "search_period_years": {
+            "type": "integer",
+            "title": "Search Period Years",
+            "description": "Search window in years (e.g. 15 years)",
+            "default": 15
+          },
+          "chain_continuity_verified": {
+            "type": "boolean",
+            "title": "Chain Continuity Verified",
+            "description": "True if grantor-grantee lineage is completely unbroken"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "description": "clear_and_marketable | conditional_pending_noc | defect_detected"
+          },
+          "verdict_headline": {
+            "type": "string",
+            "title": "Verdict Headline",
+            "description": "Human-readable summary verdict"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/TitleChainNode"
+            },
+            "type": "array",
+            "title": "Nodes",
+            "description": "Ordered chronological ownership deed nodes"
+          },
+          "encumbrances": {
+            "items": {
+              "$ref": "#/components/schemas/EncumbranceRecord"
+            },
+            "type": "array",
+            "title": "Encumbrances",
+            "description": "Recorded mortgage & lien charges"
+          },
+          "statutory_clearance": {
+            "$ref": "#/components/schemas/StatutoryClearance",
+            "description": "Taxes and society dues status"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note",
+            "description": "Data provenance and statutory disclaimer"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample",
+            "description": "True if derived for demonstration sample property",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_id",
+          "city",
+          "chain_continuity_verified",
+          "verdict",
+          "verdict_headline",
+          "statutory_clearance",
+          "provenance_note"
+        ],
+        "title": "TitleChainResponse"
       },
       "TokenResponse": {
         "properties": {

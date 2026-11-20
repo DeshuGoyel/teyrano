@@ -421,4 +421,63 @@ describe('Square Yards financial schedule and price benchmark APIs', () => {
     expect(result.valuation_status).toBe('premium');
     expect(result.provenance_note).toContain('Dubai Land Department');
   });
+
+  it('fetches 15-year chain of title and encumbrance records', async () => {
+    const { api } = await loadClient();
+    const fakeChain = {
+      property_id: 'prop-123',
+      property_title: 'Sea Facing Apartment',
+      city: 'Mumbai',
+      search_period_years: 15,
+      chain_continuity_verified: true,
+      verdict: 'clear_and_marketable',
+      verdict_headline: '15-Year Unbroken Chain of Title — Marketable',
+      nodes: [
+        {
+          node_id: 'n1',
+          sequence_order: 1,
+          year: 2011,
+          registration_date: '2011-03-24',
+          deed_type: 'Agreement for Sale',
+          grantor_anonymized: 'L**** Realty',
+          grantee_anonymized: 'S. R****',
+          document_reference: 'BOM-14/1924/2011',
+          sub_registrar_office: 'Sub-Registrar Bandra',
+          is_encumbered: false,
+          verification_status: 'verified',
+        },
+      ],
+      encumbrances: [
+        {
+          record_id: 'e1',
+          financial_institution: 'HDFC Bank',
+          charge_nature: 'Equitable Mortgage',
+          registered_year: 2017,
+          amount: 6200000,
+          currency: 'INR',
+          satisfaction_status: 'discharged_noc',
+          noc_document_ref: 'HDFC/NOC/123',
+        },
+      ],
+      statutory_clearance: {
+        property_tax_status: 'Paid up to date',
+        society_noc_status: 'CHS NOC on file',
+        utility_dues_status: 'Zero dues',
+        last_verified_date: '2025-11-12',
+      },
+      provenance_note: 'Verified against IGR records',
+      is_sample: false,
+    };
+    const { calls } = stubFetch(() => json(fakeChain));
+
+    const result = await api.getTitleChain('prop-123');
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/verifications/prop-123/title-chain');
+    expect(call.method).toBe('GET');
+    expect(result.chain_continuity_verified).toBe(true);
+    expect(result.verdict).toBe('clear_and_marketable');
+    expect(result.nodes).toHaveLength(1);
+    expect(result.encumbrances[0]?.satisfaction_status).toBe('discharged_noc');
+  });
 });
