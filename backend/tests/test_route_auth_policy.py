@@ -79,6 +79,7 @@ PUBLIC_ALLOWLIST = {
     ("calculator.py", "/rent-vs-buy"),
     ("calculator.py", "/payment-schedule"),
     ("calculator.py", "/price-benchmark"),
+    ("calculator.py", "/fx-remittance-plan"),
     ("ai_agent.py", "/generate-listing"),
     ("ai_agent.py", "/market-insights"),
     ("search_engine.py", "/properties"),

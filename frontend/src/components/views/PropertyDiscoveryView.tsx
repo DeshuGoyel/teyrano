@@ -33,6 +33,7 @@ import {
   FileCheck,
   Percent,
   Scale,
+  Coins,
   LayoutGrid,
   Map,
   Images,
@@ -49,6 +50,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { FinancialScheduleView } from './FinancialScheduleView';
 import { TitleChainGraphModal } from './TitleChainGraphModal';
+import { FxRemittanceDeskView } from './FxRemittanceDeskView';
 
 interface ListingPropertyBrief {
   id: string;
@@ -283,6 +285,12 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [titleChainListing, setTitleChainListing] = useState<ListingItem | null>(null);
   const openTitleChain = (l: ListingItem) => {
     setTitleChainListing(l);
+  };
+
+  // Slice S41: A Place in the Sun Cross-Border FX & Remittance Planner
+  const [fxListing, setFxListing] = useState<ListingItem | null>(null);
+  const openFxRemittance = (l: ListingItem) => {
+    setFxListing(l);
   };
 
   // Slice A: Property Brief & Shared Assumptions
@@ -1360,6 +1368,14 @@ export const PropertyDiscoveryView: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        onClick={() => openFxRemittance(active)}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                      >
+                        <Coins className="w-3.5 h-3.5 text-[#0E7A55]" />
+                        <span>Cross-Border FX &amp; Wire Desk</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openOfferModal(active)}
                         className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1.5 transition-colors"
                       >
@@ -1653,6 +1669,16 @@ export const PropertyDiscoveryView: React.FC = () => {
                   >
                     <Scale className="w-3.5 h-3.5 text-[#0E7A55]" />
                     <span>15-Yr Chain of Title &amp; Liens</span>
+                  </button>
+
+                  {/* A Place in the Sun Spec: Cross-Border FX & Remittance Planner */}
+                  <button
+                    type="button"
+                    onClick={() => openFxRemittance(l)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
+                  >
+                    <Coins className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Cross-Border FX &amp; Wire Desk</span>
                   </button>
 
                   {/* Property Brief & Shared Assumptions */}
@@ -2967,6 +2993,21 @@ export const PropertyDiscoveryView: React.FC = () => {
           city={titleChainListing.property?.city || undefined}
           onClose={() => setTitleChainListing(null)}
         />
+      )}
+
+      {/* Modal: Cross-Border FX & Remittance Planner (Slice S41) */}
+      {fxListing && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-4xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
+            <FxRemittanceDeskView
+              initialTargetAmount={fxListing.asking_price}
+              initialTargetCurrency={fxListing.currency || 'INR'}
+              initialSourceCurrency={fxListing.currency === 'AED' ? 'USD' : 'AED'}
+              initialPropertyCountry={fxListing.property?.country_code || 'IN'}
+              onClose={() => setFxListing(null)}
+            />
+          </div>
+        </div>
       )}
 
       {/* Modal 2: Rent-vs-Buy Calculator Modal (Slice A) */}

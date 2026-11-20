@@ -10921,6 +10921,48 @@
         }
       }
     },
+    "/api/v1/calculator/fx-remittance-plan": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Get Fx Remittance Plan",
+        "description": "Calculate cross-border remittance costs, bank spreads, and statutory compliance guide.",
+        "operationId": "get_fx_remittance_plan_api_v1_calculator_fx_remittance_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxRemittanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxRemittanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/property-briefs": {
       "post": {
         "tags": [
@@ -17239,6 +17281,44 @@
         ],
         "title": "ComparisonPropertyItem"
       },
+      "ComplianceItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Rule or compliance title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "fema_rbi | tax_tds | repatriation | escrow_aml"
+          },
+          "requirement": {
+            "type": "string",
+            "title": "Requirement",
+            "description": "What the buyer must fulfill"
+          },
+          "action_required": {
+            "type": "string",
+            "title": "Action Required",
+            "description": "Exact operational action"
+          },
+          "statutory_reference": {
+            "type": "string",
+            "title": "Statutory Reference",
+            "description": "Statutory law/circular reference (e.g. FEMA 1999, Section 195 ITA)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "category",
+          "requirement",
+          "action_required",
+          "statutory_reference"
+        ],
+        "title": "ComplianceItem"
+      },
       "ContactCreate": {
         "properties": {
           "first_name": {
@@ -19970,6 +20050,145 @@
           "feedback"
         ],
         "title": "FeedbackCreate"
+      },
+      "FxRemittanceRequest": {
+        "properties": {
+          "source_currency": {
+            "type": "string",
+            "title": "Source Currency",
+            "description": "Currency the buyer is wiring from (e.g. USD, AED, GBP, EUR, SGD)"
+          },
+          "target_currency": {
+            "type": "string",
+            "title": "Target Currency",
+            "description": "Currency the property consideration is denominated in (e.g. INR, AED, USD)"
+          },
+          "target_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Target Amount",
+            "description": "Total property consideration or deposit milestone needed in target currency"
+          },
+          "buyer_residency_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Residency Country",
+            "description": "Country of tax residency for buyer",
+            "default": "AE"
+          },
+          "property_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Country",
+            "description": "Country where property is located",
+            "default": "IN"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_currency",
+          "target_currency",
+          "target_amount"
+        ],
+        "title": "FxRemittanceRequest"
+      },
+      "FxRemittanceResponse": {
+        "properties": {
+          "source_currency": {
+            "type": "string",
+            "title": "Source Currency",
+            "description": "Source currency code"
+          },
+          "target_currency": {
+            "type": "string",
+            "title": "Target Currency",
+            "description": "Target currency code"
+          },
+          "target_amount": {
+            "type": "number",
+            "title": "Target Amount",
+            "description": "Target amount required in property currency"
+          },
+          "mid_market_rate": {
+            "type": "number",
+            "title": "Mid Market Rate",
+            "description": "Interbank mid-market exchange rate (1 source = X target)"
+          },
+          "rate_direction_summary": {
+            "type": "string",
+            "title": "Rate Direction Summary",
+            "description": "Human-readable rate descriptor (e.g. 1 AED = 22.68 INR)"
+          },
+          "traditional_bank_scenario": {
+            "$ref": "#/components/schemas/RemittanceScenario",
+            "description": "Estimated cost via standard retail banking"
+          },
+          "institutional_desk_scenario": {
+            "$ref": "#/components/schemas/RemittanceScenario",
+            "description": "Estimated cost via institutional partner desk"
+          },
+          "estimated_savings_source_curr": {
+            "type": "number",
+            "title": "Estimated Savings Source Curr",
+            "description": "Net buyer savings in source currency"
+          },
+          "estimated_savings_target_curr": {
+            "type": "number",
+            "title": "Estimated Savings Target Curr",
+            "description": "Net buyer savings in target currency"
+          },
+          "savings_percentage": {
+            "type": "number",
+            "title": "Savings Percentage",
+            "description": "Savings as a percentage of total remittance costs"
+          },
+          "compliance_checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ComplianceItem"
+            },
+            "type": "array",
+            "title": "Compliance Checklist",
+            "description": "Statutory compliance and repatriation guide"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "description": "Legal and financial disclaimer"
+          },
+          "non_custodial_escrow_notice": {
+            "type": "string",
+            "title": "Non Custodial Escrow Notice",
+            "description": "Mandatory AGENTS.md non-custodial licensed escrow disclosure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_currency",
+          "target_currency",
+          "target_amount",
+          "mid_market_rate",
+          "rate_direction_summary",
+          "traditional_bank_scenario",
+          "institutional_desk_scenario",
+          "estimated_savings_source_curr",
+          "estimated_savings_target_curr",
+          "savings_percentage",
+          "statutory_disclaimer",
+          "non_custodial_escrow_notice"
+        ],
+        "title": "FxRemittanceResponse"
       },
       "GoogleLoginExchangeRequest": {
         "properties": {
@@ -28851,6 +29070,56 @@
           "job_id"
         ],
         "title": "ReindexResponse"
+      },
+      "RemittanceScenario": {
+        "properties": {
+          "channel_name": {
+            "type": "string",
+            "title": "Channel Name",
+            "description": "Channel name: Traditional Commercial Bank vs Institutional FX Desk"
+          },
+          "exchange_rate_applied": {
+            "type": "number",
+            "title": "Exchange Rate Applied",
+            "description": "Applied conversion rate (source to target)"
+          },
+          "estimated_fx_margin_pct": {
+            "type": "number",
+            "title": "Estimated Fx Margin Pct",
+            "description": "Markup spread over mid-market rate (%)"
+          },
+          "estimated_wire_fee_source_curr": {
+            "type": "number",
+            "title": "Estimated Wire Fee Source Curr",
+            "description": "Fixed SWIFT/outward wire fee in source currency"
+          },
+          "total_source_currency_required": {
+            "type": "number",
+            "title": "Total Source Currency Required",
+            "description": "Total source currency units required to land target amount"
+          },
+          "effective_rate": {
+            "type": "number",
+            "title": "Effective Rate",
+            "description": "Effective all-in rate including wire fees"
+          },
+          "estimated_hidden_markup_amount": {
+            "type": "number",
+            "title": "Estimated Hidden Markup Amount",
+            "description": "Estimated excess markup paid in source currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel_name",
+          "exchange_rate_applied",
+          "estimated_fx_margin_pct",
+          "estimated_wire_fee_source_curr",
+          "total_source_currency_required",
+          "effective_rate",
+          "estimated_hidden_markup_amount"
+        ],
+        "title": "RemittanceScenario"
       },
       "RentVsBuyRequest": {
         "properties": {

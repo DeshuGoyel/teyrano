@@ -16,9 +16,16 @@ from app.schemas.financial_schedules import (
     PriceBenchmarkRequest,
     PriceBenchmarkResponse,
 )
+from app.schemas.fx_remittance import (
+    FxRemittanceRequest,
+    FxRemittanceResponse,
+)
 from app.services.financial_schedules import (
     calculate_payment_schedule,
     compute_price_benchmark,
+)
+from app.services.fx_remittance import (
+    calculate_fx_remittance_plan,
 )
 
 router = APIRouter(prefix="/calculator", tags=["Calculators"])
@@ -208,4 +215,10 @@ async def get_payment_schedule(payload: PaymentScheduleRequest) -> PaymentSchedu
 async def get_price_benchmark(payload: PriceBenchmarkRequest) -> PriceBenchmarkResponse:
     """Compare asking rate against official submarket registered median."""
     return compute_price_benchmark(payload)
+
+
+@router.post("/fx-remittance-plan", response_model=FxRemittanceResponse)
+async def get_fx_remittance_plan(payload: FxRemittanceRequest) -> FxRemittanceResponse:
+    """Calculate cross-border remittance costs, bank spreads, and statutory compliance guide."""
+    return calculate_fx_remittance_plan(payload)
 

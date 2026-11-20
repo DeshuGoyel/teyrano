@@ -769,5 +769,48 @@ export interface TitleChainResponse {
   is_sample: boolean;
 }
 
+export interface FxRemittanceRequest {
+  source_currency: string;
+  target_currency: string;
+  target_amount: number;
+  buyer_residency_country?: string;
+  property_country?: string;
+}
+
+export interface ComplianceItem {
+  title: string;
+  category: 'fema_rbi' | 'tax_tds' | 'repatriation' | 'escrow_aml';
+  requirement: string;
+  action_required: string;
+  statutory_reference: string;
+}
+
+export interface RemittanceScenario {
+  channel_name: string;
+  exchange_rate_applied: number;
+  estimated_fx_margin_pct: number;
+  estimated_wire_fee_source_curr: number;
+  total_source_currency_required: number;
+  effective_rate: number;
+  estimated_hidden_markup_amount: number;
+}
+
+export interface FxRemittanceResponse {
+  source_currency: string;
+  target_currency: string;
+  target_amount: number;
+  mid_market_rate: number;
+  rate_direction_summary: string;
+  traditional_bank_scenario: RemittanceScenario;
+  institutional_desk_scenario: RemittanceScenario;
+  estimated_savings_source_curr: number;
+  estimated_savings_target_curr: number;
+  savings_percentage: number;
+  compliance_checklist: ComplianceItem[];
+  statutory_disclaimer: string;
+  non_custodial_escrow_notice: string;
+}
+
+
 
 

@@ -480,4 +480,65 @@ describe('Square Yards financial schedule and price benchmark APIs', () => {
     expect(result.nodes).toHaveLength(1);
     expect(result.encumbrances[0]?.satisfaction_status).toBe('discharged_noc');
   });
+
+  it('posts cross-border FX remittance plan request and parses savings scenario', async () => {
+    const { api } = await loadClient();
+    const fakeRemittance = {
+      source_currency: 'AED',
+      target_currency: 'INR',
+      target_amount: 15000000,
+      mid_market_rate: 22.6833,
+      rate_direction_summary: '1 AED = 22.6833 INR',
+      traditional_bank_scenario: {
+        channel_name: 'Traditional Commercial Bank Wire',
+        exchange_rate_applied: 22.0482,
+        estimated_fx_margin_pct: 2.8,
+        estimated_wire_fee_source_curr: 128.58,
+        total_source_currency_required: 680461.32,
+        effective_rate: 22.0439,
+        estimated_hidden_markup_amount: 19183.32,
+      },
+      institutional_desk_scenario: {
+        channel_name: 'Institutional Partner Desk',
+        exchange_rate_applied: 22.5699,
+        estimated_fx_margin_pct: 0.5,
+        estimated_wire_fee_source_curr: 0.0,
+        total_source_currency_required: 664599.44,
+        effective_rate: 22.5699,
+        estimated_hidden_markup_amount: 3321.44,
+      },
+      estimated_savings_source_curr: 15861.88,
+      estimated_savings_target_curr: 359796.84,
+      savings_percentage: 2.33,
+      compliance_checklist: [
+        {
+          title: 'FEMA Inward Remittance',
+          category: 'fema_rbi',
+          requirement: 'Inward funds routed via banking channels',
+          action_required: 'Obtain FIRC',
+          statutory_reference: 'FEMA 1999',
+        },
+      ],
+      statutory_disclaimer: 'Estimate — rates fluctuate',
+      non_custodial_escrow_notice: 'Teyrano never holds customer funds',
+    };
+    const { calls } = stubFetch(() => json(fakeRemittance));
+
+    const result = await api.getFxRemittancePlan({
+      source_currency: 'AED',
+      target_currency: 'INR',
+      target_amount: 15000000,
+      buyer_residency_country: 'AE',
+      property_country: 'IN',
+    });
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/calculator/fx-remittance-plan');
+    expect(call.method).toBe('POST');
+    expect(result.source_currency).toBe('AED');
+    expect(result.target_currency).toBe('INR');
+    expect(result.estimated_savings_source_curr).toBe(15861.88);
+    expect(result.compliance_checklist).toHaveLength(1);
+    expect(result.non_custodial_escrow_notice).toContain('Teyrano never holds customer funds');
+  });
 });

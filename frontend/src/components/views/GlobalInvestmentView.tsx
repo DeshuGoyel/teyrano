@@ -8,11 +8,13 @@ import {
   RefreshCw,
   TrendingUp,
   Calculator,
+  Coins,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { FxRates } from '../../types/api';
 import { errorMessage } from '../../lib/errors';
 import { FinancialScheduleView } from './FinancialScheduleView';
+import { FxRemittanceDeskView } from './FxRemittanceDeskView';
 
 interface ListingPropertyBrief {
   id: string;
@@ -130,7 +132,7 @@ export const GlobalInvestmentView: React.FC = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const [amount, setAmount] = useState('1000000');
   const [currency, setCurrency] = useState('INR');
-  const [activeSection, setActiveSection] = useState<'portfolio' | 'financial_schedule'>('portfolio');
+  const [activeSection, setActiveSection] = useState<'portfolio' | 'financial_schedule' | 'fx_remittance'>('portfolio');
 
   const rates = fx?.usd_per_unit ?? null;
 
@@ -307,11 +309,30 @@ export const GlobalInvestmentView: React.FC = () => {
           }`}
         >
           <Calculator className="w-4 h-4" />
-          <span>Payment Plans &amp; Registry Price Benchmark</span>
+          <span>Payment Plans &amp; Benchmarks</span>
           <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#E5F3EC] text-[#0A6346] uppercase">
-            Square Yards Engine
+            Square Yards
           </span>
           {activeSection === 'financial_schedule' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0E7A55] rounded-full" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('fx_remittance')}
+          className={`pb-3 text-sm font-extrabold flex items-center space-x-2 transition-colors relative ${
+            activeSection === 'fx_remittance'
+              ? 'text-[#0E7A55]'
+              : 'text-[#5C615D] hover:text-[#1D1F1E]'
+          }`}
+        >
+          <Coins className="w-4 h-4" />
+          <span>Cross-Border FX &amp; Remittance</span>
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#E5F3EC] text-[#0A6346] uppercase">
+            A Place in the Sun
+          </span>
+          {activeSection === 'fx_remittance' && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0E7A55] rounded-full" />
           )}
         </button>
@@ -319,6 +340,8 @@ export const GlobalInvestmentView: React.FC = () => {
 
       {activeSection === 'financial_schedule' ? (
         <FinancialScheduleView />
+      ) : activeSection === 'fx_remittance' ? (
+        <FxRemittanceDeskView />
       ) : (
         <>
           {/* Real counters */}

@@ -55,6 +55,8 @@ import {
   PriceBenchmarkRequest,
   PriceBenchmarkResponse,
   TitleChainResponse,
+  FxRemittanceRequest,
+  FxRemittanceResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1331,6 +1333,14 @@ class ApiClient {
 
   async getPriceBenchmark(payload: PriceBenchmarkRequest): Promise<PriceBenchmarkResponse> {
     return await this.request<PriceBenchmarkResponse>('/calculator/price-benchmark', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S41: Cross-Border FX Remittance & Escrow Margin Planner ---
+  async getFxRemittancePlan(payload: FxRemittanceRequest): Promise<FxRemittanceResponse> {
+    return await this.request<FxRemittanceResponse>('/calculator/fx-remittance-plan', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
