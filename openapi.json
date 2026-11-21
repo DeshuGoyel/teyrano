@@ -12931,6 +12931,157 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{id}/asset-management": {
+      "get": {
+        "tags": [
+          "Rental Yield & Asset Management Desk"
+        ],
+        "summary": "Get Rental Asset Record",
+        "description": "Retrieve or initialize post-closing rental asset, tenancy details, and net yield metrics.",
+        "operationId": "get_rental_asset_record_api_v1_deals_rooms__id__asset_management_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalAssetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Rental Yield & Asset Management Desk"
+        ],
+        "summary": "Update Rental Asset",
+        "description": "Update tenancy lease parameters, operating expenses, and recompute financial yields.",
+        "operationId": "update_rental_asset_api_v1_deals_rooms__id__asset_management_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalAssetUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalAssetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/asset-management/compute-yield": {
+      "post": {
+        "tags": [
+          "Rental Yield & Asset Management Desk"
+        ],
+        "summary": "Compute Yield",
+        "description": "Compute financial yield and statutory non-resident tax deduction projection.",
+        "operationId": "compute_yield_api_v1_deals_rooms_asset_management_compute_yield_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalYieldComputeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalYieldComputeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -32068,6 +32219,477 @@
           "provenance"
         ],
         "title": "RentVsBuyResponse"
+      },
+      "RentalAssetResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "owner_id": {
+            "type": "string",
+            "title": "Owner Id"
+          },
+          "lease_status": {
+            "type": "string",
+            "title": "Lease Status"
+          },
+          "tenant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Name"
+          },
+          "tenant_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Email"
+          },
+          "lease_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Start Date"
+          },
+          "lease_end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease End Date"
+          },
+          "annual_rent": {
+            "type": "number",
+            "title": "Annual Rent"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "security_deposit_amount": {
+            "type": "number",
+            "title": "Security Deposit Amount"
+          },
+          "security_deposit_status": {
+            "type": "string",
+            "title": "Security Deposit Status"
+          },
+          "registration_authority_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Authority Ref"
+          },
+          "annual_hoa_maintenance": {
+            "type": "number",
+            "title": "Annual Hoa Maintenance"
+          },
+          "annual_property_insurance": {
+            "type": "number",
+            "title": "Annual Property Insurance"
+          },
+          "property_management_fee": {
+            "type": "number",
+            "title": "Property Management Fee"
+          },
+          "withholding_tax_pct": {
+            "type": "number",
+            "title": "Withholding Tax Pct"
+          },
+          "gross_yield_pct": {
+            "type": "number",
+            "title": "Gross Yield Pct"
+          },
+          "net_yield_pct": {
+            "type": "number",
+            "title": "Net Yield Pct"
+          },
+          "net_annual_income": {
+            "type": "number",
+            "title": "Net Annual Income"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Teyrano records tenancy agreements, yield estimates, and security deposit escrow statuses as a technology platform. Teyrano does not manage properties, collect tenant rents, or hold customer funds. All statutory tax figures (such as Indian Section 195 TDS) are estimates."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "owner_id",
+          "lease_status",
+          "annual_rent",
+          "currency",
+          "security_deposit_amount",
+          "security_deposit_status",
+          "annual_hoa_maintenance",
+          "annual_property_insurance",
+          "property_management_fee",
+          "withholding_tax_pct",
+          "gross_yield_pct",
+          "net_yield_pct",
+          "net_annual_income",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RentalAssetResponse"
+      },
+      "RentalAssetUpdateRequest": {
+        "properties": {
+          "lease_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Status",
+            "description": "vacant, active_lease, renewal_pending, expired"
+          },
+          "tenant_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Name"
+          },
+          "tenant_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Email"
+          },
+          "lease_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Start Date"
+          },
+          "lease_end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease End Date"
+          },
+          "annual_rent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Rent"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "security_deposit_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Deposit Amount"
+          },
+          "security_deposit_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Deposit Status",
+            "description": "held_in_escrow, direct_deposit, refunded"
+          },
+          "registration_authority_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Authority Ref",
+            "description": "Ejari certificate # or registered rent agreement ref"
+          },
+          "annual_hoa_maintenance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Hoa Maintenance"
+          },
+          "annual_property_insurance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Property Insurance"
+          },
+          "property_management_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Management Fee"
+          },
+          "withholding_tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withholding Tax Pct",
+            "description": "e.g. 31.2 for India NRI TDS Section 195"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "RentalAssetUpdateRequest"
+      },
+      "RentalYieldComputeRequest": {
+        "properties": {
+          "annual_rent": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Annual Rent"
+          },
+          "acquisition_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Acquisition Price"
+          },
+          "annual_hoa_maintenance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Annual Hoa Maintenance",
+            "default": 0.0
+          },
+          "annual_property_insurance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Annual Property Insurance",
+            "default": 0.0
+          },
+          "property_management_fee": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Property Management Fee",
+            "default": 0.0
+          },
+          "withholding_tax_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Withholding Tax Pct",
+            "default": 0.0
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "default": "AED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "annual_rent",
+          "acquisition_price"
+        ],
+        "title": "RentalYieldComputeRequest"
+      },
+      "RentalYieldComputeResponse": {
+        "properties": {
+          "annual_rent": {
+            "type": "number",
+            "title": "Annual Rent"
+          },
+          "acquisition_price": {
+            "type": "number",
+            "title": "Acquisition Price"
+          },
+          "total_operating_expenses": {
+            "type": "number",
+            "title": "Total Operating Expenses"
+          },
+          "withholding_tax_amount": {
+            "type": "number",
+            "title": "Withholding Tax Amount"
+          },
+          "net_annual_income": {
+            "type": "number",
+            "title": "Net Annual Income"
+          },
+          "gross_yield_pct": {
+            "type": "number",
+            "title": "Gross Yield Pct"
+          },
+          "net_yield_pct": {
+            "type": "number",
+            "title": "Net Yield Pct"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "tax_rule_notice": {
+            "type": "string",
+            "title": "Tax Rule Notice"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "annual_rent",
+          "acquisition_price",
+          "total_operating_expenses",
+          "withholding_tax_amount",
+          "net_annual_income",
+          "gross_yield_pct",
+          "net_yield_pct",
+          "currency",
+          "tax_rule_notice",
+          "disclaimer"
+        ],
+        "title": "RentalYieldComputeResponse"
       },
       "ReportCreate": {
         "properties": {

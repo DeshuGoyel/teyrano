@@ -24,6 +24,7 @@ import {
   Key,
   Gauge,
   Zap,
+  TrendingUp,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -32,6 +33,7 @@ import {
   ClosingDeedExecutionResponse,
   PossessionHandoverResponse,
   PossessionSnagItem,
+  RentalAssetRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -192,7 +194,7 @@ function formatDateTime(value?: string | null): string {
 
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
-  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession'>('escrow');
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management'>('escrow');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -269,6 +271,27 @@ export const DealRoomView: React.FC = () => {
   const [keyHandoverBusy, setKeyHandoverBusy] = useState(false);
   const [keyNotesInput, setKeyNotesInput] = useState('');
   const [keyTokenInput, setKeyTokenInput] = useState('');
+
+  // Post-Closing Rental Yield & NRI Asset Desk state (S47)
+  const [rentalAsset, setRentalAsset] = useState<RentalAssetRecord | null>(null);
+  const [rentalLoading, setRentalLoading] = useState(false);
+  const [rentalError, setRentalError] = useState<string | null>(null);
+  const [showLeaseModal, setShowLeaseModal] = useState(false);
+  const [leaseStatusInput, setLeaseStatusInput] = useState('active_lease');
+  const [tenantNameInput, setTenantNameInput] = useState('');
+  const [tenantEmailInput, setTenantEmailInput] = useState('');
+  const [leaseStartInput, setLeaseStartInput] = useState('');
+  const [leaseEndInput, setLeaseEndInput] = useState('');
+  const [annualRentInput, setAnnualRentInput] = useState<number>(0);
+  const [securityDepositInput, setSecurityDepositInput] = useState<number>(0);
+  const [depositStatusInput, setDepositStatusInput] = useState('held_in_escrow');
+  const [regAuthRefInput, setRegAuthRefInput] = useState('');
+  const [annualHoaInput, setAnnualHoaInput] = useState<number>(0);
+  const [annualInsuranceInput, setAnnualInsuranceInput] = useState<number>(0);
+  const [pmFeeInput, setPmFeeInput] = useState<number>(0);
+  const [withholdingTaxPctInput, setWithholdingTaxPctInput] = useState<number>(0);
+  const [rentalSubmitting, setRentalSubmitting] = useState(false);
+  const [rentalUpdateError, setRentalUpdateError] = useState<string | null>(null);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -624,6 +647,71 @@ export const DealRoomView: React.FC = () => {
     }
   }
 
+  // Load rental asset record for selected room (S47)
+  const loadRentalAsset = useCallback(async (roomId: string) => {
+    setRentalLoading(true);
+    setRentalError(null);
+    try {
+      const data = await api.getRentalAsset(roomId);
+      setRentalAsset(data);
+      if (data) {
+        setLeaseStatusInput(data.lease_status || 'vacant');
+        setTenantNameInput(data.tenant_name || '');
+        setTenantEmailInput(data.tenant_email || '');
+        setLeaseStartInput(data.lease_start_date || '');
+        setLeaseEndInput(data.lease_end_date || '');
+        setAnnualRentInput(data.annual_rent || 0);
+        setSecurityDepositInput(data.security_deposit_amount || 0);
+        setDepositStatusInput(data.security_deposit_status || 'held_in_escrow');
+        setRegAuthRefInput(data.registration_authority_ref || '');
+        setAnnualHoaInput(data.annual_hoa_maintenance || 0);
+        setAnnualInsuranceInput(data.annual_property_insurance || 0);
+        setPmFeeInput(data.property_management_fee || 0);
+        setWithholdingTaxPctInput(data.withholding_tax_pct || 0);
+      }
+    } catch (err) {
+      setRentalError(errorMessage(err, 'Could not load rental asset management record.'));
+    } finally {
+      setRentalLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadRentalAsset(selectedId);
+    }
+  }, [selectedId, loadRentalAsset]);
+
+  async function handleUpdateRentalAsset(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || rentalSubmitting) return;
+    setRentalSubmitting(true);
+    setRentalUpdateError(null);
+    try {
+      const updated = await api.updateRentalAsset(selectedId, {
+        lease_status: leaseStatusInput,
+        tenant_name: tenantNameInput.trim() || undefined,
+        tenant_email: tenantEmailInput.trim() || undefined,
+        lease_start_date: leaseStartInput || undefined,
+        lease_end_date: leaseEndInput || undefined,
+        annual_rent: Number(annualRentInput),
+        security_deposit_amount: Number(securityDepositInput),
+        security_deposit_status: depositStatusInput,
+        registration_authority_ref: regAuthRefInput.trim() || undefined,
+        annual_hoa_maintenance: Number(annualHoaInput),
+        annual_property_insurance: Number(annualInsuranceInput),
+        property_management_fee: Number(pmFeeInput),
+        withholding_tax_pct: Number(withholdingTaxPctInput),
+      });
+      setRentalAsset(updated);
+      setShowLeaseModal(false);
+    } catch (err) {
+      setRentalUpdateError(errorMessage(err, 'Failed to update rental asset record.'));
+    } finally {
+      setRentalSubmitting(false);
+    }
+  }
+
   async function handleAttestMilestone(milestoneKey: string, partnerRef?: string, notes?: string) {
     if (!selectedId || attestBusy) return;
     setAttestBusy(true);
@@ -900,6 +988,18 @@ export const DealRoomView: React.FC = () => {
             >
               <Key className="w-3.5 h-3.5" />
               <span>Possession &amp; Handover Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('asset_management')}
+              aria-label="Rental Yield & Asset Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'asset_management'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>Rental Yield &amp; Asset Desk</span>
             </button>
           </>
         )}
@@ -2591,6 +2691,219 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
+      {/* -------------------- TAB 9: RENTAL YIELD & NRI ASSET DESK (S47) -------------------- */}
+      {activeTab === 'asset_management' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Post-Closing Rental Yield &amp; NRI Asset Management Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Tenancy lease tracking, cross-border NRI tax withholding estimates, and net annual yield calculations.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`text-xs px-2.5 py-1 rounded-lg font-semibold ${
+                  rentalAsset?.lease_status === 'active_lease'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : rentalAsset?.lease_status === 'renewal_pending'
+                    ? 'bg-[#FDF2E2] text-[#8C6D1F]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {rentalAsset ? humanize(rentalAsset.lease_status) : 'Vacant'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadRentalAsset(selectedId)}
+                aria-label="Refresh rental asset desk"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${rentalLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {rentalError && (
+            <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{rentalError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Notice */}
+          <div className="p-3.5 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {rentalAsset?.disclaimer ||
+                'Teyrano is a technology platform and does not manage properties, collect tenant rents, or hold security deposits. All yields and tax deductions (such as Indian Section 195 TDS) are estimates for cross-border planning.'}
+            </p>
+          </div>
+
+          {rentalLoading && !rentalAsset ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-5 h-5 text-[#0E7A55] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading rental asset management desk...</p>
+            </div>
+          ) : rentalAsset ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Tenancy & Lease Details */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
+                    <div className="flex items-center space-x-2">
+                      <FileCheck className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-xs text-[#1D1F1E]">Tenancy &amp; Lease Record</h4>
+                    </div>
+                    <span className="text-xs font-mono text-[#5C615D] bg-[#F7F6F3] px-2 py-0.5 rounded">
+                      {rentalAsset.registration_authority_ref || 'Unregistered'}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Tenant:</span>
+                      <span className="font-semibold text-[#1D1F1E]">
+                        {rentalAsset.tenant_name || 'Vacant / No Tenant'}
+                      </span>
+                    </div>
+                    {rentalAsset.tenant_email && (
+                      <div className="flex justify-between">
+                        <span className="text-[#5C615D]">Contact:</span>
+                        <span className="font-medium text-[#4A4F4C]">{rentalAsset.tenant_email}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Lease Period:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {rentalAsset.lease_start_date ? formatDate(rentalAsset.lease_start_date) : '—'} to{' '}
+                        {rentalAsset.lease_end_date ? formatDate(rentalAsset.lease_end_date) : '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Annual Rent:</span>
+                      <span className="font-bold text-[#0E7A55]">
+                        {formatMoney(rentalAsset.annual_rent, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Security Deposit:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.security_deposit_amount, rentalAsset.currency)} ({humanize(rentalAsset.security_deposit_status)})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowLeaseModal(true)}
+                  aria-label="Update Lease Terms"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>Update Lease Terms</span>
+                </button>
+              </div>
+
+              {/* Card 2: Operating Expenses & NRI Withholding Tax */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <Calculator className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Operating Costs &amp; NRI Tax</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">HOA / Maintenance:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.annual_hoa_maintenance, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Property Insurance:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.annual_property_insurance, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Management Fee:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.property_management_fee, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Withholding Tax (TDS):</span>
+                      <span className="font-bold text-[#C03A2B]">{rentalAsset.withholding_tax_pct}%</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D] space-y-1">
+                    <p className="font-semibold text-[#1D1F1E]">Statutory NRI Rule (Sec 195):</p>
+                    <p>
+                      Indian rental income remitted to non-residents is subject to 31.2% TDS at source unless lower deduction certificate Form 13 is obtained.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-[#5C615D] pt-2 border-t border-[#E8E6E1]">
+                  Total Annual Deductions: {formatMoney(rentalAsset.annual_hoa_maintenance + rentalAsset.annual_property_insurance + rentalAsset.property_management_fee + (rentalAsset.annual_rent * rentalAsset.withholding_tax_pct / 100), rentalAsset.currency)}
+                </div>
+              </div>
+
+              {/* Card 3: Financial Yield & Net Cashflow */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <TrendingUp className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Yield Metrics &amp; Cashflow</h4>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+                    <div className="p-2.5 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6]">
+                      <span className="text-[11px] text-[#0A6346] block font-medium">Gross Yield</span>
+                      <span className="text-lg font-bold text-[#0A6346]">
+                        {rentalAsset.gross_yield_pct.toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                      <span className="text-[11px] text-[#5C615D] block font-medium">Net Yield</span>
+                      <span className="text-lg font-bold text-[#1D1F1E]">
+                        {rentalAsset.net_yield_pct.toFixed(2)}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#5C615D]">Net Annual Income:</span>
+                      <span className="font-bold text-[#0E7A55] text-sm">
+                        {formatMoney(rentalAsset.net_annual_income, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#5C615D]">Est. Monthly Cashflow:</span>
+                      <span className="font-semibold text-[#1D1F1E]">
+                        {formatMoney(Math.round(rentalAsset.net_annual_income / 12), rentalAsset.currency)} / mo
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Yields are calculated based on acquisition price recorded in the deal room.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No rental asset record initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Counter Offer Modal */}
       {showCounterModal && counterTargetOffer && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3193,6 +3506,238 @@ export const DealRoomView: React.FC = () => {
                   className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
                 >
                   {utilitySubmitting ? 'Saving...' : 'Save Meter Readings'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Update Rental Lease & Expenses Modal (S47) */}
+      {showLeaseModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <TrendingUp className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Update Lease Terms &amp; NRI Expenses</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLeaseModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {rentalUpdateError && (
+              <div className="p-2.5 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B]">
+                {rentalUpdateError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateRentalAsset} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Lease Status
+                  </label>
+                  <select
+                    value={leaseStatusInput}
+                    onChange={(e) => setLeaseStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="vacant">Vacant</option>
+                    <option value="active_lease">Active Lease</option>
+                    <option value="renewal_pending">Renewal Pending</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Registration Authority Ref (Ejari / Reg)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. EJARI-2026-9921"
+                    value={regAuthRefInput}
+                    onChange={(e) => setRegAuthRefInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Tenant Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    value={tenantNameInput}
+                    onChange={(e) => setTenantNameInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Tenant Email
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="tenant@example.com"
+                    value={tenantEmailInput}
+                    onChange={(e) => setTenantEmailInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Lease Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={leaseStartInput}
+                    onChange={(e) => setLeaseStartInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Lease End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={leaseEndInput}
+                    onChange={(e) => setLeaseEndInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Annual Rent ({rentalAsset?.currency || 'INR'}) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={annualRentInput}
+                    onChange={(e) => setAnnualRentInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Security Deposit Amount
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={securityDepositInput}
+                    onChange={(e) => setSecurityDepositInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Security Deposit Status
+                  </label>
+                  <select
+                    value={depositStatusInput}
+                    onChange={(e) => setDepositStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="held_in_escrow">Held in Licensed Escrow</option>
+                    <option value="direct_deposit">Direct Landlord Deposit</option>
+                    <option value="refunded">Refunded / Released</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Withholding Tax Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={withholdingTaxPctInput}
+                    onChange={(e) => setWithholdingTaxPctInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Annual HOA Fee
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={annualHoaInput}
+                    onChange={(e) => setAnnualHoaInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Annual Insurance
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={annualInsuranceInput}
+                    onChange={(e) => setAnnualInsuranceInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Management Fee
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={pmFeeInput}
+                    onChange={(e) => setPmFeeInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowLeaseModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={rentalSubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {rentalSubmitting ? 'Saving...' : 'Save Lease Terms'}
                 </button>
               </div>
             </form>

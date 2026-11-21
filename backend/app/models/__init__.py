@@ -223,9 +223,12 @@ __all__ = [
     # Possession Handover (S46)
     "PossessionHandover",
     "PossessionSnagItem",
+    # Post-Closing Rental Asset Management & Yield Desk (S47)
+    "RentalAssetRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
 from app.models.possession_handover import PossessionHandover, PossessionSnagItem
+from app.models.asset_management import RentalAssetRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

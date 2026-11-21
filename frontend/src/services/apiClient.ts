@@ -74,6 +74,10 @@ import {
   UpdateSnagStatusRequest,
   RecordMeterReadingRequest,
   AcknowledgeKeyHandoverRequest,
+  RentalAssetRecord,
+  RentalAssetUpdateRequest,
+  RentalYieldComputeRequest,
+  RentalYieldComputeResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1028,6 +1032,33 @@ class ApiClient {
    */
   async acknowledgePossessionKeys(dealRoomId: string, payload: AcknowledgeKeyHandoverRequest): Promise<PossessionHandoverResponse> {
     return await this.request<PossessionHandoverResponse>(`/deals/rooms/${dealRoomId}/possession-handover/acknowledge-keys`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S47: Retrieve post-closing rental asset management record & yield stats.
+   */
+  async getRentalAsset(dealRoomId: string): Promise<RentalAssetRecord> {
+    return await this.request<RentalAssetRecord>(`/deals/rooms/${dealRoomId}/asset-management`);
+  }
+
+  /**
+   * Slice S47: Update lease terms, tenant information, or operating costs.
+   */
+  async updateRentalAsset(dealRoomId: string, payload: RentalAssetUpdateRequest): Promise<RentalAssetRecord> {
+    return await this.request<RentalAssetRecord>(`/deals/rooms/${dealRoomId}/asset-management`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S47: Compute non-resident rental yield projection and statutory withholding tax.
+   */
+  async computeRentalYield(payload: RentalYieldComputeRequest): Promise<RentalYieldComputeResponse> {
+    return await this.request<RentalYieldComputeResponse>('/deals/rooms/asset-management/compute-yield', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

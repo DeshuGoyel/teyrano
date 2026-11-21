@@ -1090,6 +1090,80 @@ export interface AcknowledgeKeyHandoverRequest {
   inspection_notes?: string;
 }
 
+// -----------------------------
+// Post-Closing Rental Yield & NRI Asset Management Desk (S47)
+// -----------------------------
+
+export interface RentalAssetRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  lease_status: 'vacant' | 'active_lease' | 'renewal_pending' | 'expired' | string;
+  tenant_name?: string | null;
+  tenant_email?: string | null;
+  lease_start_date?: string | null;
+  lease_end_date?: string | null;
+  annual_rent: number;
+  currency: string;
+  security_deposit_amount: number;
+  security_deposit_status: 'held_in_escrow' | 'direct_deposit' | 'refunded' | string;
+  registration_authority_ref?: string | null;
+  annual_hoa_maintenance: number;
+  annual_property_insurance: number;
+  property_management_fee: number;
+  withholding_tax_pct: number;
+  gross_yield_pct: number;
+  net_yield_pct: number;
+  net_annual_income: number;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  disclaimer: string;
+}
+
+export interface RentalAssetUpdateRequest {
+  lease_status?: string;
+  tenant_name?: string;
+  tenant_email?: string;
+  lease_start_date?: string;
+  lease_end_date?: string;
+  annual_rent?: number;
+  currency?: string;
+  security_deposit_amount?: number;
+  security_deposit_status?: string;
+  registration_authority_ref?: string;
+  annual_hoa_maintenance?: number;
+  annual_property_insurance?: number;
+  property_management_fee?: number;
+  withholding_tax_pct?: number;
+  notes?: string;
+}
+
+export interface RentalYieldComputeRequest {
+  annual_rent: number;
+  acquisition_price: number;
+  annual_hoa_maintenance?: number;
+  annual_property_insurance?: number;
+  property_management_fee?: number;
+  withholding_tax_pct?: number;
+  currency?: string;
+}
+
+export interface RentalYieldComputeResponse {
+  annual_rent: number;
+  acquisition_price: number;
+  total_operating_expenses: number;
+  withholding_tax_amount: number;
+  net_annual_income: number;
+  gross_yield_pct: number;
+  net_yield_pct: number;
+  currency: string;
+  tax_rule_notice: string;
+  disclaimer: string;
+}
+
+
 
 
 
