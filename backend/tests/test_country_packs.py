@@ -117,3 +117,49 @@ async def test_valuation_flows_state_into_pack(async_client: AsyncClient):
     aic = res.json()["all_in_cost"]
     assert aic["state_code"] == "MH"
     assert aic["currency"] == "INR"
+
+
+# ---------------------------------------------------------------------------
+# AE (Dubai) and GB (England SDLT) sourced reference packs
+# ---------------------------------------------------------------------------
+
+def test_dubai_pack_uses_dld_transfer_fee_and_flat_fees():
+    pack = cp.resolve_pack("AE")
+    assert pack.currency == "AED"
+    assert pack.stamp_duty_rate == 0.04          # DLD transfer fee 4%
+    assert pack.gst_rate == 0.0                  # no VAT on residential sale
+    assert pack.tds_rate == 0.0
+    assert pack.legal_fee == 0.0                 # legal fees not included, noted
+    # trustee AED 4,000 + title deed 250 + map 225 + knowledge/innovation 20
+    out = cp.build_all_in_cost(500_000.0, pack, cp.STAGE_READY)
+    assert out["stamp_duty"] == 20_000.0
+    assert out["registration_fee"] == 0.0
+    assert out["gst"] == 0.0 and out["tds"] == 0.0
+    assert any("trustee" in note.lower() for note in out["breakdown_notes"])
+
+
+def test_england_sdlt_is_banded_not_flat():
+    pack = cp.resolve_pack("GB")
+    assert pack.currency == "GBP"
+    assert pack.stamp_duty_bands is not None
+    build = cp.build_all_in_cost
+    # gov.uk worked example: £295,000 → £4,750 (0/2/5% bands).
+    assert build(295_000.0, pack)["stamp_duty"] == 4_750.0
+    # Band edges: £125,000 → 0; £125,001 → 2 paise-slice; £250,000 → £2,500;
+    # £925,000 → £21,250; £1.5m → £63,750; £1,500,001 → £63,750.12 (12% slice).
+    assert build(125_000.0, pack)["stamp_duty"] == 0.0
+    assert build(250_000.0, pack)["stamp_duty"] == 2_500.0
+    assert build(925_000.0, pack)["stamp_duty"] == 36_250.0
+    assert build(1_500_000.0, pack)["stamp_duty"] == 93_750.0
+    assert build(1_500_001.0, pack)["stamp_duty"] == 93_750.12
+
+
+def test_uk_alias_resolves_same_pack_as_gb():
+    assert cp.resolve_pack("UK").stamp_duty_bands == cp.resolve_pack("GB").stamp_duty_bands
+
+
+def test_surcharge_and_relief_concessions_not_auto_applied():
+    for code in ("GB", "AE"):
+        out = cp.build_all_in_cost(1_000_000.0, cp.resolve_pack(code))
+        assert any("not auto-applied" in note or "NOT included" in note
+                   for note in out["breakdown_notes"])

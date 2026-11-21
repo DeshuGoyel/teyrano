@@ -50,6 +50,10 @@ class ChargePack:
     legal_fee: float                # reference flat (title search + EC review)
     society_transfer_fee: float     # reference flat (society NOC / transfer)
     provenance: List[str] = field(default_factory=list)
+    # Optional progressive schedule: ((upper_bound_or_None, rate), ...). When
+    # present, stamp duty is computed band-by-band (e.g. England SDLT) instead
+    # of price * stamp_duty_rate.
+    stamp_duty_bands: Optional[tuple] = None
 
 
 # India: state-wise reference stamp & registration (single-source budget figures,
@@ -90,7 +94,35 @@ _BROKER_RATE = 0.01
 _LOAN_PROCESSING_RATE = 0.005
 _INTERIORS_RATE = 0.04
 
-_CURRENCY_BY_COUNTRY = {"IN": INR, "AE": "AED", "UK": "GBP", "SG": "SGD", "US": "USD"}
+_CURRENCY_BY_COUNTRY = {"IN": INR, "AE": "AED", "UK": "GBP", "GB": "GBP", "SG": "SGD", "US": "USD"}
+
+# England & Northern Ireland SDLT, standard residential rates (single property).
+# Source: GOV.UK "Stamp Duty Land Tax: Residential property rates"
+# (https://www.gov.uk/stamp-duty-land-tax/residential-property-rates), checked
+# 2026-11-21: 0% to £125k, 2% to £250k, 5% to £925k, 10% to £1.5m, 12% above.
+# NOT auto-applied here: +5% additional-dwellings surcharge and the 2%
+# non-UK-resident surcharge (buyer-status dependent, like the IN women concession).
+_GB_SDLT_BANDS = (
+    (125_000.0, 0.0),
+    (250_000.0, 0.02),
+    (925_000.0, 0.05),
+    (1_500_000.0, 0.10),
+    (None, 0.12),
+)
+
+# Dubai (AE) reference fees. Source: Dubai Land Department "Property Sale
+# Registration" (https://dubailand.gov.ae/en/eservices/property-sale-registration)
+# and Executive Council Resolution No. 30 of 2013, checked 2026-11-21:
+# 4% of sale value registration fee (legally split 2% seller / 2% buyer unless
+# agreed otherwise; in practice buyers commonly pay the full 4%); registration
+# trustee/service-partner fee AED 4,000 + VAT (sale value >= AED 500,000; AED
+# 2,000 + VAT below); title deed AED 250; unified map AED 225; knowledge +
+# innovation fees AED 20. No stamp duty and no buyer withholding tax exist in
+# UAE residential transfers; VAT (5%) applies to services only.
+_AE_TRUSTEE_FEE = 4_000.0       # >= AED 500k tier; AED 2,000 below
+_AE_TITLE_DEED_FEE = 250.0
+_AE_MAP_FEE = 225.0
+_AE_KNOWLEDGE_INNOVATION = 20.0
 
 
 def _normalize_state(state_code: Optional[str]) -> Optional[str]:
@@ -109,7 +141,7 @@ def resolve_pack(country_code: Optional[str], state_code: Optional[str] = None) 
     country = (country_code or "").strip().upper()
     state = _normalize_state(state_code)
     currency = _CURRENCY_BY_COUNTRY.get(country, "USD")
-    if country != "IN":
+    if country not in ("IN", "AE", "GB", "UK"):
         raise UnsupportedChargeRules("We don't have verified acquisition-cost rules for this country yet.")
 
     if country == "IN":
@@ -128,6 +160,64 @@ def resolve_pack(country_code: Optional[str], state_code: Optional[str] = None) 
             ],
         )
 
+    if country == "AE":
+        return ChargePack(
+            country_code="AE", state_code=None, currency="AED",
+            stamp_duty_rate=0.04, registration_rate=0.0, registration_cap=None,
+            gst_rate=0.0, tds_rate=0.0, tds_threshold=None,
+            legal_fee=0.0, society_transfer_fee=round(
+                _AE_TRUSTEE_FEE + _AE_TITLE_DEED_FEE + _AE_MAP_FEE + _AE_KNOWLEDGE_INNOVATION, 2),
+            provenance=[
+                "Dubai Land Department transfer/registration fee 4% of sale value "
+                "(legally split 2% seller / 2% buyer unless agreed otherwise; buyers "
+                "commonly pay the full 4%) — dubailand.gov.ae Property Sale Registration "
+                "and Executive Council Resolution No. 30 of 2013; checked 2026-11-21.",
+                "Flat fees bundled under other charges: DLD trustee/service-partner fee "
+                "AED 4,000 + VAT for sale value >= AED 500,000 (AED 2,000 + VAT below), "
+                "title deed AED 250, unified map AED 225, knowledge + innovation AED 20.",
+                "No UAE stamp duty and no buyer withholding tax on residential transfers; "
+                "VAT 5% applies to services only, not the property price.",
+                "Legal/conveyancing fees NOT included — obtain local quotes. Mortgage "
+                "registration (0.25% of loan + AED 290), if any, NOT included.",
+                "Estimate — verify before paying.",
+            ],
+        )
+
+    # GB / UK — England & Northern Ireland SDLT (Scotland/Wales have devolved taxes).
+    return ChargePack(
+        country_code="GB", state_code=None, currency="GBP",
+        stamp_duty_rate=0.0, stamp_duty_bands=_GB_SDLT_BANDS,
+        registration_rate=0.0, registration_cap=None,
+        gst_rate=0.0, tds_rate=0.0, tds_threshold=None,
+        legal_fee=0.0, society_transfer_fee=0.0,
+        provenance=[
+            "England & Northern Ireland SDLT standard residential rates (single "
+            "property), banded: 0% to £125,000, 2% £125,001–£250,000, 5% to "
+            "£925,000, 10% to £1.5m, 12% above — GOV.UK SDLT residential rates, "
+            "checked 2026-11-21.",
+            "NOT auto-applied (buyer-status dependent): +5% higher rates for "
+            "additional dwellings; +2% non-UK-resident surcharge; first-time-buyer "
+            "reliefs.",
+            "HM Land Registry registration fee and conveyancing/legal fees NOT "
+            "included — obtain quotes. Scotland (LBTT) and Wales (LTT) have "
+            "different devolved rates.",
+            "Estimate — verify before paying.",
+        ],
+    )
+
+
+def _banded_stamp_duty(price: float, bands: tuple) -> float:
+    """Progressive band calculation: each band's rate applies only to the slice
+    of the price inside that band."""
+    tax = 0.0
+    lower = 0.0
+    for upper, rate in bands:
+        upper_amount = float("inf") if upper is None else float(upper)
+        if price > lower:
+            tax += (min(price, upper_amount) - lower) * rate
+        lower = upper_amount
+    return tax
+
 def _cap(amount: float, cap: Optional[float]) -> float:
     return min(amount, cap) if cap is not None else amount
 
@@ -141,7 +231,18 @@ def build_all_in_cost(
     if stage not in CONSTRUCTION_STAGES:
         stage = STAGE_READY
 
-    stamp = round(price * pack.stamp_duty_rate, 2)
+    if pack.stamp_duty_bands:
+        stamp = round(_banded_stamp_duty(price, pack.stamp_duty_bands), 2)
+        stamp_note = (
+            f"Stamp duty: banded schedule for {pack.country_code}"
+            f"{(' / ' + pack.state_code) if pack.state_code else ''} (see provenance notes)."
+        )
+    else:
+        stamp = round(price * pack.stamp_duty_rate, 2)
+        stamp_note = (
+            f"Stamp duty @ {pack.stamp_duty_rate * 100:g}% of consideration "
+            f"({pack.country_code}{(' / ' + pack.state_code) if pack.state_code else ''})."
+        )
     registration = round(_cap(price * pack.registration_rate, pack.registration_cap), 2)
     gst = round(price * pack.gst_rate, 2) if stage == STAGE_UNDER_CONSTRUCTION else 0.0
     tds = round(price * pack.tds_rate, 2) if (
@@ -159,8 +260,7 @@ def build_all_in_cost(
     total = round(price + stamp + registration + gst + legal + broker + other, 2)
 
     notes = [
-        f"Stamp duty @ {pack.stamp_duty_rate * 100:g}% of consideration "
-        f"({pack.country_code}{(' / ' + pack.state_code) if pack.state_code else ''}).",
+        stamp_note,
         f"Registration @ {pack.registration_rate * 100:g}%"
         + (f", capped at {pack.currency:} {pack.registration_cap:,.0f}." if pack.registration_cap else "."),
     ]

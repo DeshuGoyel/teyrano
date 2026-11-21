@@ -91,12 +91,25 @@ async def test_saved_reads_and_notes_stop_disclosing_withdrawn_inventory(async_c
     assert notes.status_code == 404 and 'private withdrawn' not in notes.text
 
 
-@pytest.mark.parametrize('country', ['ZZ', 'AE', 'GB'])
+@pytest.mark.parametrize('country', ['ZZ', 'SG', 'US'])
 async def test_unknown_cost_rules_return_no_numeric_estimate(async_client, country):
     response = await async_client.post('/api/v1/ai/all-in-cost', params={'country_code': country, 'price': 10000000})
     assert response.status_code == 422, response.text
     assert response.json()['code'] == 'unsupported_charge_rules'
     assert 'stamp_duty' not in response.json() and 'total_cost' not in response.json()
+
+
+# AE (Dubai DLD 4%) and GB (England SDLT bands) now have sourced reference packs;
+# unsupported jurisdictions must still fail closed with no numbers.
+@pytest.mark.parametrize('country,expected_stamp', [('AE', 400_000.0), ('GB', 1_113_750.0)])
+async def test_ae_gb_sourced_packs_return_numbers(async_client, country, expected_stamp):
+    response = await async_client.post('/api/v1/ai/all-in-cost', params={'country_code': country, 'price': 10_000_000})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body['stamp_duty'] == expected_stamp
+    assert body['total_cost'] > 10_000_000
+    assert any('verify before paying' in note.lower() for note in body['breakdown_notes'])
+    assert any('not included' in note.lower() for note in body['breakdown_notes'])
 
 
 async def test_mock_provider_cannot_persist_executive_report(async_client, monkeypatch):
@@ -124,6 +137,11 @@ async def test_successful_provider_can_persist_report(async_client, monkeypatch)
 async def test_unsupported_market_inventory_remains_browsable_without_costs(async_client):
     from app.services.inventory import _all_in
     from app.models.property import Property
-    result = _all_in(Listing(asking_price=1000000, currency='AED'), Property(country_code='AE', state_province='Dubai'))
+    # Still-unsupported market: no sourced pack → no numbers, browse still works.
+    result = _all_in(Listing(asking_price=1000000, currency='SGD'), Property(country_code='SG'))
     assert result['total'] is None and result['tds_withheld'] is None
     assert result['lines'] == [] and result['provenance']
+    # AE now has a sourced reference pack: numbers flow with provenance.
+    dubai = _all_in(Listing(asking_price=1000000, currency='AED'), Property(country_code='AE', state_province='Dubai'))
+    assert dubai['total'] == 1_099_495.0 and dubai['tds_withheld'] == 0.0
+    assert dubai['lines'] and any('verify before paying' in p.lower() for p in dubai['provenance'])
