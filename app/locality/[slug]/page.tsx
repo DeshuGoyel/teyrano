@@ -12,8 +12,12 @@ import {
   getBhkPage,
   ratesSlug,
   type AreaPage,
-  type BhkPage,
 } from "@/lib/seo/areas";
+import {
+  allLongtailSlugs,
+  buildLongtailGuide,
+  getLongtailPage,
+} from "@/lib/seo/longtail";
 import type { SeoGuide } from "@/lib/seo/types";
 import { getGuide } from "@/lib/seo/content";
 import GuideCta from "@/components/GuideCta";
@@ -22,7 +26,9 @@ import WhatsAppShare from "@/components/WhatsAppShare";
 const siteUrl = "https://teyrano.com";
 
 export function generateStaticParams() {
-  return [...allAreaSlugs(), ...allBhkSlugs()].map((slug) => ({ slug }));
+  return [...allAreaSlugs(), ...allBhkSlugs(), ...allLongtailSlugs()].map(
+    (slug) => ({ slug }),
+  );
 }
 
 function isRates(slug: string) {
@@ -51,6 +57,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const bhkPage = getBhkPage(slug);
   if (bhkPage) return metaFor(buildBhkGuide(bhkPage));
+  const ltPage = getLongtailPage(slug);
+  if (ltPage) return metaFor(buildLongtailGuide(ltPage));
   const page = getAreaPage(slug);
   if (!page) return {};
   return metaFor(isRates(slug) ? buildRatesGuide(page) : buildLocalityGuide(page));
@@ -195,6 +203,13 @@ export default async function LocalityPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const ltPage = getLongtailPage(slug);
+  if (ltPage) {
+    return renderGuide(
+      buildLongtailGuide(ltPage),
+      localityLinkList(ltPage.city, ltPage.locality, [`/locality/${slug}`]),
+    );
+  }
   const bhkPage = getBhkPage(slug);
   if (bhkPage) {
     return renderGuide(
@@ -210,5 +225,3 @@ export default async function LocalityPage({
     localityLinkList(page.city, page.locality, [`/locality/${slug}`]),
   );
 }
-
-export type { BhkPage };

@@ -3,6 +3,7 @@ import { guides } from "@/lib/seo/content";
 import { allAreaSlugs, allBhkSlugs, allVsSlugs } from "@/lib/seo/areas";
 import { allProjectSlugs } from "@/lib/seo/projects";
 import { allBuilderSlugs } from "@/lib/seo/builders";
+import { allLongtailSlugs } from "@/lib/seo/longtail";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://teyrano.com";
 
@@ -68,6 +69,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.8,
     },
+    ...allLongtailSlugs().map((slug) => ({
+      url: `${siteUrl}/locality/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
     ...allVsSlugs().map((slug) => ({
       url: `${siteUrl}/compare-cities/${slug}`,
       lastModified: new Date(),
