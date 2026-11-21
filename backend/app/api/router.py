@@ -32,6 +32,7 @@ from app.api.v1 import (
     saved_homes,
     calculator,
     property_briefs,
+    payment_plans,
     viewings,
     moderation,
 )
@@ -86,6 +87,7 @@ api_router.include_router(saved_homes.router)
 api_router.include_router(calculator.router)
 # Property Briefs & Shared Assumptions
 api_router.include_router(property_briefs.router)
+api_router.include_router(payment_plans.router)
 # Human-gated Viewing Requests
 api_router.include_router(viewings.router)
 # Listing Trust & Moderation Queue

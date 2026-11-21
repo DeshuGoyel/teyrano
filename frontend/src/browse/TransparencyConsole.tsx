@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../services/apiClient';
 import type { AllInCostResponse } from '../types/apiResponses';
+import type { PaymentPlanRecord } from '../types/api';
 import { useBuyerAssumptions } from './BuyerAssumptionsContext';
 
 /** Transparency Console — every rupee, every check, one screen.
@@ -30,6 +31,57 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 function formatInr(amount: number | null | undefined, currency: string): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return '—';
   return `${currency} ${amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+}
+
+function SavedPlanStepper() {
+const [state, setState] = useState<LoadState>('loading');
+const [plans, setPlans] = useState<PaymentPlanRecord[] | null>(null);
+const [error, setError] = useState<string | null>(null);
+const [reloadToken, setReloadToken] = useState(0);
+
+useEffect(() => {
+  let cancelled = false;
+  setState('loading');
+  setError(null);
+  api.listPaymentPlans()
+    .then((rows) => { if (!cancelled) { setPlans(rows); setState('ready'); } })
+    .catch(() => { if (!cancelled) { setPlans(null); setState('error'); setError('Saved plans could not be loaded — no sample data is shown instead.'); } });
+  return () => { cancelled = true; };
+}, [reloadToken]);
+
+if (state === 'loading') return <p className="tc-note" role="status">Loading your saved plans…</p>;
+if (state === 'error') return <div role="alert" className="tc-note">{error} <button className="tc-button" type="button" onClick={() => setReloadToken((t) => t + 1)}>Retry</button></div>;
+if (!plans || plans.length === 0) return <p className="tc-note">No saved payment plan yet — create one in the Deal Room and it will appear here with its milestones.</p>;
+
+const toggle = async (plan: PaymentPlanRecord, milestoneId: string, paid: boolean, guard: number) => {
+  const updated = await api.markPlanMilestonePaid(plan.id, milestoneId, paid, guard);
+  setPlans((rows) => rows?.map((r) => (r.id === updated.id ? updated : r)) ?? rows);
+};
+
+return <ul className="tc-plan-list">
+  {plans.map((plan) => {
+    const paidCount = plan.milestones.filter((m) => m.paid).length;
+    return <li key={plan.id} className="tc-plan">
+      <p className="tc-plan-meta">Plan for listing {plan.listing_id.slice(0, 8)} · {plan.status} · {paidCount}/{plan.milestones.length} milestones done · record kept by you, not by us</p>
+      <ol className="tc-milestones">
+        {plan.milestones.map((m) => <li key={m.id} className={m.paid ? 'tc-step-paid' : undefined}>
+          <span className="tc-step-label">{m.sequence} · {m.label}</span>
+          <span className="tc-step-value">{m.percentage}% · {formatInr(Number(plan.total_price) * (Number(m.percentage) / 100), plan.currency)}</span>
+          <span className="tc-step-note">
+            {m.paid
+              ? `Recorded paid${m.paid_at ? ` on ${new Date(m.paid_at).toLocaleDateString()}` : ''}`
+              : `Due ${m.due_date ? new Date(m.due_date).toLocaleDateString() : '— no date set'}`}
+            <button className="tc-button tc-ghost" type="button"
+              onClick={() => { void toggle(plan, m.id, !m.paid, paidCount); }}>
+              {m.paid ? 'Mark unpaid' : 'Mark paid'}
+            </button>
+          </span>
+        </li>)}
+      </ol>
+      <p className="tc-caveat">A milestone here records what you plan — it is not a payment instruction and Teyrano never holds customer funds.</p>
+    </li>;
+  })}
+</ul>;
 }
 
 export function TransparencyConsole() {
@@ -78,6 +130,7 @@ export function TransparencyConsole() {
     return { upFront, loan, emi: Math.round(emi) };
   }, [cost, hasPrice, assumptions.downPaymentPercent, assumptions.annualInterestPercent, assumptions.loanTermYears]);
 
+  const tds = cost?.tds ?? null;
   const matrixRows: Array<{ label: string; amount: number | null | undefined; note?: string; strong?: boolean }> = cost ? [
     { label: 'Purchase price (as entered)', amount: cost.property_price },
     { label: 'Stamp duty', amount: cost.stamp_duty, note: 'Set by the state, not by us' },
@@ -89,7 +142,7 @@ export function TransparencyConsole() {
     { label: 'All-in total', amount: cost.total_cost, strong: true },
   ] : [];
 
-  const tds = cost?.tds ?? null;
+
 
   return <main className="tc-root" aria-labelledby="tc-heading">
     <p className="tc-eyebrow">Verified Property Ledger</p>
@@ -146,8 +199,7 @@ export function TransparencyConsole() {
       {cost.breakdown_notes.length > 0 && <ul className="tc-notes">{cost.breakdown_notes.map((note) => <li key={note}>{note}</li>)}</ul>}
       <p className="tc-caveat">Estimate — verify before paying. Rates change with each state budget; confirm with the local registrar.</p>
 
-      {financing && <div className="tc-stepper" aria-labelledby="tc-stepper-heading">        <h3 id="tc-stepper-heading">Payment milestones (from your inputs)</h3>
-        <ol className="tc-milestones">
+      {financing && <div className="tc-stepper" aria-labelledby="tc-stepper-heading">        <h3 id="tc-stepper-heading">Payment milestones (from your inputs)</h3>        <ol className="tc-milestones">
           <li><span className="tc-step-label">1 · Booking & up-front</span><span className="tc-step-value">{formatInr(financing.upFront, cost.currency)}</span><span className="tc-step-note">{assumptions.downPaymentPercent}% of the all-in total, per your assumption</span></li>
           <li><span className="tc-step-label">2 · Home loan</span><span className="tc-step-value">{formatInr(financing.loan, cost.currency)}</span><span className="tc-step-note">Remainder financed, subject to lender approval</span></li>
           <li><span className="tc-step-label">3 · Monthly EMI</span><span className="tc-step-value">{financing.emi === null ? 'Enter interest and term in the cost calculator' : `${formatInr(financing.emi, cost.currency)} / month`}</span><span className="tc-step-note">{financing.emi === null ? 'Lender terms are your inputs, not ours' : `Over ${assumptions.loanTermYears} years at ${assumptions.annualInterestPercent}% (your assumption)`}</span></li>
@@ -156,6 +208,11 @@ export function TransparencyConsole() {
       </div>}
       {!financing && <p className="tc-note">Payment milestones appear once you set your down-payment, interest and loan-term assumptions in the <a href="#/costs">Cost Calculator</a> — we don't invent a schedule for you.</p>}
     </section>}
+
+    <section className="tc-panel tc-plans" aria-labelledby="tc-plans-heading">
+      <h2 id="tc-plans-heading">Your saved payment plans</h2>
+      <SavedPlanStepper />
+    </section>
 
     <section className="tc-panel tc-absent" aria-labelledby="tc-absent-heading">
       <h2 id="tc-absent-heading">Checks we don't have data for yet</h2>

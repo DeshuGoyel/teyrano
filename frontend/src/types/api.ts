@@ -655,3 +655,26 @@ export interface ListingReportReview {
   action_taken?: string | null;
 }
 
+
+export interface PaymentPlanMilestone {
+  id: string;
+  sequence: number;
+  label: string;
+  percentage: number;
+  due_date?: string | null;
+  paid: boolean;
+  paid_at?: string | null;
+}
+
+export interface PaymentPlanRecord {
+  id: string;
+  listing_id: string;
+  created_by_user_id: string;
+  workspace_id: string;
+  total_price: number;
+  currency: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  milestones: PaymentPlanMilestone[];
+}

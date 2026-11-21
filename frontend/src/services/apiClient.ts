@@ -50,6 +50,7 @@ import {
   ListingReport,
   ListingReportCreate,
   ListingReportReview,
+  PaymentPlanRecord,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1041,6 +1042,20 @@ class ApiClient {
     if (stateCode) q.set('state_code', stateCode);
     if (construction) q.set('construction', construction);
     return await this.request<AllInCostResponse>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
+  }
+
+  // Buyer's own construction-linked payment plans (workspace-scoped, server-side)
+  async listPaymentPlans(listingId?: string): Promise<PaymentPlanRecord[]> {
+    const qs = listingId ? `?listing_id=${encodeURIComponent(listingId)}` : '';
+    return await this.request<PaymentPlanRecord[]>(`/payment-plans${qs}`);
+  }
+
+  async markPlanMilestonePaid(planId: string, milestoneId: string, paid: boolean, versionGuard: number): Promise<PaymentPlanRecord> {
+    return await this.request<PaymentPlanRecord>(`/payment-plans/${planId}/milestones/${milestoneId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paid, version_guard: versionGuard }),
+    });
   }
 
   // Public FX reference feed. The response carries its own `source` flag so a
