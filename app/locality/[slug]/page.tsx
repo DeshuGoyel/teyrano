@@ -3,11 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   allAreaSlugs,
+  allBhkSlugs,
+  bhkSlug,
+  buildBhkGuide,
   buildLocalityGuide,
   buildRatesGuide,
   getAreaPage,
+  getBhkPage,
   ratesSlug,
+  type AreaPage,
+  type BhkPage,
 } from "@/lib/seo/areas";
+import type { SeoGuide } from "@/lib/seo/types";
 import { getGuide } from "@/lib/seo/content";
 import GuideCta from "@/components/GuideCta";
 import WhatsAppShare from "@/components/WhatsAppShare";
@@ -15,22 +22,14 @@ import WhatsAppShare from "@/components/WhatsAppShare";
 const siteUrl = "https://teyrano.com";
 
 export function generateStaticParams() {
-  return allAreaSlugs().map((slug) => ({ slug }));
+  return [...allAreaSlugs(), ...allBhkSlugs()].map((slug) => ({ slug }));
 }
 
 function isRates(slug: string) {
   return slug.startsWith("property-rates-");
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const page = getAreaPage(slug);
-  if (!page) return {};
-  const guide = isRates(slug) ? buildRatesGuide(page) : buildLocalityGuide(page);
+function metaFor(guide: SeoGuide): Metadata {
   return {
     title: guide.title,
     description: guide.description,
@@ -44,19 +43,49 @@ export async function generateMetadata({
   };
 }
 
-export default async function LocalityPage({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
-}) {
+}): Promise<Metadata> {
   const { slug } = await params;
+  const bhkPage = getBhkPage(slug);
+  if (bhkPage) return metaFor(buildBhkGuide(bhkPage));
   const page = getAreaPage(slug);
-  if (!page) notFound();
-  const guide = isRates(slug) ? buildRatesGuide(page) : buildLocalityGuide(page);
-  const altSlug = isRates(slug)
-    ? page.slug.replace(/^property-rates-/, "property-in-")
-    : ratesSlug(page.city, page.locality);
+  if (!page) return {};
+  return metaFor(isRates(slug) ? buildRatesGuide(page) : buildLocalityGuide(page));
+}
 
+function localityLinkList(
+  city: AreaPage["city"],
+  locality: string,
+  exclude: string[],
+): { href: string; label: string }[] {
+  const links = [
+    {
+      href: `/locality/${localitySlugOf(city, locality)}`,
+      label: `Buying property in ${locality} — costs & title checks`,
+    },
+    {
+      href: `/locality/${ratesSlug(city, locality)}`,
+      label: `Property rates in ${locality} — price per sqft`,
+    },
+    ...([1, 2, 3] as const).map((n) => ({
+      href: `/locality/${bhkSlug(city, locality, n)}`,
+      label: `${n} BHK price in ${locality}`,
+    })),
+  ];
+  return links.filter((l) => !exclude.includes(l.href));
+}
+
+function localitySlugOf(city: AreaPage["city"], locality: string) {
+  return `property-in-${locality.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${city.key}`;
+}
+
+function renderGuide(
+  guide: SeoGuide,
+  localityLinks: { href: string; label: string }[],
+) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -139,15 +168,13 @@ export default async function LocalityPage({
         <nav aria-label="Related pages">
           <h2>Keep reading</h2>
           <ul>
-            <li>
-              <Link href={`/locality/${altSlug}`}>
-                {isRates(slug)
-                  ? `Buying property in ${page.locality} — costs & title checks`
-                  : `Property rates in ${page.locality} — price per sqft`}
-              </Link>
-            </li>
+            {localityLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href}>{l.label}</Link>
+              </li>
+            ))}
             {guide.related
-              .map((r) => (r.startsWith("property-") && !r.includes("/") ? null : getGuide(r)))
+              .map((r) => (r.includes("property-in-") || r.includes("property-rates-") ? null : getGuide(r)))
               .filter(Boolean)
               .map((g) => (
                 <li key={g!.slug}>
@@ -161,3 +188,27 @@ export default async function LocalityPage({
     </main>
   );
 }
+
+export default async function LocalityPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const bhkPage = getBhkPage(slug);
+  if (bhkPage) {
+    return renderGuide(
+      buildBhkGuide(bhkPage),
+      localityLinkList(bhkPage.city, bhkPage.locality, [`/locality/${slug}`]),
+    );
+  }
+  const page = getAreaPage(slug);
+  if (!page) notFound();
+  const guide = isRates(slug) ? buildRatesGuide(page) : buildLocalityGuide(page);
+  return renderGuide(
+    guide,
+    localityLinkList(page.city, page.locality, [`/locality/${slug}`]),
+  );
+}
+
+export type { BhkPage };

@@ -488,6 +488,120 @@ export function ratesSlug(city: CityCosts, locality: string): string {
   return `property-rates-${slugify(locality)}-${city.key}`;
 }
 
+export type BhkPage = AreaPage & { bhk: 1 | 2 | 3 };
+
+export function bhkSlug(city: CityCosts, locality: string, bhk: 1 | 2 | 3): string {
+  return `${bhk}bhk-in-${slugify(locality)}-${city.key}`;
+}
+
+const BHK_SQFT: Record<string, [number, number, number]> = {
+  india: [650, 1050, 1550],
+  dubai: [750, 1200, 1800],
+};
+
+export function allBhkSlugs(): string[] {
+  const out: string[] = [];
+  for (const city of CITIES) {
+    for (const [name] of city.localities) {
+      for (const n of [1, 2, 3] as const) out.push(bhkSlug(city, name, n));
+    }
+  }
+  return out;
+}
+
+export function getBhkPage(slug: string): BhkPage | undefined {
+  const m = slug.match(/^([123])bhk-in-(.+)-([a-z]+)$/);
+  if (!m) return undefined;
+  const bhk = Number(m[1]) as 1 | 2 | 3;
+  const city = getCity(m[3]);
+  if (!city) return undefined;
+  const row = city.localities.find(
+    ([name]) => slugify(name) === m[2],
+  );
+  if (!row) return undefined;
+  return { slug, city, locality: row[0], psf: [row[1], row[2]], bhk };
+}
+
+const EMI_RATE: Record<string, number> = { dubai: 0.045 / 12, india: 0.085 / 12 };
+
+function emi(principal: number, city: CityCosts, years = 20): number {
+  const r = city.key === "dubai" ? EMI_RATE.dubai : EMI_RATE.india;
+  const n = years * 12;
+  return Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+}
+
+export function buildBhkGuide(p: BhkPage): SeoGuide {
+  const { city, locality, psf, bhk } = p;
+  const isDubai = city.key === "dubai";
+  const area = BHK_SQFT[isDubai ? "dubai" : "india"][bhk - 1];
+  const label = isDubai ? `${bhk} BHK (${bhk}BR)` : `${bhk} BHK`;
+  const low = psf[0] * area;
+  const high = psf[1] * area;
+  const mid = (low + high) / 2;
+  const extra = (allInPct(city) / 100) * mid;
+  const loan = mid * 0.8;
+  const rent = (city.yieldPct / 100 / 12) * mid;
+  const localityBuy = localitySlug(city, locality);
+
+  return {
+    slug: p.slug,
+    keyword: `${bhk} bhk in ${locality}, ${city.name} price`,
+    title: `${label} Price in ${locality} ${city.name} (2026) — Cost, EMI & All-In`,
+    description: `${label} in ${locality}, ${city.name}: indicative ${money(city, low)}–${money(city, high)} (${area.toLocaleString()} sqft at ${money(city, psf[0])}–${money(city, psf[1])}/sqft), EMI on 80% loan, ~${allInPct(city)}% transfer charges and title checks.`,
+    h1: `${label} price in ${locality}, ${city.name} — what you actually pay (2026)`,
+    answer: `A ${label} of about ${area.toLocaleString()} sqft in ${locality} trades at ${money(city, low)}–${money(city, high)} (at ${money(city, psf[0])}–${money(city, psf[1])}/sqft). Add ~${allInPct(city)}% (${money(city, extra)} on a mid-priced unit) for stamp duty, registration and ${isDubai ? "agency and trustee fees" : "GST and society charges"}. With 20% down, the EMI on an 80% loan is roughly ${money(city, emi(loan, city))} a month.`,
+    sections: [
+      {
+        heading: `${label} price in ${locality}`,
+        body: `Typical ${label} size here is about ${area.toLocaleString()} sqft. At the indicative band of ${money(city, psf[0])}–${money(city, psf[1])} per sqft, expect ${money(city, low)}–${money(city, high)} — the spread comes from tower age, floor, view and builder. Benchmark the exact unit against recent registered transactions, not asking price.`,
+      },
+      {
+        heading: `All-in cost and EMI`,
+        body: `Above the price, budget ~${transferPct(city)}% transfer (${city.stampNote}; registration ${city.regPct}%${city.regCap ? ` capped at ${inr(city.regCap)}` : ""}) plus ~${city.otherPct}% for ${city.otherNote}. On a mid-priced ${label} that is ${money(city, extra)}. With 20% down payment, the EMI on an 80% loan of ${money(city, loan)} is about ${money(city, emi(loan, city))} a month (${isDubai ? "4.5%" : "8.5%"}, 20 years).`,
+      },
+      {
+        heading: `Rent vs buy for a ${label} in ${locality}`,
+        body: `The same home should rent for about ${money(city, rent)} a month at the indicative ${city.yieldPct}% gross yield. Buying with 20% down costs roughly ${money(city, emi(loan, city))} a month in EMI plus maintenance — so renting starts cheaper; buying wins on principal build-up and price growth. Run both with your own numbers.`,
+      },
+      {
+        heading: `Checks before you book a ${label} here`,
+        body: isDubai
+          ? `Verify the title deed and RERA project status on Dubai REST, the escrow account for off-plan, the developer NOC on resale, and service-charge history for the tower.`
+          : `Encumbrance certificate for the survey number, RERA registration and sanctioned plan for the project, bank-lien/NOC check on the unit, and the building's occupancy certificate — all before the booking amount.`,
+      },
+    ],
+    stats: [
+      { label: `${label} size (typical)`, value: `~${area.toLocaleString()} sqft` },
+      { label: "Price band", value: `${money(city, low)}–${money(city, high)}` },
+      { label: "EMI (80% loan, 20y)", value: `~${money(city, emi(loan, city))}/mo` },
+      { label: "All-in above price", value: `~${allInPct(city)}%` },
+    ],
+    faqs: [
+      {
+        q: `What is the price of a ${bhk} BHK in ${locality}?`,
+        a: `About ${money(city, low)}–${money(city, high)} for a typical ${area.toLocaleString()} sqft unit, at indicative rates of ${money(city, psf[0])}–${money(city, psf[1])}/sqft. Verify the specific project against recent registered transactions.`,
+      },
+      {
+        q: `What is the EMI for a ${label} in ${locality}?`,
+        a: `On 20% down and an 80% loan (${money(city, loan)} on a mid-priced unit) at ${isDubai ? "4.5%" : "8.5%"} for 20 years, roughly ${money(city, emi(loan, city))} a month. Add maintenance and ${isDubai ? "service charges" : "society charges"}.`,
+      },
+      {
+        q: `How much extra cash do I need above the ${label} price?`,
+        a: `~${allInPct(city)}% above price — ${money(city, extra)} on a mid-priced unit: ${city.stampPct}% stamp duty, ${city.regPct}% registration, ${city.otherNote}.`,
+      },
+      {
+        q: `Is a ${label} in ${locality} good for rent?`,
+        a: `Indicative gross yield is ${city.yieldPct}% — about ${money(city, rent)} a month rent on a mid-priced unit. Net yield is lower after charges; compare with the locality average before deciding.`,
+      },
+    ],
+    related: [
+      localityBuy,
+      ratesSlug(city, locality),
+      bhk === 3 ? bhkSlug(city, locality, 2) : bhkSlug(city, locality, 3),
+    ],
+  };
+}
+
 export function getAreaPage(slug: string): AreaPage | undefined {
   const isRates = slug.startsWith("property-rates-");
   for (const city of CITIES) {

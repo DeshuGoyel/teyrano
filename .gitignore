@@ -1,3 +1,6 @@
 # Added by ML AI Code: build output and caches
 node_modules/
 .next/
+
+# Added by ML AI Code: build output and caches
+*.tsbuildinfo
