@@ -14,6 +14,7 @@ import tempfile
 import pytest
 import pytest_asyncio
 from sqlalchemy import text
+from sqlalchemy.pool import StaticPool
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.database import (
@@ -39,16 +40,13 @@ CREATE TABLE messages (
 @pytest_asyncio.fixture
 async def legacy_db_engine():
     """A database whose messages table predates revision 012."""
-    fd, path = tempfile.mkstemp(suffix=".db")
-    os.close(fd)
-    engine = create_async_engine(f"sqlite+aiosqlite:///{path}")
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.execute(text(LEGACY_MESSAGES_DDL))
     try:
         yield engine
     finally:
         await engine.dispose()
-        os.remove(path)
 
 
 @pytest.mark.asyncio
@@ -131,6 +129,11 @@ async def test_lifespan_boots_clean_and_production_failure_is_not_swallowed(monk
 
     calls.clear()
     monkeypatch.setattr(main_module.settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(
+        main_module.settings,
+        "SECRET_KEY",
+        "test-production-secret-key-with-sufficient-length-0123456789",
+    )
     with pytest.raises(RuntimeError, match="alembic upgrade head"):
         async with main_module.lifespan(main_module.app):
             pass
@@ -170,6 +173,11 @@ async def test_production_refuses_to_boot_when_no_schema_can_be_created(monkeypa
     monkeypatch.setattr(main_module, "Base", _UnusableBase)
     monkeypatch.setattr(main_module, "enforce_schema_currency", never_called)
     monkeypatch.setattr(main_module.settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(
+        main_module.settings,
+        "SECRET_KEY",
+        "test-production-secret-key-with-sufficient-length-0123456789",
+    )
     # The message has to name the database and the remedy, not just "it failed".
     with pytest.raises(RuntimeError, match="no usable database schema"):
         async with main_module.lifespan(main_module.app):

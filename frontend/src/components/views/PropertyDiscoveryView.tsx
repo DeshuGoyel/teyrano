@@ -2262,13 +2262,44 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {/* Floating comparison action bar (S08) */}
+      {/* Floating comparison action bar with 3 interactive slots (Slice S40/S42) */}
       {selectedForCompare.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#1D1F1E] text-white px-5 py-3 rounded-2xl shadow-2xl border border-[#3E4340] flex items-center space-x-4 animate-in slide-in-from-bottom-5 duration-200">
-          <div className="text-xs font-medium">
-            <span className="font-extrabold text-white underline">{selectedForCompare.length}</span> of 4 properties selected
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#1D1F1E] text-white px-4 py-3 rounded-2xl shadow-2xl border border-[#3E4340] flex flex-wrap sm:flex-nowrap items-center gap-3 animate-in slide-in-from-bottom-5 duration-200 max-w-2xl w-[92vw] sm:w-auto justify-between">
+          <div className="flex items-center space-x-2 overflow-x-auto py-0.5">
+            {[0, 1, 2].map((idx) => {
+              const id = selectedForCompare[idx];
+              const match = id ? listings.find((l) => l.id === id) : null;
+              if (id && match) {
+                return (
+                  <div
+                    key={id}
+                    className="flex items-center space-x-1.5 bg-[#2A2E2C] border border-[#0E7A55] px-2.5 py-1 rounded-xl text-xs font-semibold text-white whitespace-nowrap"
+                  >
+                    <span className="text-[#0E7A55] text-[10px] uppercase font-bold">Slot {idx + 1}</span>
+                    <span className="max-w-[110px] truncate text-white">{match.property?.title || 'Selected'}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCompare(id)}
+                      className="text-[#5C615D] hover:text-white p-0.5 rounded focus:ring-2 focus:ring-[#0E7A55]"
+                      aria-label={`Remove ${match.property?.title || 'property'} from comparison`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={`empty-${idx}`}
+                  className="flex items-center space-x-1 border border-dashed border-[#5C615D] px-2.5 py-1 rounded-xl text-xs text-[#5C615D] whitespace-nowrap"
+                >
+                  <span>Slot {idx + 1} · empty</span>
+                </div>
+              );
+            })}
           </div>
-          <div className="flex items-center space-x-2">
+
+          <div className="flex items-center space-x-2 shrink-0">
             <button
               type="button"
               onClick={handleOpenComparison}
@@ -2276,7 +2307,7 @@ export const PropertyDiscoveryView: React.FC = () => {
               className="px-3.5 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md shadow-[#0E7A55]/20 flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span>Compare Properties</span>
+              <span>{selectedForCompare.length < 2 ? 'Select 2-3 homes' : `Compare (${selectedForCompare.length})`}</span>
             </button>
             <button
               type="button"
@@ -2289,7 +2320,7 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
-      {/* Comparison Matrix Modal (S08) */}
+      {/* Comparison Matrix Modal (S08 / S40 / S42) */}
       {compareModalOpen && (
         <div
           role="dialog"
@@ -2299,19 +2330,21 @@ export const PropertyDiscoveryView: React.FC = () => {
         >
           <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="p-6 border-b border-[#E8E6E1] flex items-center justify-between shrink-0">
+            <div className="p-6 border-b border-[#E8E6E1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
-                  <ArrowLeftRight className="w-5 h-5 text-[#0E7A55]" />
-                  <h3 id="comparison-modal-title" className="font-bold text-[#1D1F1E] text-lg">
-                    Property Comparison Matrix
-                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] text-[10px] font-bold uppercase tracking-wider">
+                    Comparison Desk · Slice S40
+                  </span>
                 </div>
+                <h3 id="comparison-modal-title" className="font-extrabold text-[#1D1F1E] text-xl">
+                  Compare properties with proof, not brochures.
+                </h3>
                 <p className="text-xs text-[#5C615D]">
-                  Side-by-side analysis of the 7 sourced checks, specs, and estimated all-in acquisition cost.
+                  Shortlist 2–3 homes and open the Comparison Desk: a ProofBar 7-point audit, your cash outflow till possession and the exact all-in cost difference — side by side.
                 </p>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 self-start sm:self-center">
                 <button
                   type="button"
                   onClick={handleCopyComparisonSummary}
