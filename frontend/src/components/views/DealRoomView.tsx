@@ -36,6 +36,7 @@ import {
   PossessionSnagItem,
   RentalAssetRecord,
   RepatriationDeskRecord,
+  EstateSuccessionRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -196,7 +197,7 @@ function formatDateTime(value?: string | null): string {
 
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
-  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management' | 'repatriation'>('escrow');
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management' | 'repatriation' | 'succession'>('escrow');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -319,6 +320,30 @@ export const DealRoomView: React.FC = () => {
   const [remittanceFxRateInput, setRemittanceFxRateInput] = useState<number>(0);
   const [repatSubmitting, setRepatSubmitting] = useState(false);
   const [repatUpdateError, setRepatUpdateError] = useState<string | null>(null);
+
+  // Estate Succession & Will Registration Desk state (S49)
+  const [successionRecord, setSuccessionRecord] = useState<EstateSuccessionRecord | null>(null);
+  const [successionLoading, setSuccessionLoading] = useState(false);
+  const [successionError, setSuccessionError] = useState<string | null>(null);
+  const [showSuccessionModal, setShowSuccessionModal] = useState(false);
+  const [succStatusInput, setSuccStatusInput] = useState('draft');
+  const [succJurisdictionInput, setSuccJurisdictionInput] = useState('AE_DIFC');
+  const [succAuthorityInput, setSuccAuthorityInput] = useState('DIFC Wills Service Centre');
+  const [succWillRefInput, setSuccWillRefInput] = useState('');
+  const [succRegDateInput, setSuccRegDateInput] = useState('');
+  const [succPrimaryNameInput, setSuccPrimaryNameInput] = useState('');
+  const [succPrimaryRelInput, setSuccPrimaryRelInput] = useState('');
+  const [succPrimaryAllocInput, setSuccPrimaryAllocInput] = useState<number>(100.0);
+  const [succContingentNameInput, setSuccContingentNameInput] = useState('');
+  const [succContingentAllocInput, setSuccContingentAllocInput] = useState<number>(0.0);
+  const [succExecutorNameInput, setSuccExecutorNameInput] = useState('');
+  const [succExecutorContactInput, setSuccExecutorContactInput] = useState('');
+  const [succCustodyLocationInput, setSuccCustodyLocationInput] = useState('');
+  const [succWitnessCountInput, setSuccWitnessCountInput] = useState<number>(0);
+  const [succIsNotarizedInput, setSuccIsNotarizedInput] = useState(false);
+  const [succNotesInput, setSuccNotesInput] = useState('');
+  const [succSubmitting, setSuccSubmitting] = useState(false);
+  const [succUpdateError, setSuccUpdateError] = useState<string | null>(null);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -772,11 +797,44 @@ export const DealRoomView: React.FC = () => {
     }
   }, []);
 
+  // Load estate succession desk for selected room (S49)
+  const loadSuccessionDesk = useCallback(async (roomId: string) => {
+    setSuccessionLoading(true);
+    setSuccessionError(null);
+    try {
+      const data = await api.getEstateSuccession(roomId);
+      setSuccessionRecord(data);
+      if (data) {
+        setSuccStatusInput(data.status || 'draft');
+        setSuccJurisdictionInput(data.jurisdiction || 'AE_DIFC');
+        setSuccAuthorityInput(data.registry_authority || 'DIFC Wills Service Centre');
+        setSuccWillRefInput(data.will_registration_ref || '');
+        setSuccRegDateInput(data.registration_date || '');
+        setSuccPrimaryNameInput(data.primary_beneficiary_name || '');
+        setSuccPrimaryRelInput(data.primary_beneficiary_relationship || '');
+        setSuccPrimaryAllocInput(data.primary_beneficiary_allocation_pct ?? 100.0);
+        setSuccContingentNameInput(data.contingent_beneficiary_name || '');
+        setSuccContingentAllocInput(data.contingent_beneficiary_allocation_pct ?? 0.0);
+        setSuccExecutorNameInput(data.executor_name || '');
+        setSuccExecutorContactInput(data.executor_contact || '');
+        setSuccCustodyLocationInput(data.custody_location || '');
+        setSuccWitnessCountInput(data.witness_count ?? 0);
+        setSuccIsNotarizedInput(Boolean(data.is_notarized));
+        setSuccNotesInput(data.notes || '');
+      }
+    } catch (err) {
+      setSuccessionError(errorMessage(err, 'Could not load estate succession desk.'));
+    } finally {
+      setSuccessionLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
+      loadSuccessionDesk(selectedId);
     }
-  }, [selectedId, loadRepatriationDesk]);
+  }, [selectedId, loadRepatriationDesk, loadSuccessionDesk]);
 
   async function handleUpdateRepatriation(e: React.FormEvent) {
     e.preventDefault();
@@ -809,6 +867,39 @@ export const DealRoomView: React.FC = () => {
       setRepatUpdateError(errorMessage(err, 'Failed to update repatriation & tax records.'));
     } finally {
       setRepatSubmitting(false);
+    }
+  }
+
+  async function handleUpdateSuccession(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || succSubmitting) return;
+    setSuccSubmitting(true);
+    setSuccUpdateError(null);
+    try {
+      const updated = await api.updateEstateSuccession(selectedId, {
+        status: succStatusInput,
+        jurisdiction: succJurisdictionInput,
+        registry_authority: succAuthorityInput.trim() || undefined,
+        will_registration_ref: succWillRefInput.trim() || undefined,
+        registration_date: succRegDateInput || undefined,
+        primary_beneficiary_name: succPrimaryNameInput.trim() || undefined,
+        primary_beneficiary_relationship: succPrimaryRelInput.trim() || undefined,
+        primary_beneficiary_allocation_pct: Number(succPrimaryAllocInput),
+        contingent_beneficiary_name: succContingentNameInput.trim() || undefined,
+        contingent_beneficiary_allocation_pct: Number(succContingentAllocInput),
+        executor_name: succExecutorNameInput.trim() || undefined,
+        executor_contact: succExecutorContactInput.trim() || undefined,
+        custody_location: succCustodyLocationInput.trim() || undefined,
+        witness_count: Number(succWitnessCountInput),
+        is_notarized: succIsNotarizedInput,
+        notes: succNotesInput.trim() || undefined,
+      });
+      setSuccessionRecord(updated);
+      setShowSuccessionModal(false);
+    } catch (err) {
+      setSuccUpdateError(errorMessage(err, 'Failed to update estate succession records.'));
+    } finally {
+      setSuccSubmitting(false);
     }
   }
 
@@ -1112,6 +1203,18 @@ export const DealRoomView: React.FC = () => {
             >
               <Landmark className="w-3.5 h-3.5" />
               <span>Repatriation &amp; Tax Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('succession')}
+              aria-label="Estate & Succession Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'succession'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>Estate &amp; Succession Desk</span>
             </button>
           </>
         )}
@@ -3240,6 +3343,225 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
+      {/* -------------------- TAB 11: CROSS-BORDER ESTATE SUCCESSION & WILL REGISTRATION DESK (S49) -------------------- */}
+      {activeTab === 'succession' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Estate Succession &amp; Will Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Statutory will registration (DIFC / Sub-Registrar), legal beneficiary allocations, and custody vault.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`text-xs px-2.5 py-1 rounded-lg font-semibold ${
+                  successionRecord?.status === 'registered_with_authority' || successionRecord?.status === 'probate_ready'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {successionRecord ? humanize(successionRecord.status) : 'Draft'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadSuccessionDesk(selectedId)}
+                aria-label="Refresh succession desk"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${successionLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {successionError && (
+            <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{successionError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Notice */}
+          <div className="p-3.5 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {successionRecord?.statutory_disclaimer ||
+                'Teyrano provides technology recordkeeping and document templates, not legal representation, formal probate administration, or statutory will execution. Cross-border estate succession plans must be executed before accredited legal authorities in the governing jurisdiction.'}
+            </p>
+          </div>
+
+          {successionLoading && !successionRecord ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-5 h-5 text-[#0E7A55] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading estate succession desk...</p>
+            </div>
+          ) : successionRecord ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Will Registration & Legal Registry */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
+                    <div className="flex items-center space-x-2">
+                      <Scale className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-xs text-[#1D1F1E]">Will Registration &amp; Registry</h4>
+                    </div>
+                    {successionRecord.is_notarized ? (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#E5F3EC] text-[#0A6346]">
+                        Notarized
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                        Unnotarized
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Governing Jurisdiction:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {successionRecord.jurisdiction}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Registry Authority:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.registry_authority}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Will Registration Ref:</span>
+                      <span className="font-mono font-bold text-[#0E7A55]">
+                        {successionRecord.will_registration_ref || 'Draft / Unregistered'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Registration Date:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {successionRecord.registration_date ? formatDate(successionRecord.registration_date) : '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Witness Count:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.witness_count} Attesting Witnesses
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowSuccessionModal(true)}
+                  aria-label="Update Will & Beneficiaries"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>Update Will &amp; Beneficiaries</span>
+                </button>
+              </div>
+
+              {/* Card 2: Beneficiary Allocation & Nominees */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <UserCheck className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Beneficiaries &amp; Allocations</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Primary Beneficiary:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {successionRecord.primary_beneficiary_name || 'Not Nominated'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Relationship:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.primary_beneficiary_relationship || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Primary Allocation:</span>
+                      <span className="font-bold text-[#0E7A55]">
+                        {successionRecord.primary_beneficiary_allocation_pct}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Contingent Nominee:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.contingent_beneficiary_name || 'None'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Contingent Allocation:</span>
+                      <span className="font-medium text-[#5C615D]">
+                        {successionRecord.contingent_beneficiary_allocation_pct}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Succession allocations reflect registered testamentary intentions under non-Muslim wills jurisdiction or testamentary law.
+                </div>
+              </div>
+
+              {/* Card 3: Executor & Will Custody Vault */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <ShieldCheck className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Executor &amp; Custody Vault</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Appointed Executor:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {successionRecord.executor_name || 'Designate Executor'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Executor Contact:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {successionRecord.executor_contact || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Custody Vault Location:</span>
+                      <span className="font-medium text-[#1D1F1E] truncate max-w-[160px]" title={successionRecord.custody_location || '—'}>
+                        {successionRecord.custody_location || 'Safe Custody Not Specified'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-3 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] text-center">
+                    <span className="text-[11px] text-[#0A6346] block font-medium">Testamentary Status</span>
+                    <span className="text-base font-bold text-[#0A6346]">
+                      {successionRecord.status === 'registered_with_authority'
+                        ? 'Registered & In Effect'
+                        : successionRecord.status === 'probate_ready'
+                        ? 'Probate Dossier Ready'
+                        : 'Drafting / Pre-Registration'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Physical and digital copies must be lodged in accredited custody vaults for cross-border probate validity.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No estate succession record initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Counter Offer Modal */}
       {showCounterModal && counterTargetOffer && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -4337,6 +4659,278 @@ export const DealRoomView: React.FC = () => {
                   className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
                 >
                   {repatSubmitting ? 'Saving...' : 'Save Repatriation Terms'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Update Estate Succession & Will Registration Modal (S49) */}
+      {showSuccessionModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Scale className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Update Cross-Border Will &amp; Succession</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSuccessionModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#E5F3EC]/40 border border-[#AFD5C6] rounded-xl text-xs text-[#0A6346] leading-relaxed">
+              <strong>Statutory Recordkeeping:</strong> Record registered testamentary instruments, beneficiary quotas, and accredited custody vaults across cross-border jurisdictions.
+            </div>
+
+            {succUpdateError && (
+              <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{succUpdateError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateSuccession} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Will Registration Status
+                  </label>
+                  <select
+                    value={succStatusInput}
+                    onChange={(e) => setSuccStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="draft">Drafting / Pre-Registration</option>
+                    <option value="will_drafted">Will Executed &amp; Witnessed</option>
+                    <option value="registered_with_authority">Registered with Authority</option>
+                    <option value="probate_ready">Probate Dossier Ready</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Governing Jurisdiction
+                  </label>
+                  <select
+                    value={succJurisdictionInput}
+                    onChange={(e) => setSuccJurisdictionInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="AE_DIFC">AE — DIFC Non-Muslim Wills</option>
+                    <option value="IN_SUB_REGISTRAR">IN — Sub-Registrar Registered Will</option>
+                    <option value="GB_PROBATE">GB — UK Common Law Testamentary</option>
+                    <option value="US_ESTATE">US — Common Law Estate Trust</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                  Registry Authority / Court
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. DIFC Wills Service Centre, Dubai"
+                  value={succAuthorityInput}
+                  onChange={(e) => setSuccAuthorityInput(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Will Registration Reference
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DIFC-WSC-2026-9812"
+                    value={succWillRefInput}
+                    onChange={(e) => setSuccWillRefInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Registration Date
+                  </label>
+                  <input
+                    type="date"
+                    value={succRegDateInput}
+                    onChange={(e) => setSuccRegDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3">
+                <span className="text-[11px] font-bold text-[#0E7A55] uppercase block mb-2">
+                  Beneficiaries &amp; Asset Allocation
+                </span>
+                <div className="grid grid-cols-3 gap-2 mb-2">
+                  <div className="col-span-2">
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Primary Beneficiary Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Priya Sharma"
+                      value={succPrimaryNameInput}
+                      onChange={(e) => setSuccPrimaryNameInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Allocation (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={succPrimaryAllocInput}
+                      onChange={(e) => setSuccPrimaryAllocInput(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Relationship
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Spouse / Child / Sibling"
+                      value={succPrimaryRelInput}
+                      onChange={(e) => setSuccPrimaryRelInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Contingent (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={succContingentAllocInput}
+                      onChange={(e) => setSuccContingentAllocInput(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-2">
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Contingent Beneficiary Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Aarav Sharma"
+                    value={succContingentNameInput}
+                    onChange={(e) => setSuccContingentNameInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3">
+                <span className="text-[11px] font-bold text-[#0E7A55] uppercase block mb-2">
+                  Legal Executor &amp; Custody Vault
+                </span>
+                <div className="grid grid-cols-2 gap-3 mb-2">
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Appointed Executor Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Emirates Legal Custody Partners LLP"
+                      value={succExecutorNameInput}
+                      onChange={(e) => setSuccExecutorNameInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Executor Contact Email / Phone
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. probate@emirateslegal.ae"
+                      value={succExecutorContactInput}
+                      onChange={(e) => setSuccExecutorContactInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Custody Vault Location
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DIFC Registered Digital Vault & Physical Registry Box 44"
+                    value={succCustodyLocationInput}
+                    onChange={(e) => setSuccCustodyLocationInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3 grid grid-cols-2 gap-3 items-center">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Witness Count
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    value={succWitnessCountInput}
+                    onChange={(e) => setSuccWitnessCountInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div className="pt-4">
+                  <label className="flex items-center space-x-2 text-xs font-semibold text-[#1D1F1E] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={succIsNotarizedInput}
+                      onChange={(e) => setSuccIsNotarizedInput(e.target.checked)}
+                      className="rounded border-[#D4D0C7] text-[#0E7A55] focus:ring-[#0E7A55]/20"
+                    />
+                    <span>Statutorily Notarized Instrument</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowSuccessionModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={succSubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {succSubmitting ? 'Saving...' : 'Save Will & Beneficiaries'}
                 </button>
               </div>
             </form>

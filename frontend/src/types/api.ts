@@ -1249,6 +1249,52 @@ export interface CapitalGainsComputeResponse {
   disclaimer: string;
 }
 
+export interface EstateSuccessionRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  status: 'draft' | 'will_drafted' | 'registered_with_authority' | 'probate_ready';
+  jurisdiction: 'AE_DIFC' | 'IN_SUB_REGISTRAR' | 'GB_PROBATE' | 'US_ESTATE' | string;
+  registry_authority: string;
+  will_registration_ref?: string | null;
+  registration_date?: string | null;
+  primary_beneficiary_name?: string | null;
+  primary_beneficiary_relationship?: string | null;
+  primary_beneficiary_allocation_pct: number;
+  contingent_beneficiary_name?: string | null;
+  contingent_beneficiary_allocation_pct: number;
+  executor_name?: string | null;
+  executor_contact?: string | null;
+  custody_location?: string | null;
+  witness_count: number;
+  is_notarized: boolean;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface EstateSuccessionUpdateRequest {
+  status?: string;
+  jurisdiction?: string;
+  registry_authority?: string;
+  will_registration_ref?: string;
+  registration_date?: string;
+  primary_beneficiary_name?: string;
+  primary_beneficiary_relationship?: string;
+  primary_beneficiary_allocation_pct?: number;
+  contingent_beneficiary_name?: string;
+  contingent_beneficiary_allocation_pct?: number;
+  executor_name?: string;
+  executor_contact?: string;
+  custody_location?: string;
+  witness_count?: number;
+  is_notarized?: boolean;
+  notes?: string;
+}
+
+
 
 
 

@@ -82,6 +82,8 @@ import {
   RepatriationDeskUpdateRequest,
   CapitalGainsComputeRequest,
   CapitalGainsComputeResponse,
+  EstateSuccessionRecord,
+  EstateSuccessionUpdateRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1091,6 +1093,23 @@ class ApiClient {
   async calculateCapitalGains(payload: CapitalGainsComputeRequest): Promise<CapitalGainsComputeResponse> {
     return await this.request<CapitalGainsComputeResponse>('/deals/rooms/repatriation/calculate-cgt', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S49: Retrieve cross-border will registration and estate succession status.
+   */
+  async getEstateSuccession(dealRoomId: string): Promise<EstateSuccessionRecord> {
+    return await this.request<EstateSuccessionRecord>(`/deals/rooms/${dealRoomId}/succession`);
+  }
+
+  /**
+   * Slice S49: Update cross-border will registration, beneficiary allocation, and executor vault.
+   */
+  async updateEstateSuccession(dealRoomId: string, payload: EstateSuccessionUpdateRequest): Promise<EstateSuccessionRecord> {
+    return await this.request<EstateSuccessionRecord>(`/deals/rooms/${dealRoomId}/succession`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   }

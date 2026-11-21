@@ -41,6 +41,7 @@ from app.api.v1 import (
     possession_handover,
     asset_management,
     repatriation,
+    succession,
 )
 
 api_router = APIRouter()
@@ -110,6 +111,8 @@ api_router.include_router(possession_handover.router)
 api_router.include_router(asset_management.router)
 # Capital Gains Tax & Repatriation Desk (S48)
 api_router.include_router(repatriation.router)
+# Cross-Border Estate Succession & Will Registration Desk (S49)
+api_router.include_router(succession.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):
