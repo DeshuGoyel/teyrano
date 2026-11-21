@@ -245,7 +245,7 @@ export const batch6: SeoGuide[] = [
         a: "Your own soft checks don't. Multiple hard pulls from loan applications in a short window do — apply to shortlisted lenders sequentially.",
       },
     ],
-    related: ["home-loan-tax-benefits-section-24-80c", "first-time-home-buyer-mistakes-india", "nri-home-loan-documents"],
+    related: ["home-loan-tax-benefits-section-24-80c", "first-time-home-buyer-mistakes-india", "documents-required-for-nri-home-loan"],
   },
   {
     slug: "home-loan-prepayment-vs-investing",

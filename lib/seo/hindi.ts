@@ -29,7 +29,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Paisa kaise bhejna hai?", a: "LRS route se — $250k/saal/person, banking channels se. Documentation: purchase agreement, invoice, FEMA declarations." },
       { q: "Rent income India mein taxable hai?", a: "Haan — Dubai rental income India mein taxable hai agar aap Indian resident ho; DTAA ke under UAE tax credit milega. CA se confirm karo." },
     ],
-    related: ["buy-property-in-dubai-from-india", "dubai-golden-visa-property"],
+    related: ["buy-property-in-dubai-from-india", "dubai-golden-visa-property-investment"],
   },
   {
     slug: "india-mein-property-kharidne-ka-process",
@@ -54,7 +54,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "NRI ko permission chahiye?", a: "Residential ke liye nahi (FEMA auto-permitted), bas agricultural land/plantation/farmhouse nahi kharid sakte bina RBI approval." },
       { q: "Power of attorney se kar sakte hain?", a: "Haan — POA registered hona chahiye, specific powers ke saath, aur witness-safe format mein. Generic POA banks/registrars reject karte hain." },
     ],
-    related: ["verify-property-title-online-india", "can-nris-buy-property-in-india"],
+    related: ["how-to-verify-property-title-online-in-india", "can-nris-buy-property-in-india"],
   },
   {
     slug: "dubai-golden-visa-property-hindi",
@@ -79,10 +79,10 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Rental income par visa ka koi asar?", a: "Koi restriction nahi — property rent karte raho, visa chalta rahega jab tak ownership ho." },
       { q: "Family ko bhi visa?", a: "Spouse, bete (18 tak/unmarried students), betiyan (unmarried), parents + 2 support staff sponsor kar sakte ho." },
     ],
-    related: ["dubai-golden-visa-property", "dubai-mein-property-kaise-kharide"],
+    related: ["dubai-golden-visa-property-investment", "dubai-mein-property-kaise-kharide"],
   },
   {
-    slug: "nri-property-tax-hindi",
+    slug: "dubai-property-tax-for-foreigners",
     keyword: "nri property tax hindi",
     title: "NRI Property Tax (2026) — Rent, TDS, Capital Gains, Hindi Mein",
     description: "NRI property ke saare tax: rental income slab par, TDS 23%+ (seller NRI ho to buyer ka duty), capital gains DTAA credit. Hinglish breakdown.",
@@ -104,7 +104,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Loan ka interest deduct ho sakta hai?", a: "Let-out property par Section 24b mein unlimited. Self-occupied NRI property bhi 'deemed let-out' treat hoti hai to same benefit." },
       { q: "Double taxation kaise bache?", a: "UAE income tax nahi lagta, India mein taxable — DTAA credit mainly kisi third country income par. India-UAE DTAA residence ke hisaab se — CA se karwao." },
     ],
-    related: ["tds-buying-property-from-nri", "can-nris-buy-property-in-india"],
+    related: ["tds-on-property-purchase-from-nri-seller", "can-nris-buy-property-in-india"],
   },
   {
     slug: "mumbai-ya-dubai-kahan-kharide",
@@ -129,7 +129,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "NRI loan mil sakta hai?", a: "India property par NRI home loans (Indian banks). Dubai par UAE banks (residence visa usually chahiye) ya Indian banks' overseas products." },
       { q: "Return ka hisaab kaise karu?", a: "(Rent − costs) ÷ all-in cost + price appreciation. Teyrano Comparison Desk yeh sab side-by-side dikhata hai — INR/AED mix karke nahi." },
     ],
-    related: ["mumbai-vs-dubai", "dubai-mein-property-kaise-kharide"],
+    related: ["mumbai-vs-dubai-property-investment", "dubai-mein-property-kaise-kharide"],
   },
   {
     slug: "dubai-offplan-ya-ready-flat",
@@ -154,7 +154,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Ready flat mein kya check karu?", a: "Title deed (Dubai REST), service charge history, DEWA clearance, developer NOC (resale), snagging report." },
       { q: "Golden Visa off-plan par?", a: "Haan — approved projects list par AED 2M+ off-plan bhi qualify karta hai." },
     ],
-    related: ["dubai-offplan-risks", "dubai-mein-property-kaise-kharide"],
+    related: ["dubai-escrow-account-off-plan-protection", "dubai-mein-property-kaise-kharide"],
   },
   {
     slug: "hindi-dubai-rental-income-tax",
@@ -179,7 +179,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Rent India account mein aaye to?", a: "Source property Dubai ki hai — residence status hi decide karta hai, account nahi." },
       { q: "TRC kaise milega?", a: "UAE Federal Tax Authority se — free hai, Ek application mein mil jata hai." },
     ],
-    related: ["nri-property-tax-hindi", "dubai-mein-property-kaise-kharide"],
+    related: ["dubai-property-tax-for-foreigners", "dubai-mein-property-kaise-kharide"],
   },
   {
     slug: "india-flat-hidden-costs-hindi",
@@ -204,7 +204,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Club membership compulsory?", a: "Nahi — pure negotiation. Post-launch inventory par builder in charges maaf karta hai." },
       { q: "Society transfer fee kitni?", a: "Model by-laws mein cap ₹25k. Zyada maange to registrar complaint karo." },
     ],
-    related: ["hidden-charges-buying-flat-india", "india-mein-property-kharidne-ka-process"],
+    related: ["all-in-cost-of-buying-a-flat-in-india", "india-mein-property-kharidne-ka-process"],
   },
   {
     slug: "property-verification-hindi",
@@ -229,7 +229,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "Under-construction mein title check?", a: "Developer ke land title + project RERA + escrow. Ye teeno Dubai/India dono mein equivalent hote hain." },
       { q: "Resale mein kya extra?", a: "Seller ke loan ka NOC, society dues clearance, previous chain of agreements (7/12 ya EC mein), bank se lien release." },
     ],
-    related: ["verify-property-title-online-india", "india-mein-property-kharidne-ka-process"],
+    related: ["how-to-verify-property-title-online-in-india", "india-mein-property-kharidne-ka-process"],
   },
   {
     slug: "dubai-service-charges-hindi",
@@ -254,7 +254,7 @@ export const hindiGuides: SeoGuide[] = [
       { q: "History kahan milegi?", a: "Dubai REST app / DLD ke service charge index par building-specific rates published hain." },
       { q: "Vacant flat par bhi?", a: "Haan — ownership ke saath lagti hai, rent se independent." },
     ],
-    related: ["dubai-hidden-costs", "dubai-mein-property-kaise-kharide"],
+    related: ["hidden-costs-when-buying-property-in-dubai", "dubai-mein-property-kaise-kharide"],
   },
 ];
 

@@ -21,7 +21,10 @@ export async function generateMetadata({
   return {
     title: guide.title,
     description: guide.description,
-    alternates: { canonical: `/guides/${guide.slug}` },
+    alternates: {
+      canonical: `/guides/${guide.slug}`,
+      languages: { "hi-Latn": "/hi", "x-default": `/guides/${guide.slug}` },
+    },
     openGraph: {
       type: "article",
       title: guide.title,
