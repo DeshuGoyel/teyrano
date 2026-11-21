@@ -14,6 +14,11 @@ import {
   type AreaPage,
 } from "@/lib/seo/areas";
 import {
+  allBudgetSlugs,
+  buildBudgetGuide,
+  getBudgetPage,
+} from "@/lib/seo/budget";
+import {
   allLongtailSlugs,
   buildLongtailGuide,
   getLongtailPage,
@@ -26,9 +31,12 @@ import WhatsAppShare from "@/components/WhatsAppShare";
 const siteUrl = "https://teyrano.com";
 
 export function generateStaticParams() {
-  return [...allAreaSlugs(), ...allBhkSlugs(), ...allLongtailSlugs()].map(
-    (slug) => ({ slug }),
-  );
+  return [
+    ...allAreaSlugs(),
+    ...allBhkSlugs(),
+    ...allLongtailSlugs(),
+    ...allBudgetSlugs(),
+  ].map((slug) => ({ slug }));
 }
 
 function isRates(slug: string) {
@@ -55,6 +63,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const budgetPage = getBudgetPage(slug);
+  if (budgetPage) return metaFor(buildBudgetGuide(budgetPage));
   const bhkPage = getBhkPage(slug);
   if (bhkPage) return metaFor(buildBhkGuide(bhkPage));
   const ltPage = getLongtailPage(slug);
@@ -203,6 +213,13 @@ export default async function LocalityPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const budgetPage = getBudgetPage(slug);
+  if (budgetPage) {
+    return renderGuide(
+      buildBudgetGuide(budgetPage),
+      localityLinkList(budgetPage.city, budgetPage.locality, [`/locality/${slug}`]),
+    );
+  }
   const ltPage = getLongtailPage(slug);
   if (ltPage) {
     return renderGuide(
