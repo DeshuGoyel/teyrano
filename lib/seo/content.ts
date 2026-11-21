@@ -14,9 +14,9 @@ const base: SeoGuide[] = [
   {
     slug: "buy-property-in-dubai-from-india",
     keyword: "buy property in dubai from india",
-    title: "How to Buy Property in Dubai from India (2026 Costs & Steps)",
+    title: "How to Buy Property in Dubai from India (2026): 8–10% Extra Costs, Steps & Rules",
     description:
-      "Indian buyers can own Dubai freehold property without a local sponsor. See the full cost stack — 4% DLD fee, agency, trustee, mortgage — and compare projects side by side.",
+      "Full ownership, no sponsor needed. The real budget: price + 8–10% (4% DLD, 2% agency, trustee, mortgage) + LRS $250k/yr funding route — with every step and check.",
     h1: "Buying property in Dubai from India: the complete cost and process guide",
     answer:
       "Indians can buy property in Dubai designated freehold areas with full ownership — no local partner or residency required. Budget 8–10% on top of the price for the 4% DLD transfer fee, ~2% agency fee, trustee office charges and mortgage costs, then transfer funds through banking channels (LRS allows $250,000 per financial year per person).",
@@ -63,9 +63,9 @@ const base: SeoGuide[] = [
   {
     slug: "stamp-duty-and-registration-charges-in-mumbai",
     keyword: "stamp duty and registration charges in mumbai",
-    title: "Stamp Duty & Registration Charges in Mumbai (2026)",
+    title: "Mumbai Stamp Duty 2026: 6% + 1% Cess, ₹30k Cap & a ₹1 Cr Example",
     description:
-      "Mumbai stamp duty is 6% (5% duty + 1% metro cess) plus 1% registration capped at ₹30,000. See a worked ₹1 crore example, woman-owner concessions and ready-reckoner traps.",
+      "Exact stack: 6% (5% + 1% metro cess) + 1% registration capped at ₹30,000 = ₹7.3 lakh on ₹1 crore. Woman-owner concession and the ready-reckoner trap, explained.",
     h1: "Stamp duty and registration charges in Mumbai, worked out on a real budget",
     answer:
       "In Mumbai you pay 6% stamp duty (5% duty + 1% metro cess) plus 1% registration fee capped at ₹30,000 for homes above ₹30 lakh — about ₹7 lakh on a ₹1 crore flat. Women pay no concession in Mumbai city limits, and duty is charged on the higher of agreement value or the government ready reckoner value.",
@@ -112,9 +112,9 @@ const base: SeoGuide[] = [
   {
     slug: "hidden-costs-when-buying-property-in-dubai",
     keyword: "hidden costs when buying property in dubai",
-    title: "Hidden Costs When Buying Property in Dubai (Full 2026 List)",
+    title: "14 Hidden Costs When Buying Property in Dubai (2026, All Priced)",
     description:
-      "Beyond the price: 4% DLD fee, 2% agency, trustee charges, mortgage registration, service charges up to AED 30/sqft, DEWA deposits and chiller fees. Every hidden Dubai cost, priced.",
+      "4% DLD, 2% agency, trustee, 0.25% mortgage registration, AED 10–30/sqft service charges, DEWA deposits, chiller fees — the full 14-item list, each with a number.",
     h1: "Every hidden cost in a Dubai property purchase — priced and explained",
     answer:
       "Dubai's visible extras are the 4% DLD transfer fee, 2% agency fee and trustee charges. The ones buyers miss: annual service charges (AED 10–30+ per sqft, forever), DEWA deposits, chiller/AC fees in district-cooled buildings, mortgage registration 0.25%, valuation fees, and developer launch premiums over resale. On a 10-year hold these can exceed the transfer fees several times over.",

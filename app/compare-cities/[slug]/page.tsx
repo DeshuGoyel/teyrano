@@ -122,7 +122,7 @@ export default async function VsPage({
           </p>
           <GuideCta slug={guide.slug} />
         </aside>
-        <WhatsAppShare title={guide.title} />
+        <WhatsAppShare title={guide.title} stats={guide.stats} />
       </article>
     </main>
   );

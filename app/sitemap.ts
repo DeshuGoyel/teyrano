@@ -5,6 +5,7 @@ import { allProjectSlugs } from "@/lib/seo/projects";
 import { allBuilderSlugs } from "@/lib/seo/builders";
 import { allLongtailSlugs } from "@/lib/seo/longtail";
 import { allBudgetSlugs } from "@/lib/seo/budget";
+import { allHindiSlugs } from "@/lib/seo/hindi";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://teyrano.com";
 
@@ -82,6 +83,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
+    ...allHindiSlugs().map((slug) => ({
+      url: `${siteUrl}/hi/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    {
+      url: `${siteUrl}/hi`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/shorts`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    },
     ...allVsSlugs().map((slug) => ({
       url: `${siteUrl}/compare-cities/${slug}`,
       lastModified: new Date(),

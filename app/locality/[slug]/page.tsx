@@ -27,6 +27,8 @@ import type { SeoGuide } from "@/lib/seo/types";
 import { getGuide } from "@/lib/seo/content";
 import GuideCta from "@/components/GuideCta";
 import WhatsAppShare from "@/components/WhatsAppShare";
+import NewsletterForm from "@/components/NewsletterForm";
+import { listingsForCity } from "@/lib/seo/budget";
 
 const siteUrl = "https://teyrano.com";
 
@@ -103,6 +105,8 @@ function localitySlugOf(city: AreaPage["city"], locality: string) {
 function renderGuide(
   guide: SeoGuide,
   localityLinks: { href: string; label: string }[],
+  liveCount = 0,
+  guideCityName = "",
 ) {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -178,11 +182,13 @@ function renderGuide(
         </section>
         <aside className="guide-cta">
           <p>
-            Compare real listings on all-in cost, cash outflow till possession
-            and the ProofBar 7-point audit.
+            {liveCount > 0
+              ? `${liveCount} live listing${liveCount > 1 ? "s" : ""} in ${guideCityName} on Teyrano — compare on all-in cost, cash outflow till possession and the ProofBar 7-point audit.`
+              : "Compare real listings on all-in cost, cash outflow till possession and the ProofBar 7-point audit."}
           </p>
           <GuideCta slug={guide.slug} />
         </aside>
+        <NewsletterForm />
         <nav aria-label="Related pages">
           <h2>Keep reading</h2>
           <ul>
@@ -201,7 +207,7 @@ function renderGuide(
               ))}
           </ul>
         </nav>
-        <WhatsAppShare title={guide.title} />
+        <WhatsAppShare title={guide.title} stats={guide.stats} />
       </article>
     </main>
   );
@@ -218,6 +224,8 @@ export default async function LocalityPage({
     return renderGuide(
       buildBudgetGuide(budgetPage),
       localityLinkList(budgetPage.city, budgetPage.locality, [`/locality/${slug}`]),
+      listingsForCity(budgetPage.city.key).length,
+      budgetPage.city.name,
     );
   }
   const ltPage = getLongtailPage(slug);
@@ -225,6 +233,8 @@ export default async function LocalityPage({
     return renderGuide(
       buildLongtailGuide(ltPage),
       localityLinkList(ltPage.city, ltPage.locality, [`/locality/${slug}`]),
+      listingsForCity(ltPage.city.key).length,
+      ltPage.city.name,
     );
   }
   const bhkPage = getBhkPage(slug);
@@ -232,6 +242,8 @@ export default async function LocalityPage({
     return renderGuide(
       buildBhkGuide(bhkPage),
       localityLinkList(bhkPage.city, bhkPage.locality, [`/locality/${slug}`]),
+      listingsForCity(bhkPage.city.key).length,
+      bhkPage.city.name,
     );
   }
   const page = getAreaPage(slug);
@@ -240,5 +252,7 @@ export default async function LocalityPage({
   return renderGuide(
     guide,
     localityLinkList(page.city, page.locality, [`/locality/${slug}`]),
+    listingsForCity(page.city.key).length,
+    page.city.name,
   );
 }

@@ -732,3 +732,43 @@ td.diff {
   font-size: 0.85rem;
   font-weight: 400;
 }
+
+/* Newsletter */
+.newsletter {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.newsletter-title {
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.newsletter-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.newsletter-row input {
+  flex: 1;
+  min-width: 180px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 1rem;
+}
+.newsletter-row button {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.newsletter-err { color: #fbbf24; font-size: 0.85rem; }
+.newsletter-ok { color: var(--accent); }

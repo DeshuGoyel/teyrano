@@ -143,7 +143,7 @@ export default async function ProjectPage({
             </li>
           </ul>
         </nav>
-        <WhatsAppShare title={guide.title} />
+        <WhatsAppShare title={guide.title} stats={guide.stats} />
       </article>
     </main>
   );

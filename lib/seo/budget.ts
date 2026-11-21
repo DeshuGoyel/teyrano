@@ -1,5 +1,19 @@
 import { CITIES, getCity, slugify, type CityCosts } from "./areas";
 import type { SeoGuide } from "./types";
+import { PROPERTIES } from "@/lib/data";
+
+// Live-inventory hook: how many Teyrano-listed properties sit in this city.
+export function listingCountForCity(cityKey: string): number {
+  const city = getCity(cityKey);
+  if (!city) return 0;
+  return PROPERTIES.filter((p) => p.city === city.name).length;
+}
+
+export function listingsForCity(cityKey: string) {
+  const city = getCity(cityKey);
+  if (!city) return [];
+  return PROPERTIES.filter((p) => p.city === city.name);
+}
 
 // Budget pages: "flats below ₹1 crore in [locality]" / "apartments under AED
 // 1M in [locality]". Price thresholds are round numbers buyers actually
