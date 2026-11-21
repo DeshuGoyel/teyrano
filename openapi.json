@@ -12002,6 +12002,228 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{id}/closing-execution": {
+      "get": {
+        "tags": [
+          "Closing Signatures & Deed Execution"
+        ],
+        "summary": "Get Closing Execution",
+        "description": "Retrieve closing deed execution status, e-stamp duty details, and notary records.",
+        "operationId": "get_closing_execution_api_v1_deals_rooms__id__closing_execution_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosingExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/closing-execution/sign": {
+      "post": {
+        "tags": [
+          "Closing Signatures & Deed Execution"
+        ],
+        "summary": "Sign Deed",
+        "description": "Sign closing deed execution using provider reference (UAE PASS, Aadhaar eSign, DocuSign).",
+        "operationId": "sign_deed_api_v1_deals_rooms__id__closing_execution_sign_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignDeedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosingExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/closing-execution/verify-estamp": {
+      "post": {
+        "tags": [
+          "Closing Signatures & Deed Execution"
+        ],
+        "summary": "Verify Estamp",
+        "description": "Verify statutory e-stamp duty certificate and record challan reference.",
+        "operationId": "verify_estamp_api_v1_deals_rooms__id__closing_execution_verify_estamp_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEStampRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosingExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/closing-execution/attest-notary": {
+      "post": {
+        "tags": [
+          "Closing Signatures & Deed Execution"
+        ],
+        "summary": "Attest Notary",
+        "description": "Record licensed Remote Online Notarization (RON) attestation and commission license.",
+        "operationId": "attest_notary_api_v1_deals_rooms__id__closing_execution_attest_notary_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotaryAttestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosingExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -17123,6 +17345,181 @@
           "quote"
         ],
         "title": "CitationResponse"
+      },
+      "ClosingExecutionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "deed_title": {
+            "type": "string",
+            "title": "Deed Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "envelope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelope Id"
+          },
+          "e_stamp_certificate_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E Stamp Certificate No"
+          },
+          "stamp_duty_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp Duty Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "e_stamp_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E Stamp Verified At"
+          },
+          "e_stamp_challan_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E Stamp Challan Ref"
+          },
+          "notary_session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Session Id"
+          },
+          "notary_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Name"
+          },
+          "notary_license_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary License No"
+          },
+          "notary_status": {
+            "type": "string",
+            "title": "Notary Status"
+          },
+          "notary_attested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Attested At"
+          },
+          "execution_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "signers": {
+            "items": {
+              "$ref": "#/components/schemas/SignerItem"
+            },
+            "type": "array",
+            "title": "Signers",
+            "default": []
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Teyrano records digital execution certificates, statutory e-stamp tokens, and licensed notary references. Title transfer is legally effective upon registration with the statutory land registry."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "deed_title",
+          "status",
+          "currency",
+          "notary_status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ClosingExecutionResponse"
       },
       "CoBrokeCreate": {
         "properties": {
@@ -25707,6 +26104,41 @@
         ],
         "title": "MilestoneStatus"
       },
+      "NotaryAttestRequest": {
+        "properties": {
+          "notary_session_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Notary Session Id"
+          },
+          "notary_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Notary Name"
+          },
+          "notary_license_no": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Notary License No"
+          },
+          "notary_status": {
+            "type": "string",
+            "title": "Notary Status",
+            "description": "scheduled, identity_verified, or attested",
+            "default": "attested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notary_session_id",
+          "notary_name",
+          "notary_license_no"
+        ],
+        "title": "NotaryAttestRequest"
+      },
       "NotificationItem": {
         "properties": {
           "id": {
@@ -31233,6 +31665,114 @@
         ],
         "title": "SessionInfo"
       },
+      "SignDeedRequest": {
+        "properties": {
+          "signing_method": {
+            "type": "string",
+            "title": "Signing Method",
+            "description": "Signing provider: docusign_ref, uae_pass, aadhaar_esign, digital_token",
+            "default": "uae_pass"
+          },
+          "signature_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Ref",
+            "description": "Provider signature reference or verification hash"
+          }
+        },
+        "type": "object",
+        "title": "SignDeedRequest"
+      },
+      "SignerItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "execution_id": {
+            "type": "string",
+            "title": "Execution Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "signer_name": {
+            "type": "string",
+            "title": "Signer Name"
+          },
+          "signer_email": {
+            "type": "string",
+            "title": "Signer Email"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "signing_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signing Method"
+          },
+          "signature_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Ref"
+          },
+          "signed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "execution_id",
+          "role",
+          "signer_name",
+          "signer_email",
+          "status"
+        ],
+        "title": "SignerItem"
+      },
       "SiteVisitCreate": {
         "properties": {
           "lead_id": {
@@ -33026,6 +33566,45 @@
         ],
         "title": "VerificationQueueResponse",
         "description": "The queue, and an honest length.\n\nThis is scoped to one workspace, so the whole set is returned and\n``queue_length == len(items)`` is true here rather than a claim about the platform."
+      },
+      "VerifyEStampRequest": {
+        "properties": {
+          "e_stamp_certificate_no": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "E Stamp Certificate No"
+          },
+          "stamp_duty_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stamp Duty Amount"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "default": "INR"
+          },
+          "e_stamp_challan_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E Stamp Challan Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "e_stamp_certificate_no",
+          "stamp_duty_amount"
+        ],
+        "title": "VerifyEStampRequest"
       },
       "ViewingAction": {
         "properties": {

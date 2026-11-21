@@ -961,6 +961,66 @@ export interface JurisdictionRuleInfo {
   statutory_authority_link_label: string;
 }
 
+// -----------------------------
+// Digital Closing Signatures, e-Stamp & Remote Notary (S45)
+// -----------------------------
+
+export interface ClosingSigner {
+  id: string;
+  execution_id: string;
+  role: string;
+  user_id?: string | null;
+  signer_name: string;
+  signer_email: string;
+  status: string;
+  signing_method?: string | null;
+  signature_ref?: string | null;
+  signed_at?: string | null;
+}
+
+export interface ClosingDeedExecutionResponse {
+  id: string;
+  deal_room_id: string;
+  deed_title: string;
+  status: string;
+  envelope_id?: string | null;
+  e_stamp_certificate_no?: string | null;
+  stamp_duty_amount?: number | null;
+  currency: string;
+  e_stamp_verified_at?: string | null;
+  e_stamp_challan_ref?: string | null;
+  notary_session_id?: string | null;
+  notary_name?: string | null;
+  notary_license_no?: string | null;
+  notary_status: string;
+  notary_attested_at?: string | null;
+  execution_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  signers: ClosingSigner[];
+  disclaimer: string;
+}
+
+export interface SignDeedRequest {
+  signing_method: string;
+  signature_ref?: string;
+}
+
+export interface VerifyEStampRequest {
+  e_stamp_certificate_no: string;
+  stamp_duty_amount: number;
+  currency?: string;
+  e_stamp_challan_ref?: string;
+}
+
+export interface NotaryAttestRequest {
+  notary_session_id: string;
+  notary_name: string;
+  notary_license_no: string;
+  notary_status?: string;
+}
+
+
 
 
 

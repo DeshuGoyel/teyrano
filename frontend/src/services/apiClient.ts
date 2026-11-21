@@ -65,6 +65,10 @@ import {
   PoAWorkflowCreate,
   UpdateMilestoneRequest,
   JurisdictionRuleInfo,
+  ClosingDeedExecutionResponse,
+  SignDeedRequest,
+  VerifyEStampRequest,
+  NotaryAttestRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -935,6 +939,43 @@ class ApiClient {
    */
   async attestEscrowMilestone(dealRoomId: string, payload: EscrowAttestRequest): Promise<EscrowTrackerResponse> {
     return await this.request<EscrowTrackerResponse>(`/deals/rooms/${dealRoomId}/escrow-tracker/attest`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S45: Retrieve digital closing deed execution envelope, signers, e-stamp duty, and notary session.
+   */
+  async getClosingExecution(dealRoomId: string): Promise<ClosingDeedExecutionResponse> {
+    return await this.request<ClosingDeedExecutionResponse>(`/deals/rooms/${dealRoomId}/closing-execution`);
+  }
+
+  /**
+   * Slice S45: Record digital closing deed signature using verified identity reference.
+   */
+  async signClosingDeed(dealRoomId: string, payload: SignDeedRequest): Promise<ClosingDeedExecutionResponse> {
+    return await this.request<ClosingDeedExecutionResponse>(`/deals/rooms/${dealRoomId}/closing-execution/sign`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S45: Verify statutory e-stamp duty certificate and challan reference.
+   */
+  async verifyClosingEStamp(dealRoomId: string, payload: VerifyEStampRequest): Promise<ClosingDeedExecutionResponse> {
+    return await this.request<ClosingDeedExecutionResponse>(`/deals/rooms/${dealRoomId}/closing-execution/verify-estamp`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S45: Record licensed Remote Online Notary (RON) attestation session.
+   */
+  async attestClosingNotary(dealRoomId: string, payload: NotaryAttestRequest): Promise<ClosingDeedExecutionResponse> {
+    return await this.request<ClosingDeedExecutionResponse>(`/deals/rooms/${dealRoomId}/closing-execution/attest-notary`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });

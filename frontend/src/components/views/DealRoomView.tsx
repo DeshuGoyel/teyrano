@@ -20,10 +20,11 @@ import {
   Check,
   Calculator,
   Unlock,
+  PenTool,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
-import { EscrowTrackerResponse } from '../../types/api';
+import { EscrowTrackerResponse, ClosingDeedExecutionResponse } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
 // Shapes returned by the real, party-scoped /deals endpoints.
@@ -183,7 +184,7 @@ function formatDateTime(value?: string | null): string {
 
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
-  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat'>('escrow');
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing'>('escrow');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -218,6 +219,25 @@ export const DealRoomView: React.FC = () => {
   const [conveyanceNotes, setConveyanceNotes] = useState('');
   const [conveyanceSubmitting, setConveyanceSubmitting] = useState(false);
   const [conveyanceFormError, setConveyanceFormError] = useState<string | null>(null);
+
+  // Closing Execution & Notary Desk state (S45)
+  const [closingExecution, setClosingExecution] = useState<ClosingDeedExecutionResponse | null>(null);
+  const [closingLoading, setClosingLoading] = useState(false);
+  const [closingError, setClosingError] = useState<string | null>(null);
+  const [signingBusy, setSigningBusy] = useState(false);
+  const [signingMethod, setSigningMethod] = useState('uae_pass');
+  const [showEStampModal, setShowEStampModal] = useState(false);
+  const [estampCertNo, setEstampCertNo] = useState('');
+  const [estampAmount, setEstampAmount] = useState<number>(0);
+  const [estampChallan, setEstampChallan] = useState('');
+  const [estampSubmitting, setEstampSubmitting] = useState(false);
+  const [estampError, setEstampError] = useState<string | null>(null);
+  const [showNotaryModal, setShowNotaryModal] = useState(false);
+  const [notarySessionId, setNotarySessionId] = useState('');
+  const [notaryName, setNotaryName] = useState('');
+  const [notaryLicense, setNotaryLicense] = useState('');
+  const [notarySubmitting, setNotarySubmitting] = useState(false);
+  const [notaryError, setNotaryError] = useState<string | null>(null);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -380,6 +400,92 @@ export const DealRoomView: React.FC = () => {
       cancelled = true;
     };
   }, [selectedId]);
+
+  // Load the closing execution & notary desk for the selected room (S45)
+  const loadClosingExecution = useCallback(async (roomId: string) => {
+    setClosingLoading(true);
+    setClosingError(null);
+    try {
+      const data = await api.getClosingExecution(roomId);
+      setClosingExecution(data);
+      if (data && data.stamp_duty_amount) {
+        setEstampAmount(data.stamp_duty_amount);
+      }
+    } catch (err) {
+      setClosingError(errorMessage(err, 'Could not load closing deed execution desk.'));
+    } finally {
+      setClosingLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadClosingExecution(selectedId);
+    }
+  }, [selectedId, loadClosingExecution]);
+
+  async function handleSignDeed() {
+    if (!selectedId || signingBusy) return;
+    setSigningBusy(true);
+    setClosingError(null);
+    try {
+      const updated = await api.signClosingDeed(selectedId, {
+        signing_method: signingMethod,
+        signature_ref: `${signingMethod.toUpperCase()}-${Date.now().toString(36)}`,
+      });
+      setClosingExecution(updated);
+    } catch (err) {
+      setClosingError(errorMessage(err, 'Failed to sign closing deed.'));
+    } finally {
+      setSigningBusy(false);
+    }
+  }
+
+  async function handleVerifyEStamp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || estampSubmitting) return;
+    setEstampSubmitting(true);
+    setEstampError(null);
+    try {
+      const updated = await api.verifyClosingEStamp(selectedId, {
+        e_stamp_certificate_no: estampCertNo.trim(),
+        stamp_duty_amount: Number(estampAmount),
+        currency: closingExecution?.currency || 'USD',
+        e_stamp_challan_ref: estampChallan.trim() || undefined,
+      });
+      setClosingExecution(updated);
+      setShowEStampModal(false);
+      setEstampCertNo('');
+      setEstampChallan('');
+    } catch (err) {
+      setEstampError(errorMessage(err, 'Verification of statutory e-stamp failed.'));
+    } finally {
+      setEstampSubmitting(false);
+    }
+  }
+
+  async function handleAttestNotary(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || notarySubmitting) return;
+    setNotarySubmitting(true);
+    setNotaryError(null);
+    try {
+      const updated = await api.attestClosingNotary(selectedId, {
+        notary_session_id: notarySessionId.trim(),
+        notary_name: notaryName.trim(),
+        notary_license_no: notaryLicense.trim(),
+      });
+      setClosingExecution(updated);
+      setShowNotaryModal(false);
+      setNotarySessionId('');
+      setNotaryName('');
+      setNotaryLicense('');
+    } catch (err) {
+      setNotaryError(errorMessage(err, 'Remote notary attestation recording failed.'));
+    } finally {
+      setNotarySubmitting(false);
+    }
+  }
 
   async function handleAttestMilestone(milestoneKey: string, partnerRef?: string, notes?: string) {
     if (!selectedId || attestBusy) return;
@@ -634,6 +740,18 @@ export const DealRoomView: React.FC = () => {
             >
               <Send className="w-3.5 h-3.5" />
               <span>Deal Room Audit Feed</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('closing')}
+              aria-label="Closing & Deeds"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'closing'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <PenTool className="w-3.5 h-3.5" />
+              <span>Closing Deeds &amp; Notary</span>
             </button>
           </>
         )}
@@ -1737,6 +1855,288 @@ export const DealRoomView: React.FC = () => {
             </div>
           )}
 
+      {/* -------------------- TAB 7: CLOSING DEEDS & NOTARY DESK -------------------- */}
+      {activeTab === 'closing' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Closing Deeds, Statutory e-Stamp &amp; Remote Notary (RON)</h3>
+              <p className="text-xs text-[#5C615D]">
+                Multi-party authenticated digital deed signatures, verifiable treasury e-stamp duty and commissioned notary attestation.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`px-3 py-1 rounded-xl text-xs font-bold uppercase tracking-wider ${
+                  closingExecution?.status === 'recorded' || closingExecution?.status === 'fully_signed'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : closingExecution?.status === 'attested'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {closingExecution ? humanize(closingExecution.status) : 'Draft'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadClosingExecution(selectedId)}
+                aria-label="Refresh closing execution"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${closingLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {closingError && (
+            <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{closingError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Banner */}
+          <div className="p-4 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] text-xs space-y-1.5">
+            <div className="flex items-center space-x-2 font-bold text-[#0A6346]">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Statutory Honesty &amp; Land Registry Notice</span>
+            </div>
+            <p className="text-[#4A4F4C] leading-relaxed">
+              {closingExecution?.disclaimer ||
+                'Teyrano records digital signatures and verification tokens as a technology platform. Teyrano is not a certifying notary or land registry; legal conveyance requires government registry recording.'}
+            </p>
+          </div>
+
+          {closingLoading && !closingExecution ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#0E7A55] mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading closing deed execution envelope…</p>
+            </div>
+          ) : closingExecution ? (
+            <div className="space-y-4">
+              {/* Deed Envelope Overview */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E6E1] pb-3">
+                  <div>
+                    <h4 className="font-bold text-sm text-[#1D1F1E]">{closingExecution.deed_title}</h4>
+                    <span className="text-xs text-[#5C615D]">
+                      Envelope Ref: <code className="bg-[#F7F6F3] px-1.5 py-0.5 rounded text-[#1D1F1E] font-mono">{closingExecution.envelope_id}</code>
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] block">Deed Value</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(detail?.agreed_price || closingExecution.stamp_duty_amount, closingExecution.currency)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Multi-Party Signers Grid */}
+                <div className="space-y-2">
+                  <h5 className="font-semibold text-xs text-[#1D1F1E] flex items-center space-x-1.5">
+                    <PenTool className="w-3.5 h-3.5 text-[#0E7A55]" />
+                    <span>Execution Signatories &amp; Identity Verification</span>
+                  </h5>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {closingExecution.signers.map((signer) => {
+                      const isCurrentUser = user && (signer.user_id === user.id || user.email === signer.signer_email);
+                      return (
+                        <div
+                          key={signer.id}
+                          className={`p-3.5 rounded-xl border flex flex-col justify-between text-xs space-y-2 ${
+                            signer.status === 'signed'
+                              ? 'bg-[#E5F3EC]/20 border-[#AFD5C6]'
+                              : 'bg-[#F7F6F3] border-[#E8E6E1]'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-bold text-xs text-[#1D1F1E]">{signer.signer_name}</span>
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                  signer.status === 'signed'
+                                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                                }`}
+                              >
+                                {humanize(signer.status)}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-[#5C615D] block">Role: {humanize(signer.role)}</span>
+                            <span className="text-[11px] text-[#5C615D] block font-mono">{signer.signer_email}</span>
+                          </div>
+
+                          <div className="pt-2 border-t border-[#E8E6E1]/60">
+                            {signer.status === 'signed' ? (
+                              <div className="text-[11px] text-[#0A6346] flex items-center space-x-1">
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>Signed via {signer.signing_method?.toUpperCase()} ({formatDate(signer.signed_at)})</span>
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                <div className="text-[11px] text-[#5C615D] flex items-center space-x-1">
+                                  <Clock className="w-3.5 h-3.5 shrink-0 text-[#5C615D]" />
+                                  <span>Pending digital signature</span>
+                                </div>
+                                {isCurrentUser && (
+                                  <div className="flex items-center space-x-1.5 pt-1">
+                                    <select
+                                      aria-label="Signing method"
+                                      value={signingMethod}
+                                      onChange={(e) => setSigningMethod(e.target.value)}
+                                      className="text-[11px] px-2 py-1 rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] text-[#1D1F1E]"
+                                    >
+                                      <option value="uae_pass">UAE PASS</option>
+                                      <option value="digilocker">DigiLocker</option>
+                                      <option value="docu_sign">Digital Certificate</option>
+                                    </select>
+                                    <button
+                                      type="button"
+                                      disabled={signingBusy}
+                                      onClick={() => void handleSignDeed()}
+                                      className="flex-1 py-1 px-2.5 rounded-lg bg-[#0E7A55] hover:bg-[#0A6346] text-white text-[11px] font-bold shadow-sm flex items-center justify-center space-x-1"
+                                    >
+                                      <PenTool className="w-3 h-3" />
+                                      <span>{signingBusy ? 'Signing…' : 'Sign Deed'}</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Two Column Grid: Statutory e-Stamp Duty + Remote Online Notary */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Statutory e-Stamp Card */}
+                <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#E8E6E1] pb-2">
+                    <div className="flex items-center space-x-2">
+                      <FileCheck className="w-4 h-4 text-[#0E7A55]" />
+                      <h5 className="font-bold text-xs text-[#1D1F1E]">Statutory e-Stamp Duty Verification</h5>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                        closingExecution.e_stamp_verified_at
+                          ? 'bg-[#E5F3EC] text-[#0A6346]'
+                          : 'bg-[#F7F6F3] text-[#5C615D]'
+                      }`}
+                    >
+                      {closingExecution.e_stamp_verified_at ? 'Verified' : 'Pending'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Stamp Duty Certificate:</span>
+                      <span className="font-mono font-medium text-[#1D1F1E]">
+                        {closingExecution.e_stamp_certificate_no || 'Not verified yet'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Challan / Treasury Ref:</span>
+                      <span className="font-mono font-medium text-[#1D1F1E]">
+                        {closingExecution.e_stamp_challan_ref || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Verified Duty Amount:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {formatMoney(closingExecution.stamp_duty_amount, closingExecution.currency)}
+                      </span>
+                    </div>
+                    {closingExecution.e_stamp_verified_at && (
+                      <div className="flex justify-between py-1">
+                        <span className="text-[#5C615D]">Verified At:</span>
+                        <span className="text-[#4A4F4C]">{formatDateTime(closingExecution.e_stamp_verified_at)}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowEStampModal(true)}
+                      className="w-full py-2 px-3 rounded-xl border border-[#0E7A55] text-[#0E7A55] hover:bg-[#E5F3EC]/50 font-semibold text-xs transition-all flex items-center justify-center space-x-1.5"
+                    >
+                      <FileCheck className="w-3.5 h-3.5" />
+                      <span>{closingExecution.e_stamp_verified_at ? 'Re-Verify Statutory e-Stamp' : 'Verify Statutory e-Stamp'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Remote Online Notary (RON) Card */}
+                <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#E8E6E1] pb-2">
+                    <div className="flex items-center space-x-2">
+                      <Scale className="w-4 h-4 text-[#0E7A55]" />
+                      <h5 className="font-bold text-xs text-[#1D1F1E]">Remote Online Notary (RON) Workflow</h5>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                        closingExecution.notary_status === 'completed'
+                          ? 'bg-[#E5F3EC] text-[#0A6346]'
+                          : 'bg-[#F7F6F3] text-[#5C615D]'
+                      }`}
+                    >
+                      {closingExecution.notary_status === 'completed' ? 'Attested' : 'Unattested'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">RON Session ID:</span>
+                      <span className="font-mono font-medium text-[#1D1F1E]">
+                        {closingExecution.notary_session_id || 'Session uninitiated'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Commissioned Notary:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {closingExecution.notary_name || 'Awaiting appointment'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Notary Bar / License No:</span>
+                      <span className="font-mono font-medium text-[#1D1F1E]">
+                        {closingExecution.notary_license_no || '—'}
+                      </span>
+                    </div>
+                    {closingExecution.notary_attested_at && (
+                      <div className="flex justify-between py-1">
+                        <span className="text-[#5C615D]">Attested At:</span>
+                        <span className="text-[#4A4F4C]">{formatDateTime(closingExecution.notary_attested_at)}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNotaryModal(true)}
+                      className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                    >
+                      <Scale className="w-3.5 h-3.5" />
+                      <span>Record Notary Attestation</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No closing execution envelope initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Counter Offer Modal */}
       {showCounterModal && counterTargetOffer && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1935,6 +2335,191 @@ export const DealRoomView: React.FC = () => {
                       <span>Dispatch to Licensed Partner</span>
                     </>
                   )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Verify Statutory e-Stamp Modal */}
+      {showEStampModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FileCheck className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Verify Statutory e-Stamp Duty</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEStampModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-[#5C615D]">
+              Record and cross-verify statutory e-stamp duty certificate with the state treasury or land registration department.
+            </p>
+
+            <form onSubmit={handleVerifyEStamp} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  e-Stamp Certificate Number *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. IN-DL94820482018402U"
+                  value={estampCertNo}
+                  onChange={(e) => setEstampCertNo(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Stamp Duty Amount ({closingExecution?.currency || 'USD'}) *
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={estampAmount}
+                  onChange={(e) => setEstampAmount(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Challan / Treasury Reference
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. CHN-2026-992144"
+                  value={estampChallan}
+                  onChange={(e) => setEstampChallan(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              {estampError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {estampError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEStampModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={estampSubmitting || !estampCertNo.trim()}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-sm"
+                >
+                  {estampSubmitting ? 'Verifying…' : 'Record & Verify e-Stamp'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Record Remote Notary Attestation Modal */}
+      {showNotaryModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Scale className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Record Notary Attestation (RON)</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNotaryModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-[#5C615D]">
+              Record official remote notary attestation session details and state licensing credentials.
+            </p>
+
+            <form onSubmit={handleAttestNotary} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  RON Video Session ID *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. RON-2026-DXB-9841"
+                  value={notarySessionId}
+                  onChange={(e) => setNotarySessionId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Commissioned Notary Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Advocate Tariq Al Mansoori"
+                  value={notaryName}
+                  onChange={(e) => setNotaryName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
+                  Notary License / Bar Registration No. *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. MOJ-NOTARY-8829"
+                  value={notaryLicense}
+                  onChange={(e) => setNotaryLicense(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono focus:ring-2 focus:ring-[#0E7A55]"
+                />
+              </div>
+
+              {notaryError && (
+                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
+                  {notaryError}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNotaryModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={notarySubmitting || !notarySessionId.trim() || !notaryName.trim() || !notaryLicense.trim()}
+                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-sm"
+                >
+                  {notarySubmitting ? 'Recording…' : 'Record Attestation'}
                 </button>
               </div>
             </form>
