@@ -1250,11 +1250,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RefreshRequest"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefreshRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -9347,6 +9354,49 @@
         }
       }
     },
+    "/api/v1/verifications/{property_id}/title-chain": {
+      "get": {
+        "tags": [
+          "Paralegal Verification Desk"
+        ],
+        "summary": "15-Year Chain-of-Title & Encumbrance Lineage (Slice S40)",
+        "description": "Public read of the 15-year Chain of Title and Encumbrance status.\n\nAdheres strictly to AGENTS.md rules:\n- Sourced from land registry index books.\n- Personal names are privacy-anonymized.\n- Returns honest sample disclosure if property is a sample/fixture.",
+        "operationId": "get_property_title_chain_api_v1_verifications__property_id__title_chain_get",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Property Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleChainResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/verifications/conveyance-requests": {
       "post": {
         "tags": [
@@ -10794,6 +10844,132 @@
         }
       }
     },
+    "/api/v1/calculator/payment-schedule": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Get Payment Schedule",
+        "description": "Generate construction-linked or milestone payment schedule.",
+        "operationId": "get_payment_schedule_api_v1_calculator_payment_schedule_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calculator/price-benchmark": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Get Price Benchmark",
+        "description": "Compare asking rate against official submarket registered median.",
+        "operationId": "get_price_benchmark_api_v1_calculator_price_benchmark_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceBenchmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceBenchmarkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calculator/fx-remittance-plan": {
+      "post": {
+        "tags": [
+          "Calculators"
+        ],
+        "summary": "Get Fx Remittance Plan",
+        "description": "Calculate cross-border remittance costs, bank spreads, and statutory compliance guide.",
+        "operationId": "get_fx_remittance_plan_api_v1_calculator_fx_remittance_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxRemittanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxRemittanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/property-briefs": {
       "post": {
         "tags": [
@@ -11420,6 +11596,395 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListingReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/rules/{country_code}": {
+      "get": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Get Jurisdiction Rule",
+        "description": "Retrieve consular legalization and Section 18 adjudication rules for a given country.",
+        "operationId": "get_jurisdiction_rule_api_v1_attestation_rules__country_code__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "country_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Country Code"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JurisdictionRuleInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/poa-draft": {
+      "post": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Generate Poa Draft",
+        "description": "Generate structured Special Power of Attorney deed text with mandatory negative covenants.",
+        "operationId": "generate_poa_draft_api_v1_attestation_poa_draft_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoADraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoADraftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/workflows": {
+      "get": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "List Poa Workflows",
+        "description": "List all active and completed PoA attestation tracking workflows.",
+        "operationId": "list_poa_workflows_api_v1_attestation_workflows_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PoAWorkflow"
+                  },
+                  "title": "Response List Poa Workflows Api V1 Attestation Workflows Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Create Poa Workflow",
+        "description": "Initiate a new 5-stage PoA attestation tracking workflow for a property transaction.",
+        "operationId": "create_poa_workflow_api_v1_attestation_workflows_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoAWorkflowCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAWorkflow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/workflows/{workflow_id}": {
+      "get": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Get Poa Workflow",
+        "description": "Get status, milestone details, and statutory requirements for a specific PoA workflow.",
+        "operationId": "get_poa_workflow_api_v1_attestation_workflows__workflow_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAWorkflow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/workflows/{workflow_id}/milestones": {
+      "patch": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Update Workflow Milestone",
+        "description": "Update milestone stage status, reference numbers, or submission evidence.",
+        "operationId": "update_workflow_milestone_api_v1_attestation_workflows__workflow_id__milestones_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMilestoneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAWorkflow"
                 }
               }
             }
@@ -15034,6 +15599,87 @@
         "type": "object",
         "title": "AssignCollectionRequest"
       },
+      "AttestationMilestone": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/PoAWorkflowStage"
+          },
+          "step_number": {
+            "type": "integer",
+            "title": "Step Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PoAMilestoneStatus",
+            "default": "pending"
+          },
+          "statutory_office": {
+            "type": "string",
+            "title": "Statutory Office"
+          },
+          "statutory_fee_estimate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Fee Estimate"
+          },
+          "estimated_days": {
+            "type": "integer",
+            "title": "Estimated Days"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requirements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "step_number",
+          "title",
+          "description",
+          "statutory_office",
+          "estimated_days"
+        ],
+        "title": "AttestationMilestone"
+      },
       "AuditLogResponse": {
         "properties": {
           "id": {
@@ -16962,6 +17608,17 @@
               }
             ],
             "title": "Highest Checks Passed Listing Id"
+          },
+          "best_value_benchmark_listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Value Benchmark Listing Id"
           }
         },
         "type": "object",
@@ -17097,6 +17754,94 @@
             "type": "integer",
             "title": "Checks Total",
             "default": 7
+          },
+          "submarket_registry_median_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submarket Registry Median Sqft"
+          },
+          "premium_vs_registry_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Premium Vs Registry Pct"
+          },
+          "valuation_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Status"
+          },
+          "payment_scheme_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Scheme Type"
+          },
+          "estimated_down_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Down Payment"
+          },
+          "estimated_handover_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Handover Payment"
+          },
+          "title_chain_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Verdict"
+          },
+          "title_chain_headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Headline"
           }
         },
         "type": "object",
@@ -17111,6 +17856,44 @@
           "status"
         ],
         "title": "ComparisonPropertyItem"
+      },
+      "ComplianceItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Rule or compliance title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "fema_rbi | tax_tds | repatriation | escrow_aml"
+          },
+          "requirement": {
+            "type": "string",
+            "title": "Requirement",
+            "description": "What the buyer must fulfill"
+          },
+          "action_required": {
+            "type": "string",
+            "title": "Action Required",
+            "description": "Exact operational action"
+          },
+          "statutory_reference": {
+            "type": "string",
+            "title": "Statutory Reference",
+            "description": "Statutory law/circular reference (e.g. FEMA 1999, Section 195 ITA)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "category",
+          "requirement",
+          "action_required",
+          "statutory_reference"
+        ],
+        "title": "ComplianceItem"
       },
       "ContactCreate": {
         "properties": {
@@ -19243,6 +20026,86 @@
         ],
         "title": "DocumentStatusResponse"
       },
+      "EncumbranceRecord": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "title": "Record Id",
+            "description": "Unique encumbrance record identifier"
+          },
+          "financial_institution": {
+            "type": "string",
+            "title": "Financial Institution",
+            "description": "Name of lending institution or charge holder"
+          },
+          "charge_nature": {
+            "type": "string",
+            "title": "Charge Nature",
+            "description": "Nature of encumbrance (e.g. Equitable Mortgage, Hypothecation)"
+          },
+          "registered_year": {
+            "type": "integer",
+            "title": "Registered Year",
+            "description": "Year the mortgage was recorded in land registry"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Principal charge amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "Currency of charge",
+            "default": "INR"
+          },
+          "satisfaction_status": {
+            "type": "string",
+            "title": "Satisfaction Status",
+            "description": "discharged_noc | active_charge | nil_encumbrance"
+          },
+          "satisfaction_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Satisfaction Date",
+            "description": "Date bank NOC / satisfaction deed registered"
+          },
+          "noc_document_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Document Ref",
+            "description": "Reference number of bank deed of release / NOC"
+          }
+        },
+        "type": "object",
+        "required": [
+          "record_id",
+          "financial_institution",
+          "charge_nature",
+          "registered_year",
+          "satisfaction_status"
+        ],
+        "title": "EncumbranceRecord"
+      },
       "ErasureResultResponse": {
         "properties": {
           "request_id": {
@@ -19763,6 +20626,145 @@
           "feedback"
         ],
         "title": "FeedbackCreate"
+      },
+      "FxRemittanceRequest": {
+        "properties": {
+          "source_currency": {
+            "type": "string",
+            "title": "Source Currency",
+            "description": "Currency the buyer is wiring from (e.g. USD, AED, GBP, EUR, SGD)"
+          },
+          "target_currency": {
+            "type": "string",
+            "title": "Target Currency",
+            "description": "Currency the property consideration is denominated in (e.g. INR, AED, USD)"
+          },
+          "target_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Target Amount",
+            "description": "Total property consideration or deposit milestone needed in target currency"
+          },
+          "buyer_residency_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Residency Country",
+            "description": "Country of tax residency for buyer",
+            "default": "AE"
+          },
+          "property_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Country",
+            "description": "Country where property is located",
+            "default": "IN"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_currency",
+          "target_currency",
+          "target_amount"
+        ],
+        "title": "FxRemittanceRequest"
+      },
+      "FxRemittanceResponse": {
+        "properties": {
+          "source_currency": {
+            "type": "string",
+            "title": "Source Currency",
+            "description": "Source currency code"
+          },
+          "target_currency": {
+            "type": "string",
+            "title": "Target Currency",
+            "description": "Target currency code"
+          },
+          "target_amount": {
+            "type": "number",
+            "title": "Target Amount",
+            "description": "Target amount required in property currency"
+          },
+          "mid_market_rate": {
+            "type": "number",
+            "title": "Mid Market Rate",
+            "description": "Interbank mid-market exchange rate (1 source = X target)"
+          },
+          "rate_direction_summary": {
+            "type": "string",
+            "title": "Rate Direction Summary",
+            "description": "Human-readable rate descriptor (e.g. 1 AED = 22.68 INR)"
+          },
+          "traditional_bank_scenario": {
+            "$ref": "#/components/schemas/RemittanceScenario",
+            "description": "Estimated cost via standard retail banking"
+          },
+          "institutional_desk_scenario": {
+            "$ref": "#/components/schemas/RemittanceScenario",
+            "description": "Estimated cost via institutional partner desk"
+          },
+          "estimated_savings_source_curr": {
+            "type": "number",
+            "title": "Estimated Savings Source Curr",
+            "description": "Net buyer savings in source currency"
+          },
+          "estimated_savings_target_curr": {
+            "type": "number",
+            "title": "Estimated Savings Target Curr",
+            "description": "Net buyer savings in target currency"
+          },
+          "savings_percentage": {
+            "type": "number",
+            "title": "Savings Percentage",
+            "description": "Savings as a percentage of total remittance costs"
+          },
+          "compliance_checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ComplianceItem"
+            },
+            "type": "array",
+            "title": "Compliance Checklist",
+            "description": "Statutory compliance and repatriation guide"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "description": "Legal and financial disclaimer"
+          },
+          "non_custodial_escrow_notice": {
+            "type": "string",
+            "title": "Non Custodial Escrow Notice",
+            "description": "Mandatory AGENTS.md non-custodial licensed escrow disclosure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_currency",
+          "target_currency",
+          "target_amount",
+          "mid_market_rate",
+          "rate_direction_summary",
+          "traditional_bank_scenario",
+          "institutional_desk_scenario",
+          "estimated_savings_source_curr",
+          "estimated_savings_target_curr",
+          "savings_percentage",
+          "statutory_disclaimer",
+          "non_custodial_escrow_notice"
+        ],
+        "title": "FxRemittanceResponse"
       },
       "GoogleLoginExchangeRequest": {
         "properties": {
@@ -20964,6 +21966,59 @@
           "failed"
         ],
         "title": "JobStatus"
+      },
+      "JurisdictionRuleInfo": {
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "country_name": {
+            "type": "string",
+            "title": "Country Name"
+          },
+          "consulate_name": {
+            "type": "string",
+            "title": "Consulate Name"
+          },
+          "notary_requirement": {
+            "type": "string",
+            "title": "Notary Requirement"
+          },
+          "apostille_or_embassy": {
+            "type": "string",
+            "title": "Apostille Or Embassy"
+          },
+          "hague_apostille_eligible": {
+            "type": "boolean",
+            "title": "Hague Apostille Eligible"
+          },
+          "adjudication_rule": {
+            "type": "string",
+            "title": "Adjudication Rule"
+          },
+          "estimated_timeline_weeks": {
+            "type": "string",
+            "title": "Estimated Timeline Weeks"
+          },
+          "statutory_authority_link_label": {
+            "type": "string",
+            "title": "Statutory Authority Link Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_code",
+          "country_name",
+          "consulate_name",
+          "notary_requirement",
+          "apostille_or_embassy",
+          "hague_apostille_eligible",
+          "adjudication_rule",
+          "estimated_timeline_weeks",
+          "statutory_authority_link_label"
+        ],
+        "title": "JurisdictionRuleInfo"
       },
       "LeadActivityCreate": {
         "properties": {
@@ -25023,6 +26078,195 @@
         ],
         "title": "PasswordResetRequest"
       },
+      "PaymentMilestone": {
+        "properties": {
+          "milestone_index": {
+            "type": "integer",
+            "title": "Milestone Index",
+            "description": "1-based sequence index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Milestone stage title (e.g. Booking, Plinth, 5th Slab)"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Details on what construction stage triggers payment"
+          },
+          "percentage": {
+            "type": "number",
+            "title": "Percentage",
+            "description": "Percentage of base consideration due at this stage"
+          },
+          "base_amount": {
+            "type": "number",
+            "title": "Base Amount",
+            "description": "Base consideration amount due"
+          },
+          "estimated_gst": {
+            "type": "number",
+            "title": "Estimated Gst",
+            "description": "Statutory GST applicable on this stage if under-construction",
+            "default": 0.0
+          },
+          "total_due": {
+            "type": "number",
+            "title": "Total Due",
+            "description": "Total outflow for this milestone including statutory GST"
+          },
+          "cumulative_percentage": {
+            "type": "number",
+            "title": "Cumulative Percentage",
+            "description": "Cumulative percentage paid to date"
+          },
+          "cumulative_total": {
+            "type": "number",
+            "title": "Cumulative Total",
+            "description": "Cumulative total amount paid to date"
+          },
+          "estimated_timeline_month": {
+            "type": "integer",
+            "title": "Estimated Timeline Month",
+            "description": "Estimated month from booking when milestone occurs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "milestone_index",
+          "title",
+          "description",
+          "percentage",
+          "base_amount",
+          "total_due",
+          "cumulative_percentage",
+          "cumulative_total",
+          "estimated_timeline_month"
+        ],
+        "title": "PaymentMilestone"
+      },
+      "PaymentScheduleRequest": {
+        "properties": {
+          "total_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Total Price",
+            "description": "Base consideration / asking price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "description": "ISO Currency code",
+            "default": "INR"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type",
+            "description": "standard_clp, possession_linked_20_80, ready_lump_sum",
+            "default": "standard_clp"
+          },
+          "country_code": {
+            "type": "string",
+            "maxLength": 5,
+            "title": "Country Code",
+            "description": "ISO Country code",
+            "default": "IN"
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code",
+            "description": "State/province code"
+          },
+          "construction_stage": {
+            "type": "string",
+            "title": "Construction Stage",
+            "description": "ready or under_construction",
+            "default": "under_construction"
+          },
+          "possession_months": {
+            "type": "integer",
+            "maximum": 72.0,
+            "minimum": 1.0,
+            "title": "Possession Months",
+            "description": "Projected construction duration in months",
+            "default": 36
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_price"
+        ],
+        "title": "PaymentScheduleRequest"
+      },
+      "PaymentScheduleResponse": {
+        "properties": {
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "total_base_price": {
+            "type": "number",
+            "title": "Total Base Price"
+          },
+          "total_statutory_gst": {
+            "type": "number",
+            "title": "Total Statutory Gst"
+          },
+          "total_milestone_payable": {
+            "type": "number",
+            "title": "Total Milestone Payable"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentMilestone"
+            },
+            "type": "array",
+            "title": "Milestones"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "provenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_type",
+          "plan_name",
+          "total_base_price",
+          "total_statutory_gst",
+          "total_milestone_payable",
+          "currency",
+          "milestones",
+          "statutory_disclaimer",
+          "provenance"
+        ],
+        "title": "PaymentScheduleResponse"
+      },
       "PipelineCreate": {
         "properties": {
           "name": {
@@ -25225,6 +26469,422 @@
           "custom"
         ],
         "title": "PipelineType"
+      },
+      "PoADraftRequest": {
+        "properties": {
+          "grantor": {
+            "$ref": "#/components/schemas/PoAPartyInfo"
+          },
+          "attorney": {
+            "$ref": "#/components/schemas/PoAPartyInfo"
+          },
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "property_city": {
+            "type": "string",
+            "title": "Property City"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country",
+            "default": "IN"
+          },
+          "property_legal_description": {
+            "type": "string",
+            "title": "Property Legal Description",
+            "description": "Survey number, flat/unit number, building, sub-registrar jurisdiction"
+          },
+          "overseas_jurisdiction": {
+            "type": "string",
+            "title": "Overseas Jurisdiction",
+            "description": "Country where grantor resides (e.g., AE, GB, US, SG, CA)"
+          },
+          "overseas_city": {
+            "type": "string",
+            "title": "Overseas City",
+            "description": "City where overseas notarization/attestation will occur"
+          },
+          "target_registry_office": {
+            "type": "string",
+            "title": "Target Registry Office",
+            "description": "Sub-Registrar or Registration Authority in destination city"
+          },
+          "powers_granted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Powers Granted",
+            "description": "Specific powers granted to attorney-in-fact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grantor",
+          "attorney",
+          "property_title",
+          "property_city",
+          "property_legal_description",
+          "overseas_jurisdiction",
+          "overseas_city",
+          "target_registry_office"
+        ],
+        "title": "PoADraftRequest"
+      },
+      "PoADraftResponse": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "title": "Draft Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "deed_text": {
+            "type": "string",
+            "title": "Deed Text"
+          },
+          "negative_covenants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Negative Covenants",
+            "description": "Mandatory restrictive covenants preventing financial misuse or unintended authority"
+          },
+          "statutory_compliance_checklist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Statutory Compliance Checklist"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note",
+            "default": "Procedural Guide \u2014 Statutory execution requires stamping and consular presence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft_id",
+          "title",
+          "deed_text",
+          "negative_covenants",
+          "statutory_compliance_checklist"
+        ],
+        "title": "PoADraftResponse"
+      },
+      "PoAMilestoneStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "in_progress",
+          "submitted",
+          "verified",
+          "rejected"
+        ],
+        "title": "PoAMilestoneStatus"
+      },
+      "PoAPartyInfo": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "title": "Full Name",
+            "description": "Full legal name as printed on passport"
+          },
+          "passport_or_id_number": {
+            "type": "string",
+            "title": "Passport Or Id Number",
+            "description": "Masked passport or national ID number"
+          },
+          "nationality": {
+            "type": "string",
+            "title": "Nationality",
+            "description": "Country of citizenship"
+          },
+          "residence_address": {
+            "type": "string",
+            "title": "Residence Address",
+            "description": "Current foreign or domestic residential address"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Contact email address"
+          },
+          "phone_masked": {
+            "type": "string",
+            "title": "Phone Masked",
+            "description": "Masked contact phone number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "passport_or_id_number",
+          "nationality",
+          "residence_address",
+          "email",
+          "phone_masked"
+        ],
+        "title": "PoAPartyInfo"
+      },
+      "PoAWorkflow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "reference_code": {
+            "type": "string",
+            "title": "Reference Code"
+          },
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "property_city": {
+            "type": "string",
+            "title": "Property City"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country"
+          },
+          "grantor_name": {
+            "type": "string",
+            "title": "Grantor Name"
+          },
+          "grantor_country": {
+            "type": "string",
+            "title": "Grantor Country"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "target_registry_office": {
+            "type": "string",
+            "title": "Target Registry Office"
+          },
+          "current_stage": {
+            "$ref": "#/components/schemas/PoAWorkflowStage"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/AttestationMilestone"
+            },
+            "type": "array",
+            "title": "Milestones"
+          },
+          "provenance_label": {
+            "type": "string",
+            "title": "Provenance Label",
+            "default": "Estimate / Procedural Guide \u2014 verify with local consulate before submitting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference_code",
+          "property_title",
+          "property_city",
+          "property_country",
+          "grantor_name",
+          "grantor_country",
+          "attorney_name",
+          "target_registry_office",
+          "current_stage",
+          "created_at",
+          "updated_at",
+          "milestones"
+        ],
+        "title": "PoAWorkflow"
+      },
+      "PoAWorkflowCreate": {
+        "properties": {
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "property_city": {
+            "type": "string",
+            "title": "Property City"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country",
+            "default": "IN"
+          },
+          "grantor_name": {
+            "type": "string",
+            "title": "Grantor Name"
+          },
+          "grantor_country": {
+            "type": "string",
+            "title": "Grantor Country"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "target_registry_office": {
+            "type": "string",
+            "title": "Target Registry Office"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_title",
+          "property_city",
+          "grantor_name",
+          "grantor_country",
+          "attorney_name",
+          "target_registry_office"
+        ],
+        "title": "PoAWorkflowCreate"
+      },
+      "PoAWorkflowStage": {
+        "type": "string",
+        "enum": [
+          "drafting",
+          "notarization",
+          "consulate_attestation",
+          "courier_dispatch",
+          "adjudication_stamping",
+          "completed"
+        ],
+        "title": "PoAWorkflowStage"
+      },
+      "PriceBenchmarkRequest": {
+        "properties": {
+          "asking_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Asking Price",
+            "description": "Listing asking price"
+          },
+          "built_up_sqft": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Built Up Sqft",
+            "description": "Total built up area in square feet"
+          },
+          "city": {
+            "type": "string",
+            "title": "City",
+            "description": "Target city (e.g. Dubai, Mumbai, Bengaluru, Austin, London)"
+          },
+          "submarket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submarket",
+            "description": "Submarket neighborhood (e.g. Downtown Dubai, Whitefield, Bandra West)"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "description": "ISO Currency code",
+            "default": "AED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asking_price",
+          "built_up_sqft",
+          "city"
+        ],
+        "title": "PriceBenchmarkRequest"
+      },
+      "PriceBenchmarkResponse": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "submarket": {
+            "type": "string",
+            "title": "Submarket"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "asking_price_total": {
+            "type": "number",
+            "title": "Asking Price Total"
+          },
+          "built_up_sqft": {
+            "type": "number",
+            "title": "Built Up Sqft"
+          },
+          "asking_price_per_sqft": {
+            "type": "number",
+            "title": "Asking Price Per Sqft"
+          },
+          "submarket_registry_median_sqft": {
+            "type": "number",
+            "title": "Submarket Registry Median Sqft"
+          },
+          "premium_vs_registry_pct": {
+            "type": "number",
+            "title": "Premium Vs Registry Pct"
+          },
+          "valuation_status": {
+            "type": "string",
+            "title": "Valuation Status"
+          },
+          "valuation_summary": {
+            "type": "string",
+            "title": "Valuation Summary"
+          },
+          "historical_trend_3yr": {
+            "items": {
+              "$ref": "#/components/schemas/YearlyPriceTrend"
+            },
+            "type": "array",
+            "title": "Historical Trend 3Yr"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "submarket",
+          "currency",
+          "asking_price_total",
+          "built_up_sqft",
+          "asking_price_per_sqft",
+          "submarket_registry_median_sqft",
+          "premium_vs_registry_pct",
+          "valuation_status",
+          "valuation_summary",
+          "historical_trend_3yr",
+          "provenance_note"
+        ],
+        "title": "PriceBenchmarkResponse"
       },
       "PrivateFile": {
         "properties": {
@@ -28338,6 +29998,56 @@
         ],
         "title": "ReindexResponse"
       },
+      "RemittanceScenario": {
+        "properties": {
+          "channel_name": {
+            "type": "string",
+            "title": "Channel Name",
+            "description": "Channel name: Traditional Commercial Bank vs Institutional FX Desk"
+          },
+          "exchange_rate_applied": {
+            "type": "number",
+            "title": "Exchange Rate Applied",
+            "description": "Applied conversion rate (source to target)"
+          },
+          "estimated_fx_margin_pct": {
+            "type": "number",
+            "title": "Estimated Fx Margin Pct",
+            "description": "Markup spread over mid-market rate (%)"
+          },
+          "estimated_wire_fee_source_curr": {
+            "type": "number",
+            "title": "Estimated Wire Fee Source Curr",
+            "description": "Fixed SWIFT/outward wire fee in source currency"
+          },
+          "total_source_currency_required": {
+            "type": "number",
+            "title": "Total Source Currency Required",
+            "description": "Total source currency units required to land target amount"
+          },
+          "effective_rate": {
+            "type": "number",
+            "title": "Effective Rate",
+            "description": "Effective all-in rate including wire fees"
+          },
+          "estimated_hidden_markup_amount": {
+            "type": "number",
+            "title": "Estimated Hidden Markup Amount",
+            "description": "Estimated excess markup paid in source currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel_name",
+          "exchange_rate_applied",
+          "estimated_fx_margin_pct",
+          "estimated_wire_fee_source_curr",
+          "total_source_currency_required",
+          "effective_rate",
+          "estimated_hidden_markup_amount"
+        ],
+        "title": "RemittanceScenario"
+      },
       "RentVsBuyRequest": {
         "properties": {
           "property_price": {
@@ -29290,6 +31000,94 @@
             "title": "Checks Total",
             "default": 7
           },
+          "submarket_registry_median_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submarket Registry Median Sqft"
+          },
+          "premium_vs_registry_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Premium Vs Registry Pct"
+          },
+          "valuation_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Status"
+          },
+          "payment_scheme_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Scheme Type"
+          },
+          "estimated_down_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Down Payment"
+          },
+          "estimated_handover_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Handover Payment"
+          },
+          "title_chain_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Verdict"
+          },
+          "title_chain_headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Headline"
+          },
           "listed_on": {
             "anyOf": [
               {
@@ -29699,6 +31497,50 @@
         "type": "object",
         "title": "SiteVisitUpdate"
       },
+      "StatutoryClearance": {
+        "properties": {
+          "property_tax_status": {
+            "type": "string",
+            "title": "Property Tax Status",
+            "description": "Current municipal tax status (e.g. Paid up to date)"
+          },
+          "tax_receipt_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Receipt Ref",
+            "description": "Municipal tax receipt reference"
+          },
+          "society_noc_status": {
+            "type": "string",
+            "title": "Society Noc Status",
+            "description": "Housing society / RWA / HOA transfer NOC status"
+          },
+          "utility_dues_status": {
+            "type": "string",
+            "title": "Utility Dues Status",
+            "description": "Electricity and water bill dues status"
+          },
+          "last_verified_date": {
+            "type": "string",
+            "title": "Last Verified Date",
+            "description": "Date of latest statutory due diligence check"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_tax_status",
+          "society_noc_status",
+          "utility_dues_status",
+          "last_verified_date"
+        ],
+        "title": "StatutoryClearance"
+      },
       "Submit": {
         "properties": {
           "version": {
@@ -29988,6 +31830,181 @@
         "type": "object",
         "title": "TaskUpdate"
       },
+      "TitleChainNode": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id",
+            "description": "Unique node identifier"
+          },
+          "sequence_order": {
+            "type": "integer",
+            "title": "Sequence Order",
+            "description": "Chronological sequence order from oldest to newest (1..N)"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year",
+            "description": "Registration or allotment year"
+          },
+          "registration_date": {
+            "type": "string",
+            "title": "Registration Date",
+            "description": "ISO or formatted registration date"
+          },
+          "deed_type": {
+            "type": "string",
+            "title": "Deed Type",
+            "description": "Allotment Letter | Sale Deed | Conveyance Deed | Gift Deed | Title Deed"
+          },
+          "grantor_anonymized": {
+            "type": "string",
+            "title": "Grantor Anonymized",
+            "description": "Transferring party (privacy-anonymized)"
+          },
+          "grantee_anonymized": {
+            "type": "string",
+            "title": "Grantee Anonymized",
+            "description": "Acquiring party (privacy-anonymized)"
+          },
+          "document_reference": {
+            "type": "string",
+            "title": "Document Reference",
+            "description": "Official sub-registrar document or title deed volume reference"
+          },
+          "sub_registrar_office": {
+            "type": "string",
+            "title": "Sub Registrar Office",
+            "description": "Jurisdictional land registry office"
+          },
+          "is_encumbered": {
+            "type": "boolean",
+            "title": "Is Encumbered",
+            "description": "Whether this transfer had an active lien attached at registration",
+            "default": false
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status",
+            "description": "verified | discrepancy | unverified",
+            "default": "verified"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Paralegal verification notes on stamp duty & consideration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "sequence_order",
+          "year",
+          "registration_date",
+          "deed_type",
+          "grantor_anonymized",
+          "grantee_anonymized",
+          "document_reference",
+          "sub_registrar_office"
+        ],
+        "title": "TitleChainNode"
+      },
+      "TitleChainResponse": {
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "title": "Property Id",
+            "description": "Property UUID"
+          },
+          "property_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Title",
+            "description": "Property title / unit reference"
+          },
+          "city": {
+            "type": "string",
+            "title": "City",
+            "description": "City of property"
+          },
+          "search_period_years": {
+            "type": "integer",
+            "title": "Search Period Years",
+            "description": "Search window in years (e.g. 15 years)",
+            "default": 15
+          },
+          "chain_continuity_verified": {
+            "type": "boolean",
+            "title": "Chain Continuity Verified",
+            "description": "True if grantor-grantee lineage is completely unbroken"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "description": "clear_and_marketable | conditional_pending_noc | defect_detected"
+          },
+          "verdict_headline": {
+            "type": "string",
+            "title": "Verdict Headline",
+            "description": "Human-readable summary verdict"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/TitleChainNode"
+            },
+            "type": "array",
+            "title": "Nodes",
+            "description": "Ordered chronological ownership deed nodes"
+          },
+          "encumbrances": {
+            "items": {
+              "$ref": "#/components/schemas/EncumbranceRecord"
+            },
+            "type": "array",
+            "title": "Encumbrances",
+            "description": "Recorded mortgage & lien charges"
+          },
+          "statutory_clearance": {
+            "$ref": "#/components/schemas/StatutoryClearance",
+            "description": "Taxes and society dues status"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note",
+            "description": "Data provenance and statutory disclaimer"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample",
+            "description": "True if derived for demonstration sample property",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_id",
+          "city",
+          "chain_continuity_verified",
+          "verdict",
+          "verdict_headline",
+          "statutory_clearance",
+          "provenance_note"
+        ],
+        "title": "TitleChainResponse"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -30073,6 +32090,44 @@
         ],
         "title": "UnplacedMarket",
         "description": "A market the ledger has homes in, but for which no centroid is curated.\n\nReported rather than guessed: an unplaced market is counted in the totals and named,\nbut gets no invented coordinate."
+      },
+      "UpdateMilestoneRequest": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/PoAWorkflowStage"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PoAMilestoneStatus"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "status"
+        ],
+        "title": "UpdateMilestoneRequest"
       },
       "UsageStatsResponse": {
         "properties": {
@@ -31568,6 +33623,35 @@
         },
         "type": "object",
         "title": "WorkspaceUpdate"
+      },
+      "YearlyPriceTrend": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "registry_rate_sqft": {
+            "type": "number",
+            "title": "Registry Rate Sqft"
+          },
+          "appreciation_yoy_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appreciation Yoy Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "registry_rate_sqft"
+        ],
+        "title": "YearlyPriceTrend"
       },
       "YouTubeCreate": {
         "properties": {

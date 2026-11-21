@@ -36,6 +36,7 @@ from app.api.v1 import (
     registry,
     viewings,
     moderation,
+    attestation,
 )
 
 api_router = APIRouter()
@@ -95,6 +96,8 @@ api_router.include_router(registry.router)
 api_router.include_router(viewings.router)
 # Listing Trust & Moderation Queue
 api_router.include_router(moderation.router)
+# Remote Special PoA & Embassy Attestation Tracker (S43)
+api_router.include_router(attestation.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

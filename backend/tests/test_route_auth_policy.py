@@ -77,6 +77,9 @@ PUBLIC_ALLOWLIST = {
     # Stateless calculators / curated public market content (no DB mutation, no PII).
     ("ai_agent.py", "/all-in-cost"),
     ("calculator.py", "/rent-vs-buy"),
+    ("calculator.py", "/payment-schedule"),
+    ("calculator.py", "/price-benchmark"),
+    ("calculator.py", "/fx-remittance-plan"),
     ("ai_agent.py", "/generate-listing"),
     ("ai_agent.py", "/market-insights"),
     ("search_engine.py", "/properties"),
@@ -86,6 +89,7 @@ PUBLIC_ALLOWLIST = {
     ("search_engine.py", "/wanted"),
     # Buyer-facing public artifact + shared-secret inbound automation.
     ("verifications.py", "/{property_id}/certificate"),
+    ("verifications.py", "/{property_id}/title-chain"),
     ("webhooks.py", "/webhooks/n8n/{workspace_id}"),
     # Public, non-sensitive FX reference data (no DB mutation, no PII).
     ("fx_rates.py", "/latest"),

@@ -16,6 +16,9 @@ from app.models.models import User, Membership
 from app.models.property import Listing, ListingStatus, Property, SavedListing, BuyerCollection
 from app.models.verification import VerificationRecord
 from app.services.country_packs import resolve_pack, build_all_in_cost
+from app.schemas.financial_schedules import PriceBenchmarkRequest
+from app.services.financial_schedules import compute_price_benchmark
+from app.services.title_chain import evaluate_title_chain
 from app.schemas.saved_listing import (
     SavedListingCreate,
     SavedListingUpdateNotes,
@@ -318,6 +321,27 @@ async def compare_saved_homes(
         prop_type = prop.property_type.value if hasattr(prop.property_type, "value") else str(prop.property_type)
         listing_status = listing.status.value if hasattr(listing.status, "value") else str(listing.status)
 
+        # Slice S42: Compute registry price benchmark & 15-year title chain for comparison
+        area = prop.carpet_area_sqft or 1000.0
+        bm = compute_price_benchmark(
+            PriceBenchmarkRequest(
+                asking_price=listing.asking_price,
+                built_up_sqft=area,
+                city=prop.city or "Mumbai",
+                currency=listing.currency,
+            )
+        )
+        tc = evaluate_title_chain(
+            property_id=prop.id,
+            property_title=prop.title,
+            city=prop.city or "Mumbai",
+            is_sample=getattr(prop, "is_demo", False),
+        )
+
+        down_payment = round(listing.asking_price * 0.10, 2)
+        handover_payment = round(listing.asking_price * 0.05, 2)
+        scheme_type = "standard_clp"
+
         properties.append(
             ComparisonPropertyItem(
                 listing_id=listing.id,
@@ -339,6 +363,14 @@ async def compare_saved_homes(
                 checks_passed=passed,
                 checks_filed=filed,
                 checks_total=7,
+                submarket_registry_median_sqft=bm.submarket_registry_median_sqft,
+                premium_vs_registry_pct=bm.premium_vs_registry_pct,
+                valuation_status=bm.valuation_status,
+                payment_scheme_type=scheme_type,
+                estimated_down_payment=down_payment,
+                estimated_handover_payment=handover_payment,
+                title_chain_verdict=tc.verdict,
+                title_chain_headline=tc.verdict_headline,
             )
         )
 
@@ -395,11 +427,15 @@ async def compare_saved_homes(
     largest_area_id = max(valid_area, key=lambda p: p.carpet_area_sqft).listing_id if valid_area else None
     highest_checks_id = max(properties, key=lambda p: p.checks_passed).listing_id if properties else None
 
+    valid_benchmark = [p for p in properties if p.premium_vs_registry_pct is not None]
+    best_benchmark_id = min(valid_benchmark, key=lambda p: p.premium_vs_registry_pct).listing_id if valid_benchmark else None
+
     deltas = ComparisonMetricsDelta(
         lowest_price_listing_id=lowest_price_id,
         lowest_price_per_sqft_listing_id=lowest_sqft_id,
         largest_area_listing_id=largest_area_id,
         highest_checks_passed_listing_id=highest_checks_id,
+        best_value_benchmark_listing_id=best_benchmark_id,
     )
 
     await log_audit_event(

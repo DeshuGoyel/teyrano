@@ -36,6 +36,7 @@ import { AdminSettingsView } from './components/views/AdminSettingsView';
 import { ProfileView } from './components/views/ProfileView';
 import { LoginView } from './components/views/LoginView';
 import { PasswordRecoveryView, recoveryToken } from './components/views/PasswordRecoveryView';
+import { PoAAttestationTrackerView } from './components/views/PoAAttestationTrackerView';
 
 export const App: React.FC = () => {
   const { activeTab, user, initialized, logout } = useApp();
@@ -91,6 +92,8 @@ export const App: React.FC = () => {
         return <SafetyPrivacyDeskView />;
       case 'invest':
         return <GlobalInvestmentView />;
+      case 'poa-attestation':
+        return <PoAAttestationTrackerView />;
       case 'dashboard':
         return <DashboardView />;
       case 'library':

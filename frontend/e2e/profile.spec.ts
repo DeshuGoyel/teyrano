@@ -101,7 +101,7 @@ test.describe('profile & account hub', () => {
     await openProfile(page);
 
     await expect(page.getByRole('heading', { name: 'Profile & Account' })).toBeVisible();
-    await expect(page.getByText('member@example.test')).toBeVisible();
+    await expect(page.locator('main').getByText('member@example.test')).toBeVisible();
     // The workspace name appears both in the summary line and the switch button, so
     // target the button inside the main content (the sidebar is a separate landmark).
     await expect(page.locator('main').getByRole('button', { name: /Workspace Alpha/ })).toBeVisible();

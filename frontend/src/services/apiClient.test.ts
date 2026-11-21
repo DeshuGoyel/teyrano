@@ -347,3 +347,274 @@ describe('platform-admin agent license review API', () => {
     });
   });
 });
+
+describe('Square Yards financial schedule and price benchmark APIs', () => {
+  it('posts payment schedule calculation request and parses milestones', async () => {
+    const { api } = await loadClient();
+    const fakeSchedule = {
+      plan_type: 'standard_clp',
+      plan_name: 'Standard Construction-Linked Plan (CLP)',
+      currency: 'INR',
+      total_base_price: 10000000,
+      total_statutory_gst: 500000,
+      total_milestone_payable: 10500000,
+      milestones: [
+        {
+          milestone_index: 1,
+          title: 'Earnest Booking',
+          description: 'On booking application',
+          percentage: 10.0,
+          base_amount: 1000000,
+          estimated_gst: 50000,
+          total_due: 1050000,
+          cumulative_percentage: 10.0,
+          cumulative_total: 1050000,
+          estimated_timeline_month: 1,
+        },
+      ],
+      statutory_disclaimer: '5% GST applied · Estimate only',
+      provenance: ['Government GST Notification No. 03/2019'],
+    };
+    const { calls } = stubFetch(() => json(fakeSchedule));
+
+    const result = await api.getPaymentSchedule({
+      total_price: 10000000,
+      currency: 'INR',
+      plan_type: 'standard_clp',
+      country_code: 'IN',
+    });
+
+    const call = onlyCall(calls);
+    expect(call.url).toBe('/api/v1/calculator/payment-schedule');
+    expect(call.method).toBe('POST');
+    expect(result.total_milestone_payable).toBe(10500000);
+    expect(result.milestones).toHaveLength(1);
+  });
+
+  it('posts submarket registry price benchmark request and parses metrics', async () => {
+    const { api } = await loadClient();
+    const fakeBenchmark = {
+      city: 'Dubai',
+      submarket: 'Downtown Dubai',
+      currency: 'AED',
+      asking_price_total: 3000000,
+      built_up_sqft: 1000,
+      asking_price_per_sqft: 3000.0,
+      submarket_registry_median_sqft: 2650.0,
+      premium_vs_registry_pct: 13.2,
+      valuation_status: 'premium',
+      valuation_summary: 'Asking rate is 13.2% above submarket median',
+      historical_trend_3yr: [
+        { year: 2022, registry_rate_sqft: 2000, appreciation_yoy_pct: null },
+        { year: 2025, registry_rate_sqft: 2650, appreciation_yoy_pct: 7.5 },
+      ],
+      provenance_note: 'Dubai Land Department (DLD) registered deed median',
+    };
+    const { calls } = stubFetch(() => json(fakeBenchmark));
+
+    const result = await api.getPriceBenchmark({
+      city: 'Dubai',
+      submarket: 'Downtown Dubai',
+      asking_price: 3000000,
+      built_up_sqft: 1000,
+      currency: 'AED',
+    });
+
+    const call = onlyCall(calls);
+    expect(call.url).toBe('/api/v1/calculator/price-benchmark');
+    expect(call.method).toBe('POST');
+    expect(result.asking_price_per_sqft).toBe(3000.0);
+    expect(result.valuation_status).toBe('premium');
+    expect(result.provenance_note).toContain('Dubai Land Department');
+  });
+
+  it('fetches 15-year chain of title and encumbrance records', async () => {
+    const { api } = await loadClient();
+    const fakeChain = {
+      property_id: 'prop-123',
+      property_title: 'Sea Facing Apartment',
+      city: 'Mumbai',
+      search_period_years: 15,
+      chain_continuity_verified: true,
+      verdict: 'clear_and_marketable',
+      verdict_headline: '15-Year Unbroken Chain of Title — Marketable',
+      nodes: [
+        {
+          node_id: 'n1',
+          sequence_order: 1,
+          year: 2011,
+          registration_date: '2011-03-24',
+          deed_type: 'Agreement for Sale',
+          grantor_anonymized: 'L**** Realty',
+          grantee_anonymized: 'S. R****',
+          document_reference: 'BOM-14/1924/2011',
+          sub_registrar_office: 'Sub-Registrar Bandra',
+          is_encumbered: false,
+          verification_status: 'verified',
+        },
+      ],
+      encumbrances: [
+        {
+          record_id: 'e1',
+          financial_institution: 'HDFC Bank',
+          charge_nature: 'Equitable Mortgage',
+          registered_year: 2017,
+          amount: 6200000,
+          currency: 'INR',
+          satisfaction_status: 'discharged_noc',
+          noc_document_ref: 'HDFC/NOC/123',
+        },
+      ],
+      statutory_clearance: {
+        property_tax_status: 'Paid up to date',
+        society_noc_status: 'CHS NOC on file',
+        utility_dues_status: 'Zero dues',
+        last_verified_date: '2025-11-12',
+      },
+      provenance_note: 'Verified against IGR records',
+      is_sample: false,
+    };
+    const { calls } = stubFetch(() => json(fakeChain));
+
+    const result = await api.getTitleChain('prop-123');
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/verifications/prop-123/title-chain');
+    expect(call.method).toBe('GET');
+    expect(result.chain_continuity_verified).toBe(true);
+    expect(result.verdict).toBe('clear_and_marketable');
+    expect(result.nodes).toHaveLength(1);
+    expect(result.encumbrances[0]?.satisfaction_status).toBe('discharged_noc');
+  });
+
+  it('posts cross-border FX remittance plan request and parses savings scenario', async () => {
+    const { api } = await loadClient();
+    const fakeRemittance = {
+      source_currency: 'AED',
+      target_currency: 'INR',
+      target_amount: 15000000,
+      mid_market_rate: 22.6833,
+      rate_direction_summary: '1 AED = 22.6833 INR',
+      traditional_bank_scenario: {
+        channel_name: 'Traditional Commercial Bank Wire',
+        exchange_rate_applied: 22.0482,
+        estimated_fx_margin_pct: 2.8,
+        estimated_wire_fee_source_curr: 128.58,
+        total_source_currency_required: 680461.32,
+        effective_rate: 22.0439,
+        estimated_hidden_markup_amount: 19183.32,
+      },
+      institutional_desk_scenario: {
+        channel_name: 'Institutional Partner Desk',
+        exchange_rate_applied: 22.5699,
+        estimated_fx_margin_pct: 0.5,
+        estimated_wire_fee_source_curr: 0.0,
+        total_source_currency_required: 664599.44,
+        effective_rate: 22.5699,
+        estimated_hidden_markup_amount: 3321.44,
+      },
+      estimated_savings_source_curr: 15861.88,
+      estimated_savings_target_curr: 359796.84,
+      savings_percentage: 2.33,
+      compliance_checklist: [
+        {
+          title: 'FEMA Inward Remittance',
+          category: 'fema_rbi',
+          requirement: 'Inward funds routed via banking channels',
+          action_required: 'Obtain FIRC',
+          statutory_reference: 'FEMA 1999',
+        },
+      ],
+      statutory_disclaimer: 'Estimate — rates fluctuate',
+      non_custodial_escrow_notice: 'Teyrano never holds customer funds',
+    };
+    const { calls } = stubFetch(() => json(fakeRemittance));
+
+    const result = await api.getFxRemittancePlan({
+      source_currency: 'AED',
+      target_currency: 'INR',
+      target_amount: 15000000,
+      buyer_residency_country: 'AE',
+      property_country: 'IN',
+    });
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/calculator/fx-remittance-plan');
+    expect(call.method).toBe('POST');
+    expect(result.source_currency).toBe('AED');
+    expect(result.target_currency).toBe('INR');
+    expect(result.estimated_savings_source_curr).toBe(15861.88);
+    expect(result.compliance_checklist).toHaveLength(1);
+    expect(result.non_custodial_escrow_notice).toContain('Teyrano never holds customer funds');
+  });
+
+  it('fetches jurisdiction consular rules for remote PoA legalization (S43)', async () => {
+    const { api } = await loadClient();
+    const fakeRule = {
+      country_code: 'AE',
+      country_name: 'United Arab Emirates',
+      consulate_name: 'Consulate General of India, Dubai',
+      notary_requirement: 'Dubai Courts Notary Public',
+      apostille_or_embassy: 'UAE MoFA + IVS Global',
+      hague_apostille_eligible: false,
+      adjudication_rule: 'Section 18 within 90 days',
+      estimated_timeline_weeks: '2 to 3 weeks',
+      statutory_authority_link_label: 'CGI Dubai Services',
+    };
+    const { calls } = stubFetch(() => json(fakeRule));
+
+    const result = await api.getJurisdictionRule('AE');
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/attestation/rules/AE');
+    expect(call.method).toBe('GET');
+    expect(result.country_code).toBe('AE');
+    expect(result.hague_apostille_eligible).toBe(false);
+  });
+
+  it('generates structured Special PoA deed with restrictive covenants (S43)', async () => {
+    const { api } = await loadClient();
+    const fakeDraft = {
+      draft_id: 'POA-S43-1234',
+      title: 'Special PoA - Godrej Woodsman',
+      deed_text: 'SPECIAL POWER OF ATTORNEY FOR ACQUISITION OF REAL PROPERTY...',
+      negative_covenants: [
+        'Cannot sell, mortgage, pledge, or encumber the subject property to any party.',
+      ],
+      statutory_compliance_checklist: ['Print deed on standard A4 executive bond paper.'],
+      provenance_note: 'Procedural Guide — Statutory execution requires stamping.',
+    };
+    const { calls } = stubFetch(() => json(fakeDraft));
+
+    const result = await api.generatePoADraft({
+      grantor: {
+        full_name: 'Vikramaditya Singhania',
+        passport_or_id_number: 'Z8941209',
+        nationality: 'Indian',
+        residence_address: 'Dubai Marina',
+        email: 'grantor@example.com',
+        phone_masked: '+971-50-***',
+      },
+      attorney: {
+        full_name: 'Col. Ramesh Singhania',
+        passport_or_id_number: 'Aadhaar 8192',
+        nationality: 'Indian',
+        residence_address: 'Mumbai',
+        email: 'attorney@example.com',
+        phone_masked: '+91-9820-***',
+      },
+      property_title: 'Godrej Woodsman',
+      property_city: 'Bengaluru',
+      property_legal_description: 'Flat 804',
+      overseas_jurisdiction: 'AE',
+      overseas_city: 'Dubai',
+      target_registry_office: 'Sub-Registrar Hebbal',
+    });
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/attestation/poa-draft');
+    expect(call.method).toBe('POST');
+    expect(result.draft_id).toBe('POA-S43-1234');
+    expect(result.negative_covenants).toHaveLength(1);
+  });
+});

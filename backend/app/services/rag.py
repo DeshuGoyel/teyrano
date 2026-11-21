@@ -69,6 +69,7 @@ async def retrieve_relevant_chunks(
         select(Chunk, Document)
         .join(Document, Chunk.document_id == Document.id)
         .where(Document.id.in_(doc_ids))
+        .order_by(Document.created_at.desc(), Chunk.chunk_index.asc())
     )
     result = await db.execute(stmt)
     records = result.all()

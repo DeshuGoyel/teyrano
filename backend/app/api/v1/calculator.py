@@ -10,6 +10,23 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, ConfigDict
 
 from app.services.country_packs import resolve_pack, build_all_in_cost
+from app.schemas.financial_schedules import (
+    PaymentScheduleRequest,
+    PaymentScheduleResponse,
+    PriceBenchmarkRequest,
+    PriceBenchmarkResponse,
+)
+from app.schemas.fx_remittance import (
+    FxRemittanceRequest,
+    FxRemittanceResponse,
+)
+from app.services.financial_schedules import (
+    calculate_payment_schedule,
+    compute_price_benchmark,
+)
+from app.services.fx_remittance import (
+    calculate_fx_remittance_plan,
+)
 
 router = APIRouter(prefix="/calculator", tags=["Calculators"])
 
@@ -186,3 +203,22 @@ async def compute_rent_vs_buy(payload: RentVsBuyRequest) -> RentVsBuyResponse:
         verdict=verdict,
         provenance=provenance,
     )
+
+
+@router.post("/payment-schedule", response_model=PaymentScheduleResponse)
+async def get_payment_schedule(payload: PaymentScheduleRequest) -> PaymentScheduleResponse:
+    """Generate construction-linked or milestone payment schedule."""
+    return calculate_payment_schedule(payload)
+
+
+@router.post("/price-benchmark", response_model=PriceBenchmarkResponse)
+async def get_price_benchmark(payload: PriceBenchmarkRequest) -> PriceBenchmarkResponse:
+    """Compare asking rate against official submarket registered median."""
+    return compute_price_benchmark(payload)
+
+
+@router.post("/fx-remittance-plan", response_model=FxRemittanceResponse)
+async def get_fx_remittance_plan(payload: FxRemittanceRequest) -> FxRemittanceResponse:
+    """Calculate cross-border remittance costs, bank spreads, and statutory compliance guide."""
+    return calculate_fx_remittance_plan(payload)
+

@@ -52,6 +52,19 @@ import {
   ListingReportReview,
   PaymentPlanRecord,
   RegistryObservationRecord,
+  PaymentScheduleRequest,
+  PaymentScheduleResponse,
+  PriceBenchmarkRequest,
+  PriceBenchmarkResponse,
+  TitleChainResponse,
+  FxRemittanceRequest,
+  FxRemittanceResponse,
+  PoADraftRequest,
+  PoADraftResponse,
+  PoAWorkflow,
+  PoAWorkflowCreate,
+  UpdateMilestoneRequest,
+  JurisdictionRuleInfo,
 } from '../types/api';
 import {
   ReindexResult,
@@ -744,6 +757,10 @@ class ApiClient {
     return await this.request<VerificationCertificate>(`/verifications/${propertyId}/certificate`);
   }
 
+  async getTitleChain(propertyId: string): Promise<TitleChainResponse> {
+    return await this.request<TitleChainResponse>(`/verifications/${propertyId}/title-chain`);
+  }
+
   // CRM (Property OS) — real workspace-scoped endpoints
   async getCrmDashboard(): Promise<unknown> {
     return await this.request<unknown>('/crm/dashboard');
@@ -1341,6 +1358,29 @@ class ApiClient {
     });
   }
 
+  // --- Slice S39: Financial Schedules & Price Benchmarks ---
+  async getPaymentSchedule(payload: PaymentScheduleRequest): Promise<PaymentScheduleResponse> {
+    return await this.request<PaymentScheduleResponse>('/calculator/payment-schedule', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getPriceBenchmark(payload: PriceBenchmarkRequest): Promise<PriceBenchmarkResponse> {
+    return await this.request<PriceBenchmarkResponse>('/calculator/price-benchmark', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S41: Cross-Border FX Remittance & Escrow Margin Planner ---
+  async getFxRemittancePlan(payload: FxRemittanceRequest): Promise<FxRemittanceResponse> {
+    return await this.request<FxRemittanceResponse>('/calculator/fx-remittance-plan', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   // --- Slice A: Property Brief & Shared Assumptions ---
   async getPropertyBriefs(listingId?: string): Promise<PropertyBrief[]> {
     const q = listingId ? `?listing_id=${encodeURIComponent(listingId)}` : '';
@@ -1390,6 +1430,40 @@ class ApiClient {
 
   async reviewModerationReport(id: string, payload: ListingReportReview): Promise<ListingReport> {
     return await this.request<ListingReport>(`/moderation/reports/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S43: Remote Special PoA & Embassy Attestation Tracker ---
+  async getJurisdictionRule(countryCode: string): Promise<JurisdictionRuleInfo> {
+    return await this.request<JurisdictionRuleInfo>(`/attestation/rules/${encodeURIComponent(countryCode)}`);
+  }
+
+  async generatePoADraft(payload: PoADraftRequest): Promise<PoADraftResponse> {
+    return await this.request<PoADraftResponse>('/attestation/poa-draft', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async listPoAWorkflows(): Promise<PoAWorkflow[]> {
+    return await this.request<PoAWorkflow[]>('/attestation/workflows');
+  }
+
+  async getPoAWorkflow(id: string): Promise<PoAWorkflow> {
+    return await this.request<PoAWorkflow>(`/attestation/workflows/${encodeURIComponent(id)}`);
+  }
+
+  async createPoAWorkflow(payload: PoAWorkflowCreate): Promise<PoAWorkflow> {
+    return await this.request<PoAWorkflow>('/attestation/workflows', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePoAMilestone(workflowId: string, payload: UpdateMilestoneRequest): Promise<PoAWorkflow> {
+    return await this.request<PoAWorkflow>(`/attestation/workflows/${encodeURIComponent(workflowId)}/milestones`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

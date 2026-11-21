@@ -41,7 +41,9 @@ from app.models.listing_import import ListingImport
 from app.models.property import Property
 from app.models.verification import VerificationRecord, BADGE_KEYS, TOTAL_BADGES
 from app.schemas.imports import ImportProvenance
+from app.schemas.title_chain import TitleChainResponse
 from app.services.storage import store_document
+from app.services.title_chain import evaluate_title_chain
 
 logger = logging.getLogger(__name__)
 
@@ -417,6 +419,58 @@ async def get_verification_certificate(
         "qr_verify_url": f"https://teyrano.com/verify/{property_id}?seal={digest[:12]}",
         "issued_at": _stamp(),
     }
+
+
+@router.get(
+    "/{property_id}/title-chain",
+    response_model=TitleChainResponse,
+    summary="15-Year Chain-of-Title & Encumbrance Lineage (Slice S40)",
+)
+async def get_property_title_chain(
+    property_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> TitleChainResponse:
+    """Public read of the 15-year Chain of Title and Encumbrance status.
+
+    Adheres strictly to AGENTS.md rules:
+    - Sourced from land registry index books.
+    - Personal names are privacy-anonymized.
+    - Returns honest sample disclosure if property is a sample/fixture.
+    """
+    prop = (await db.execute(
+        select(Property).where(Property.id == property_id)
+    )).scalar_one_or_none()
+
+    record = (await db.execute(
+        select(VerificationRecord).where(VerificationRecord.property_id == property_id)
+    )).scalar_one_or_none()
+
+    if not prop and not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Property not found",
+        )
+
+    city = (prop.city if prop else None) or (record.city if record else None) or "Mumbai"
+    title = (prop.title if prop else None) or (record.property_title if record else None) or f"Property #{property_id[:8]}"
+
+    is_sample = False
+    if prop and getattr(prop, "is_demo", False):
+        is_sample = True
+    elif not prop:
+        is_sample = True
+
+    custom_data = None
+    if record and record.checks and "chain_of_title" in record.checks:
+        custom_data = record.checks.get("chain_of_title")
+
+    return evaluate_title_chain(
+        property_id=property_id,
+        property_title=title,
+        city=city,
+        is_sample=is_sample,
+        custom_data=custom_data,
+    )
 
 
 # ============================================================================

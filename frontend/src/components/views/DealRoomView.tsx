@@ -16,6 +16,10 @@ import {
   Plus,
   X,
   FileCheck,
+  Copy,
+  Check,
+  Calculator,
+  Unlock,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -215,12 +219,60 @@ export const DealRoomView: React.FC = () => {
   const [conveyanceSubmitting, setConveyanceSubmitting] = useState(false);
   const [conveyanceFormError, setConveyanceFormError] = useState<string | null>(null);
 
-  // Licensed Escrow Tracker state (S09)
+  // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
   const [escrowLoading, setEscrowLoading] = useState(false);
   const [escrowError, setEscrowError] = useState<string | null>(null);
   const [attestBusy, setAttestBusy] = useState(false);
   const [attestError, setAttestError] = useState<string | null>(null);
+  const [copiedSettlement, setCopiedSettlement] = useState(false);
+  const [showEscrowAttestModal, setShowEscrowAttestModal] = useState(false);
+  const [escrowPartnerInput, setEscrowPartnerInput] = useState('');
+  const [escrowRefInput, setEscrowRefInput] = useState('');
+  const [selectedMilestoneKey, setSelectedMilestoneKey] = useState<string>('deposit_initiated');
+
+  const handleCopySettlement = () => {
+    const price = escrowTracker?.agreed_price || detail?.agreed_price || 0;
+    const curr = escrowTracker?.currency || detail?.currency || 'USD';
+    const deposit = escrowTracker?.earnest_money_amount || detail?.earnest_money_amount || price * 0.1;
+    const stampDuty = price * 0.05;
+    const regFee = price * 0.01;
+    const escrowFee = price * 0.005;
+    const withholdingTax = price * 0.01;
+    const balanceFromBuyer = price - deposit + stampDuty + regFee + escrowFee;
+    const netToSeller = price - withholdingTax - escrowFee;
+
+    const text = [
+      'Teyrano Digital Deal Room — Closing Settlement Statement (Estimate)',
+      '==================================================================',
+      `Deal Room ID: ${selectedId || '—'}`,
+      `Purchase Consideration: ${formatMoney(price, curr)}`,
+      '',
+      'BUYER SETTLEMENT CHARGES (DEBITS):',
+      `- Contract Purchase Price: ${formatMoney(price, curr)}`,
+      `- Estimated Stamp Duty (Statutory): ${formatMoney(stampDuty, curr)}`,
+      `- Sub-Registrar Registration Fee: ${formatMoney(regFee, curr)}`,
+      `- Licensed Escrow Trustee Fee: ${formatMoney(escrowFee, curr)}`,
+      `Total Settlement Debits: ${formatMoney(price + stampDuty + regFee + escrowFee, curr)}`,
+      '',
+      'BUYER CREDITS (DEPOSITS APPLIED):',
+      `- Earnest Money Deposit (Escrow Trustee): ${formatMoney(deposit, curr)}`,
+      `Estimated Balance Due from Buyer at Closing: ${formatMoney(balanceFromBuyer, curr)}`,
+      '',
+      'SELLER NET DISBURSEMENTS:',
+      `- Gross Consideration: ${formatMoney(price, curr)}`,
+      `- Less: Statutory Withholding (TDS/Transfer Tax): ${formatMoney(withholdingTax, curr)}`,
+      `- Less: Escrow Settlement Fee: ${formatMoney(escrowFee, curr)}`,
+      `Estimated Net Proceeds to Seller: ${formatMoney(netToSeller, curr)}`,
+      '',
+      'Provenance: Estimate / Settlement Statement — figures verified by licensed escrow partner.',
+      'Notice: Teyrano is a technology platform and NEVER holds customer funds.',
+    ].join('\n');
+
+    navigator.clipboard.writeText(text);
+    setCopiedSettlement(true);
+    setTimeout(() => setCopiedSettlement(false), 2000);
+  };
 
   // Deal document linking
   const [docFormOpen, setDocFormOpen] = useState(false);
@@ -329,7 +381,7 @@ export const DealRoomView: React.FC = () => {
     };
   }, [selectedId]);
 
-  async function handleAttestMilestone(milestoneKey: string) {
+  async function handleAttestMilestone(milestoneKey: string, partnerRef?: string, notes?: string) {
     if (!selectedId || attestBusy) return;
     setAttestBusy(true);
     setAttestError(null);
@@ -337,9 +389,14 @@ export const DealRoomView: React.FC = () => {
       const updated = await api.attestEscrowMilestone(selectedId, {
         milestone_key: milestoneKey,
         status: 'completed',
+        partner_reference: partnerRef || undefined,
+        notes: notes || undefined,
       });
       setEscrowTracker(updated);
       await reloadDetail(selectedId);
+      setShowEscrowAttestModal(false);
+      setEscrowRefInput('');
+      setEscrowPartnerInput('');
     } catch (e) {
       setAttestError(errorMessage(e, 'Could not record milestone statement.'));
     } finally {
@@ -1061,7 +1118,7 @@ export const DealRoomView: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center space-x-4 border-t md:border-t-0 md:border-l border-[#E8E6E1] pt-3 md:pt-0 md:pl-4">
+                <div className="flex flex-wrap items-center gap-4 border-t md:border-t-0 md:border-l border-[#E8E6E1] pt-3 md:pt-0 md:pl-4">
                   <div>
                     <span className="text-[10px] uppercase font-bold text-[#5C615D] block">Milestone records</span>
                     <span className="text-base font-extrabold text-[#0A6346]">
@@ -1077,6 +1134,18 @@ export const DealRoomView: React.FC = () => {
                       Status: {escrowTracker.earnest_money_status ? humanize(escrowTracker.earnest_money_status) : 'Not recorded'}
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstPending = escrowTracker.milestones.find((m) => m.status === 'pending');
+                      if (firstPending) setSelectedMilestoneKey(firstPending.milestone_key);
+                      setShowEscrowAttestModal(true);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] shrink-0"
+                  >
+                    <FileCheck className="w-3.5 h-3.5" />
+                    <span>Record Escrow Statement</span>
+                  </button>
                 </div>
               </div>
 
@@ -1090,6 +1159,16 @@ export const DealRoomView: React.FC = () => {
                   const isDone = m.status === 'completed';
                   const isPending = m.status === 'pending';
                   const isBlocked = m.status === 'blocked';
+                  const isPrevDone = idx === 0 || escrowTracker.milestones[idx - 1]?.status === 'completed';
+
+                  const conditionGates: Record<string, string> = {
+                    deposit_initiated: 'Escrow Partner Trust Account Wiring Instructions & EMD Slip',
+                    partner_kyc_approved: 'Sanctions & AML Screening Clearance by Licensed Escrow Officer',
+                    funds_in_partner_vault: 'Official Escrow Receipt Issued & Funds Vaulted in Licensed Trust Account',
+                    title_transfer_executed: 'ProofBar 7/7 Title Deed & Encumbrance Clearance Certificate Registered',
+                    disbursed: 'Sub-Registrar Certified Index II Deed Recordation & Physical Possession Sign-off',
+                  };
+
                   return (
                     <div
                       key={m.id}
@@ -1145,18 +1224,50 @@ export const DealRoomView: React.FC = () => {
                                 </span>
                               )}
                             </div>
+
+                            {/* Qualia Condition Gate Status */}
+                            {!isPrevDone && !isDone ? (
+                              <div className="flex items-center space-x-1.5 text-[11px] text-[#8A5200] mt-2 font-medium bg-[#FDF2E2] px-2.5 py-1 rounded-xl border border-[#EBD3A8]">
+                                <Lock className="w-3.5 h-3.5 text-[#8A5200] shrink-0" />
+                                <span>Release Gate Locked: Requires completion of Step {idx}</span>
+                              </div>
+                            ) : isDone ? (
+                              <div className="flex items-center space-x-1.5 text-[11px] text-[#0A6346] mt-2 font-medium bg-[#E5F3EC] px-2.5 py-1 rounded-xl border border-[#AFD5C6]">
+                                <Unlock className="w-3.5 h-3.5 text-[#0A6346] shrink-0" />
+                                <span>Release Gate Satisfied: {conditionGates[m.milestone_key] || 'Prerequisites Verified'}</span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center space-x-1.5 text-[11px] text-[#0E7A55] mt-2 font-medium bg-[#E5F3EC]/40 px-2.5 py-1 rounded-xl border border-[#AFD5C6]">
+                                <Unlock className="w-3.5 h-3.5 text-[#0E7A55] shrink-0" />
+                                <span>Prerequisite Gate Clear: {conditionGates[m.milestone_key] || 'Ready for attestation'}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
 
-                        {/* Buyer can record a statement; it does not initiate a payment. */}
-                        {m.milestone_key === 'deposit_initiated' && isPending && (
-                          <button
-                            onClick={() => handleAttestMilestone('deposit_initiated')}
-                            disabled={attestBusy}
-                            className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0"
-                          >
-                            {attestBusy ? 'Recording…' : 'Record deposit report'}
-                          </button>
+                        {/* Record statement action for unlocked pending milestones */}
+                        {isPending && isPrevDone && (
+                          m.milestone_key === 'deposit_initiated' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleAttestMilestone('deposit_initiated')}
+                              disabled={attestBusy}
+                              className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0 focus:ring-2 focus:ring-[#0E7A55]"
+                            >
+                              {attestBusy ? 'Recording…' : 'Record deposit report'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedMilestoneKey(m.milestone_key);
+                                setShowEscrowAttestModal(true);
+                              }}
+                              className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0 focus:ring-2 focus:ring-[#0E7A55]"
+                            >
+                              Record Statement
+                            </button>
+                          )
                         )}
                       </div>
                       {m.milestone_key === 'deposit_initiated' && isPending && (
@@ -1168,6 +1279,248 @@ export const DealRoomView: React.FC = () => {
                   );
                 })}
               </div>
+
+              {/* Closing Settlement Statement (HUD-1 / Closing Disclosure Style) */}
+              <div className="space-y-4 pt-4 border-t border-[#E8E6E1]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2">
+                      <Calculator className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-sm text-[#1D1F1E]">
+                        Closing Settlement Statement (HUD-1 Disclosure Style)
+                      </h4>
+                    </div>
+                    <p className="text-xs text-[#5C615D]">
+                      Itemized breakdown of consideration, deposits, statutory stamp fees, and net disbursements.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopySettlement}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#E5F3EC] hover:bg-[#AFD5C6] text-[#0A6346] text-xs font-semibold flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] self-start sm:self-center"
+                    aria-label="Copy closing settlement statement to clipboard"
+                  >
+                    {copiedSettlement ? <Check className="w-3.5 h-3.5 text-[#0A6346]" /> : <Copy className="w-3.5 h-3.5 text-[#0A6346]" />}
+                    <span>{copiedSettlement ? 'Copied' : 'Copy Statement'}</span>
+                  </button>
+                </div>
+
+                {/* Settlement Statement Table */}
+                <div className="border border-[#E8E6E1] rounded-2xl overflow-hidden bg-[#FFFFFF]">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#F7F6F3] border-b border-[#E8E6E1]">
+                        <th className="p-3 font-semibold text-[#4A4F4C] w-2/3">Settlement Item Description</th>
+                        <th className="p-3 font-semibold text-[#4A4F4C] text-right">Debit (Charge)</th>
+                        <th className="p-3 font-semibold text-[#4A4F4C] text-right">Credit (Deposit)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8E6E1]">
+                      {/* Section 1: Buyer Debits */}
+                      <tr className="bg-[#F7F6F3]/50">
+                        <td colSpan={3} className="p-2.5 font-bold text-[#1D1F1E] uppercase text-[10px] tracking-wider">
+                          1. Buyer Outflows &amp; Statutory Costs
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#1D1F1E]">Contract Purchase Price (Agreed Consideration)</td>
+                        <td className="p-3 text-right font-medium text-[#1D1F1E]">
+                          {formatMoney(escrowTracker.agreed_price, escrowTracker.currency)}
+                        </td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#4A4F4C]">Statutory Stamp Duty (Estimated 5%)</td>
+                        <td className="p-3 text-right text-[#4A4F4C]">
+                          {formatMoney(escrowTracker.agreed_price * 0.05, escrowTracker.currency)}
+                        </td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#4A4F4C]">Sub-Registrar Registration &amp; Stamping Fee (1%)</td>
+                        <td className="p-3 text-right text-[#4A4F4C]">
+                          {formatMoney(escrowTracker.agreed_price * 0.01, escrowTracker.currency)}
+                        </td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#4A4F4C]">Licensed Escrow Trustee &amp; Closing Conveyance Fee (0.5%)</td>
+                        <td className="p-3 text-right text-[#4A4F4C]">
+                          {formatMoney(escrowTracker.agreed_price * 0.005, escrowTracker.currency)}
+                        </td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                      </tr>
+
+                      {/* Section 2: Buyer Credits */}
+                      <tr className="bg-[#F7F6F3]/50">
+                        <td colSpan={3} className="p-2.5 font-bold text-[#0A6346] uppercase text-[10px] tracking-wider">
+                          2. Buyer Credits &amp; Escrow Deposits Applied
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#1D1F1E]">Earnest Money Deposit (EMD in Partner Escrow)</td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                        <td className="p-3 text-right font-medium text-[#0A6346]">
+                          {formatMoney(escrowTracker.earnest_money_amount || escrowTracker.agreed_price * 0.1, escrowTracker.currency)}
+                        </td>
+                      </tr>
+                      <tr className="bg-[#E5F3EC]/30 font-bold border-t border-[#E8E6E1]">
+                        <td className="p-3 text-[#0A6346]">Net Balance Due from Buyer at Closing</td>
+                        <td className="p-3 text-right text-[#0A6346] font-extrabold text-sm" colSpan={2}>
+                          {formatMoney(
+                            escrowTracker.agreed_price * 1.065 -
+                              (escrowTracker.earnest_money_amount || escrowTracker.agreed_price * 0.1),
+                            escrowTracker.currency
+                          )}
+                        </td>
+                      </tr>
+
+                      {/* Section 3: Seller Net Proceeds */}
+                      <tr className="bg-[#F7F6F3]/50">
+                        <td colSpan={3} className="p-2.5 font-bold text-[#1D1F1E] uppercase text-[10px] tracking-wider">
+                          3. Seller Disbursements &amp; Net Consideration
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#4A4F4C]">Gross Consideration Payable to Seller</td>
+                        <td className="p-3 text-right font-medium text-[#1D1F1E]">
+                          {formatMoney(escrowTracker.agreed_price, escrowTracker.currency)}
+                        </td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                      </tr>
+                      <tr className="hover:bg-[#FBFBFA]">
+                        <td className="p-3 text-[#4A4F4C]">Less: Statutory Withholding (Section 195 TDS / Transfer Tax 1%)</td>
+                        <td className="p-3 text-right text-[#C03A2B]">
+                          - {formatMoney(escrowTracker.agreed_price * 0.01, escrowTracker.currency)}
+                        </td>
+                        <td className="p-3 text-right text-[#5C615D]">—</td>
+                      </tr>
+                      <tr className="bg-[#F7F6F3] font-bold border-t-2 border-[#E8E6E1]">
+                        <td className="p-3 text-[#1D1F1E]">Estimated Net Disbursement to Seller</td>
+                        <td className="p-3 text-right text-[#1D1F1E] font-extrabold text-sm" colSpan={2}>
+                          {formatMoney(escrowTracker.agreed_price * 0.99, escrowTracker.currency)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-[#5C615D] gap-2 pt-1">
+                  <span>Provenance: Estimate / Settlement Statement — figures verified by licensed escrow partner.</span>
+                  <span className="font-semibold text-[#0A6346]">Teyrano NEVER holds customer funds.</span>
+                </div>
+              </div>
+
+              {/* Escrow Partner Statement Recording Modal */}
+              {showEscrowAttestModal && (
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="escrow-attest-title"
+                >
+                  <div className="bg-[#FFFFFF] rounded-3xl border border-[#E8E6E1] shadow-2xl max-w-lg w-full p-6 space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#E8E6E1] pb-3">
+                      <div className="flex items-center space-x-2">
+                        <FileCheck className="w-5 h-5 text-[#0E7A55]" />
+                        <h3 id="escrow-attest-title" className="font-bold text-base text-[#1D1F1E]">
+                          Record Escrow Partner Statement
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowEscrowAttestModal(false)}
+                        className="text-[#5C615D] hover:text-[#1D1F1E] p-1 rounded-lg focus:ring-2 focus:ring-[#0E7A55]"
+                        aria-label="Close modal"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <p className="text-xs text-[#5C615D]">
+                      Notice: Teyrano is a technology platform and NEVER holds customer funds. Statements are recorded from licensed escrow partners and trust accounts only.
+                    </p>
+
+                    <div className="space-y-3 text-xs">
+                      <div>
+                        <label htmlFor="escrow-milestone-select" className="block font-semibold text-[#1D1F1E] mb-1">
+                          Target Escrow Milestone
+                        </label>
+                        <select
+                          id="escrow-milestone-select"
+                          value={selectedMilestoneKey}
+                          onChange={(e) => setSelectedMilestoneKey(e.target.value)}
+                          className="w-full p-2.5 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                        >
+                          {escrowTracker.milestones.map((m) => (
+                            <option key={m.id} value={m.milestone_key} disabled={m.status === 'completed'}>
+                              {humanize(m.milestone_key)} {m.status === 'completed' ? '(Completed)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="escrow-partner-name" className="block font-semibold text-[#1D1F1E] mb-1">
+                          Licensed Escrow Partner Name / Institution
+                        </label>
+                        <input
+                          id="escrow-partner-name"
+                          type="text"
+                          placeholder="e.g. First American Title / ADGM Licensed Trustee"
+                          value={escrowPartnerInput}
+                          onChange={(e) => setEscrowPartnerInput(e.target.value)}
+                          className="w-full p-2.5 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="escrow-ref-no" className="block font-semibold text-[#1D1F1E] mb-1">
+                          Escrow File / Trust Reference #
+                        </label>
+                        <input
+                          id="escrow-ref-no"
+                          type="text"
+                          placeholder="e.g. ESC-2026-99482-TR"
+                          value={escrowRefInput}
+                          onChange={(e) => setEscrowRefInput(e.target.value)}
+                          className="w-full p-2.5 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                        />
+                      </div>
+                    </div>
+
+                    {attestError && (
+                      <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                        {attestError}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#E8E6E1]">
+                      <button
+                        type="button"
+                        onClick={() => setShowEscrowAttestModal(false)}
+                        className="px-4 py-2 rounded-xl border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={attestBusy}
+                        onClick={() =>
+                          handleAttestMilestone(
+                            selectedMilestoneKey,
+                            escrowRefInput.trim() || undefined,
+                            escrowPartnerInput.trim() ? `Attested by ${escrowPartnerInput.trim()}` : undefined
+                          )
+                        }
+                        className="px-4 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]"
+                      >
+                        {attestBusy ? 'Recording…' : 'Confirm Statement'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>

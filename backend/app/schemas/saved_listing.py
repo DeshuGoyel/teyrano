@@ -70,6 +70,15 @@ class SavedListingItem(BaseModel):
     checks_passed: int = 0
     checks_filed: int = 0
     checks_total: int = 7
+    # Slice S42: Enriched benchmark, payment scheme, and title chain
+    submarket_registry_median_sqft: Optional[float] = None
+    premium_vs_registry_pct: Optional[float] = None
+    valuation_status: Optional[str] = None
+    payment_scheme_type: Optional[str] = None
+    estimated_down_payment: Optional[float] = None
+    estimated_handover_payment: Optional[float] = None
+    title_chain_verdict: Optional[str] = None
+    title_chain_headline: Optional[str] = None
     listed_on: Optional[str] = None
     saved_at: datetime
 
@@ -99,6 +108,15 @@ class ComparisonPropertyItem(BaseModel):
     checks_passed: int = 0
     checks_filed: int = 0
     checks_total: int = 7
+    # Slice S42: Enriched benchmark, payment scheme, and title chain
+    submarket_registry_median_sqft: Optional[float] = None
+    premium_vs_registry_pct: Optional[float] = None
+    valuation_status: Optional[str] = None
+    payment_scheme_type: Optional[str] = None
+    estimated_down_payment: Optional[float] = None
+    estimated_handover_payment: Optional[float] = None
+    title_chain_verdict: Optional[str] = None
+    title_chain_headline: Optional[str] = None
 
 
 class ComparisonCheckDetail(BaseModel):
@@ -131,6 +149,7 @@ class ComparisonMetricsDelta(BaseModel):
     lowest_price_per_sqft_listing_id: Optional[str] = None
     largest_area_listing_id: Optional[str] = None
     highest_checks_passed_listing_id: Optional[str] = None
+    best_value_benchmark_listing_id: Optional[str] = None
 
 
 class SavedHomesComparisonResponse(BaseModel):
