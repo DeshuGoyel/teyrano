@@ -217,7 +217,11 @@ __all__ = [
     "ImportSourceType",
     "OAuthIdentity",
     "OAuthLoginTransaction",
+    # Closing Signatures & Notary (S45)
+    "ClosingDeedExecution",
+    "ClosingDeedSigner",
 ]
 
+from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

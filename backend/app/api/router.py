@@ -35,6 +35,7 @@ from app.api.v1 import (
     viewings,
     moderation,
     attestation,
+    closing_signatures,
 )
 
 api_router = APIRouter()
@@ -93,6 +94,8 @@ api_router.include_router(viewings.router)
 api_router.include_router(moderation.router)
 # Remote Special PoA & Embassy Attestation Tracker (S43)
 api_router.include_router(attestation.router)
+# Digital Closing Signatures, Statutory e-Stamp & Remote Notary (S45)
+api_router.include_router(closing_signatures.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):
