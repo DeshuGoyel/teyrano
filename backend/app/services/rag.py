@@ -57,7 +57,7 @@ async def retrieve_relevant_chunks(
         select(Chunk, Document)
         .join(Document, Chunk.document_id == Document.id)
         .where(Document.workspace_id == workspace_id)
-        .order_by(Chunk.created_at.desc())
+        .order_by(Document.created_at.desc(), Chunk.chunk_index.asc())
         .limit(RAG_MAX_CANDIDATE_CHUNKS)
     )
     result = await db.execute(stmt)
