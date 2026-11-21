@@ -409,6 +409,14 @@ export interface ComparisonPropertyItem {
   checks_passed: number;
   checks_filed: number;
   checks_total: number;
+  submarket_registry_median_sqft?: number | null;
+  premium_vs_registry_pct?: number | null;
+  valuation_status?: 'at_market' | 'below_market' | 'premium' | null;
+  payment_scheme_type?: string | null;
+  estimated_down_payment?: number | null;
+  estimated_handover_payment?: number | null;
+  title_chain_verdict?: 'clear_and_marketable' | 'conditional_pending_noc' | 'defect_detected' | null;
+  title_chain_headline?: string | null;
 }
 
 export interface ComparisonCheckDetail {
@@ -441,6 +449,7 @@ export interface ComparisonMetricsDelta {
   lowest_price_per_sqft_listing_id?: string | null;
   largest_area_listing_id?: string | null;
   highest_checks_passed_listing_id?: string | null;
+  best_value_benchmark_listing_id?: string | null;
 }
 
 export interface SavedHomesComparisonResponse {

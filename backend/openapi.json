@@ -17131,6 +17131,17 @@
               }
             ],
             "title": "Highest Checks Passed Listing Id"
+          },
+          "best_value_benchmark_listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Value Benchmark Listing Id"
           }
         },
         "type": "object",
@@ -17266,6 +17277,94 @@
             "type": "integer",
             "title": "Checks Total",
             "default": 7
+          },
+          "submarket_registry_median_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submarket Registry Median Sqft"
+          },
+          "premium_vs_registry_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Premium Vs Registry Pct"
+          },
+          "valuation_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Status"
+          },
+          "payment_scheme_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Scheme Type"
+          },
+          "estimated_down_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Down Payment"
+          },
+          "estimated_handover_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Handover Payment"
+          },
+          "title_chain_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Verdict"
+          },
+          "title_chain_headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Headline"
           }
         },
         "type": "object",
@@ -30072,6 +30171,94 @@
             "type": "integer",
             "title": "Checks Total",
             "default": 7
+          },
+          "submarket_registry_median_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submarket Registry Median Sqft"
+          },
+          "premium_vs_registry_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Premium Vs Registry Pct"
+          },
+          "valuation_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Status"
+          },
+          "payment_scheme_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Scheme Type"
+          },
+          "estimated_down_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Down Payment"
+          },
+          "estimated_handover_payment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Handover Payment"
+          },
+          "title_chain_verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Verdict"
+          },
+          "title_chain_headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Chain Headline"
           },
           "listed_on": {
             "anyOf": [

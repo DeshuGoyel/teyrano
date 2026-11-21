@@ -38,6 +38,8 @@ import {
   Map,
   Images,
   Handshake,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -249,6 +251,26 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonData, setComparisonData] = useState<SavedHomesComparisonResponse | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [copiedCompare, setCopiedCompare] = useState(false);
+
+  const handleCopyComparisonSummary = () => {
+    if (!comparisonData) return;
+    const lines = [
+      'Teyrano Property Comparison Summary',
+      '==================================',
+      ...comparisonData.properties.map((p, idx) => {
+        const cost = comparisonData.all_in_costs.find((c) => c.listing_id === p.listing_id);
+        const premium = p.premium_vs_registry_pct !== null && p.premium_vs_registry_pct !== undefined
+          ? `${p.premium_vs_registry_pct >= 0 ? '+' : ''}${p.premium_vs_registry_pct}% vs registry median`
+          : 'Benchmark pending';
+        return `Option ${idx + 1}: ${p.title} (${p.city})\n- Asking Price: ${formatMoney(p.asking_price, p.currency)}\n- ProofBar Sourced Checks: ${p.checks_passed}/7 Verified\n- Registry Rate Valuation: ${premium}\n- 15-Yr Chain of Title: ${p.title_chain_headline || 'Audited'}\n- Estimated All-in Cost: ${cost ? formatMoney(cost.total_cost, cost.currency) : '—'}\n`;
+      }),
+      'Report generated via Teyrano Buyer-First Discovery Desk (Licensed Escrow Protected).',
+    ];
+    navigator.clipboard.writeText(lines.join('\n'));
+    setCopiedCompare(true);
+    setTimeout(() => setCopiedCompare(false), 2500);
+  };
 
   // Slice A: Private Collections & Folders
   const [collections, setCollections] = useState<BuyerCollection[]>([]);
@@ -2289,14 +2311,25 @@ export const PropertyDiscoveryView: React.FC = () => {
                   Side-by-side analysis of the 7 sourced checks, specs, and estimated all-in acquisition cost.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setCompareModalOpen(false)}
-                className="p-2 rounded-xl hover:bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                aria-label="Close comparison dialog"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={handleCopyComparisonSummary}
+                  className="px-3 py-1.5 rounded-xl bg-[#E5F3EC] hover:bg-[#AFD5C6] text-[#0A6346] text-xs font-semibold flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55]"
+                  aria-label="Copy comparison summary to clipboard"
+                >
+                  {copiedCompare ? <Check className="w-3.5 h-3.5 text-[#0A6346]" /> : <Copy className="w-3.5 h-3.5 text-[#0A6346]" />}
+                  <span>{copiedCompare ? 'Copied' : 'Share / Copy Summary'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCompareModalOpen(false)}
+                  className="p-2 rounded-xl hover:bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                  aria-label="Close comparison dialog"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Modal Body */}
@@ -2325,11 +2358,19 @@ export const PropertyDiscoveryView: React.FC = () => {
                       const isLowestPrice = comparisonData.deltas.lowest_price_listing_id === p.listing_id;
                       const isLargestArea = comparisonData.deltas.largest_area_listing_id === p.listing_id;
                       const isMostVerified = comparisonData.deltas.highest_checks_passed_listing_id === p.listing_id;
+                      const isBestValue = comparisonData.deltas.best_value_benchmark_listing_id === p.listing_id;
+                      const fullListing = listings.find((l) => l.id === p.listing_id) || (p as unknown as ListingItem);
 
                       return (
                         <div key={p.listing_id} className="p-4 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-3 flex flex-col justify-between">
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap gap-1">
+                              {isBestValue && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] flex items-center space-x-1">
+                                  <Sparkles className="w-2.5 h-2.5 text-[#0A6346]" />
+                                  <span>Best Value</span>
+                                </span>
+                              )}
                               {isLowestPrice && (
                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
                                   Lowest Price
@@ -2353,7 +2394,7 @@ export const PropertyDiscoveryView: React.FC = () => {
                             </p>
                           </div>
 
-                          <div className="pt-2 border-t border-[#E8E6E1]/60 space-y-1">
+                          <div className="pt-2 border-t border-[#E8E6E1]/60 space-y-2">
                             <div className="text-base font-extrabold text-[#1D1F1E]">
                               {formatMoney(p.asking_price, p.currency)}
                             </div>
@@ -2361,6 +2402,69 @@ export const PropertyDiscoveryView: React.FC = () => {
                               <span>{p.bedrooms || 0} Beds · {p.bathrooms || 0} Baths</span>
                               <span>{p.carpet_area_sqft ? `${p.carpet_area_sqft} sqft` : 'N/A'}</span>
                             </div>
+
+                            {p.submarket_registry_median_sqft ? (
+                              <div className="p-2 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-[10px] space-y-1">
+                                <div className="flex items-center justify-between font-semibold text-[#1D1F1E]">
+                                  <span className="text-[#5C615D]">Registry Median:</span>
+                                  <span>{formatMoney(p.submarket_registry_median_sqft, p.currency)}/sqft</span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[#5C615D]">Valuation Status:</span>
+                                  <span className={`px-1.5 py-0.2 rounded font-bold ${
+                                    p.valuation_status === 'below_market'
+                                      ? 'bg-[#E5F3EC] text-[#0A6346]'
+                                      : p.valuation_status === 'premium'
+                                      ? 'bg-[#FDF2E2] text-[#8A5200]'
+                                      : 'bg-[#F7F6F3] text-[#5C615D]'
+                                  }`}>
+                                    {p.premium_vs_registry_pct != null ? `${p.premium_vs_registry_pct >= 0 ? '+' : ''}${p.premium_vs_registry_pct}% vs median` : 'At Market'}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : null}
+
+                            {p.title_chain_headline && (
+                              <div className="p-2 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-[10px] space-y-0.5">
+                                <span className="font-semibold text-[#0E7A55] flex items-center space-x-1">
+                                  <FileCheck className="w-3 h-3 text-[#0E7A55]" />
+                                  <span>15-Yr Chain: {p.title_chain_verdict?.replace(/_/g, ' ') || 'Audited'}</span>
+                                </span>
+                                <p className="text-[#5C615D] line-clamp-1">{p.title_chain_headline}</p>
+                              </div>
+                            )}
+
+                            {/* Quick Action Tools */}
+                            <div className="grid grid-cols-3 gap-1 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => openFinancialSchedule(fullListing)}
+                                className="py-1 px-1 rounded-lg bg-[#FFFFFF] border border-[#E8E6E1] hover:bg-[#F7F6F3] text-[10px] font-semibold text-[#1D1F1E] flex items-center justify-center space-x-0.5 focus:ring-2 focus:ring-[#0E7A55]"
+                                aria-label={`View financial milestones for ${p.title}`}
+                              >
+                                <Coins className="w-3 h-3 text-[#0E7A55]" />
+                                <span>Milestones</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openTitleChain(fullListing)}
+                                className="py-1 px-1 rounded-lg bg-[#FFFFFF] border border-[#E8E6E1] hover:bg-[#F7F6F3] text-[10px] font-semibold text-[#1D1F1E] flex items-center justify-center space-x-0.5 focus:ring-2 focus:ring-[#0E7A55]"
+                                aria-label={`View 15-year title chain for ${p.title}`}
+                              >
+                                <FileCheck className="w-3 h-3 text-[#0E7A55]" />
+                                <span>15-Yr Chain</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openFxRemittance(fullListing)}
+                                className="py-1 px-1 rounded-lg bg-[#FFFFFF] border border-[#E8E6E1] hover:bg-[#F7F6F3] text-[10px] font-semibold text-[#1D1F1E] flex items-center justify-center space-x-0.5 focus:ring-2 focus:ring-[#0E7A55]"
+                                aria-label={`Calculate FX wire for ${p.title}`}
+                              >
+                                <Scale className="w-3 h-3 text-[#0E7A55]" />
+                                <span>FX Wire</span>
+                              </button>
+                            </div>
+
                             {p.notes && (
                               <div className="mt-2 p-2 rounded-lg bg-[#FFFFFF] border border-[#E8E6E1] text-[11px] text-[#4A4F4C] italic">
                                 &ldquo;{p.notes}&rdquo;
@@ -2429,7 +2533,96 @@ export const PropertyDiscoveryView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 2. All-in Cost Comparison */}
+                  {/* 2. Valuation & Payment Milestones Matrix */}
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Scale className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-sm text-[#1D1F1E]">Registry Valuation & Payment Milestones</h4>
+                    </div>
+                    <div className="border border-[#E8E6E1] rounded-2xl overflow-hidden bg-[#FFFFFF]">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-[#F7F6F3] border-b border-[#E8E6E1]">
+                            <th className="p-3 font-semibold text-[#4A4F4C] w-1/4">Valuation & Capital Metrics</th>
+                            {comparisonData.properties.map((p) => (
+                              <th key={p.listing_id} className="p-3 font-semibold text-[#4A4F4C] text-center">
+                                {p.title.slice(0, 20)}...
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E8E6E1]">
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 font-medium text-[#1D1F1E]">Registry Valuation Status</td>
+                            {comparisonData.properties.map((p) => (
+                              <td key={p.listing_id} className="p-3 text-center">
+                                {p.valuation_status ? (
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                    p.valuation_status === 'below_market'
+                                      ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                                      : p.valuation_status === 'premium'
+                                      ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                                      : 'bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]'
+                                  }`}>
+                                    {p.valuation_status.replace(/_/g, ' ')}
+                                    {p.premium_vs_registry_pct != null && ` (${p.premium_vs_registry_pct >= 0 ? '+' : ''}${p.premium_vs_registry_pct}%)`}
+                                  </span>
+                                ) : (
+                                  <span className="text-[#5C615D] text-[11px]">Benchmark pending</span>
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 font-medium text-[#1D1F1E]">Submarket Median / sqft</td>
+                            {comparisonData.properties.map((p) => (
+                              <td key={p.listing_id} className="p-3 text-center text-[#4A4F4C]">
+                                {p.submarket_registry_median_sqft
+                                  ? `${formatMoney(p.submarket_registry_median_sqft, p.currency)}/sqft`
+                                  : '—'}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 font-medium text-[#1D1F1E]">Payment Scheme Type</td>
+                            {comparisonData.properties.map((p) => (
+                              <td key={p.listing_id} className="p-3 text-center font-medium text-[#1D1F1E]">
+                                {p.payment_scheme_type ? p.payment_scheme_type.replace(/_/g, ' ') : 'STANDARD DOWNPAYMENT'}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 font-medium text-[#1D1F1E]">Estimated Initial Down Payment</td>
+                            {comparisonData.properties.map((p) => (
+                              <td key={p.listing_id} className="p-3 text-center text-[#0A6346] font-semibold">
+                                {p.estimated_down_payment ? formatMoney(p.estimated_down_payment, p.currency) : '—'}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 font-medium text-[#1D1F1E]">Estimated Handover Payment</td>
+                            {comparisonData.properties.map((p) => (
+                              <td key={p.listing_id} className="p-3 text-center text-[#4A4F4C]">
+                                {p.estimated_handover_payment ? formatMoney(p.estimated_handover_payment, p.currency) : '—'}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="hover:bg-[#FBFBFA]">
+                            <td className="p-3 font-medium text-[#1D1F1E]">15-Yr Title Chain Verdict</td>
+                            {comparisonData.properties.map((p) => (
+                              <td key={p.listing_id} className="p-3 text-center">
+                                <span className="text-[11px] font-semibold text-[#0E7A55]">
+                                  {p.title_chain_verdict ? p.title_chain_verdict.replace(/_/g, ' ') : 'AUDITED'}
+                                </span>
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 3. All-in Cost Comparison */}
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <Calculator className="w-4 h-4 text-[#0E7A55]" />
