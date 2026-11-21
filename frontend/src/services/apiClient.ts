@@ -173,16 +173,14 @@ class ApiClient {
   }
 
   private async refreshSession(): Promise<boolean> {
-    if (!this.refreshToken) return false;
-    if (this.refreshPromise) return this.refreshPromise;
-
-    const refreshToken = this.refreshToken;
+    if (!this.refreshPromise) {
     this.refreshPromise = (async () => {
       try {
+        // The HttpOnly cookie carries the refresh credential; the browser
+        // attaches it automatically, and no token value reaches this script.
         const response = await fetch(`${BASE_URL}/auth/refresh`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: refreshToken }),
+          credentials: 'include',
         });
         if (!response.ok) {
           this.setToken(null);
@@ -193,7 +191,7 @@ class ApiClient {
           this.setToken(null);
           return false;
         }
-        this.setSessionTokens(pair.access_token, pair.refresh_token);
+        this.setSessionTokens(pair.access_token, pair.refresh_token ?? null);
         return true;
       } catch {
         this.setToken(null);
@@ -202,6 +200,7 @@ class ApiClient {
         this.refreshPromise = null;
       }
     })();
+    }
     return this.refreshPromise;
   }
 
@@ -242,20 +241,18 @@ class ApiClient {
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
+        credentials: 'include',
         headers,
       });
 
       const isCredentialExchange = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/google/exchange'].includes(endpoint);
-      if (response.status === 401 && allowRefreshRetry && !isCredentialExchange && this.refreshToken) {
+      if (response.status === 401 && allowRefreshRetry && !isCredentialExchange) {
         const currentToken = this.getToken();
         const refreshed = currentToken !== tokenUsed && currentToken
           ? true
           : await this.refreshSession();
         if (refreshed) {
-          const retryOptions = endpoint === '/auth/logout' && this.refreshToken
-            ? { ...options, body: JSON.stringify({ refresh_token: this.refreshToken }) }
-            : options;
-          return await this.request<T>(endpoint, retryOptions, false);
+          return await this.request<T>(endpoint, options, false);
         }
       }
 
@@ -432,14 +429,13 @@ class ApiClient {
   }
 
   async logout(): Promise<boolean> {
-    const refreshToken = this.refreshToken;
     if (!this.getToken()) {
       this.setToken(null);
       return false;
     }
     const serverLogout = this.request<void>('/auth/logout', {
         method: 'POST',
-        body: refreshToken ? JSON.stringify({ refresh_token: refreshToken }) : undefined,
+        credentials: 'include',
       });
     // The request has already captured its bearer header and refresh body; clear
     // the persistent credential immediately while the server confirms revocation.
@@ -981,9 +977,10 @@ class ApiClient {
     const fetchBlob = async (allowRefresh: boolean): Promise<{ blob: Blob; filename: string }> => {
       const tokenUsed = this.getToken();
       const response = await fetch(`${BASE_URL}${endpoint}`, {
+        credentials: 'include',
         headers: this.buildHeaders({ headers: { Accept: 'image/*' } }),
       });
-      if (response.status === 401 && allowRefresh && this.refreshToken) {
+      if (response.status === 401 && allowRefresh) {
         const currentToken = this.getToken();
         const refreshed = currentToken !== tokenUsed && currentToken
           ? true
@@ -1055,10 +1052,11 @@ class ApiClient {
   }
 
   // Jurisdiction-accurate all-in acquisition cost (server-side country pack)
-  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string): Promise<AllInCostResponse> {
+  async getAllInCost(price: number, countryCode = 'IN', city?: string, stateCode?: string, construction?: 'ready' | 'under_construction'): Promise<AllInCostResponse> {
     const q = new URLSearchParams({ price: String(price), country_code: countryCode });
     if (city) q.set('city', city);
     if (stateCode) q.set('state_code', stateCode);
+    if (construction) q.set('construction', construction);
     return await this.request<AllInCostResponse>(`/ai/all-in-cost?${q.toString()}`, { method: 'POST' });
   }
 

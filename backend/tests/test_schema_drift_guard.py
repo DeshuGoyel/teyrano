@@ -129,6 +129,8 @@ async def test_lifespan_boots_clean_and_production_failure_is_not_swallowed(monk
 
     calls.clear()
     monkeypatch.setattr(main_module.settings, "ENVIRONMENT", "production")
+    # The secret/S3 guards run first; give the boot a valid production secret so
+    # this test exercises the schema guard it is written for.
     monkeypatch.setattr(
         main_module.settings,
         "SECRET_KEY",
@@ -173,6 +175,8 @@ async def test_production_refuses_to_boot_when_no_schema_can_be_created(monkeypa
     monkeypatch.setattr(main_module, "Base", _UnusableBase)
     monkeypatch.setattr(main_module, "enforce_schema_currency", never_called)
     monkeypatch.setattr(main_module.settings, "ENVIRONMENT", "production")
+    # The secret/S3 guards run before the schema guard; use a valid secret so
+    # this test exercises the no-schema path it is written for.
     monkeypatch.setattr(
         main_module.settings,
         "SECRET_KEY",

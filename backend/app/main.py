@@ -182,6 +182,25 @@ async def unsupported_charge_rules_handler(request: Request, exc: UnsupportedCha
 # Security and Rate Limiting Middleware
 app.add_middleware(SecurityAndRateLimitMiddleware)
 
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """CSP and hardening headers on every response. The API serves JSON and
+    serves as the auth origin for the HttpOnly refresh cookie; 'unsafe-inline'
+    styles stay because Tailwind injects style tags in the console bundle."""
+    response = await call_next(request)
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self'; "
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    )
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    return response
+
+
 # Cross-Origin Resource Sharing (CORS)
 app.add_middleware(
     CORSMiddleware,

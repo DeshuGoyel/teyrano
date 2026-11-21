@@ -137,7 +137,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return currTab;
       });
     }
-  }, []);
+  }, [setActiveTab]);
 
   /**
    * The one place a tenant is switched. The role is re-derived from the
@@ -207,7 +207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTab('properties');
       }
     }
-  }, [setCurrentWorkspace]);
+  }, [setCurrentWorkspace, setActiveTab]);
 
   const hydrateAuthenticatedSession = async (operation: 'login' | 'register', name?: string, preferredRole?: TeyranoRole) => {
     try {
