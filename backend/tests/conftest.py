@@ -8,19 +8,44 @@ import pytest_asyncio
 
 # Ensure app package is discoverable
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ["TEST_DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Test SQLite async database — a private temp file per pytest process, set as
+# TEST_DATABASE_URL BEFORE app modules are imported so both engines (the one
+# app.core.database builds at import and the test engine below) point at the
+# same private file. A shared fixed file (the old ./test_temp.db) broke when
+# two processes ran at once — teardown drop_all deleted tables under the other
+# process or the dev preview server, surfacing as flaky "no such table:
+# users/pipelines" failures and a corrupted dev database — and the previous
+# ":memory:" value made app.main's imported engine an empty per-connection
+# schema, which intermittently failed every request that bypassed get_db.
+_TEST_DB_FD, _TEST_DB_PATH = tempfile.mkstemp(prefix="teyrano_pytest_", suffix=".db")
+os.close(_TEST_DB_FD)
+os.environ["TEST_DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_DB_PATH}"
 
 from httpx import AsyncClient, ASGITransport
+from sqlalchemy.pool import NullPool
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from app.main import app
 from app.core.database import Base, get_db
 from app.core.security import create_access_token, get_password_hash
 from app.models.models import User, Workspace, Membership, RoleEnum
 
-# Test SQLite async database with shared file
-TEST_DATABASE_URL = "sqlite+aiosqlite:///./test_temp.db"
+# Test SQLite async database — a private temp file per pytest process. A shared
+# file (the old ./test_temp.db) broke whenever two processes ran at once: one
+# process's teardown drop_all deleted tables under the other (the dev preview
+# server also pointed at test_temp.db), which surfaced as flaky "no such table:
+# users/pipelines" failures and corrupted the dev database.
+TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]
 
-test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+test_engine = create_async_engine(
+    TEST_DATABASE_URL,
+    echo=False,
+    # Fresh connection per check-out: pytest-asyncio gives each test its own
+    # event loop, and a default pool hands a connection built on one loop to a
+    # test running on another, which deadlocks or resets schema state mid-run
+    # (the historic flaky "no such table: users" failures).
+    poolclass=NullPool,
+)
 TestSessionLocal = async_sessionmaker(
     bind=test_engine,
     class_=AsyncSession,
@@ -57,6 +82,16 @@ async def isolate_storage_dir():
     yield
     settings.LOCAL_STORAGE_DIR = original
     shutil.rmtree(tmp, ignore_errors=True)
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def cleanup_test_db_file():
+    """Remove the private test database file once the whole run is over."""
+    yield
+    try:
+        os.remove(_TEST_DB_PATH)
+    except OSError:
+        pass
 
 
 @pytest_asyncio.fixture(autouse=True)
