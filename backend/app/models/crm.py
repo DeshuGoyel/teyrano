@@ -21,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 import enum
 from app.core.database import Base
+from app.models.property import PropertyType
 
 
 def generate_uuid() -> str:
@@ -177,7 +178,7 @@ class Lead(Base):
     budget_min = Column(Float, nullable=True)
     budget_max = Column(Float, nullable=True)
     budget_currency = Column(String(10), default="USD", nullable=False)
-    preferred_property_type = Column(SQLEnum("PropertyType", schema=None, create_constraint=False, native_enum=False, values_callable=None), nullable=True)
+    preferred_property_type = Column(SQLEnum(PropertyType, native_enum=False, values_callable=lambda e: [m.value for m in e]), nullable=True)
     preferred_bedrooms = Column(Integer, nullable=True)
     preferred_locations = Column(JSON, nullable=True)  # list of location strings
     requirements_text = Column(Text, nullable=True)
