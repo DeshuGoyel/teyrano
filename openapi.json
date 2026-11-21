@@ -13082,6 +13082,157 @@
         ]
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/repatriation": {
+      "get": {
+        "tags": [
+          "Repatriation & Tax Desk"
+        ],
+        "summary": "Get Repatriation Desk",
+        "description": "Retrieve repatriation and capital gains tax status for a deal room.",
+        "operationId": "get_repatriation_desk_api_v1_deals_rooms__deal_room_id__repatriation_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepatriationDeskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Repatriation & Tax Desk"
+        ],
+        "summary": "Update Repatriation Desk",
+        "description": "Update acquisition/sale valuation, Form 15CA/CB compliance, or AD bank details.",
+        "operationId": "update_repatriation_desk_api_v1_deals_rooms__deal_room_id__repatriation_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepatriationDeskUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepatriationDeskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/repatriation/calculate-cgt": {
+      "post": {
+        "tags": [
+          "Repatriation & Tax Desk"
+        ],
+        "summary": "Calculate Capital Gains",
+        "description": "Statutory capital gains tax and Section 195 withholding TDS calculation engine.",
+        "operationId": "calculate_capital_gains_api_v1_deals_rooms_repatriation_calculate_cgt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalGainsComputeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalGainsComputeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -17398,6 +17549,157 @@
           "multi_channel"
         ],
         "title": "CampaignType"
+      },
+      "CapitalGainsComputeRequest": {
+        "properties": {
+          "acquisition_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Acquisition Date"
+          },
+          "sale_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Sale Date"
+          },
+          "acquisition_cost": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Acquisition Cost"
+          },
+          "projected_sale_price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Projected Sale Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "applicable_tax_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicable Tax Rate Pct"
+          },
+          "improvement_costs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improvement Costs",
+            "default": 0.0
+          },
+          "transfer_expenses": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Expenses",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "acquisition_date",
+          "sale_date",
+          "acquisition_cost",
+          "projected_sale_price"
+        ],
+        "title": "CapitalGainsComputeRequest"
+      },
+      "CapitalGainsComputeResponse": {
+        "properties": {
+          "holding_period_months": {
+            "type": "integer",
+            "title": "Holding Period Months"
+          },
+          "is_long_term": {
+            "type": "boolean",
+            "title": "Is Long Term"
+          },
+          "net_sale_consideration": {
+            "type": "number",
+            "title": "Net Sale Consideration"
+          },
+          "total_cost_of_acquisition": {
+            "type": "number",
+            "title": "Total Cost Of Acquisition"
+          },
+          "estimated_capital_gain": {
+            "type": "number",
+            "title": "Estimated Capital Gain"
+          },
+          "applicable_tax_rate_pct": {
+            "type": "number",
+            "title": "Applicable Tax Rate Pct"
+          },
+          "estimated_cgt_amount": {
+            "type": "number",
+            "title": "Estimated Cgt Amount"
+          },
+          "section_195_tds_pct": {
+            "type": "number",
+            "title": "Section 195 Tds Pct"
+          },
+          "estimated_section_195_tds_amount": {
+            "type": "number",
+            "title": "Estimated Section 195 Tds Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "fema_repatriation_eligible": {
+            "type": "boolean",
+            "title": "Fema Repatriation Eligible"
+          },
+          "tax_rule_notice": {
+            "type": "string",
+            "title": "Tax Rule Notice"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Teyrano is a technology platform and not a Chartered Accountant, tax practitioner, or Authorized Dealer bank. All capital gains estimates and Form 15CA/CB compliance checklists are indicative figures based on statutory tax rules for cross-border planning."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "holding_period_months",
+          "is_long_term",
+          "net_sale_consideration",
+          "total_cost_of_acquisition",
+          "estimated_capital_gain",
+          "applicable_tax_rate_pct",
+          "estimated_cgt_amount",
+          "section_195_tds_pct",
+          "estimated_section_195_tds_amount",
+          "currency",
+          "fema_repatriation_eligible",
+          "tax_rule_notice"
+        ],
+        "title": "CapitalGainsComputeResponse"
       },
       "CatalogueAllIn": {
         "properties": {
@@ -32690,6 +32992,459 @@
           "disclaimer"
         ],
         "title": "RentalYieldComputeResponse"
+      },
+      "RepatriationDeskResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "owner_id": {
+            "type": "string",
+            "title": "Owner Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "acquisition_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Date"
+          },
+          "acquisition_cost": {
+            "type": "number",
+            "title": "Acquisition Cost"
+          },
+          "sale_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Date"
+          },
+          "projected_sale_price": {
+            "type": "number",
+            "title": "Projected Sale Price"
+          },
+          "holding_period_months": {
+            "type": "integer",
+            "title": "Holding Period Months"
+          },
+          "is_long_term": {
+            "type": "boolean",
+            "title": "Is Long Term"
+          },
+          "estimated_capital_gain": {
+            "type": "number",
+            "title": "Estimated Capital Gain"
+          },
+          "applicable_tax_rate_pct": {
+            "type": "number",
+            "title": "Applicable Tax Rate Pct"
+          },
+          "estimated_cgt_amount": {
+            "type": "number",
+            "title": "Estimated Cgt Amount"
+          },
+          "section_195_tds_pct": {
+            "type": "number",
+            "title": "Section 195 Tds Pct"
+          },
+          "form_15cb_ca_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Ca Name"
+          },
+          "form_15cb_udin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Udin"
+          },
+          "form_15cb_cert_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Cert Date"
+          },
+          "form_15ca_ack_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Ca Ack Number"
+          },
+          "form_15ca_filing_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Ca Filing Date"
+          },
+          "ad_bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Bank Name"
+          },
+          "ad_bank_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Bank Branch"
+          },
+          "remittance_currency": {
+            "type": "string",
+            "title": "Remittance Currency"
+          },
+          "remittance_amount_fc": {
+            "type": "number",
+            "title": "Remittance Amount Fc"
+          },
+          "remittance_fx_rate": {
+            "type": "number",
+            "title": "Remittance Fx Rate"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Teyrano is a technology platform and not a Chartered Accountant, tax practitioner, or Authorized Dealer bank. All capital gains estimates and Form 15CA/CB compliance checklists are indicative figures based on statutory tax rules for cross-border planning."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "owner_id",
+          "status",
+          "currency",
+          "acquisition_cost",
+          "projected_sale_price",
+          "holding_period_months",
+          "is_long_term",
+          "estimated_capital_gain",
+          "applicable_tax_rate_pct",
+          "estimated_cgt_amount",
+          "section_195_tds_pct",
+          "remittance_currency",
+          "remittance_amount_fc",
+          "remittance_fx_rate",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RepatriationDeskResponse"
+      },
+      "RepatriationDeskUpdateRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "draft | ca_certification_pending | form_15ca_filed | bank_cleared | remitted"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "acquisition_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Date"
+          },
+          "acquisition_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Cost"
+          },
+          "sale_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Date"
+          },
+          "projected_sale_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Sale Price"
+          },
+          "applicable_tax_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicable Tax Rate Pct"
+          },
+          "section_195_tds_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section 195 Tds Pct"
+          },
+          "form_15cb_ca_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Ca Name"
+          },
+          "form_15cb_udin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Udin"
+          },
+          "form_15cb_cert_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Cert Date"
+          },
+          "form_15ca_ack_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Ca Ack Number"
+          },
+          "form_15ca_filing_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Ca Filing Date"
+          },
+          "ad_bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Bank Name"
+          },
+          "ad_bank_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Bank Branch"
+          },
+          "remittance_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance Currency"
+          },
+          "remittance_amount_fc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance Amount Fc"
+          },
+          "remittance_fx_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance Fx Rate"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RepatriationDeskUpdateRequest"
       },
       "ReportCreate": {
         "properties": {

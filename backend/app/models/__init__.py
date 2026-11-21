@@ -225,10 +225,13 @@ __all__ = [
     "PossessionSnagItem",
     # Post-Closing Rental Asset Management & Yield Desk (S47)
     "RentalAssetRecord",
+    # Capital Gains Tax & Repatriation Desk (S48)
+    "RepatriationDeskRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
 from app.models.possession_handover import PossessionHandover, PossessionSnagItem
 from app.models.asset_management import RentalAssetRecord
+from app.models.repatriation import RepatriationDeskRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

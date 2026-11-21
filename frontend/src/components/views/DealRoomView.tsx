@@ -25,6 +25,7 @@ import {
   Gauge,
   Zap,
   TrendingUp,
+  Landmark,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -34,6 +35,7 @@ import {
   PossessionHandoverResponse,
   PossessionSnagItem,
   RentalAssetRecord,
+  RepatriationDeskRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -194,7 +196,7 @@ function formatDateTime(value?: string | null): string {
 
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
-  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management'>('escrow');
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management' | 'repatriation'>('escrow');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -292,6 +294,31 @@ export const DealRoomView: React.FC = () => {
   const [withholdingTaxPctInput, setWithholdingTaxPctInput] = useState<number>(0);
   const [rentalSubmitting, setRentalSubmitting] = useState(false);
   const [rentalUpdateError, setRentalUpdateError] = useState<string | null>(null);
+
+  // Capital Gains Tax & Repatriation Desk state (S48)
+  const [repatRecord, setRepatRecord] = useState<RepatriationDeskRecord | null>(null);
+  const [repatLoading, setRepatLoading] = useState(false);
+  const [repatError, setRepatError] = useState<string | null>(null);
+  const [showRepatModal, setShowRepatModal] = useState(false);
+  const [repatStatusInput, setRepatStatusInput] = useState('draft');
+  const [acqDateInput, setAcqDateInput] = useState('');
+  const [acqCostInput, setAcqCostInput] = useState<number>(0);
+  const [saleDateInput, setSaleDateInput] = useState('');
+  const [salePriceInput, setSalePriceInput] = useState<number>(0);
+  const [applicableTaxRateInput, setApplicableTaxRateInput] = useState<number>(12.5);
+  const [sec195TdsInput, setSec195TdsInput] = useState<number>(20.0);
+  const [caNameInput, setCaNameInput] = useState('');
+  const [caUdinInput, setCaUdinInput] = useState('');
+  const [caCertDateInput, setCaCertDateInput] = useState('');
+  const [form15caAckInput, setForm15caAckInput] = useState('');
+  const [form15caDateInput, setForm15caDateInput] = useState('');
+  const [adBankNameInput, setAdBankNameInput] = useState('');
+  const [adBankBranchInput, setAdBankBranchInput] = useState('');
+  const [remittanceCurrencyInput, setRemittanceCurrencyInput] = useState('USD');
+  const [remittanceAmountFcInput, setRemittanceAmountFcInput] = useState<number>(0);
+  const [remittanceFxRateInput, setRemittanceFxRateInput] = useState<number>(0);
+  const [repatSubmitting, setRepatSubmitting] = useState(false);
+  const [repatUpdateError, setRepatUpdateError] = useState<string | null>(null);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -712,6 +739,79 @@ export const DealRoomView: React.FC = () => {
     }
   }
 
+  // Load repatriation desk for selected room (S48)
+  const loadRepatriationDesk = useCallback(async (roomId: string) => {
+    setRepatLoading(true);
+    setRepatError(null);
+    try {
+      const data = await api.getRepatriationDesk(roomId);
+      setRepatRecord(data);
+      if (data) {
+        setRepatStatusInput(data.status || 'draft');
+        setAcqDateInput(data.acquisition_date || '');
+        setAcqCostInput(data.acquisition_cost || 0);
+        setSaleDateInput(data.sale_date || '');
+        setSalePriceInput(data.projected_sale_price || 0);
+        setApplicableTaxRateInput(data.applicable_tax_rate_pct || 12.5);
+        setSec195TdsInput(data.section_195_tds_pct || 20.0);
+        setCaNameInput(data.form_15cb_ca_name || '');
+        setCaUdinInput(data.form_15cb_udin || '');
+        setCaCertDateInput(data.form_15cb_cert_date || '');
+        setForm15caAckInput(data.form_15ca_ack_number || '');
+        setForm15caDateInput(data.form_15ca_filing_date || '');
+        setAdBankNameInput(data.ad_bank_name || '');
+        setAdBankBranchInput(data.ad_bank_branch || '');
+        setRemittanceCurrencyInput(data.remittance_currency || 'USD');
+        setRemittanceAmountFcInput(data.remittance_amount_fc || 0);
+        setRemittanceFxRateInput(data.remittance_fx_rate || 0);
+      }
+    } catch (err) {
+      setRepatError(errorMessage(err, 'Could not load repatriation & capital gains desk.'));
+    } finally {
+      setRepatLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadRepatriationDesk(selectedId);
+    }
+  }, [selectedId, loadRepatriationDesk]);
+
+  async function handleUpdateRepatriation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || repatSubmitting) return;
+    setRepatSubmitting(true);
+    setRepatUpdateError(null);
+    try {
+      const updated = await api.updateRepatriationDesk(selectedId, {
+        status: repatStatusInput,
+        acquisition_date: acqDateInput || undefined,
+        acquisition_cost: Number(acqCostInput),
+        sale_date: saleDateInput || undefined,
+        projected_sale_price: Number(salePriceInput),
+        applicable_tax_rate_pct: Number(applicableTaxRateInput),
+        section_195_tds_pct: Number(sec195TdsInput),
+        form_15cb_ca_name: caNameInput.trim() || undefined,
+        form_15cb_udin: caUdinInput.trim() || undefined,
+        form_15cb_cert_date: caCertDateInput || undefined,
+        form_15ca_ack_number: form15caAckInput.trim() || undefined,
+        form_15ca_filing_date: form15caDateInput || undefined,
+        ad_bank_name: adBankNameInput.trim() || undefined,
+        ad_bank_branch: adBankBranchInput.trim() || undefined,
+        remittance_currency: remittanceCurrencyInput,
+        remittance_amount_fc: Number(remittanceAmountFcInput),
+        remittance_fx_rate: Number(remittanceFxRateInput),
+      });
+      setRepatRecord(updated);
+      setShowRepatModal(false);
+    } catch (err) {
+      setRepatUpdateError(errorMessage(err, 'Failed to update repatriation & tax records.'));
+    } finally {
+      setRepatSubmitting(false);
+    }
+  }
+
   async function handleAttestMilestone(milestoneKey: string, partnerRef?: string, notes?: string) {
     if (!selectedId || attestBusy) return;
     setAttestBusy(true);
@@ -1000,6 +1100,18 @@ export const DealRoomView: React.FC = () => {
             >
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Rental Yield &amp; Asset Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('repatriation')}
+              aria-label="Repatriation & Tax Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'repatriation'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Landmark className="w-3.5 h-3.5" />
+              <span>Repatriation &amp; Tax Desk</span>
             </button>
           </>
         )}
@@ -2904,6 +3016,230 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
+      {/* -------------------- TAB 10: REPATRIATION & CAPITAL GAINS TAX DESK (S48) -------------------- */}
+      {activeTab === 'repatriation' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Capital Gains Tax &amp; NRI Repatriation Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Statutory LTCG/STCG computation, Form 15CA &amp; 15CB compliance, and Authorized Dealer bank outward remittances.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`text-xs px-2.5 py-1 rounded-lg font-semibold ${
+                  repatRecord?.status === 'remitted' || repatRecord?.status === 'bank_cleared'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {repatRecord ? humanize(repatRecord.status) : 'Draft'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadRepatriationDesk(selectedId)}
+                aria-label="Refresh repatriation desk"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${repatLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {repatError && (
+            <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{repatError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Notice */}
+          <div className="p-3.5 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {repatRecord?.disclaimer ||
+                'Teyrano is a technology platform and not a Chartered Accountant, tax practitioner, or Authorized Dealer bank. All capital gains estimates and Form 15CA/CB compliance checklists are indicative figures based on statutory tax rules for cross-border planning.'}
+            </p>
+          </div>
+
+          {repatLoading && !repatRecord ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-5 h-5 text-[#0E7A55] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading repatriation &amp; capital gains desk...</p>
+            </div>
+          ) : repatRecord ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Exit Valuation & Capital Gains Computation */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
+                    <div className="flex items-center space-x-2">
+                      <Calculator className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-xs text-[#1D1F1E]">Capital Gains (LTCG / STCG)</h4>
+                    </div>
+                    {repatRecord.is_long_term ? (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#E5F3EC] text-[#0A6346]">
+                        Long-Term (Sec 112)
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                        Short-Term Asset
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Holding Period:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {repatRecord.holding_period_months} months
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Acquisition Cost:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(repatRecord.acquisition_cost, repatRecord.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Projected Sale Price:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {formatMoney(repatRecord.projected_sale_price, repatRecord.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Taxable Capital Gain:</span>
+                      <span className="font-bold text-[#0E7A55]">
+                        {formatMoney(repatRecord.estimated_capital_gain, repatRecord.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Applicable Tax Rate:</span>
+                      <span className="font-medium text-[#1D1F1E]">{repatRecord.applicable_tax_rate_pct}%</span>
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Estimated CGT:</span>
+                      <span className="font-bold text-[#0A6346]">
+                        {formatMoney(repatRecord.estimated_cgt_amount, repatRecord.currency)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowRepatModal(true)}
+                  aria-label="Update Tax & Remittance Terms"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>Update Tax &amp; Remittance Terms</span>
+                </button>
+              </div>
+
+              {/* Card 2: Statutory Form 15CA & 15CB Compliance */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <FileCheck className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Statutory 15CA / 15CB Desk</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">CA Firm / Certifier:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {repatRecord.form_15cb_ca_name || 'Pending CA Certificate'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Form 15CB UDIN:</span>
+                      <span className="font-mono font-medium text-[#1D1F1E]">
+                        {repatRecord.form_15cb_udin || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Form 15CA Ack #:</span>
+                      <span className="font-mono font-bold text-[#0E7A55]">
+                        {repatRecord.form_15ca_ack_number || 'Pending Filing'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Filing Date:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {repatRecord.form_15ca_filing_date ? formatDate(repatRecord.form_15ca_filing_date) : '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D] space-y-1">
+                    <p className="font-semibold text-[#1D1F1E]">Statutory Compliance Flow:</p>
+                    <p>
+                      Form 15CB is a Chartered Accountant certification verifying that applicable taxes (Section 195 TDS) have been paid. Form 15CA is the taxpayer declaration required by the Authorized Dealer Bank.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-[#5C615D] pt-2 border-t border-[#E8E6E1]">
+                  Section 195 TDS: {repatRecord.section_195_tds_pct}% on gross sale consideration unless Form 13 Lower Deduction Certificate is obtained.
+                </div>
+              </div>
+
+              {/* Card 3: Authorized Dealer Bank & Remittance */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <Landmark className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">AD Bank Outward Remittance</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Remitting AD Bank:</span>
+                      <span className="font-semibold text-[#1D1F1E]">
+                        {repatRecord.ad_bank_name || 'Select AD Bank'}
+                      </span>
+                    </div>
+                    {repatRecord.ad_bank_branch && (
+                      <div className="flex justify-between">
+                        <span className="text-[#5C615D]">Branch:</span>
+                        <span className="text-[#4A4F4C]">{repatRecord.ad_bank_branch}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Target Currency:</span>
+                      <span className="font-medium text-[#1D1F1E]">{repatRecord.remittance_currency}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Remittance FX Rate:</span>
+                      <span className="font-mono text-[#1D1F1E]">
+                        {repatRecord.remittance_fx_rate ? `1 ${repatRecord.remittance_currency} = ₹${repatRecord.remittance_fx_rate}` : 'Spot Benchmark'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-3 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] text-center">
+                    <span className="text-[11px] text-[#0A6346] block font-medium">Estimated Net Remittance</span>
+                    <span className="text-xl font-bold text-[#0A6346]">
+                      {repatRecord.remittance_amount_fc.toLocaleString()} {repatRecord.remittance_currency}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Eligible under RBI Liberalised Remittance Scheme (LRS) / NRO remittance quota up to USD 1,000,000 per financial year.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No repatriation record initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Counter Offer Modal */}
       {showCounterModal && counterTargetOffer && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3738,6 +4074,269 @@ export const DealRoomView: React.FC = () => {
                   className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
                 >
                   {rentalSubmitting ? 'Saving...' : 'Save Lease Terms'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Update Repatriation & Tax Modal (S48) */}
+      {showRepatModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Landmark className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Update Capital Gains &amp; 15CA/CB Repatriation</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRepatModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {repatUpdateError && (
+              <div className="p-2.5 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B]">
+                {repatUpdateError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateRepatriation} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Repatriation Status
+                  </label>
+                  <select
+                    value={repatStatusInput}
+                    onChange={(e) => setRepatStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="draft">Draft / Planning</option>
+                    <option value="ca_certification_pending">Form 15CB CA Pending</option>
+                    <option value="form_15ca_filed">Form 15CA E-Filed</option>
+                    <option value="bank_cleared">AD Bank Approved</option>
+                    <option value="remitted">Outward Remittance Completed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Remittance Target Currency
+                  </label>
+                  <select
+                    value={remittanceCurrencyInput}
+                    onChange={(e) => setRemittanceCurrencyInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="GBP">GBP (British Pound)</option>
+                    <option value="EUR">EUR (Euro)</option>
+                    <option value="SGD">SGD (Singapore Dollar)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Acquisition Date
+                  </label>
+                  <input
+                    type="date"
+                    value={acqDateInput}
+                    onChange={(e) => setAcqDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Acquisition Cost ({repatRecord?.currency || 'INR'}) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={acqCostInput}
+                    onChange={(e) => setAcqCostInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Sale / Liquidation Date
+                  </label>
+                  <input
+                    type="date"
+                    value={saleDateInput}
+                    onChange={(e) => setSaleDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Projected Sale Price ({repatRecord?.currency || 'INR'}) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={salePriceInput}
+                    onChange={(e) => setSalePriceInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Applicable CGT Rate (%) (e.g. 12.5 for LTCG)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={applicableTaxRateInput}
+                    onChange={(e) => setApplicableTaxRateInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Section 195 TDS Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={sec195TdsInput}
+                    onChange={(e) => setSec195TdsInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-2">
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    CA Name / Firm (Form 15CB)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. R. Sharma & Co., Chartered Accountants"
+                    value={caNameInput}
+                    onChange={(e) => setCaNameInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    CA UDIN Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="UDIN #"
+                    value={caUdinInput}
+                    onChange={(e) => setCaUdinInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Form 15CA E-Filing Ack #
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 15CA-2026-MUM-992140"
+                    value={form15caAckInput}
+                    onChange={(e) => setForm15caAckInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    15CA Filing Date
+                  </label>
+                  <input
+                    type="date"
+                    value={form15caDateInput}
+                    onChange={(e) => setForm15caDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    AD Bank Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. HDFC Bank"
+                    value={adBankNameInput}
+                    onChange={(e) => setAdBankNameInput(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Branch Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Fort, Mumbai"
+                    value={adBankBranchInput}
+                    onChange={(e) => setAdBankBranchInput(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Remittance FX Rate
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g. 86.5"
+                    value={remittanceFxRateInput}
+                    onChange={(e) => setRemittanceFxRateInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowRepatModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={repatSubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {repatSubmitting ? 'Saving...' : 'Save Repatriation Terms'}
                 </button>
               </div>
             </form>

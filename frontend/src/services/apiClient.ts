@@ -78,6 +78,10 @@ import {
   RentalAssetUpdateRequest,
   RentalYieldComputeRequest,
   RentalYieldComputeResponse,
+  RepatriationDeskRecord,
+  RepatriationDeskUpdateRequest,
+  CapitalGainsComputeRequest,
+  CapitalGainsComputeResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1059,6 +1063,33 @@ class ApiClient {
    */
   async computeRentalYield(payload: RentalYieldComputeRequest): Promise<RentalYieldComputeResponse> {
     return await this.request<RentalYieldComputeResponse>('/deals/rooms/asset-management/compute-yield', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S48: Retrieve capital gains tax calculation and Form 15CA/CB repatriation status.
+   */
+  async getRepatriationDesk(dealRoomId: string): Promise<RepatriationDeskRecord> {
+    return await this.request<RepatriationDeskRecord>(`/deals/rooms/${dealRoomId}/repatriation`);
+  }
+
+  /**
+   * Slice S48: Update capital gains terms, CA UDIN certificate, or AD bank filing status.
+   */
+  async updateRepatriationDesk(dealRoomId: string, payload: RepatriationDeskUpdateRequest): Promise<RepatriationDeskRecord> {
+    return await this.request<RepatriationDeskRecord>(`/deals/rooms/${dealRoomId}/repatriation`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S48: Compute capital gains tax and statutory Section 195 withholding TDS.
+   */
+  async calculateCapitalGains(payload: CapitalGainsComputeRequest): Promise<CapitalGainsComputeResponse> {
+    return await this.request<CapitalGainsComputeResponse>('/deals/rooms/repatriation/calculate-cgt', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

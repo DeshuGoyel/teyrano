@@ -1163,6 +1163,92 @@ export interface RentalYieldComputeResponse {
   disclaimer: string;
 }
 
+// -----------------------------
+// Capital Gains Tax & Repatriation Desk (S48)
+// -----------------------------
+
+export interface RepatriationDeskRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  status: 'draft' | 'ca_certification_pending' | 'form_15ca_filed' | 'bank_cleared' | 'remitted' | string;
+  currency: string;
+  acquisition_date?: string | null;
+  acquisition_cost: number;
+  sale_date?: string | null;
+  projected_sale_price: number;
+  holding_period_months: number;
+  is_long_term: boolean;
+  estimated_capital_gain: number;
+  applicable_tax_rate_pct: number;
+  estimated_cgt_amount: number;
+  section_195_tds_pct: number;
+  form_15cb_ca_name?: string | null;
+  form_15cb_udin?: string | null;
+  form_15cb_cert_date?: string | null;
+  form_15ca_ack_number?: string | null;
+  form_15ca_filing_date?: string | null;
+  ad_bank_name?: string | null;
+  ad_bank_branch?: string | null;
+  remittance_currency: string;
+  remittance_amount_fc: number;
+  remittance_fx_rate: number;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  disclaimer: string;
+}
+
+export interface RepatriationDeskUpdateRequest {
+  status?: string;
+  currency?: string;
+  acquisition_date?: string;
+  acquisition_cost?: number;
+  sale_date?: string;
+  projected_sale_price?: number;
+  applicable_tax_rate_pct?: number;
+  section_195_tds_pct?: number;
+  form_15cb_ca_name?: string;
+  form_15cb_udin?: string;
+  form_15cb_cert_date?: string;
+  form_15ca_ack_number?: string;
+  form_15ca_filing_date?: string;
+  ad_bank_name?: string;
+  ad_bank_branch?: string;
+  remittance_currency?: string;
+  remittance_amount_fc?: number;
+  remittance_fx_rate?: number;
+  notes?: string;
+}
+
+export interface CapitalGainsComputeRequest {
+  acquisition_date: string;
+  sale_date: string;
+  acquisition_cost: number;
+  projected_sale_price: number;
+  currency?: string;
+  applicable_tax_rate_pct?: number;
+  improvement_costs?: number;
+  transfer_expenses?: number;
+}
+
+export interface CapitalGainsComputeResponse {
+  holding_period_months: number;
+  is_long_term: boolean;
+  net_sale_consideration: number;
+  total_cost_of_acquisition: number;
+  estimated_capital_gain: number;
+  applicable_tax_rate_pct: number;
+  estimated_cgt_amount: number;
+  section_195_tds_pct: number;
+  estimated_section_195_tds_amount: number;
+  currency: string;
+  fema_repatriation_eligible: boolean;
+  tax_rule_notice: string;
+  disclaimer: string;
+}
+
 
 
 
