@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trackFunnel, trackLead } from "@/lib/analytics";
 
 const EXAMPLES = [
   "Which shortlisted home has the lowest all-in cost?",
@@ -15,8 +16,13 @@ export default function AdvisorPanel({ ids }: { ids: string[] }) {
   const [error, setError] = useState<string | null>(null);
   const answerRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    trackFunnel("advisor_question", "viewed");
+  }, []);
+
   async function ask(q: string) {
     if (busy) return;
+    trackFunnel("advisor_question", "started");
     setBusy(true);
     setError(null);
     setAnswer("");
@@ -35,6 +41,8 @@ export default function AdvisorPanel({ ids }: { ids: string[] }) {
         );
         return;
       }
+      trackFunnel("advisor_question", "completed");
+      trackLead("advisor_question");
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
       while (true) {

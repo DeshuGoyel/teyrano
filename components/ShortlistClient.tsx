@@ -1,15 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PROPERTIES } from "@/lib/data";
 import { computeMetrics, shortMoney } from "@/lib/metrics";
-import { track } from "@/lib/analytics";
+import { trackFunnel } from "@/lib/analytics";
 import PropertyComparisonModal from "./PropertyComparisonModal";
 import AdvisorPanel from "./AdvisorPanel";
 
 export default function ShortlistClient() {
   const [selected, setSelected] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    trackFunnel("shortlist_compare", "viewed");
+  }, []);
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -18,12 +22,14 @@ export default function ShortlistClient() {
         : prev.length >= 3
           ? prev
           : [...prev, id];
-      if (!prev.includes(id) && next.length === 1)
-        track("compare_started", { listing_id: id });
-      if (next.length === 2 && prev.length < 2)
-        track("compare_ready", { count: next.length });
+      if (next.length > prev.length) trackFunnel("shortlist_compare", "started");
       return next;
     });
+
+  const openCompare = () => {
+    trackFunnel("shortlist_compare", "completed");
+    setModalOpen(true);
+  };
 
   const canCompare = selected.length >= 2;
   const heroWord = useMemo(
@@ -124,7 +130,7 @@ export default function ShortlistClient() {
           <button
             className="btn primary"
             disabled={!canCompare}
-            onClick={() => setModalOpen(true)}
+            onClick={openCompare}
             style={{ marginLeft: "auto" }}
           >
             {heroWord}

@@ -1,10 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackFunnel, trackLead } from "@/lib/analytics";
 
 export default function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
+
+  useEffect(() => {
+    trackFunnel("newsletter_signup", "viewed");
+  }, []);
+
+  function onStart() {
+    trackFunnel("newsletter_signup", "started");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -15,7 +24,12 @@ export default function NewsletterForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      setState(res.ok ? "done" : "error");
+      const ok = res.ok;
+      setState(ok ? "done" : "error");
+      if (ok) {
+        trackFunnel("newsletter_signup", "completed");
+        trackLead("newsletter_signup");
+      }
     } catch {
       setState("error");
     }
@@ -42,7 +56,10 @@ export default function NewsletterForm() {
           required
           placeholder="you@example.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            onStart();
+            setEmail(e.target.value);
+          }}
           aria-label="Email address"
           aria-invalid={state === "error"}
           aria-describedby={state === "error" ? "newsletter-error" : undefined}

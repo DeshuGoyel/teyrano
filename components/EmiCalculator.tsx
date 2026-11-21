@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { trackFunnel } from "@/lib/analytics";
 
 const fmt = (cur: "INR" | "AED", n: number) =>
   new Intl.NumberFormat(cur === "INR" ? "en-IN" : "en-US", {
@@ -14,6 +15,21 @@ export default function EmiCalculator() {
   const [loan, setLoan] = useState(8000000);
   const [rate, setRate] = useState(8.5);
   const [years, setYears] = useState(20);
+
+  useEffect(() => {
+    trackFunnel("emi_calculator", "viewed");
+  }, []);
+
+  const edited = useRef(false);
+  const touch = () => {
+    edited.current = true;
+  };
+  useEffect(() => {
+    if (!edited.current) return;
+    trackFunnel("emi_calculator", "started");
+    const t = setTimeout(() => trackFunnel("emi_calculator", "completed"), 1500);
+    return () => clearTimeout(t);
+  }, [loan, rate, years, cur]);
 
   const { emi, totalInterest, total } = useMemo(() => {
     const r = rate / 100 / 12;
@@ -29,7 +45,10 @@ export default function EmiCalculator() {
           Currency
           <select
             value={cur}
-            onChange={(e) => setCur(e.target.value as "INR" | "AED")}
+            onChange={(e) => {
+              touch();
+              setCur(e.target.value as "INR" | "AED");
+            }}
           >
             <option value="INR">INR ₹</option>
             <option value="AED">AED</option>
@@ -42,7 +61,10 @@ export default function EmiCalculator() {
             min={100000}
             step={100000}
             value={loan}
-            onChange={(e) => setLoan(Math.max(0, Number(e.target.value)))}
+            onChange={(e) => {
+              touch();
+              setLoan(Math.max(0, Number(e.target.value)));
+            }}
           />
         </label>
         <label>
@@ -53,7 +75,10 @@ export default function EmiCalculator() {
             max={20}
             step={0.05}
             value={rate}
-            onChange={(e) => setRate(Math.min(20, Math.max(1, Number(e.target.value))))}
+            onChange={(e) => {
+              touch();
+              setRate(Math.min(20, Math.max(1, Number(e.target.value))));
+            }}
           />
         </label>
         <label>
@@ -63,7 +88,10 @@ export default function EmiCalculator() {
             min={1}
             max={30}
             value={years}
-            onChange={(e) => setYears(Math.min(30, Math.max(1, Number(e.target.value))))}
+            onChange={(e) => {
+              touch();
+              setYears(Math.min(30, Math.max(1, Number(e.target.value))));
+            }}
           />
         </label>
       </div>

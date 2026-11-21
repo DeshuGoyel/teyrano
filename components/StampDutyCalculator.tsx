@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CITIES } from "@/lib/seo/areas";
+import { trackFunnel } from "@/lib/analytics";
 
 const inrFmt = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -19,6 +20,21 @@ export default function StampDutyCalculator() {
   const [price, setPrice] = useState(10000000);
   const city = CITIES.find((c) => c.key === cityKey)!;
   const fmt = city.key === "dubai" ? aedFmt : inrFmt;
+
+  useEffect(() => {
+    trackFunnel("stamp_duty_calculator", "viewed");
+  }, []);
+
+  const edited = useRef(false);
+  useEffect(() => {
+    if (!edited.current) return;
+    trackFunnel("stamp_duty_calculator", "started");
+    const t = setTimeout(
+      () => trackFunnel("stamp_duty_calculator", "completed"),
+      1500,
+    );
+    return () => clearTimeout(t);
+  }, [cityKey, price]);
 
   const rows = useMemo(() => {
     const isDubai = city.key === "dubai";
@@ -51,7 +67,10 @@ export default function StampDutyCalculator() {
           City
           <select
             value={cityKey}
-            onChange={(e) => setCityKey(e.target.value)}
+            onChange={(e) => {
+              edited.current = true;
+              setCityKey(e.target.value);
+            }}
           >
             {CITIES.map((c) => (
               <option key={c.key} value={c.key}>
@@ -67,7 +86,10 @@ export default function StampDutyCalculator() {
             min={city.key === "dubai" ? 200000 : 500000}
             step={city.key === "dubai" ? 50000 : 100000}
             value={price}
-            onChange={(e) => setPrice(Math.max(0, Number(e.target.value)))}
+            onChange={(e) => {
+              edited.current = true;
+              setPrice(Math.max(0, Number(e.target.value)));
+            }}
           />
         </label>
       </div>
