@@ -54,6 +54,20 @@ test.describe("critical journey: newsletter capture", () => {
   });
 });
 
+test.describe("smoke: footer links never 404", () => {
+  test("every footer link resolves to a 200 page", async ({ page }) => {
+    await page.goto("/");
+    const hrefs = await page.locator("footer a[href^='/']").evaluateAll(
+      (as) => [...new Set(as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!))]
+    );
+    expect(hrefs.length).toBeGreaterThan(10);
+    for (const href of hrefs) {
+      const res = await page.request.get(href);
+      expect(res.status(), href).toBe(200);
+    }
+  });
+});
+
 test.describe("smoke: API routes", () => {
   test("/api/og-card returns a branded image", async ({ request }) => {
     const res = await request.get("/api/og-card?title=Andheri+West+Mumbai&l1=rate&v1=%E2%82%B93.5L%2Fsqft&l2=stamp&v2=6%25&l3=yield&v3=2.9%25");
