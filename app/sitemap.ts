@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { guides } from "@/lib/seo/content";
+import { allAreaSlugs, allVsSlugs } from "@/lib/seo/areas";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://teyrano.com";
 
@@ -22,6 +23,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.9,
+    },
+    ...allAreaSlugs().map((slug) => ({
+      url: `${siteUrl}/locality/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    ...allVsSlugs().map((slug) => ({
+      url: `${siteUrl}/compare-cities/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    {
+      url: `${siteUrl}/areas`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/calculators/stamp-duty`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
     },
     ...guides.map((g) => ({
       url: `${siteUrl}/guides/${g.slug}`,

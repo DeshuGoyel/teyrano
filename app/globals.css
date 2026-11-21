@@ -661,3 +661,74 @@ td.diff {
   text-decoration: none;
   scroll-margin-bottom: 200px;
 }
+
+/* Calculator + share */
+.calc {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 20px 0;
+}
+.calc-inputs {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.calc-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  flex: 1;
+  min-width: 160px;
+}
+.calc-inputs select,
+.calc-inputs input {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 1rem;
+}
+.calc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.calc-table td {
+  padding: 10px 8px;
+  border-top: 1px solid var(--line);
+}
+.calc-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.calc-total td {
+  color: var(--accent);
+  font-weight: 700;
+  border-top: 2px solid var(--line);
+}
+.calc-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 12px;
+}
+.wa-share {
+  display: inline-block;
+  margin: 16px 0 32px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.muted-inline {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
