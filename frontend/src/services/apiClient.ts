@@ -69,6 +69,11 @@ import {
   SignDeedRequest,
   VerifyEStampRequest,
   NotaryAttestRequest,
+  PossessionHandoverResponse,
+  CreateSnagItemRequest,
+  UpdateSnagStatusRequest,
+  RecordMeterReadingRequest,
+  AcknowledgeKeyHandoverRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -976,6 +981,53 @@ class ApiClient {
    */
   async attestClosingNotary(dealRoomId: string, payload: NotaryAttestRequest): Promise<ClosingDeedExecutionResponse> {
     return await this.request<ClosingDeedExecutionResponse>(`/deals/rooms/${dealRoomId}/closing-execution/attest-notary`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S46: Retrieve possession handover desk status, snags, and utility readings.
+   */
+  async getPossessionHandover(dealRoomId: string): Promise<PossessionHandoverResponse> {
+    return await this.request<PossessionHandoverResponse>(`/deals/rooms/${dealRoomId}/possession-handover`);
+  }
+
+  /**
+   * Slice S46: Log a new snag item discovered during physical walkthrough.
+   */
+  async createPossessionSnag(dealRoomId: string, payload: CreateSnagItemRequest): Promise<PossessionHandoverResponse> {
+    return await this.request<PossessionHandoverResponse>(`/deals/rooms/${dealRoomId}/possession-handover/snags`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S46: Update snag item status (rectified, accepted as is).
+   */
+  async updatePossessionSnag(dealRoomId: string, snagId: string, payload: UpdateSnagStatusRequest): Promise<PossessionHandoverResponse> {
+    return await this.request<PossessionHandoverResponse>(`/deals/rooms/${dealRoomId}/possession-handover/snags/${encodeURIComponent(snagId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S46: Record utility meter readings and clearance NOC reference.
+   */
+  async recordPossessionMeterReadings(dealRoomId: string, payload: RecordMeterReadingRequest): Promise<PossessionHandoverResponse> {
+    return await this.request<PossessionHandoverResponse>(`/deals/rooms/${dealRoomId}/possession-handover/meter-readings`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S46: Execute dual key release (seller) and receipt acknowledgment (buyer).
+   */
+  async acknowledgePossessionKeys(dealRoomId: string, payload: AcknowledgeKeyHandoverRequest): Promise<PossessionHandoverResponse> {
+    return await this.request<PossessionHandoverResponse>(`/deals/rooms/${dealRoomId}/possession-handover/acknowledge-keys`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });

@@ -21,10 +21,18 @@ import {
   Calculator,
   Unlock,
   PenTool,
+  Key,
+  Gauge,
+  Zap,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
-import { EscrowTrackerResponse, ClosingDeedExecutionResponse } from '../../types/api';
+import {
+  EscrowTrackerResponse,
+  ClosingDeedExecutionResponse,
+  PossessionHandoverResponse,
+  PossessionSnagItem,
+} from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
 // Shapes returned by the real, party-scoped /deals endpoints.
@@ -184,7 +192,7 @@ function formatDateTime(value?: string | null): string {
 
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
-  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing'>('escrow');
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession'>('escrow');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -238,6 +246,29 @@ export const DealRoomView: React.FC = () => {
   const [notaryLicense, setNotaryLicense] = useState('');
   const [notarySubmitting, setNotarySubmitting] = useState(false);
   const [notaryError, setNotaryError] = useState<string | null>(null);
+
+  // Possession Handover & Utility Transition Desk state (S46)
+  const [possessionHandover, setPossessionHandover] = useState<PossessionHandoverResponse | null>(null);
+  const [possessionLoading, setPossessionLoading] = useState(false);
+  const [possessionError, setPossessionError] = useState<string | null>(null);
+  const [showSnagModal, setShowSnagModal] = useState(false);
+  const [snagTitle, setSnagTitle] = useState('');
+  const [snagArea, setSnagArea] = useState('Living Room');
+  const [snagSeverity, setSnagSeverity] = useState('minor');
+  const [snagPhotoUrl, setSnagPhotoUrl] = useState('');
+  const [snagSubmitting, setSnagSubmitting] = useState(false);
+  const [snagError, setSnagError] = useState<string | null>(null);
+  const [showUtilityModal, setShowUtilityModal] = useState(false);
+  const [meterElec, setMeterElec] = useState('');
+  const [meterWater, setMeterWater] = useState('');
+  const [meterGas, setMeterGas] = useState('');
+  const [nocStatus, setNocStatus] = useState('cleared');
+  const [nocRef, setNocRef] = useState('');
+  const [utilitySubmitting, setUtilitySubmitting] = useState(false);
+  const [utilityError, setUtilityError] = useState<string | null>(null);
+  const [keyHandoverBusy, setKeyHandoverBusy] = useState(false);
+  const [keyNotesInput, setKeyNotesInput] = useState('');
+  const [keyTokenInput, setKeyTokenInput] = useState('');
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -484,6 +515,112 @@ export const DealRoomView: React.FC = () => {
       setNotaryError(errorMessage(err, 'Remote notary attestation recording failed.'));
     } finally {
       setNotarySubmitting(false);
+    }
+  }
+
+  // Load possession handover desk for selected room (S46)
+  const loadPossessionHandover = useCallback(async (roomId: string) => {
+    setPossessionLoading(true);
+    setPossessionError(null);
+    try {
+      const data = await api.getPossessionHandover(roomId);
+      setPossessionHandover(data);
+      if (data) {
+        if (data.electricity_meter_reading) setMeterElec(data.electricity_meter_reading);
+        if (data.water_meter_reading) setMeterWater(data.water_meter_reading);
+        if (data.gas_meter_reading) setMeterGas(data.gas_meter_reading);
+        if (data.utility_noc_status) setNocStatus(data.utility_noc_status);
+        if (data.utility_noc_ref) setNocRef(data.utility_noc_ref);
+      }
+    } catch (err) {
+      setPossessionError(errorMessage(err, 'Could not load possession handover desk.'));
+    } finally {
+      setPossessionLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadPossessionHandover(selectedId);
+    }
+  }, [selectedId, loadPossessionHandover]);
+
+  async function handleCreateSnag(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || snagSubmitting || !snagTitle.trim()) return;
+    setSnagSubmitting(true);
+    setSnagError(null);
+    try {
+      const updated = await api.createPossessionSnag(selectedId, {
+        title: snagTitle.trim(),
+        area_name: snagArea.trim() || 'General',
+        severity: snagSeverity,
+        photo_url: snagPhotoUrl.trim() || undefined,
+      });
+      setPossessionHandover(updated);
+      setShowSnagModal(false);
+      setSnagTitle('');
+      setSnagPhotoUrl('');
+    } catch (err) {
+      setSnagError(errorMessage(err, 'Failed to report snag item.'));
+    } finally {
+      setSnagSubmitting(false);
+    }
+  }
+
+  async function handleResolveSnag(snagId: string, status: string) {
+    if (!selectedId) return;
+    try {
+      const updated = await api.updatePossessionSnag(selectedId, snagId, {
+        status,
+        resolution_note: 'Rectified and verified during physical walkthrough',
+      });
+      setPossessionHandover(updated);
+    } catch (err) {
+      setPossessionError(errorMessage(err, 'Failed to update snag status.'));
+    }
+  }
+
+  async function handleRecordMeterReadings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || utilitySubmitting) return;
+    setUtilitySubmitting(true);
+    setUtilityError(null);
+    try {
+      const updated = await api.recordPossessionMeterReadings(selectedId, {
+        electricity_meter_reading: meterElec.trim() || undefined,
+        water_meter_reading: meterWater.trim() || undefined,
+        gas_meter_reading: meterGas.trim() || undefined,
+        utility_noc_status: nocStatus,
+        utility_noc_ref: nocRef.trim() || undefined,
+      });
+      setPossessionHandover(updated);
+      setShowUtilityModal(false);
+    } catch (err) {
+      setUtilityError(errorMessage(err, 'Failed to record meter readings.'));
+    } finally {
+      setUtilitySubmitting(false);
+    }
+  }
+
+  async function handleKeyHandover(action: 'seller_release' | 'buyer_acknowledge') {
+    if (!selectedId || keyHandoverBusy) return;
+    setKeyHandoverBusy(true);
+    setPossessionError(null);
+    try {
+      const updated = await api.acknowledgePossessionKeys(selectedId, {
+        action,
+        handover_token: keyTokenInput.trim() || undefined,
+        inspection_notes: keyNotesInput.trim() || undefined,
+      });
+      setPossessionHandover(updated);
+      if (action === 'buyer_acknowledge' && selectedId) {
+        void reloadDetail(selectedId);
+      }
+    } catch (err) {
+      setPossessionError(errorMessage(err, `Failed to execute key handover (${action}).`));
+    } finally {
+      setKeyHandoverBusy(false);
     }
   }
 
@@ -751,6 +888,18 @@ export const DealRoomView: React.FC = () => {
             >
               <PenTool className="w-3.5 h-3.5" />
               <span>Closing Deeds &amp; Notary</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('possession')}
+              aria-label="Possession & Handover"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'possession'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Key className="w-3.5 h-3.5" />
+              <span>Possession &amp; Handover Desk</span>
             </button>
           </>
         )}
@@ -2136,6 +2285,312 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
+      {/* -------------------- TAB 8: POSSESSION & HANDOVER DESK (S46) -------------------- */}
+      {activeTab === 'possession' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Post-Closing Possession Handover &amp; Utility Transition Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Pre-move-in walkthrough snag tracking, dual-key custody release &amp; buyer acknowledgment, and statutory utility meter reading handovers.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`px-3 py-1 rounded-xl text-xs font-bold uppercase tracking-wider ${
+                  possessionHandover?.status === 'completed'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : possessionHandover?.status === 'snags_resolved' || possessionHandover?.status === 'inspected'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {possessionHandover ? humanize(possessionHandover.status) : 'Scheduled'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadPossessionHandover(selectedId)}
+                aria-label="Refresh possession handover"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${possessionLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {possessionError && (
+            <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{possessionError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Banner */}
+          <div className="p-4 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] text-xs space-y-1.5">
+            <div className="flex items-center space-x-2 font-bold text-[#0A6346]">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Statutory Honesty &amp; Physical Handover Notice</span>
+            </div>
+            <p className="text-[#4A4F4C] leading-relaxed">
+              {possessionHandover?.disclaimer ||
+                'Teyrano records possession inspection reports, snag checklists, and utility meter transition tokens as a technology platform. Physical handover of keys and utility service connections are executed directly between transacting parties and certified utility authorities.'}
+            </p>
+          </div>
+
+          {possessionLoading && !possessionHandover ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#0E7A55] mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading possession handover desk...</p>
+            </div>
+          ) : possessionHandover ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Key Handover & Custody Release */}
+              <div className="p-5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#F7F6F3]">
+                  <div className="flex items-center space-x-2">
+                    <Key className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D1F1E]">Key Custody Release</h4>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-[#0A6346] bg-[#E5F3EC] px-2 py-0.5 rounded-md">
+                    {possessionHandover.handover_token || 'POSS-TOKEN'}
+                  </span>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="flex justify-between items-center py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D]">Seller Physical Release:</span>
+                    <span className={`font-semibold ${possessionHandover.keys_released_by_seller ? 'text-[#0A6346]' : 'text-[#5C615D]'}`}>
+                      {possessionHandover.keys_released_by_seller ? 'Released' : 'Pending'}
+                    </span>
+                  </div>
+                  {possessionHandover.keys_released_at && (
+                    <div className="text-[11px] text-[#5C615D]">
+                      Released on {formatDateTime(possessionHandover.keys_released_at)}
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-center py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D]">Buyer Acknowledgment:</span>
+                    <span className={`font-semibold ${possessionHandover.keys_acknowledged_by_buyer ? 'text-[#0A6346]' : 'text-[#5C615D]'}`}>
+                      {possessionHandover.keys_acknowledged_by_buyer ? 'Acknowledged' : 'Pending'}
+                    </span>
+                  </div>
+                  {possessionHandover.keys_acknowledged_at && (
+                    <div className="text-[11px] text-[#5C615D]">
+                      Acknowledged on {formatDateTime(possessionHandover.keys_acknowledged_at)}
+                    </div>
+                  )}
+
+                  {possessionHandover.inspection_notes && (
+                    <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#4A4F4C]">
+                      <span className="font-semibold block text-[#1D1F1E] mb-0.5">Condition Notes:</span>
+                      {possessionHandover.inspection_notes}
+                    </div>
+                  )}
+
+                  <div className="pt-2 space-y-2">
+                    <input
+                      type="text"
+                      placeholder="Locker token or lockbox PIN"
+                      value={keyTokenInput}
+                      onChange={(e) => setKeyTokenInput(e.target.value)}
+                      aria-label="Handover Token"
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Move-in condition verification note"
+                      value={keyNotesInput}
+                      onChange={(e) => setKeyNotesInput(e.target.value)}
+                      aria-label="Inspection Notes"
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleKeyHandover('seller_release')}
+                        disabled={keyHandoverBusy || possessionHandover.keys_released_by_seller}
+                        aria-label="Seller Release Keys"
+                        className="w-full py-2 px-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] disabled:opacity-50 text-white font-semibold text-xs shadow-sm transition-all"
+                      >
+                        Release Keys
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleKeyHandover('buyer_acknowledge')}
+                        disabled={keyHandoverBusy || possessionHandover.keys_acknowledged_by_buyer}
+                        aria-label="Buyer Acknowledge Keys"
+                        className="w-full py-2 px-2 rounded-xl bg-[#1D1F1E] hover:bg-[#333735] disabled:opacity-50 text-white font-semibold text-xs shadow-sm transition-all"
+                      >
+                        Acknowledge
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Move-in Snag-List & Defects */}
+              <div className="p-5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#F7F6F3]">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D1F1E]">
+                      Move-In Snags ({possessionHandover.snags_resolved_count}/{possessionHandover.snag_count})
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSnagModal(true)}
+                    aria-label="Report New Snag"
+                    className="py-1 px-2.5 rounded-lg bg-[#E5F3EC] hover:bg-[#D5EFE3] text-[#0A6346] text-xs font-semibold flex items-center space-x-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Report Snag</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                  {possessionHandover.snags && possessionHandover.snags.length > 0 ? (
+                    possessionHandover.snags.map((snag: PossessionSnagItem) => (
+                      <div key={snag.id} className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="font-semibold text-xs text-[#1D1F1E] block">{snag.title}</span>
+                            <span className="text-[11px] text-[#5C615D]">{snag.area_name} • Severity: {snag.severity}</span>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                              snag.status === 'rectified' || snag.status === 'accepted_as_is'
+                                ? 'bg-[#E5F3EC] text-[#0A6346]'
+                                : 'bg-[#FBE9E6] text-[#C03A2B]'
+                            }`}
+                          >
+                            {humanize(snag.status)}
+                          </span>
+                        </div>
+
+                        {snag.resolution_note && (
+                          <div className="text-[11px] text-[#4A4F4C] italic bg-[#FFFFFF] p-2 rounded-lg border border-[#E8E6E1]">
+                            {snag.resolution_note}
+                          </div>
+                        )}
+
+                        {snag.status === 'open' && (
+                          <div className="flex items-center space-x-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleResolveSnag(snag.id, 'rectified')}
+                              className="text-[11px] font-semibold text-[#0E7A55] hover:underline"
+                            >
+                              Mark Rectified
+                            </button>
+                            <span className="text-[#5C615D] text-[10px]">•</span>
+                            <button
+                              type="button"
+                              onClick={() => handleResolveSnag(snag.id, 'accepted_as_is')}
+                              className="text-[11px] font-semibold text-[#5C615D] hover:underline"
+                            >
+                              Accept As-Is
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-6 text-center text-[#5C615D] text-xs bg-[#F7F6F3] rounded-xl">
+                      No defects or snags logged. Walkthrough clean.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Card 3: Utility & Meter Readings */}
+              <div className="p-5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#F7F6F3]">
+                  <div className="flex items-center space-x-2">
+                    <Gauge className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D1F1E]">Utility Readings &amp; NOC</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowUtilityModal(true)}
+                    aria-label="Record Meter Readings"
+                    className="py-1 px-2.5 rounded-lg bg-[#E5F3EC] hover:bg-[#D5EFE3] text-[#0A6346] text-xs font-semibold flex items-center space-x-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Update</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D] flex items-center space-x-1">
+                      <Zap className="w-3 h-3 text-[#0E7A55]" />
+                      <span>Electricity Meter:</span>
+                    </span>
+                    <span className="font-mono font-medium text-[#1D1F1E]">
+                      {possessionHandover.electricity_meter_reading || 'Pending walk-through'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D]">Water Meter:</span>
+                    <span className="font-mono font-medium text-[#1D1F1E]">
+                      {possessionHandover.water_meter_reading || 'Pending walk-through'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D]">Gas / LPG Meter:</span>
+                    <span className="font-mono font-medium text-[#1D1F1E]">
+                      {possessionHandover.gas_meter_reading || 'Pending walk-through'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D]">Utility NOC Status:</span>
+                    <span
+                      className={`font-semibold uppercase tracking-wider text-[11px] ${
+                        possessionHandover.utility_noc_status === 'cleared'
+                          ? 'text-[#0A6346]'
+                          : 'text-[#5C615D]'
+                      }`}
+                    >
+                      {possessionHandover.utility_noc_status}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-[#F7F6F3]">
+                    <span className="text-[#5C615D]">Authority Clearance Ref:</span>
+                    <span className="font-mono font-medium text-[#1D1F1E]">
+                      {possessionHandover.utility_noc_ref || '—'}
+                    </span>
+                  </div>
+                  {possessionHandover.utility_cleared_at && (
+                    <div className="flex justify-between py-1">
+                      <span className="text-[#5C615D]">Cleared Date:</span>
+                      <span className="text-[#4A4F4C]">{formatDateTime(possessionHandover.utility_cleared_at)}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowUtilityModal(true)}
+                    className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                  >
+                    <Gauge className="w-3.5 h-3.5" />
+                    <span>Record Meter Readings</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No possession handover desk initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Counter Offer Modal */}
       {showCounterModal && counterTargetOffer && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2519,6 +2974,225 @@ export const DealRoomView: React.FC = () => {
                   className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-sm"
                 >
                   {notarySubmitting ? 'Recording…' : 'Record Attestation'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Snag Report Modal (S46) */}
+      {showSnagModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <CheckCircle2 className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Report Walkthrough Snag</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSnagModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {snagError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {snagError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateSnag} className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                  Defect Description
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Paint scuff near balcony sliding glass"
+                  value={snagTitle}
+                  onChange={(e) => setSnagTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Property Zone / Area
+                  </label>
+                  <input
+                    type="text"
+                    value={snagArea}
+                    onChange={(e) => setSnagArea(e.target.value)}
+                    placeholder="Living Room"
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Severity Level
+                  </label>
+                  <select
+                    value={snagSeverity}
+                    onChange={(e) => setSnagSeverity(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="minor">Minor / Touchup</option>
+                    <option value="major">Major / Functional</option>
+                    <option value="cosmetic">Cosmetic</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                  Photo URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={snagPhotoUrl}
+                  onChange={(e) => setSnagPhotoUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowSnagModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={snagSubmitting || !snagTitle.trim()}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {snagSubmitting ? 'Saving...' : 'Add Snag Item'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Utility Readings Modal (S46) */}
+      {showUtilityModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Gauge className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Record Utility Meter Readings</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowUtilityModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {utilityError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {utilityError}
+              </div>
+            )}
+
+            <form onSubmit={handleRecordMeterReadings} className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                  Electricity Meter Reading
+                </label>
+                <input
+                  type="text"
+                  placeholder="DEWA / BSES Reading & Meter No"
+                  value={meterElec}
+                  onChange={(e) => setMeterElec(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Water Meter Reading
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 3,142 m3"
+                    value={meterWater}
+                    onChange={(e) => setMeterWater(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Gas Meter Reading
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 890 m3"
+                    value={meterGas}
+                    onChange={(e) => setMeterGas(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Utility NOC Status
+                  </label>
+                  <select
+                    value={nocStatus}
+                    onChange={(e) => setNocStatus(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="cleared">Cleared (NOC Issued)</option>
+                    <option value="exempt">Exempt</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    NOC Certificate Ref
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="NOC Certificate #"
+                    value={nocRef}
+                    onChange={(e) => setNocRef(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowUtilityModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={utilitySubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {utilitySubmitting ? 'Saving...' : 'Save Meter Readings'}
                 </button>
               </div>
             </form>

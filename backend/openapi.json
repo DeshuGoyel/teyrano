@@ -11239,6 +11239,424 @@
         }
       }
     },
+    "/api/v1/payment-plans": {
+      "post": {
+        "tags": [
+          "Payment Plans"
+        ],
+        "summary": "Create Payment Plan",
+        "operationId": "create_payment_plan_api_v1_payment_plans_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentPlanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Payment Plans"
+        ],
+        "summary": "List Payment Plans",
+        "operationId": "list_payment_plans_api_v1_payment_plans_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentPlanOut"
+                  },
+                  "title": "Response List Payment Plans Api V1 Payment Plans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-plans/{plan_id}": {
+      "get": {
+        "tags": [
+          "Payment Plans"
+        ],
+        "summary": "Get Payment Plan",
+        "operationId": "get_payment_plan_api_v1_payment_plans__plan_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-plans/{plan_id}/milestones/{milestone_id}": {
+      "patch": {
+        "tags": [
+          "Payment Plans"
+        ],
+        "summary": "Mark Milestone Paid",
+        "description": "Mark one milestone paid or unpaid. A ledger of intent, not a payment.",
+        "operationId": "mark_milestone_paid_api_v1_payment_plans__plan_id__milestones__milestone_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Milestone Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestonePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry-observations": {
+      "post": {
+        "tags": [
+          "Registry Observations"
+        ],
+        "summary": "Record Observation",
+        "operationId": "record_observation_api_v1_registry_observations_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistryObservationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryObservationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Registry Observations"
+        ],
+        "summary": "List Observations",
+        "operationId": "list_observations_api_v1_registry_observations_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegistryObservationOut"
+                  },
+                  "title": "Response List Observations Api V1 Registry Observations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/viewings": {
       "post": {
         "tags": [
@@ -12207,6 +12625,295 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClosingExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/possession-handover": {
+      "get": {
+        "tags": [
+          "Possession & Handover"
+        ],
+        "summary": "Get Possession Handover",
+        "description": "Retrieve or initialize the possession handover record, inspection snag list, and utility meter status.",
+        "operationId": "get_possession_handover_api_v1_deals_rooms__id__possession_handover_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossessionHandoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/possession-handover/snags": {
+      "post": {
+        "tags": [
+          "Possession & Handover"
+        ],
+        "summary": "Create Snag Item",
+        "description": "Log a property defect or snag item identified during pre-handover physical walk-through.",
+        "operationId": "create_snag_item_api_v1_deals_rooms__id__possession_handover_snags_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSnagItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossessionHandoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/possession-handover/snags/{snag_id}": {
+      "patch": {
+        "tags": [
+          "Possession & Handover"
+        ],
+        "summary": "Update Snag Item Status",
+        "description": "Update a snag item's rectification or acceptance status.",
+        "operationId": "update_snag_item_status_api_v1_deals_rooms__id__possession_handover_snags__snag_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "snag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Snag Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSnagStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossessionHandoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/possession-handover/meter-readings": {
+      "post": {
+        "tags": [
+          "Possession & Handover"
+        ],
+        "summary": "Update Meter Readings",
+        "description": "Record verified utility meter readings (DEWA, Adani, BSES, etc.) and clearance certificates.",
+        "operationId": "update_meter_readings_api_v1_deals_rooms__id__possession_handover_meter_readings_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordMeterReadingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossessionHandoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{id}/possession-handover/acknowledge-keys": {
+      "post": {
+        "tags": [
+          "Possession & Handover"
+        ],
+        "summary": "Acknowledge Keys",
+        "description": "Execute dual-key release (seller) and receipt acknowledgment (buyer).",
+        "operationId": "acknowledge_keys_api_v1_deals_rooms__id__possession_handover_acknowledge_keys_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeKeyHandoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossessionHandoverResponse"
                 }
               }
             }
@@ -14435,6 +15142,46 @@
         ],
         "title": "AIMessageResponse",
         "description": "One stored line of an AI-advisor conversation.\n\n`ai_generated` is None for rows written before provenance was tracked\n(revision 015); the UI must label those as unknown rather than as an AI\nanswer. The fields mirror the real columns of `ai_conversation_messages` -\nthis schema previously described `token_count`/`metadata_info`, which the\ntable does not have, and no route ever used it."
+      },
+      "AcknowledgeKeyHandoverRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "Action: seller_release or buyer_acknowledge"
+          },
+          "handover_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Token",
+            "description": "Physical handover or security lockbox token"
+          },
+          "inspection_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Notes",
+            "description": "Final condition signoff notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "AcknowledgeKeyHandoverRequest"
       },
       "ActivityType": {
         "type": "string",
@@ -19139,6 +19886,48 @@
           "offer_amount"
         ],
         "title": "CounterOfferCreate"
+      },
+      "CreateSnagItemRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Title",
+            "description": "Brief description of the defect or snag"
+          },
+          "area_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Area Name",
+            "description": "Property zone: Living Room, Master Bedroom, Balcony, Kitchen, etc.",
+            "default": "General"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "Severity: minor, major, cosmetic",
+            "default": "minor"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url",
+            "description": "Optional photo URL evidencing condition"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "CreateSnagItemRequest"
       },
       "DashboardStats": {
         "properties": {
@@ -26093,6 +26882,123 @@
         ],
         "title": "MessageResponse"
       },
+      "MilestoneIn": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "percentage"
+        ],
+        "title": "MilestoneIn"
+      },
+      "MilestoneOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "percentage": {
+            "type": "string",
+            "title": "Percentage"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sequence",
+          "label",
+          "percentage",
+          "paid"
+        ],
+        "title": "MilestoneOut"
+      },
+      "MilestonePatch": {
+        "properties": {
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "version_guard": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version Guard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid",
+          "version_guard"
+        ],
+        "title": "MilestonePatch"
+      },
       "MilestoneStatus": {
         "type": "string",
         "enum": [
@@ -26577,6 +27483,118 @@
           "estimated_timeline_month"
         ],
         "title": "PaymentMilestone"
+      },
+      "PaymentPlanCreate": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Listing Id"
+          },
+          "total_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Total Price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "default": "INR"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Status",
+            "default": "draft"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Milestones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "total_price",
+          "milestones"
+        ],
+        "title": "PaymentPlanCreate"
+      },
+      "PaymentPlanOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listing_id": {
+            "type": "string",
+            "title": "Listing Id"
+          },
+          "created_by_user_id": {
+            "type": "string",
+            "title": "Created By User Id"
+          },
+          "workspace_id": {
+            "type": "string",
+            "title": "Workspace Id"
+          },
+          "total_price": {
+            "type": "string",
+            "title": "Total Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneOut"
+            },
+            "type": "array",
+            "title": "Milestones",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listing_id",
+          "created_by_user_id",
+          "workspace_id",
+          "total_price",
+          "currency",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PaymentPlanOut"
       },
       "PaymentScheduleRequest": {
         "properties": {
@@ -27199,6 +28217,198 @@
           "completed"
         ],
         "title": "PoAWorkflowStage"
+      },
+      "PossessionHandoverResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "scheduled_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Date"
+          },
+          "possession_type": {
+            "type": "string",
+            "title": "Possession Type"
+          },
+          "electricity_meter_reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Meter Reading"
+          },
+          "water_meter_reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Meter Reading"
+          },
+          "gas_meter_reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gas Meter Reading"
+          },
+          "utility_noc_status": {
+            "type": "string",
+            "title": "Utility Noc Status"
+          },
+          "utility_noc_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utility Noc Ref"
+          },
+          "utility_cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utility Cleared At"
+          },
+          "keys_released_by_seller": {
+            "type": "boolean",
+            "title": "Keys Released By Seller"
+          },
+          "keys_released_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys Released At"
+          },
+          "keys_acknowledged_by_buyer": {
+            "type": "boolean",
+            "title": "Keys Acknowledged By Buyer"
+          },
+          "keys_acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys Acknowledged At"
+          },
+          "handover_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Token"
+          },
+          "snag_count": {
+            "type": "integer",
+            "title": "Snag Count"
+          },
+          "snags_resolved_count": {
+            "type": "integer",
+            "title": "Snags Resolved Count"
+          },
+          "inspection_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "snags": {
+            "items": {
+              "$ref": "#/components/schemas/SnagItemResponse"
+            },
+            "type": "array",
+            "title": "Snags",
+            "default": []
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Teyrano records possession inspection reports, snag checklists, and utility meter transition tokens as a technology platform. Physical handover of keys and utility service connections are executed directly between transacting parties and certified utility authorities."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "status",
+          "possession_type",
+          "utility_noc_status",
+          "keys_released_by_seller",
+          "keys_acknowledged_by_buyer",
+          "snag_count",
+          "snags_resolved_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PossessionHandoverResponse"
       },
       "PriceBenchmarkRequest": {
         "properties": {
@@ -30392,6 +31602,74 @@
         ],
         "title": "PublicationReviewQueue"
       },
+      "RecordMeterReadingRequest": {
+        "properties": {
+          "electricity_meter_reading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Meter Reading"
+          },
+          "water_meter_reading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Meter Reading"
+          },
+          "gas_meter_reading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gas Meter Reading"
+          },
+          "utility_noc_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utility Noc Status",
+            "description": "pending, cleared, exempt"
+          },
+          "utility_noc_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utility Noc Ref",
+            "description": "Authority clearance reference or NOC certificate number"
+          }
+        },
+        "type": "object",
+        "title": "RecordMeterReadingRequest"
+      },
       "RefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -30406,6 +31684,104 @@
           "refresh_token"
         ],
         "title": "RefreshRequest"
+      },
+      "RegistryObservationCreate": {
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Listing Id"
+          },
+          "observed_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Observed Price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Currency",
+            "default": "INR"
+          },
+          "observed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Observed On"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing_id",
+          "observed_price",
+          "observed_on",
+          "source"
+        ],
+        "title": "RegistryObservationCreate"
+      },
+      "RegistryObservationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "observed_price": {
+            "type": "string",
+            "title": "Observed Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "observed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Observed On"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property_id",
+          "observed_price",
+          "currency",
+          "observed_on",
+          "source"
+        ],
+        "title": "RegistryObservationOut"
       },
       "ReindexResponse": {
         "properties": {
@@ -32037,6 +33413,83 @@
         "type": "object",
         "title": "SiteVisitUpdate"
       },
+      "SnagItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "handover_id": {
+            "type": "string",
+            "title": "Handover Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "reported_by": {
+            "type": "string",
+            "title": "Reported By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "handover_id",
+          "title",
+          "area_name",
+          "severity",
+          "status",
+          "reported_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SnagItemResponse"
+      },
       "StatutoryClearance": {
         "properties": {
           "property_tax_status": {
@@ -32668,6 +34121,33 @@
           "status"
         ],
         "title": "UpdateMilestoneRequest"
+      },
+      "UpdateSnagStatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Target status: open, rectified, accepted_as_is"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note",
+            "description": "Notes on repair or agreed credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "UpdateSnagStatusRequest"
       },
       "UsageStatsResponse": {
         "properties": {
