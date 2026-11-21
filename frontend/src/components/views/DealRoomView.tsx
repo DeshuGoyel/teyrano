@@ -636,7 +636,6 @@ export const DealRoomView: React.FC = () => {
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase tracking-wider">
               Transaction Desk
             </span>
-            <span className="text-xs text-[#5C615D]">Offers • Escrow • Legal Desk • Milestones</span>
           </div>
           <h2 className="text-2xl font-extrabold font-display tracking-tight text-[#1D1F1E] mt-1">
             Deal Room &amp; Milestones
@@ -691,7 +690,7 @@ export const DealRoomView: React.FC = () => {
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Milestone Tracker</span>
+          <span>Escrow Milestone Tracker</span>
         </button>
         <button
           onClick={() => setActiveTab('conveyancing')}
@@ -716,7 +715,7 @@ export const DealRoomView: React.FC = () => {
               }`}
             >
               <FileCheck className="w-3.5 h-3.5" />
-              <span>Transaction Milestones</span>
+              <span>Stage Milestones &amp; Checklist</span>
             </button>
             <button
               onClick={() => setActiveTab('documents')}
