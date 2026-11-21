@@ -1303,25 +1303,25 @@ class ApiClient {
 
   // --- Slice A: Buyer Collections & Folders ---
   async getCollections(): Promise<BuyerCollection[]> {
-    return await this.request<BuyerCollection[]>('/collections');
+    return await this.request<BuyerCollection[]>('/saved-homes/collections');
   }
 
   async createCollection(payload: BuyerCollectionCreate): Promise<BuyerCollection> {
-    return await this.request<BuyerCollection>('/collections', {
+    return await this.request<BuyerCollection>('/saved-homes/collections', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   }
 
   async updateCollection(collectionId: string, payload: BuyerCollectionCreate): Promise<BuyerCollection> {
-    return await this.request<BuyerCollection>(`/collections/${collectionId}`, {
+    return await this.request<BuyerCollection>(`/saved-homes/collections/${collectionId}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
   }
 
   async deleteCollection(collectionId: string): Promise<void> {
-    await this.request<void>(`/collections/${collectionId}`, {
+    await this.request<void>(`/saved-homes/collections/${collectionId}`, {
       method: 'DELETE',
     });
   }
