@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { guides } from "@/lib/seo/content";
 import { allAreaSlugs, allBhkSlugs, allVsSlugs } from "@/lib/seo/areas";
 import { allProjectSlugs } from "@/lib/seo/projects";
+import { allBuilderSlugs } from "@/lib/seo/builders";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://teyrano.com";
 
@@ -47,6 +48,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteUrl}/projects`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
+      priority: 0.8,
+    },
+    ...allBuilderSlugs().map((slug) => ({
+      url: `${siteUrl}/builders/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    {
+      url: `${siteUrl}/builders`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/calculators/emi`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
       priority: 0.8,
     },
     ...allVsSlugs().map((slug) => ({
