@@ -1247,16 +1247,27 @@ export const DealRoomView: React.FC = () => {
 
                         {/* Record statement action for unlocked pending milestones */}
                         {isPending && isPrevDone && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedMilestoneKey(m.milestone_key);
-                              setShowEscrowAttestModal(true);
-                            }}
-                            className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0 focus:ring-2 focus:ring-[#0E7A55]"
-                          >
-                            Record Statement
-                          </button>
+                          m.milestone_key === 'deposit_initiated' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleAttestMilestone('deposit_initiated')}
+                              disabled={attestBusy}
+                              className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0 focus:ring-2 focus:ring-[#0E7A55]"
+                            >
+                              {attestBusy ? 'Recording…' : 'Record deposit report'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedMilestoneKey(m.milestone_key);
+                                setShowEscrowAttestModal(true);
+                              }}
+                              className="sm:self-center px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all shrink-0 focus:ring-2 focus:ring-[#0E7A55]"
+                            >
+                              Record Statement
+                            </button>
+                          )
                         )}
                       </div>
                       {m.milestone_key === 'deposit_initiated' && isPending && (
