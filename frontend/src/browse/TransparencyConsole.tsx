@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../services/apiClient';
 import type { AllInCostResponse } from '../types/apiResponses';
-import type { PaymentPlanRecord } from '../types/api';
+import type { PaymentPlanRecord, RegistryObservationRecord } from '../types/api';
 import { useBuyerAssumptions } from './BuyerAssumptionsContext';
 
 /** Transparency Console — every rupee, every check, one screen.
@@ -82,6 +82,57 @@ return <ul className="tc-plan-list">
     </li>;
   })}
 </ul>;
+}
+
+function RegistryTrend() {
+const [state, setState] = useState<LoadState>('loading');
+const [rows, setRows] = useState<RegistryObservationRecord[] | null>(null);
+const [error, setError] = useState<string | null>(null);
+const [reloadToken, setReloadToken] = useState(0);
+
+useEffect(() => {
+  let cancelled = false;
+  setState('loading');
+  setError(null);
+  api.listRegistryObservations()
+    .then((data) => { if (!cancelled) { setRows(data); setState('ready'); } })
+    .catch(() => { if (!cancelled) { setRows(null); setState('error'); setError('Registry records could not be loaded — nothing estimated in their place.'); } });
+  return () => { cancelled = true; };
+}, [reloadToken]);
+
+if (state === 'loading') return <p className="tc-note" role="status">Loading registry records…</p>;
+if (state === 'error') return <div role="alert" className="tc-note">{error} <button className="tc-button" type="button" onClick={() => setReloadToken((t) => t + 1)}>Retry</button></div>;
+if (!rows || rows.length === 0) return <p className="tc-note">No verified registry records for your workspace yet — when one is recorded with its source, it will plot here. We don't estimate registry prices.</p>;
+
+const byCurrency = new Map<string, RegistryObservationRecord[]>();
+for (const row of rows) {
+  const list = byCurrency.get(row.currency) ?? [];
+  list.push(row);
+  byCurrency.set(row.currency, list);
+}
+
+return <div className="tc-registry">
+  {[...byCurrency.entries()].map(([currency, obs]) => {
+    const sorted = [...obs].sort((a, b) => a.observed_on.localeCompare(b.observed_on));
+    const earliest = sorted.at(0);
+    const latest = sorted.at(-1);
+    if (!earliest || !latest) return null;
+    const first = Number(earliest.observed_price);
+    const last = Number(latest.observed_price);
+    const change = first > 0 ? ((last - first) / first) * 100 : 0;
+    return <div key={currency} className="tc-registry-series">
+      <p className="tc-plan-meta">{sorted.length} record{sorted.length === 1 ? '' : 's'} · {currency} · first {new Date(earliest.observed_on).toLocaleDateString()} → latest {new Date(latest.observed_on).toLocaleDateString()} · change {change >= 0 ? '+' : ''}{change.toFixed(1)}% (recorded, not forecast)</p>
+      <ol className="tc-milestones">
+        {sorted.map((o) => <li key={o.id}>
+          <span className="tc-step-label">{new Date(o.observed_on).toLocaleDateString()}</span>
+          <span className="tc-step-value">{formatInr(Number(o.observed_price), o.currency)}</span>
+          <span className="tc-step-note">Source: {o.source}</span>
+        </li>)}
+      </ol>
+    </div>;
+  })}
+  <p className="tc-caveat">These are prices your workspace recorded seeing at the named source — not a market forecast. One observation per registry visit; the trend is only as complete as your records.</p>
+</div>;
 }
 
 export function TransparencyConsole() {
@@ -214,10 +265,14 @@ export function TransparencyConsole() {
       <SavedPlanStepper />
     </section>
 
+    <section className="tc-panel tc-registry-panel" aria-labelledby="tc-registry-heading">
+      <h2 id="tc-registry-heading">Registry price records</h2>
+      <RegistryTrend />
+    </section>
+
     <section className="tc-panel tc-absent" aria-labelledby="tc-absent-heading">
       <h2 id="tc-absent-heading">Checks we don't have data for yet</h2>
       <ul>
-        <li><strong>Registry price trend:</strong> designed to plot asking vs registry-verified prices over 1, 3 and 5 years — we don't have verified registry records for this market yet.</li>
         <li><strong>Locality radar:</strong> designed to show drive-times and infrastructure scores — we don't have verified locality data yet.</li>
       </ul>
       <p className="tc-caveat">These sections stay empty by design until a real, sourced record exists. Nothing on this screen is gated behind a phone number.</p>

@@ -103,3 +103,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .tc-panel { transition: border-color 160ms ease-out; }
 }
+
+/* Registry price records — real observations only, never an estimate. */
+.tc-registry { display: grid; gap: 18px; }
+.tc-registry-series .tc-plan-meta { margin-top: 0; }

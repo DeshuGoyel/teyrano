@@ -51,6 +51,7 @@ import {
   ListingReportCreate,
   ListingReportReview,
   PaymentPlanRecord,
+  RegistryObservationRecord,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1055,6 +1056,21 @@ class ApiClient {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paid, version_guard: versionGuard }),
+    });
+  }
+
+  // Registry price observations: prices a workspace actually saw at a registry,
+  // with the source named. Empty list means no verified data - never an estimate.
+  async listRegistryObservations(listingId?: string): Promise<RegistryObservationRecord[]> {
+    const qs = listingId ? `?listing_id=${encodeURIComponent(listingId)}` : '';
+    return await this.request<RegistryObservationRecord[]>(`/registry-observations${qs}`);
+  }
+
+  async recordRegistryObservation(payload: { listing_id: string; observed_price: number; currency: string; observed_on: string; source: string }): Promise<RegistryObservationRecord> {
+    return await this.request<RegistryObservationRecord>('/registry-observations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
   }
 

@@ -678,3 +678,13 @@ export interface PaymentPlanRecord {
   updated_at: string;
   milestones: PaymentPlanMilestone[];
 }
+
+export interface RegistryObservationRecord {
+  id: string;
+  property_id: string;
+  observed_price: number;
+  currency: string;
+  observed_on: string;
+  source: string;
+  created_at?: string | null;
+}

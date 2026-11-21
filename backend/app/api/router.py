@@ -33,6 +33,7 @@ from app.api.v1 import (
     calculator,
     property_briefs,
     payment_plans,
+    registry,
     viewings,
     moderation,
 )
@@ -88,6 +89,8 @@ api_router.include_router(calculator.router)
 # Property Briefs & Shared Assumptions
 api_router.include_router(property_briefs.router)
 api_router.include_router(payment_plans.router)
+# Registry price observations: what a registry actually showed, never an estimate
+api_router.include_router(registry.router)
 # Human-gated Viewing Requests
 api_router.include_router(viewings.router)
 # Listing Trust & Moderation Queue
