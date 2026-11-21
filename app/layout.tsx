@@ -32,7 +32,10 @@ export const metadata: Metadata = {
     "stamp duty registration cost comparison",
     "buy property India from abroad",
   ],
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: { "application/rss+xml": "/rss.xml" },
+  },
   openGraph: {
     type: "website",
     siteName: "Teyrano",

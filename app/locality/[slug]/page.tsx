@@ -18,6 +18,7 @@ import {
   buildBudgetGuide,
   getBudgetPage,
 } from "@/lib/seo/budget";
+import { ogImageUrl } from "@/lib/seo/og";
 import {
   allLongtailSlugs,
   buildLongtailGuide,
@@ -55,6 +56,7 @@ function metaFor(guide: SeoGuide): Metadata {
       title: guide.title,
       description: guide.description,
       url: `/locality/${guide.slug}`,
+      images: [ogImageUrl(guide.title, "Teyrano · Locality report")],
     },
   };
 }

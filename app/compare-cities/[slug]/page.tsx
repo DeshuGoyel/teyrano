@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { allVsSlugs, buildVsGuide, getVsPair } from "@/lib/seo/areas";
+import { ogImageUrl } from "@/lib/seo/og";
 import GuideCta from "@/components/GuideCta";
 import WhatsAppShare from "@/components/WhatsAppShare";
 
@@ -29,6 +30,7 @@ export async function generateMetadata({
       title: guide.title,
       description: guide.description,
       url: `/compare-cities/${guide.slug}`,
+      images: [ogImageUrl(guide.title, "Teyrano · City comparison")],
     },
   };
 }

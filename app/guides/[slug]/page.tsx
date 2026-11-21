@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { guides, getGuide } from "@/lib/seo/content";
+import { ogImageUrl } from "@/lib/seo/og";
 import GuideCta from "@/components/GuideCta";
 
 const siteUrl = "https://teyrano.com";
@@ -30,6 +31,7 @@ export async function generateMetadata({
       title: guide.title,
       description: guide.description,
       url: `/guides/${guide.slug}`,
+      images: [ogImageUrl(guide.title, "Teyrano · Buyer's guide")],
     },
   };
 }

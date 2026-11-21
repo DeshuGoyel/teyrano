@@ -2,7 +2,11 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const title = (searchParams.get("title") || "Compare properties all-in.").slice(0, 140);
+  const kicker = (searchParams.get("kicker") || "Teyrano.").slice(0, 80);
+
   return new ImageResponse(
     (
       <div
@@ -18,30 +22,17 @@ export async function GET() {
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 40, color: "#7dd3fc" }}>
-          Teyrano.
-        </div>
+        <div style={{ display: "flex", fontSize: 40, color: "#7dd3fc" }}>{kicker}</div>
         <div
           style={{
             display: "flex",
-            fontSize: 76,
+            fontSize: title.length > 90 ? 56 : 72,
             fontWeight: 700,
             lineHeight: 1.1,
             marginTop: 24,
           }}
         >
-          Compare properties all-in.
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 40,
-            color: "#cbd5e1",
-            marginTop: 24,
-          }}
-        >
-          7-point title & RERA audit · true all-in cost · cash outflow till
-          possession
+          {title}
         </div>
         <div
           style={{
@@ -51,7 +42,7 @@ export async function GET() {
             marginTop: 40,
           }}
         >
-          Built for NRI & cross-border buyers · India & Dubai
+          7-point title &amp; RERA audit · true all-in cost · teyrano.com
         </div>
       </div>
     ),
