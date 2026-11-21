@@ -11606,6 +11606,395 @@
         }
       }
     },
+    "/api/v1/attestation/rules/{country_code}": {
+      "get": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Get Jurisdiction Rule",
+        "description": "Retrieve consular legalization and Section 18 adjudication rules for a given country.",
+        "operationId": "get_jurisdiction_rule_api_v1_attestation_rules__country_code__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "country_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Country Code"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JurisdictionRuleInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/poa-draft": {
+      "post": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Generate Poa Draft",
+        "description": "Generate structured Special Power of Attorney deed text with mandatory negative covenants.",
+        "operationId": "generate_poa_draft_api_v1_attestation_poa_draft_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoADraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoADraftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/workflows": {
+      "get": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "List Poa Workflows",
+        "description": "List all active and completed PoA attestation tracking workflows.",
+        "operationId": "list_poa_workflows_api_v1_attestation_workflows_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PoAWorkflow"
+                  },
+                  "title": "Response List Poa Workflows Api V1 Attestation Workflows Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Create Poa Workflow",
+        "description": "Initiate a new 5-stage PoA attestation tracking workflow for a property transaction.",
+        "operationId": "create_poa_workflow_api_v1_attestation_workflows_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoAWorkflowCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAWorkflow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/workflows/{workflow_id}": {
+      "get": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Get Poa Workflow",
+        "description": "Get status, milestone details, and statutory requirements for a specific PoA workflow.",
+        "operationId": "get_poa_workflow_api_v1_attestation_workflows__workflow_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAWorkflow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestation/workflows/{workflow_id}/milestones": {
+      "patch": {
+        "tags": [
+          "attestation"
+        ],
+        "summary": "Update Workflow Milestone",
+        "description": "Update milestone stage status, reference numbers, or submission evidence.",
+        "operationId": "update_workflow_milestone_api_v1_attestation_workflows__workflow_id__milestones_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMilestoneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAWorkflow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -15202,6 +15591,87 @@
         },
         "type": "object",
         "title": "AssignCollectionRequest"
+      },
+      "AttestationMilestone": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/PoAWorkflowStage"
+          },
+          "step_number": {
+            "type": "integer",
+            "title": "Step Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PoAMilestoneStatus",
+            "default": "pending"
+          },
+          "statutory_office": {
+            "type": "string",
+            "title": "Statutory Office"
+          },
+          "statutory_fee_estimate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Fee Estimate"
+          },
+          "estimated_days": {
+            "type": "integer",
+            "title": "Estimated Days"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requirements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "step_number",
+          "title",
+          "description",
+          "statutory_office",
+          "estimated_days"
+        ],
+        "title": "AttestationMilestone"
       },
       "AuditLogResponse": {
         "properties": {
@@ -21490,6 +21960,59 @@
         ],
         "title": "JobStatus"
       },
+      "JurisdictionRuleInfo": {
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "country_name": {
+            "type": "string",
+            "title": "Country Name"
+          },
+          "consulate_name": {
+            "type": "string",
+            "title": "Consulate Name"
+          },
+          "notary_requirement": {
+            "type": "string",
+            "title": "Notary Requirement"
+          },
+          "apostille_or_embassy": {
+            "type": "string",
+            "title": "Apostille Or Embassy"
+          },
+          "hague_apostille_eligible": {
+            "type": "boolean",
+            "title": "Hague Apostille Eligible"
+          },
+          "adjudication_rule": {
+            "type": "string",
+            "title": "Adjudication Rule"
+          },
+          "estimated_timeline_weeks": {
+            "type": "string",
+            "title": "Estimated Timeline Weeks"
+          },
+          "statutory_authority_link_label": {
+            "type": "string",
+            "title": "Statutory Authority Link Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_code",
+          "country_name",
+          "consulate_name",
+          "notary_requirement",
+          "apostille_or_embassy",
+          "hague_apostille_eligible",
+          "adjudication_rule",
+          "estimated_timeline_weeks",
+          "statutory_authority_link_label"
+        ],
+        "title": "JurisdictionRuleInfo"
+      },
       "LeadActivityCreate": {
         "properties": {
           "activity_type": {
@@ -25939,6 +26462,304 @@
           "custom"
         ],
         "title": "PipelineType"
+      },
+      "PoADraftRequest": {
+        "properties": {
+          "grantor": {
+            "$ref": "#/components/schemas/PoAPartyInfo"
+          },
+          "attorney": {
+            "$ref": "#/components/schemas/PoAPartyInfo"
+          },
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "property_city": {
+            "type": "string",
+            "title": "Property City"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country",
+            "default": "IN"
+          },
+          "property_legal_description": {
+            "type": "string",
+            "title": "Property Legal Description",
+            "description": "Survey number, flat/unit number, building, sub-registrar jurisdiction"
+          },
+          "overseas_jurisdiction": {
+            "type": "string",
+            "title": "Overseas Jurisdiction",
+            "description": "Country where grantor resides (e.g., AE, GB, US, SG, CA)"
+          },
+          "overseas_city": {
+            "type": "string",
+            "title": "Overseas City",
+            "description": "City where overseas notarization/attestation will occur"
+          },
+          "target_registry_office": {
+            "type": "string",
+            "title": "Target Registry Office",
+            "description": "Sub-Registrar or Registration Authority in destination city"
+          },
+          "powers_granted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Powers Granted",
+            "description": "Specific powers granted to attorney-in-fact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grantor",
+          "attorney",
+          "property_title",
+          "property_city",
+          "property_legal_description",
+          "overseas_jurisdiction",
+          "overseas_city",
+          "target_registry_office"
+        ],
+        "title": "PoADraftRequest"
+      },
+      "PoADraftResponse": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "title": "Draft Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "deed_text": {
+            "type": "string",
+            "title": "Deed Text"
+          },
+          "negative_covenants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Negative Covenants",
+            "description": "Mandatory restrictive covenants preventing financial misuse or unintended authority"
+          },
+          "statutory_compliance_checklist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Statutory Compliance Checklist"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note",
+            "default": "Procedural Guide \u2014 Statutory execution requires stamping and consular presence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft_id",
+          "title",
+          "deed_text",
+          "negative_covenants",
+          "statutory_compliance_checklist"
+        ],
+        "title": "PoADraftResponse"
+      },
+      "PoAMilestoneStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "in_progress",
+          "submitted",
+          "verified",
+          "rejected"
+        ],
+        "title": "PoAMilestoneStatus"
+      },
+      "PoAPartyInfo": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "title": "Full Name",
+            "description": "Full legal name as printed on passport"
+          },
+          "passport_or_id_number": {
+            "type": "string",
+            "title": "Passport Or Id Number",
+            "description": "Masked passport or national ID number"
+          },
+          "nationality": {
+            "type": "string",
+            "title": "Nationality",
+            "description": "Country of citizenship"
+          },
+          "residence_address": {
+            "type": "string",
+            "title": "Residence Address",
+            "description": "Current foreign or domestic residential address"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Contact email address"
+          },
+          "phone_masked": {
+            "type": "string",
+            "title": "Phone Masked",
+            "description": "Masked contact phone number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "passport_or_id_number",
+          "nationality",
+          "residence_address",
+          "email",
+          "phone_masked"
+        ],
+        "title": "PoAPartyInfo"
+      },
+      "PoAWorkflow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "reference_code": {
+            "type": "string",
+            "title": "Reference Code"
+          },
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "property_city": {
+            "type": "string",
+            "title": "Property City"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country"
+          },
+          "grantor_name": {
+            "type": "string",
+            "title": "Grantor Name"
+          },
+          "grantor_country": {
+            "type": "string",
+            "title": "Grantor Country"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "target_registry_office": {
+            "type": "string",
+            "title": "Target Registry Office"
+          },
+          "current_stage": {
+            "$ref": "#/components/schemas/PoAWorkflowStage"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/AttestationMilestone"
+            },
+            "type": "array",
+            "title": "Milestones"
+          },
+          "provenance_label": {
+            "type": "string",
+            "title": "Provenance Label",
+            "default": "Estimate / Procedural Guide \u2014 verify with local consulate before submitting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference_code",
+          "property_title",
+          "property_city",
+          "property_country",
+          "grantor_name",
+          "grantor_country",
+          "attorney_name",
+          "target_registry_office",
+          "current_stage",
+          "created_at",
+          "updated_at",
+          "milestones"
+        ],
+        "title": "PoAWorkflow"
+      },
+      "PoAWorkflowCreate": {
+        "properties": {
+          "property_title": {
+            "type": "string",
+            "title": "Property Title"
+          },
+          "property_city": {
+            "type": "string",
+            "title": "Property City"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country",
+            "default": "IN"
+          },
+          "grantor_name": {
+            "type": "string",
+            "title": "Grantor Name"
+          },
+          "grantor_country": {
+            "type": "string",
+            "title": "Grantor Country"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "target_registry_office": {
+            "type": "string",
+            "title": "Target Registry Office"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_title",
+          "property_city",
+          "grantor_name",
+          "grantor_country",
+          "attorney_name",
+          "target_registry_office"
+        ],
+        "title": "PoAWorkflowCreate"
+      },
+      "PoAWorkflowStage": {
+        "type": "string",
+        "enum": [
+          "drafting",
+          "notarization",
+          "consulate_attestation",
+          "courier_dispatch",
+          "adjudication_stamping",
+          "completed"
+        ],
+        "title": "PoAWorkflowStage"
       },
       "PriceBenchmarkRequest": {
         "properties": {
@@ -31262,6 +32083,44 @@
         ],
         "title": "UnplacedMarket",
         "description": "A market the ledger has homes in, but for which no centroid is curated.\n\nReported rather than guessed: an unplaced market is counted in the totals and named,\nbut gets no invented coordinate."
+      },
+      "UpdateMilestoneRequest": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/PoAWorkflowStage"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PoAMilestoneStatus"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "status"
+        ],
+        "title": "UpdateMilestoneRequest"
       },
       "UsageStatsResponse": {
         "properties": {

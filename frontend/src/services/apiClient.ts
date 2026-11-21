@@ -57,6 +57,12 @@ import {
   TitleChainResponse,
   FxRemittanceRequest,
   FxRemittanceResponse,
+  PoADraftRequest,
+  PoADraftResponse,
+  PoAWorkflow,
+  PoAWorkflowCreate,
+  UpdateMilestoneRequest,
+  JurisdictionRuleInfo,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1395,6 +1401,40 @@ class ApiClient {
 
   async reviewModerationReport(id: string, payload: ListingReportReview): Promise<ListingReport> {
     return await this.request<ListingReport>(`/moderation/reports/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S43: Remote Special PoA & Embassy Attestation Tracker ---
+  async getJurisdictionRule(countryCode: string): Promise<JurisdictionRuleInfo> {
+    return await this.request<JurisdictionRuleInfo>(`/attestation/rules/${encodeURIComponent(countryCode)}`);
+  }
+
+  async generatePoADraft(payload: PoADraftRequest): Promise<PoADraftResponse> {
+    return await this.request<PoADraftResponse>('/attestation/poa-draft', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async listPoAWorkflows(): Promise<PoAWorkflow[]> {
+    return await this.request<PoAWorkflow[]>('/attestation/workflows');
+  }
+
+  async getPoAWorkflow(id: string): Promise<PoAWorkflow> {
+    return await this.request<PoAWorkflow>(`/attestation/workflows/${encodeURIComponent(id)}`);
+  }
+
+  async createPoAWorkflow(payload: PoAWorkflowCreate): Promise<PoAWorkflow> {
+    return await this.request<PoAWorkflow>('/attestation/workflows', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePoAMilestone(workflowId: string, payload: UpdateMilestoneRequest): Promise<PoAWorkflow> {
+    return await this.request<PoAWorkflow>(`/attestation/workflows/${encodeURIComponent(workflowId)}/milestones`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

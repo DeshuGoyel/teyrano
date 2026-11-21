@@ -820,6 +820,114 @@ export interface FxRemittanceResponse {
   non_custodial_escrow_notice: string;
 }
 
+// Slice S43: Remote Special Power of Attorney (PoA) & Embassy Attestation Tracker
+export type PoAWorkflowStage =
+  | 'drafting'
+  | 'notarization'
+  | 'consulate_attestation'
+  | 'courier_dispatch'
+  | 'adjudication_stamping'
+  | 'completed';
+
+export type PoAMilestoneStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'submitted'
+  | 'verified'
+  | 'rejected';
+
+export interface PoAPartyInfo {
+  full_name: string;
+  passport_or_id_number: string;
+  nationality: string;
+  residence_address: string;
+  email: string;
+  phone_masked: string;
+}
+
+export interface PoADraftRequest {
+  grantor: PoAPartyInfo;
+  attorney: PoAPartyInfo;
+  property_title: string;
+  property_city: string;
+  property_country?: string;
+  property_legal_description: string;
+  overseas_jurisdiction: string;
+  overseas_city: string;
+  target_registry_office: string;
+  powers_granted?: string[];
+}
+
+export interface PoADraftResponse {
+  draft_id: string;
+  title: string;
+  deed_text: string;
+  negative_covenants: string[];
+  statutory_compliance_checklist: string[];
+  provenance_note: string;
+}
+
+export interface AttestationMilestone {
+  stage: PoAWorkflowStage;
+  step_number: number;
+  title: string;
+  description: string;
+  status: PoAMilestoneStatus;
+  statutory_office: string;
+  statutory_fee_estimate?: string | null;
+  estimated_days: number;
+  reference_number?: string | null;
+  completed_at?: string | null;
+  requirements: string[];
+}
+
+export interface PoAWorkflowCreate {
+  property_title: string;
+  property_city: string;
+  property_country?: string;
+  grantor_name: string;
+  grantor_country: string;
+  attorney_name: string;
+  target_registry_office: string;
+}
+
+export interface PoAWorkflow {
+  id: string;
+  reference_code: string;
+  property_title: string;
+  property_city: string;
+  property_country: string;
+  grantor_name: string;
+  grantor_country: string;
+  attorney_name: string;
+  target_registry_office: string;
+  current_stage: PoAWorkflowStage;
+  created_at: string;
+  updated_at: string;
+  milestones: AttestationMilestone[];
+  provenance_label: string;
+}
+
+export interface UpdateMilestoneRequest {
+  stage: PoAWorkflowStage;
+  status: PoAMilestoneStatus;
+  reference_number?: string | null;
+  notes?: string | null;
+}
+
+export interface JurisdictionRuleInfo {
+  country_code: string;
+  country_name: string;
+  consulate_name: string;
+  notary_requirement: string;
+  apostille_or_embassy: string;
+  hague_apostille_eligible: boolean;
+  adjudication_rule: string;
+  estimated_timeline_weeks: string;
+  statutory_authority_link_label: string;
+}
+
+
 
 
 

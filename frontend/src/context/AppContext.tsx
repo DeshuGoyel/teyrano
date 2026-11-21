@@ -25,12 +25,13 @@ export type NavTab =
   | 'memory'
   | 'automations'
   | 'settings'
-  | 'profile';
+  | 'profile'
+  | 'poa-attestation';
 
 const KNOWN_TABS: readonly NavTab[] = [
   'properties', 'ai-agent', 'notifications', 'owner-intake', 'listing-requests', 'crm', 'deal-room', 'monetization', 'family-room',
   'safety-desk', 'invest', 'dashboard', 'library', 'youtube', 'chat', 'tasks',
-  'reports', 'memory', 'automations', 'settings', 'profile',
+  'reports', 'memory', 'automations', 'settings', 'profile', 'poa-attestation',
 ];
 
 /**

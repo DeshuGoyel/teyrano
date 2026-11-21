@@ -541,4 +541,74 @@ describe('Square Yards financial schedule and price benchmark APIs', () => {
     expect(result.compliance_checklist).toHaveLength(1);
     expect(result.non_custodial_escrow_notice).toContain('Teyrano never holds customer funds');
   });
+
+  it('fetches jurisdiction consular rules for remote PoA legalization (S43)', async () => {
+    const { api } = await loadClient();
+    const fakeRule = {
+      country_code: 'AE',
+      country_name: 'United Arab Emirates',
+      consulate_name: 'Consulate General of India, Dubai',
+      notary_requirement: 'Dubai Courts Notary Public',
+      apostille_or_embassy: 'UAE MoFA + IVS Global',
+      hague_apostille_eligible: false,
+      adjudication_rule: 'Section 18 within 90 days',
+      estimated_timeline_weeks: '2 to 3 weeks',
+      statutory_authority_link_label: 'CGI Dubai Services',
+    };
+    const { calls } = stubFetch(() => json(fakeRule));
+
+    const result = await api.getJurisdictionRule('AE');
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/attestation/rules/AE');
+    expect(call.method).toBe('GET');
+    expect(result.country_code).toBe('AE');
+    expect(result.hague_apostille_eligible).toBe(false);
+  });
+
+  it('generates structured Special PoA deed with restrictive covenants (S43)', async () => {
+    const { api } = await loadClient();
+    const fakeDraft = {
+      draft_id: 'POA-S43-1234',
+      title: 'Special PoA - Godrej Woodsman',
+      deed_text: 'SPECIAL POWER OF ATTORNEY FOR ACQUISITION OF REAL PROPERTY...',
+      negative_covenants: [
+        'Cannot sell, mortgage, pledge, or encumber the subject property to any party.',
+      ],
+      statutory_compliance_checklist: ['Print deed on standard A4 executive bond paper.'],
+      provenance_note: 'Procedural Guide — Statutory execution requires stamping.',
+    };
+    const { calls } = stubFetch(() => json(fakeDraft));
+
+    const result = await api.generatePoADraft({
+      grantor: {
+        full_name: 'Vikramaditya Singhania',
+        passport_or_id_number: 'Z8941209',
+        nationality: 'Indian',
+        residence_address: 'Dubai Marina',
+        email: 'grantor@example.com',
+        phone_masked: '+971-50-***',
+      },
+      attorney: {
+        full_name: 'Col. Ramesh Singhania',
+        passport_or_id_number: 'Aadhaar 8192',
+        nationality: 'Indian',
+        residence_address: 'Mumbai',
+        email: 'attorney@example.com',
+        phone_masked: '+91-9820-***',
+      },
+      property_title: 'Godrej Woodsman',
+      property_city: 'Bengaluru',
+      property_legal_description: 'Flat 804',
+      overseas_jurisdiction: 'AE',
+      overseas_city: 'Dubai',
+      target_registry_office: 'Sub-Registrar Hebbal',
+    });
+    const call = onlyCall(calls);
+
+    expect(call.url).toBe('/api/v1/attestation/poa-draft');
+    expect(call.method).toBe('POST');
+    expect(result.draft_id).toBe('POA-S43-1234');
+    expect(result.negative_covenants).toHaveLength(1);
+  });
 });

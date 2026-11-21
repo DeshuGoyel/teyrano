@@ -29,6 +29,7 @@ import {
   Moon,
   Sun,
   LogOut,
+  Stamp,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -161,6 +162,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const itemDealRoom: NavItemDef = { id: 'deal-room', label: 'Deal Room & Milestones', icon: Handshake, tag: 'Escrow' };
     const itemMonetization: NavItemDef = { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true };
     const itemInvest: NavItemDef = { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' };
+    const itemPoA: NavItemDef = { id: 'poa-attestation', label: 'Remote PoA Desk', icon: Stamp, tag: 'NRI Legal' };
     const itemFamilyRoom: NavItemDef = { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' };
     const itemSafetyDesk: NavItemDef = { id: 'safety-desk', label: 'Trust & Safety Desk', icon: ShieldCheck, tag: 'Verification' };
     const itemDashboard: NavItemDef = { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard };
@@ -262,6 +264,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           itemDealRoom,
           itemSafetyDesk,
           itemInvest,
+          itemPoA,
         ],
       },
       {
