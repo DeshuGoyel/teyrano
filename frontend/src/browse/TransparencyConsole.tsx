@@ -84,6 +84,32 @@ return <ul className="tc-plan-list">
 </ul>;
 }
 
+function RegistrySparkline({ values, label }: { values: number[]; label: string }) {
+  const W = 120;
+  const H = 32;
+  const pad = 3;
+  if (values.length < 2) {
+    return <svg className="tc-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      <circle cx={W / 2} cy={H / 2} r={3} className="tc-spark-dot" />
+    </svg>;
+  }
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => {
+    const x = pad + (i * (W - pad * 2)) / (values.length - 1);
+    const y = H - pad - ((v - min) / span) * (H - pad * 2);
+    return { x, y };
+  });
+  const last = pts[pts.length - 1];
+  if (!last) return null;
+  return <svg className="tc-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    <polyline points={pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} fill="none" strokeWidth={2}
+      className="tc-spark-line" strokeLinejoin="round" strokeLinecap="round" />
+    <circle cx={last.x.toFixed(1)} cy={last.y.toFixed(1)} r={3} className="tc-spark-dot" />
+  </svg>;
+}
+
 function RegistryTrend() {
 const [state, setState] = useState<LoadState>('loading');
 const [rows, setRows] = useState<RegistryObservationRecord[] | null>(null);
@@ -122,6 +148,10 @@ return <div className="tc-registry">
     const change = first > 0 ? ((last - first) / first) * 100 : 0;
     return <div key={currency} className="tc-registry-series">
       <p className="tc-plan-meta">{sorted.length} record{sorted.length === 1 ? '' : 's'} · {currency} · first {new Date(earliest.observed_on).toLocaleDateString()} → latest {new Date(latest.observed_on).toLocaleDateString()} · change {change >= 0 ? '+' : ''}{change.toFixed(1)}% (recorded, not forecast)</p>
+      <RegistrySparkline
+        values={sorted.map((o) => Number(o.observed_price))}
+        label={`${currency} registry prices your workspace recorded, ${earliest.observed_on} to ${latest.observed_on}: ${sorted.length} point${sorted.length === 1 ? '' : 's'}, change ${change >= 0 ? '+' : ''}${change.toFixed(1)}%. Recorded values only, not a forecast.`}
+      />
       <ol className="tc-milestones">
         {sorted.map((o) => <li key={o.id}>
           <span className="tc-step-label">{new Date(o.observed_on).toLocaleDateString()}</span>

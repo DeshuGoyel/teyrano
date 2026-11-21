@@ -107,3 +107,6 @@
 /* Registry price records — real observations only, never an estimate. */
 .tc-registry { display: grid; gap: 18px; }
 .tc-registry-series .tc-plan-meta { margin-top: 0; }
+.tc-spark { display: block; margin: 6px 0 10px; max-width: 100%; height: auto; }
+.tc-spark-line { stroke: var(--tc-accent); }
+.tc-spark-dot { fill: var(--tc-accent); }
