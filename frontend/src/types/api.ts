@@ -1020,6 +1020,77 @@ export interface NotaryAttestRequest {
   notary_status?: string;
 }
 
+// -----------------------------
+// Post-Closing Possession Handover & Utility Transition Desk (S46)
+// -----------------------------
+
+export interface PossessionSnagItem {
+  id: string;
+  handover_id: string;
+  title: string;
+  area_name: string;
+  severity: 'minor' | 'major' | 'cosmetic' | string;
+  status: 'open' | 'rectified' | 'accepted_as_is' | string;
+  photo_url?: string | null;
+  resolution_note?: string | null;
+  reported_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PossessionHandoverResponse {
+  id: string;
+  deal_room_id: string;
+  status: 'scheduled' | 'inspected' | 'snags_resolved' | 'completed' | string;
+  scheduled_date?: string | null;
+  possession_type: string;
+  electricity_meter_reading?: string | null;
+  water_meter_reading?: string | null;
+  gas_meter_reading?: string | null;
+  utility_noc_status: 'pending' | 'cleared' | 'exempt' | string;
+  utility_noc_ref?: string | null;
+  utility_cleared_at?: string | null;
+  keys_released_by_seller: boolean;
+  keys_released_at?: string | null;
+  keys_acknowledged_by_buyer: boolean;
+  keys_acknowledged_at?: string | null;
+  handover_token?: string | null;
+  snag_count: number;
+  snags_resolved_count: number;
+  inspection_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  snags: PossessionSnagItem[];
+  disclaimer: string;
+}
+
+export interface CreateSnagItemRequest {
+  title: string;
+  area_name?: string;
+  severity?: string;
+  photo_url?: string;
+}
+
+export interface UpdateSnagStatusRequest {
+  status: string;
+  resolution_note?: string;
+}
+
+export interface RecordMeterReadingRequest {
+  electricity_meter_reading?: string;
+  water_meter_reading?: string;
+  gas_meter_reading?: string;
+  utility_noc_status?: string;
+  utility_noc_ref?: string;
+}
+
+export interface AcknowledgeKeyHandoverRequest {
+  action: 'seller_release' | 'buyer_acknowledge';
+  handover_token?: string;
+  inspection_notes?: string;
+}
+
+
 
 
 

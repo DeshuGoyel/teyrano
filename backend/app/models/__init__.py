@@ -220,8 +220,12 @@ __all__ = [
     # Closing Signatures & Notary (S45)
     "ClosingDeedExecution",
     "ClosingDeedSigner",
+    # Possession Handover (S46)
+    "PossessionHandover",
+    "PossessionSnagItem",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
+from app.models.possession_handover import PossessionHandover, PossessionSnagItem
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

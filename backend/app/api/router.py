@@ -38,6 +38,7 @@ from app.api.v1 import (
     moderation,
     attestation,
     closing_signatures,
+    possession_handover,
 )
 
 api_router = APIRouter()
@@ -101,6 +102,8 @@ api_router.include_router(moderation.router)
 api_router.include_router(attestation.router)
 # Digital Closing Signatures, Statutory e-Stamp & Remote Notary (S45)
 api_router.include_router(closing_signatures.router)
+# Post-Closing Possession Handover & Utility Transition Desk (S46)
+api_router.include_router(possession_handover.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):
