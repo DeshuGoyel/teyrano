@@ -1,14 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { buildComparison } from "@/lib/metrics";
 import ComparisonMatrix from "@/components/ComparisonMatrix";
 
+export const metadata: Metadata = {
+  title: "Property Comparison Desk — All-In Cost & ProofBar Audit",
+  description:
+    "Compare 2–3 India or Dubai properties side by side: stamp duty, registration, agency and legal fees, cash outflow till possession and the ProofBar 7-point title & RERA audit.",
+  alternates: { canonical: "/compare" },
+};
+
 export default async function ComparePage({
   searchParams,
 }: {
-  searchParams: Promise<{ ids?: string }>;
+  searchParams: Promise<{ ids?: string | string[] }>;
 }) {
   const { ids: idsParam } = await searchParams;
-  const ids = (idsParam ?? "").split(",").filter(Boolean);
+  const raw = Array.isArray(idsParam) ? idsParam.join(",") : (idsParam ?? "");
+  const ids = raw.split(",").filter(Boolean);
   const data = buildComparison(ids);
 
   return (

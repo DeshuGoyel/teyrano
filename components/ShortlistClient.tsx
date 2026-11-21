@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { PROPERTIES } from "@/lib/data";
 import { computeMetrics, shortMoney } from "@/lib/metrics";
+import { track } from "@/lib/analytics";
 import PropertyComparisonModal from "./PropertyComparisonModal";
 import AdvisorPanel from "./AdvisorPanel";
 
@@ -11,13 +12,18 @@ export default function ShortlistClient() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const toggle = (id: string) =>
-    setSelected((prev) =>
-      prev.includes(id)
+    setSelected((prev) => {
+      const next = prev.includes(id)
         ? prev.filter((x) => x !== id)
         : prev.length >= 3
           ? prev
-          : [...prev, id]
-    );
+          : [...prev, id];
+      if (!prev.includes(id) && next.length === 1)
+        track("compare_started", { listing_id: id });
+      if (next.length === 2 && prev.length < 2)
+        track("compare_ready", { count: next.length });
+      return next;
+    });
 
   const canCompare = selected.length >= 2;
   const heroWord = useMemo(
@@ -29,7 +35,7 @@ export default function ShortlistClient() {
     <>
       <main className="wrap">
         <section className="hero">
-          <h1>Decide with proof, not brochures.</h1>
+          <h1>Compare properties with proof, not brochures.</h1>
           <p>
             Shortlist 2-3 homes and open the Comparison Desk: a ProofBar
             7-point audit, your cash outflow till possession and the exact
