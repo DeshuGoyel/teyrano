@@ -7,8 +7,7 @@ from typing import Sequence, Union
 
 revision: str = "20261121_merge_closing_and_registry"
 down_revision: Union[str, Sequence[str], None] = (
-    "031_registry_observations",
-    "20261121_closing_signatures",
+    "20261121_possession_handover",
 )
 branch_labels = None
 depends_on = None
