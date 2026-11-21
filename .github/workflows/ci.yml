@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, qa/test-suite]
+    branches: [master, qa/test-suite, slice/seo-engine]
   pull_request:
 
 permissions:
