@@ -54,6 +54,14 @@ test.describe("critical journey: newsletter capture", () => {
   });
 });
 
+test.describe("smoke: API routes", () => {
+  test("/api/og-card returns a branded image", async ({ request }) => {
+    const res = await request.get("/api/og-card?title=Andheri+West+Mumbai&l1=rate&v1=%E2%82%B93.5L%2Fsqft&l2=stamp&v2=6%25&l3=yield&v3=2.9%25");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/svg");
+  });
+});
+
 test.describe("smoke: core hubs", () => {
   for (const path of ["/", "/guides", "/compare-cities", "/calculators/stamp-duty", "/builders"]) {
     test(`${path} loads with h1`, async ({ page }) => {

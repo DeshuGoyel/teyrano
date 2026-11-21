@@ -44,13 +44,17 @@ export default function NewsletterForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           aria-label="Email address"
+          aria-invalid={state === "error"}
+          aria-describedby={state === "error" ? "newsletter-error" : undefined}
         />
         <button type="submit" disabled={state === "loading"}>
           {state === "loading" ? "…" : "Send it"}
         </button>
       </div>
       {state === "error" && (
-        <p className="newsletter-err">Something went wrong — try again.</p>
+        <p className="newsletter-err" id="newsletter-error" role="alert">
+          Something went wrong — try again.
+        </p>
       )}
     </form>
   );

@@ -650,11 +650,43 @@ td.diff {
 }
 .site-footer {
   border-top: 1px solid var(--line);
-  padding: 16px 24px 200px;
+  padding: 24px;
+  padding-bottom: 200px;
   font-size: 0.85rem;
   color: var(--muted);
   display: flex;
+  flex-direction: column;
   gap: 16px;
+  margin-top: 48px;
+}
+.footer-cols {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.footer-cols nav {
+  flex: 1;
+  min-width: 140px;
+}
+.footer-cols h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.footer-cols ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.footer-note {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 .site-footer a {
   color: var(--accent);
