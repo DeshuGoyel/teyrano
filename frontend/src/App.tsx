@@ -37,6 +37,7 @@ import { ProfileView } from './components/views/ProfileView';
 import { LoginView } from './components/views/LoginView';
 import { PasswordRecoveryView, recoveryToken } from './components/views/PasswordRecoveryView';
 import { PoAAttestationTrackerView } from './components/views/PoAAttestationTrackerView';
+import { PublicPassportVerifyView } from './components/views/PublicPassportVerifyView';
 
 export const App: React.FC = () => {
   const { activeTab, user, initialized, logout } = useApp();
@@ -44,6 +45,19 @@ export const App: React.FC = () => {
     const token = recoveryToken();
     return { active: Boolean(token) || window.location.hash.startsWith('#/reset-password'), token };
   });
+
+  const isVerifyHash = window.location.hash.startsWith('#/verify');
+  const verifyPassportParam = isVerifyHash
+    ? decodeURIComponent(window.location.hash.replace('#/verify', '').replace(/^\//, ''))
+    : '';
+
+  if (isVerifyHash) {
+    return (
+      <div className="min-h-screen bg-[#FDFCFB]">
+        <PublicPassportVerifyView initialPassportNumber={verifyPassportParam} />
+      </div>
+    );
+  }
 
   if (recovery.active) return <PasswordRecoveryView initialToken={recovery.token} onBack={() => {
     if (user) void logout();

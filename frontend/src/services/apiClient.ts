@@ -88,6 +88,9 @@ import {
   PropertyPassportRecord,
   PropertyPassportGenerateRequest,
   PropertyPassportVerificationResponse,
+  DTAAReliefRecord,
+  DTAAReliefUpdateRequest,
+  StatutoryChallanPackResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1162,6 +1165,30 @@ class ApiClient {
    */
   async verifyPropertyPassport(passportNumber: string): Promise<PropertyPassportVerificationResponse> {
     return await this.request<PropertyPassportVerificationResponse>(`/passport/verify/${encodeURIComponent(passportNumber)}`);
+  }
+
+  /**
+   * Slice S51: Retrieve double tax treaty (DTAA) relief configuration.
+   */
+  async getDTAARelief(dealRoomId: string): Promise<DTAAReliefRecord> {
+    return await this.request<DTAAReliefRecord>(`/deals/rooms/${dealRoomId}/dtaa`);
+  }
+
+  /**
+   * Slice S51: Update tax residency certificate (TRC) and Form 10F details.
+   */
+  async updateDTAARelief(dealRoomId: string, payload: DTAAReliefUpdateRequest): Promise<DTAAReliefRecord> {
+    return await this.request<DTAAReliefRecord>(`/deals/rooms/${dealRoomId}/dtaa`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S53: Generate structured statutory Form 15CA/CB and Section 195 TDS Challan Pack.
+   */
+  async getStatutoryChallanPack(dealRoomId: string): Promise<StatutoryChallanPackResponse> {
+    return await this.request<StatutoryChallanPackResponse>(`/deals/rooms/${dealRoomId}/dtaa/challan-pack`);
   }
 
   // Public catalogue — each search result embeds a property brief

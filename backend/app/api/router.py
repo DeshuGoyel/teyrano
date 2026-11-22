@@ -44,6 +44,7 @@ from app.api.v1 import (
     succession,
     passport,
     admin_tax_rules,
+    dtaa,
 )
 
 api_router = APIRouter()
@@ -117,6 +118,8 @@ api_router.include_router(repatriation.router)
 api_router.include_router(succession.router)
 # Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
 api_router.include_router(passport.router)
+# Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51)
+api_router.include_router(dtaa.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

@@ -233,6 +233,8 @@ __all__ = [
     "EstateSuccessionRecord",
     # Digital Property Passport & Master Transaction Dossier (S50)
     "PropertyPassportRecord",
+    # Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51)
+    "DTAAReliefRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -241,5 +243,6 @@ from app.models.asset_management import RentalAssetRecord
 from app.models.repatriation import RepatriationDeskRecord
 from app.models.succession import EstateSuccessionRecord
 from app.models.passport import PropertyPassportRecord
+from app.models.dtaa import DTAAReliefRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

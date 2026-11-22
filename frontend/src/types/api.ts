@@ -1370,10 +1370,78 @@ export interface PropertyPassportVerificationResponse {
   country_code?: string | null;
   jurisdiction: string;
   status: string;
+  sealed_at?: string | null;
   dossier_items: PassportDossierItem[];
   verified_at: string;
   statutory_disclaimer: string;
 }
+
+// -----------------------------
+// Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51) & Challan Pack (S53)
+// -----------------------------
+
+export interface DTAAReliefRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  buyer_country: string;
+  property_country: string;
+  treaty_name: string;
+  applicable_article: string;
+  status: 'draft' | 'trc_verified' | 'form_10f_filed' | 'relief_claimed' | string;
+  domestic_tax_rate_pct: number;
+  treaty_tax_rate_pct: number;
+  effective_withholding_rate_pct: number;
+  foreign_tax_credit_eligible: boolean;
+  ftc_reporting_form: string;
+  trc_reference_no?: string | null;
+  trc_valid_until?: string | null;
+  form_10f_acknowledged: boolean;
+  tax_sparing_clause_active: boolean;
+  challan_reference_no?: string | null;
+  challan_amount?: number | null;
+  challan_date?: string | null;
+  statutory_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface DTAAReliefUpdateRequest {
+  status?: string;
+  buyer_country?: string;
+  property_country?: string;
+  trc_reference_no?: string;
+  trc_valid_until?: string;
+  form_10f_acknowledged?: boolean;
+  challan_reference_no?: string;
+  challan_amount?: number;
+  challan_date?: string;
+  statutory_notes?: string;
+}
+
+export interface StatutoryChallanItem {
+  field_code: string;
+  field_name: string;
+  field_value: string;
+  guidance_note: string;
+}
+
+export interface StatutoryChallanPackResponse {
+  deal_room_id: string;
+  property_id: string;
+  challan_type: string;
+  statutory_form_number: string;
+  applicable_section: string;
+  remitter_jurisdiction: string;
+  beneficiary_jurisdiction: string;
+  schedule_fields: StatutoryChallanItem[];
+  ad_bank_remittance_mandate: string;
+  udin_validation_checklist: string[];
+  generated_at: string;
+  statutory_disclaimer: string;
+}
+
 
 
 

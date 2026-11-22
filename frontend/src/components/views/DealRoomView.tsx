@@ -28,6 +28,9 @@ import {
   Landmark,
   FileCheck2,
   Info,
+  QrCode,
+  ExternalLink,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -40,6 +43,8 @@ import {
   RepatriationDeskRecord,
   EstateSuccessionRecord,
   PropertyPassportRecord,
+  DTAAReliefRecord,
+  StatutoryChallanPackResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -353,6 +358,16 @@ export const DealRoomView: React.FC = () => {
   const [passportLoading, setPassportLoading] = useState(false);
   const [passportError, setPassportError] = useState<string | null>(null);
   const [passportSealing, setPassportSealing] = useState(false);
+
+  // Tax Treaty (DTAA) & Challan Pack state (S51 & S53)
+  const [dtaaRecord, setDtaaRecord] = useState<DTAAReliefRecord | null>(null);
+  const [dtaaLoading, setDtaaLoading] = useState(false);
+  const [dtaaError, setDtaaError] = useState<string | null>(null);
+  const [trcInput, setTrcInput] = useState('');
+  const [form10fInput, setForm10fInput] = useState(false);
+  const [challanPack, setChallanPack] = useState<StatutoryChallanPackResponse | null>(null);
+  const [challanLoading, setChallanLoading] = useState(false);
+  const [showChallanModal, setShowChallanModal] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -852,13 +867,65 @@ export const DealRoomView: React.FC = () => {
     }
   }, []);
 
+  // Load DTAA relief configuration (S51)
+  const loadDTAARelief = useCallback(async (roomId: string) => {
+    setDtaaLoading(true);
+    setDtaaError(null);
+    try {
+      const data = await api.getDTAARelief(roomId);
+      setDtaaRecord(data);
+      if (data) {
+        setTrcInput(data.trc_reference_no || '');
+        setForm10fInput(Boolean(data.form_10f_acknowledged));
+      }
+    } catch (err) {
+      setDtaaError(errorMessage(err, 'Could not load tax treaty configuration.'));
+    } finally {
+      setDtaaLoading(false);
+    }
+  }, []);
+
+  const handleUpdateDTAA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedId) return;
+    setDtaaLoading(true);
+    setDtaaError(null);
+    try {
+      const updated = await api.updateDTAARelief(selectedId, {
+        trc_reference_no: trcInput.trim() || undefined,
+        form_10f_acknowledged: form10fInput,
+        status: trcInput.trim() ? 'trc_verified' : 'draft',
+      });
+      setDtaaRecord(updated);
+    } catch (err) {
+      setDtaaError(errorMessage(err, 'Failed to update tax treaty settings.'));
+    } finally {
+      setDtaaLoading(false);
+    }
+  };
+
+  const handleFetchChallanPack = async () => {
+    if (!selectedId) return;
+    setChallanLoading(true);
+    try {
+      const pack = await api.getStatutoryChallanPack(selectedId);
+      setChallanPack(pack);
+      setShowChallanModal(true);
+    } catch (err) {
+      setDtaaError(errorMessage(err, 'Failed to load statutory challan pack.'));
+    } finally {
+      setChallanLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
       loadSuccessionDesk(selectedId);
       loadPropertyPassport(selectedId);
+      loadDTAARelief(selectedId);
     }
-  }, [selectedId, loadRepatriationDesk, loadSuccessionDesk, loadPropertyPassport]);
+  }, [selectedId, loadRepatriationDesk, loadSuccessionDesk, loadPropertyPassport, loadDTAARelief]);
 
   async function handleSealPassport() {
     if (!selectedId || passportSealing) return;
@@ -3225,7 +3292,8 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">Loading repatriation &amp; capital gains desk...</p>
             </div>
           ) : repatRecord ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Card 1: Exit Valuation & Capital Gains Computation */}
               <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
                 <div>
@@ -3388,6 +3456,102 @@ export const DealRoomView: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {/* DTAA Double Tax Treaty & Foreign Tax Credit (FTC) Optimizer (S51 & S53) */}
+            <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+                <div className="flex items-center space-x-2">
+                  <Scale className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D1F1E]">
+                    Cross-Border Double Tax Treaty (DTAA) &amp; Foreign Tax Credit (FTC) Optimizer
+                  </h4>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    {dtaaRecord?.status === 'trc_verified' ? 'TRC Verified & Effective' : 'Treaty Applicable'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleFetchChallanPack}
+                    disabled={challanLoading}
+                    aria-label="Generate Statutory Form 15CA/CB Challan Pack"
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#0E7A55] hover:bg-[#0A6346] transition-all shadow-xs focus:ring-2 focus:ring-[#0E7A55]/20 flex items-center space-x-1.5"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>{challanLoading ? 'Generating Pack...' : 'Generate 15CA/CB Challan Pack'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {dtaaError && (
+                <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{dtaaError}</span>
+                </div>
+              )}
+
+              {dtaaRecord && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                      <span className="text-[10.5px] text-[#5C615D] block">Governing Treaty &amp; Articles</span>
+                      <span className="font-bold text-xs text-[#1D1F1E] block">{dtaaRecord.treaty_name}</span>
+                      <span className="text-[11px] text-[#0A6346] font-medium block">{dtaaRecord.applicable_article}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                      <span className="text-[10.5px] text-[#5C615D] block">Withholding Tax Relief</span>
+                      <div className="flex items-baseline space-x-2">
+                        <span className="text-lg font-bold text-[#0A6346]">{dtaaRecord.effective_withholding_rate_pct}%</span>
+                        <span className="text-xs text-[#5C615D] line-through">Domestic: {dtaaRecord.domestic_tax_rate_pct}%</span>
+                      </div>
+                      <span className="text-[10px] text-[#5C615D] block">Subject to valid TRC submission</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                      <span className="text-[10.5px] text-[#5C615D] block">Foreign Tax Credit (FTC) Filing</span>
+                      <span className="font-bold text-xs text-[#1D1F1E] block">{dtaaRecord.ftc_reporting_form}</span>
+                      <span className="text-[10px] text-[#0A6346] block">
+                        {dtaaRecord.tax_sparing_clause_active ? 'Tax sparing clause eligible' : 'Standard credit relief'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* TRC and Form 10F Update Form */}
+                  <form onSubmit={handleUpdateDTAA} className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-3 flex-1">
+                      <div className="flex items-center space-x-2">
+                        <span className="font-medium text-[#1D1F1E]">TRC Reference:</span>
+                        <input
+                          type="text"
+                          value={trcInput}
+                          onChange={(e) => setTrcInput(e.target.value)}
+                          placeholder="e.g. TRC-UAE-MOF-2026-88129"
+                          aria-label="Tax Residency Certificate Reference"
+                          className="px-2.5 py-1.5 bg-white border border-[#E8E6E1] rounded-lg text-xs text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20"
+                        />
+                      </div>
+                      <label className="flex items-center space-x-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form10fInput}
+                          onChange={(e) => setForm10fInput(e.target.checked)}
+                          className="rounded border-[#E8E6E1] text-[#0E7A55] focus:ring-[#0E7A55]"
+                        />
+                        <span className="font-medium text-[#1D1F1E]">Form 10F Online Self-Declaration Acknowledged</span>
+                      </label>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={dtaaLoading}
+                      aria-label="Update Tax Treaty Records"
+                      className="px-3.5 py-1.5 rounded-xl font-semibold bg-white border border-[#E8E6E1] text-[#1D1F1E] hover:bg-[#F7F6F3] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+                    >
+                      {dtaaLoading ? 'Updating...' : 'Update Treaty Records'}
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          </div>
           ) : (
             <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
               <p className="text-xs text-[#5C615D]">No repatriation record initialized for this deal room.</p>
@@ -3721,6 +3885,33 @@ export const DealRoomView: React.FC = () => {
                   <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
                     <span className="text-[10.5px] text-[#5C615D] block">Audit Trails Sealed</span>
                     <span className="font-bold text-[#1D1F1E]">{passportRecord.audit_events_count} Events</span>
+                  </div>
+                </div>
+
+                {/* Instant QR Code & External Bank Portal Section (S52) */}
+                <div className="mt-4 p-4 rounded-xl bg-white border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-12 h-12 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] flex items-center justify-center text-[#0A6346] flex-shrink-0">
+                      <QrCode className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h5 className="font-bold text-xs text-[#1D1F1E]">Public QR Code &amp; Bank Verification Portal</h5>
+                      <p className="text-[11px] text-[#5C615D]">
+                        External lenders and conveyancing solicitors can verify this authentic ledger record without signing in.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <a
+                      href={`#/verify/${passportRecord.passport_number}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open Public Bank Verification Portal"
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0E7A55] hover:bg-[#0A6346] transition-all flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55]/20 shadow-xs"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Bank Verification Portal</span>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -5140,6 +5331,82 @@ export const DealRoomView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Statutory Form 15CA/CB Challan Pack Modal (S53) */}
+      {showChallanModal && challanPack && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FileSpreadsheet className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-base text-[#1D1F1E]">Statutory Form 15CA/CB Challan Pack</h3>
+                  <span className="text-xs text-[#5C615D]">{challanPack.statutory_form_number} · {challanPack.applicable_section}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowChallanModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3] focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl text-xs text-[#5C615D]">
+              <p className="leading-relaxed">{challanPack.statutory_disclaimer}</p>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Statutory Schedule Fields</h4>
+              <div className="space-y-2">
+                {challanPack.schedule_fields.map((f, i) => (
+                  <div key={i} className="p-3 rounded-xl bg-white border border-[#E8E6E1] text-xs space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-[#1D1F1E]">{f.field_name}</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">{f.field_code}</span>
+                    </div>
+                    <div className="font-mono font-semibold text-[#0A6346]">{f.field_value}</div>
+                    <p className="text-[11px] text-[#5C615D]">{f.guidance_note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[#E8E6E1]">
+              <h4 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Chartered Accountant UDIN Checklist</h4>
+              <ul className="space-y-1.5 text-xs text-[#5C615D]">
+                {challanPack.udin_validation_checklist.map((c, i) => (
+                  <li key={i} className="flex items-center space-x-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0A6346] flex-shrink-0" />
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                aria-label="Print Challan Schedule"
+                className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#E8E6E1] text-[#1D1F1E] hover:bg-[#F7F6F3] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                Print Challan Schedule
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowChallanModal(false)}
+                aria-label="Done"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0E7A55] text-white hover:bg-[#0A6346] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}

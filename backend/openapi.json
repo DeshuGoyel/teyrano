@@ -13486,6 +13486,158 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/dtaa": {
+      "get": {
+        "tags": [
+          "Tax Treaty (DTAA) & Foreign Tax Credit Optimizer"
+        ],
+        "summary": "Get Dtaa Relief",
+        "description": "Retrieve double tax treaty relief configuration, article mappings, and FTC eligibility.",
+        "operationId": "get_dtaa_relief_api_v1_deals_rooms__deal_room_id__dtaa_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DTAAReliefResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Tax Treaty (DTAA) & Foreign Tax Credit Optimizer"
+        ],
+        "summary": "Patch Dtaa Relief",
+        "description": "Update tax residency certificate (TRC) ref, Form 10F status, or TDS challan details.",
+        "operationId": "patch_dtaa_relief_api_v1_deals_rooms__deal_room_id__dtaa_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DTAAReliefUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DTAAReliefResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/dtaa/challan-pack": {
+      "get": {
+        "tags": [
+          "Tax Treaty (DTAA) & Foreign Tax Credit Optimizer"
+        ],
+        "summary": "Get Challan Pack",
+        "description": "Generate structured statutory Form 15CA Part C and Form 15CB UDIN certification pack.",
+        "operationId": "get_challan_pack_api_v1_deals_rooms__deal_room_id__dtaa_challan_pack_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatutoryChallanPackResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -20809,6 +20961,288 @@
           "title"
         ],
         "title": "CreateSnagItemRequest"
+      },
+      "DTAAReliefResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "buyer_country": {
+            "type": "string",
+            "title": "Buyer Country"
+          },
+          "property_country": {
+            "type": "string",
+            "title": "Property Country"
+          },
+          "treaty_name": {
+            "type": "string",
+            "title": "Treaty Name"
+          },
+          "applicable_article": {
+            "type": "string",
+            "title": "Applicable Article"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "domestic_tax_rate_pct": {
+            "type": "number",
+            "title": "Domestic Tax Rate Pct"
+          },
+          "treaty_tax_rate_pct": {
+            "type": "number",
+            "title": "Treaty Tax Rate Pct"
+          },
+          "effective_withholding_rate_pct": {
+            "type": "number",
+            "title": "Effective Withholding Rate Pct"
+          },
+          "foreign_tax_credit_eligible": {
+            "type": "boolean",
+            "title": "Foreign Tax Credit Eligible"
+          },
+          "ftc_reporting_form": {
+            "type": "string",
+            "title": "Ftc Reporting Form"
+          },
+          "trc_reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trc Reference No"
+          },
+          "trc_valid_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trc Valid Until"
+          },
+          "form_10f_acknowledged": {
+            "type": "boolean",
+            "title": "Form 10F Acknowledged"
+          },
+          "tax_sparing_clause_active": {
+            "type": "boolean",
+            "title": "Tax Sparing Clause Active"
+          },
+          "challan_reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Reference No"
+          },
+          "challan_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Amount"
+          },
+          "challan_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Date"
+          },
+          "statutory_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano tax treaty optimization provides reference legal calculations and treaty article mappings, not chartered accountancy certification or statutory tax filing. Formal relief claims require a valid Tax Residency Certificate (TRC) and Form 10F submitted to an Authorized Dealer bank or the governing revenue authority."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "buyer_country",
+          "property_country",
+          "treaty_name",
+          "applicable_article",
+          "status",
+          "domestic_tax_rate_pct",
+          "treaty_tax_rate_pct",
+          "effective_withholding_rate_pct",
+          "foreign_tax_credit_eligible",
+          "ftc_reporting_form",
+          "form_10f_acknowledged",
+          "tax_sparing_clause_active",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DTAAReliefResponse"
+      },
+      "DTAAReliefUpdateRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "buyer_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Country"
+          },
+          "property_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Country"
+          },
+          "trc_reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trc Reference No"
+          },
+          "trc_valid_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trc Valid Until"
+          },
+          "form_10f_acknowledged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 10F Acknowledged"
+          },
+          "challan_reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Reference No"
+          },
+          "challan_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Amount"
+          },
+          "challan_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Date"
+          },
+          "statutory_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Notes"
+          }
+        },
+        "type": "object",
+        "title": "DTAAReliefUpdateRequest"
       },
       "DashboardStats": {
         "properties": {
@@ -36045,6 +36479,109 @@
           "updated_at"
         ],
         "title": "SnagItemResponse"
+      },
+      "StatutoryChallanItem": {
+        "properties": {
+          "field_code": {
+            "type": "string",
+            "title": "Field Code"
+          },
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "field_value": {
+            "type": "string",
+            "title": "Field Value"
+          },
+          "guidance_note": {
+            "type": "string",
+            "title": "Guidance Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field_code",
+          "field_name",
+          "field_value",
+          "guidance_note"
+        ],
+        "title": "StatutoryChallanItem"
+      },
+      "StatutoryChallanPackResponse": {
+        "properties": {
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "challan_type": {
+            "type": "string",
+            "title": "Challan Type"
+          },
+          "statutory_form_number": {
+            "type": "string",
+            "title": "Statutory Form Number"
+          },
+          "applicable_section": {
+            "type": "string",
+            "title": "Applicable Section"
+          },
+          "remitter_jurisdiction": {
+            "type": "string",
+            "title": "Remitter Jurisdiction"
+          },
+          "beneficiary_jurisdiction": {
+            "type": "string",
+            "title": "Beneficiary Jurisdiction"
+          },
+          "schedule_fields": {
+            "items": {
+              "$ref": "#/components/schemas/StatutoryChallanItem"
+            },
+            "type": "array",
+            "title": "Schedule Fields"
+          },
+          "ad_bank_remittance_mandate": {
+            "type": "string",
+            "title": "Ad Bank Remittance Mandate"
+          },
+          "udin_validation_checklist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Udin Validation Checklist"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano tax treaty optimization provides reference legal calculations and treaty article mappings, not chartered accountancy certification or statutory tax filing. Formal relief claims require a valid Tax Residency Certificate (TRC) and Form 10F submitted to an Authorized Dealer bank or the governing revenue authority."
+          }
+        },
+        "type": "object",
+        "required": [
+          "deal_room_id",
+          "property_id",
+          "challan_type",
+          "statutory_form_number",
+          "applicable_section",
+          "remitter_jurisdiction",
+          "beneficiary_jurisdiction",
+          "schedule_fields",
+          "ad_bank_remittance_mandate",
+          "udin_validation_checklist",
+          "generated_at"
+        ],
+        "title": "StatutoryChallanPackResponse"
       },
       "StatutoryClearance": {
         "properties": {
