@@ -1720,6 +1720,142 @@ export interface UpdateTenancyStatusRequest {
   notes?: string;
 }
 
+// -----------------------------
+// S60: Cross-Border Mortgage Pre-Approval Desk
+// -----------------------------
+
+export interface CalculateMortgageEligibilityRequest {
+  jurisdiction?: string;
+  employment_type?: string;
+  annual_income_usd: number;
+  existing_emi_usd: number;
+  property_value_usd: number;
+  requested_loan_amount_usd: number;
+  eligible_tenor_months?: number;
+}
+
+export interface UpdateMortgageStatusRequest {
+  pre_approval_status: string;
+  partner_bank_name?: string;
+  notes?: string;
+}
+
+export interface MortgagePreApprovalResponse {
+  id: string;
+  deal_room_id: string;
+  buyer_id: string;
+  jurisdiction: string;
+  employment_type: string;
+  annual_income_usd: number;
+  existing_emi_usd: number;
+  property_value_usd: number;
+  requested_loan_amount_usd: number;
+  max_eligible_loan_amount_usd: number;
+  indicative_ltv_pct: number;
+  foir_pct: number;
+  indicative_interest_rate_pct: number;
+  eligible_tenor_months: number;
+  pre_approval_status: 'draft' | 'indicative_eligible' | 'submitted_to_bank' | 'in_review' | 'pre_approved' | 'declined' | string;
+  partner_bank_name: string;
+  dossier_reference: string;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S61: Handover Snagging Desk
+// -----------------------------
+
+export interface SnagItem {
+  id: string;
+  category: 'civil' | 'electrical' | 'plumbing' | 'finishing' | 'mep' | 'hvac' | string;
+  title: string;
+  description?: string;
+  location: string;
+  severity: 'critical' | 'major' | 'minor' | string;
+  status: 'open' | 'contractor_fixing' | 'verified_resolved' | string;
+  photo_evidence_url?: string;
+  contractor_response?: string;
+}
+
+export interface LogSnagsRequest {
+  inspector_role?: string;
+  inspection_date?: string;
+  rectification_deadline?: string;
+  snags: SnagItem[];
+}
+
+export interface UpdateSnaggingStatusRequest {
+  status: string;
+  contractor_signoff?: boolean;
+  buyer_signoff?: boolean;
+}
+
+export interface HandoverSnaggingResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  inspector_role: string;
+  snags_total_count: number;
+  snags_resolved_count: number;
+  critical_snags_count: number;
+  major_snags_count: number;
+  minor_snags_count: number;
+  snags_data: SnagItem[];
+  inspection_date?: string | null;
+  rectification_deadline?: string | null;
+  rera_defect_liability_active: boolean;
+  status: 'pending_inspection' | 'snags_logged' | 'developer_notified' | 'rectification_in_progress' | 're_inspected_passed' | 'signoff_completed' | string;
+  contractor_signoff: boolean;
+  buyer_signoff: boolean;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S62: Municipal Property Tax & Form 15CA/CB Filing Desk
+// -----------------------------
+
+export interface CreateOrUpdateMunicipalTaxRequest {
+  tax_authority?: string;
+  assessment_year?: string;
+  annual_tax_due: number;
+  currency?: string;
+  challan_reference_no?: string;
+  ca_form_15cb_required?: boolean;
+}
+
+export interface UpdateMunicipalTaxStatusRequest {
+  payment_status?: string;
+  challan_reference_no?: string;
+  ca_form_15cb_status?: string;
+  ca_membership_no?: string;
+  dossier_url?: string;
+}
+
+export interface MunicipalTaxResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  tax_authority: string;
+  assessment_year: string;
+  annual_tax_due: number;
+  currency: string;
+  challan_reference_no: string;
+  payment_status: 'pending' | 'assessed' | 'challan_generated' | 'paid_verified' | 'exempted' | string;
+  ca_form_15cb_required: boolean;
+  ca_form_15cb_status: 'not_started' | 'documents_uploaded' | 'ca_drafted' | 'ca_certified' | 'not_applicable' | string;
+  ca_membership_no: string;
+  dossier_url: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+
 
 
 

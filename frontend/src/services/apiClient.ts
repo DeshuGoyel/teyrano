@@ -107,6 +107,15 @@ import {
   DigitalTenancyResponse,
   CreateTenancyRegistrationRequest,
   UpdateTenancyStatusRequest,
+  MortgagePreApprovalResponse,
+  CalculateMortgageEligibilityRequest,
+  UpdateMortgageStatusRequest,
+  HandoverSnaggingResponse,
+  LogSnagsRequest,
+  UpdateSnaggingStatusRequest,
+  MunicipalTaxResponse,
+  CreateOrUpdateMunicipalTaxRequest,
+  UpdateMunicipalTaxStatusRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1852,6 +1861,63 @@ class ApiClient {
 
   async updateTenancyRegistrationStatus(dealRoomId: string, payload: UpdateTenancyStatusRequest): Promise<DigitalTenancyResponse> {
     return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S60: Cross-Border Mortgage Eligibility Desk ---
+  async getMortgagePreApproval(dealRoomId: string): Promise<MortgagePreApprovalResponse> {
+    return await this.request<MortgagePreApprovalResponse>(`/deals/rooms/${dealRoomId}/mortgage-preapproval`);
+  }
+
+  async calculateMortgageEligibility(dealRoomId: string, payload: CalculateMortgageEligibilityRequest): Promise<MortgagePreApprovalResponse> {
+    return await this.request<MortgagePreApprovalResponse>(`/deals/rooms/${dealRoomId}/mortgage-preapproval/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMortgageStatus(dealRoomId: string, payload: UpdateMortgageStatusRequest): Promise<MortgagePreApprovalResponse> {
+    return await this.request<MortgagePreApprovalResponse>(`/deals/rooms/${dealRoomId}/mortgage-preapproval/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S61: Handover Snagging Desk ---
+  async getHandoverSnagging(dealRoomId: string): Promise<HandoverSnaggingResponse> {
+    return await this.request<HandoverSnaggingResponse>(`/deals/rooms/${dealRoomId}/handover-snagging`);
+  }
+
+  async logHandoverSnags(dealRoomId: string, payload: LogSnagsRequest): Promise<HandoverSnaggingResponse> {
+    return await this.request<HandoverSnaggingResponse>(`/deals/rooms/${dealRoomId}/handover-snagging/log-snags`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHandoverSnaggingStatus(dealRoomId: string, payload: UpdateSnaggingStatusRequest): Promise<HandoverSnaggingResponse> {
+    return await this.request<HandoverSnaggingResponse>(`/deals/rooms/${dealRoomId}/handover-snagging/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S62: Municipal Property Tax & Form 15CA/CB Desk ---
+  async getMunicipalTax(dealRoomId: string): Promise<MunicipalTaxResponse> {
+    return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax`);
+  }
+
+  async createOrUpdateMunicipalTax(dealRoomId: string, payload: CreateOrUpdateMunicipalTaxRequest): Promise<MunicipalTaxResponse> {
+    return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMunicipalTaxStatus(dealRoomId: string, payload: UpdateMunicipalTaxStatusRequest): Promise<MunicipalTaxResponse> {
+    return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

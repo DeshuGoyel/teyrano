@@ -14516,6 +14516,496 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/mortgage-preapproval": {
+      "get": {
+        "tags": [
+          "Mortgage Pre-Approval Desk (S60)"
+        ],
+        "summary": "Get Mortgage Preapproval Endpoint",
+        "description": "Retrieve cross-border mortgage pre-approval eligibility for the deal room.",
+        "operationId": "get_mortgage_preapproval_endpoint_api_v1_deals_rooms__deal_room_id__mortgage_preapproval_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortgagePreApprovalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/mortgage-preapproval/calculate": {
+      "post": {
+        "tags": [
+          "Mortgage Pre-Approval Desk (S60)"
+        ],
+        "summary": "Calculate Mortgage Eligibility Endpoint",
+        "description": "Calculate indicative borrowing power and debt servicing ratio (LTV/FOIR).",
+        "operationId": "calculate_mortgage_eligibility_endpoint_api_v1_deals_rooms__deal_room_id__mortgage_preapproval_calculate_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateMortgageEligibilityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortgagePreApprovalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/mortgage-preapproval/status": {
+      "patch": {
+        "tags": [
+          "Mortgage Pre-Approval Desk (S60)"
+        ],
+        "summary": "Update Mortgage Status Endpoint",
+        "description": "Update mortgage pre-approval workflow status or partner bank assignment.",
+        "operationId": "update_mortgage_status_endpoint_api_v1_deals_rooms__deal_room_id__mortgage_preapproval_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMortgageStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortgagePreApprovalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/handover-snagging": {
+      "get": {
+        "tags": [
+          "Handover Snagging Desk (S61)"
+        ],
+        "summary": "Get Handover Snagging Endpoint",
+        "description": "Retrieve snagging audit report and defect liability status.",
+        "operationId": "get_handover_snagging_endpoint_api_v1_deals_rooms__deal_room_id__handover_snagging_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverSnaggingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/handover-snagging/log-snags": {
+      "post": {
+        "tags": [
+          "Handover Snagging Desk (S61)"
+        ],
+        "summary": "Log Snags Endpoint",
+        "description": "Log or update snag items, category classification, and defect photos.",
+        "operationId": "log_snags_endpoint_api_v1_deals_rooms__deal_room_id__handover_snagging_log_snags_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogSnagsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverSnaggingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/handover-snagging/status": {
+      "patch": {
+        "tags": [
+          "Handover Snagging Desk (S61)"
+        ],
+        "summary": "Update Snagging Status Endpoint",
+        "description": "Update snagging rectification status and signoff flags.",
+        "operationId": "update_snagging_status_endpoint_api_v1_deals_rooms__deal_room_id__handover_snagging_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSnaggingStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverSnaggingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/municipal-tax": {
+      "get": {
+        "tags": [
+          "Municipal Tax & Form 15CA/CB Filing Desk (S62)"
+        ],
+        "summary": "Get Municipal Tax Endpoint",
+        "description": "Retrieve municipal property tax assessment and Form 15CA/CB status.",
+        "operationId": "get_municipal_tax_endpoint_api_v1_deals_rooms__deal_room_id__municipal_tax_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalTaxResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Municipal Tax & Form 15CA/CB Filing Desk (S62)"
+        ],
+        "summary": "Create Or Update Municipal Tax Endpoint",
+        "description": "Create or update municipal property tax assessment parameters.",
+        "operationId": "create_or_update_municipal_tax_endpoint_api_v1_deals_rooms__deal_room_id__municipal_tax_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrUpdateMunicipalTaxRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalTaxResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/municipal-tax/status": {
+      "patch": {
+        "tags": [
+          "Municipal Tax & Form 15CA/CB Filing Desk (S62)"
+        ],
+        "summary": "Update Municipal Tax Status Endpoint",
+        "description": "Update tax challan payment status or CA Form 15CB certification status.",
+        "operationId": "update_municipal_tax_status_endpoint_api_v1_deals_rooms__deal_room_id__municipal_tax_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMunicipalTaxStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalTaxResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -18798,6 +19288,55 @@
         "type": "object",
         "title": "BuyerCollectionUpdate"
       },
+      "CalculateMortgageEligibilityRequest": {
+        "properties": {
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction",
+            "description": "in, ae, us, uk",
+            "default": "in"
+          },
+          "employment_type": {
+            "type": "string",
+            "title": "Employment Type",
+            "description": "salaried, self_employed, expat_nri",
+            "default": "expat_nri"
+          },
+          "annual_income_usd": {
+            "type": "number",
+            "minimum": 1000.0,
+            "title": "Annual Income Usd",
+            "default": 120000.0
+          },
+          "existing_emi_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Existing Emi Usd",
+            "default": 1500.0
+          },
+          "property_value_usd": {
+            "type": "number",
+            "minimum": 1000.0,
+            "title": "Property Value Usd",
+            "default": 500000.0
+          },
+          "requested_loan_amount_usd": {
+            "type": "number",
+            "minimum": 1000.0,
+            "title": "Requested Loan Amount Usd",
+            "default": 350000.0
+          },
+          "eligible_tenor_months": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 12.0,
+            "title": "Eligible Tenor Months",
+            "default": 240
+          }
+        },
+        "type": "object",
+        "title": "CalculateMortgageEligibilityRequest"
+      },
       "CampaignCreate": {
         "properties": {
           "name": {
@@ -21869,6 +22408,50 @@
           "hedged_amount_base"
         ],
         "title": "CreateForwardRateLockRequest"
+      },
+      "CreateOrUpdateMunicipalTaxRequest": {
+        "properties": {
+          "tax_authority": {
+            "type": "string",
+            "title": "Tax Authority",
+            "description": "bbmp_property_tax, bmc_property_tax, dubai_municipality_housing_fee",
+            "default": "bbmp_property_tax"
+          },
+          "assessment_year": {
+            "type": "string",
+            "title": "Assessment Year",
+            "default": "2026-2027"
+          },
+          "annual_tax_due": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Annual Tax Due",
+            "default": 450.0
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "USD"
+          },
+          "challan_reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Reference No"
+          },
+          "ca_form_15cb_required": {
+            "type": "boolean",
+            "title": "Ca Form 15Cb Required",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CreateOrUpdateMunicipalTaxRequest"
       },
       "CreateSnagItemRequest": {
         "properties": {
@@ -25244,6 +25827,126 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HandoverSnaggingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "inspector_role": {
+            "type": "string",
+            "title": "Inspector Role"
+          },
+          "snags_total_count": {
+            "type": "integer",
+            "title": "Snags Total Count"
+          },
+          "snags_resolved_count": {
+            "type": "integer",
+            "title": "Snags Resolved Count"
+          },
+          "critical_snags_count": {
+            "type": "integer",
+            "title": "Critical Snags Count"
+          },
+          "major_snags_count": {
+            "type": "integer",
+            "title": "Major Snags Count"
+          },
+          "minor_snags_count": {
+            "type": "integer",
+            "title": "Minor Snags Count"
+          },
+          "snags_data": {
+            "items": {},
+            "type": "array",
+            "title": "Snags Data"
+          },
+          "inspection_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Date"
+          },
+          "rectification_deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rectification Deadline"
+          },
+          "rera_defect_liability_active": {
+            "type": "boolean",
+            "title": "Rera Defect Liability Active"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "contractor_signoff": {
+            "type": "boolean",
+            "title": "Contractor Signoff"
+          },
+          "buyer_signoff": {
+            "type": "boolean",
+            "title": "Buyer Signoff"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Handover inspection and snag tracking records are technology logging tools. Teyrano does not inspect buildings directly; physical audits are conducted by certified RICS/engineering partners or buyers."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "inspector_role",
+          "snags_total_count",
+          "snags_resolved_count",
+          "critical_snags_count",
+          "major_snags_count",
+          "minor_snags_count",
+          "snags_data",
+          "inspection_date",
+          "rectification_deadline",
+          "rera_defect_liability_active",
+          "status",
+          "contractor_signoff",
+          "buyer_signoff",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "HandoverSnaggingResponse"
       },
       "HealthResponse": {
         "properties": {
@@ -29396,6 +30099,46 @@
         "type": "object",
         "title": "ListingUpdate"
       },
+      "LogSnagsRequest": {
+        "properties": {
+          "inspector_role": {
+            "type": "string",
+            "title": "Inspector Role",
+            "default": "rics_certified_partner"
+          },
+          "inspection_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Date"
+          },
+          "rectification_deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rectification Deadline"
+          },
+          "snags": {
+            "items": {
+              "$ref": "#/components/schemas/SnagItem"
+            },
+            "type": "array",
+            "title": "Snags"
+          }
+        },
+        "type": "object",
+        "title": "LogSnagsRequest"
+      },
       "LogoutRequest": {
         "properties": {
           "refresh_token": {
@@ -30273,6 +31016,211 @@
           "skipped"
         ],
         "title": "MilestoneStatus"
+      },
+      "MortgagePreApprovalResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "buyer_id": {
+            "type": "string",
+            "title": "Buyer Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "employment_type": {
+            "type": "string",
+            "title": "Employment Type"
+          },
+          "annual_income_usd": {
+            "type": "number",
+            "title": "Annual Income Usd"
+          },
+          "existing_emi_usd": {
+            "type": "number",
+            "title": "Existing Emi Usd"
+          },
+          "property_value_usd": {
+            "type": "number",
+            "title": "Property Value Usd"
+          },
+          "requested_loan_amount_usd": {
+            "type": "number",
+            "title": "Requested Loan Amount Usd"
+          },
+          "max_eligible_loan_amount_usd": {
+            "type": "number",
+            "title": "Max Eligible Loan Amount Usd"
+          },
+          "indicative_ltv_pct": {
+            "type": "number",
+            "title": "Indicative Ltv Pct"
+          },
+          "foir_pct": {
+            "type": "number",
+            "title": "Foir Pct"
+          },
+          "indicative_interest_rate_pct": {
+            "type": "number",
+            "title": "Indicative Interest Rate Pct"
+          },
+          "eligible_tenor_months": {
+            "type": "integer",
+            "title": "Eligible Tenor Months"
+          },
+          "pre_approval_status": {
+            "type": "string",
+            "title": "Pre Approval Status"
+          },
+          "partner_bank_name": {
+            "type": "string",
+            "title": "Partner Bank Name"
+          },
+          "dossier_reference": {
+            "type": "string",
+            "title": "Dossier Reference"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Indicative underwriting estimate only. Teyrano is a technology platform, NOT a mortgage lender or broker. Formal loan sanction is subject to independent bank credit appraisal and statutory verification."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "buyer_id",
+          "jurisdiction",
+          "employment_type",
+          "annual_income_usd",
+          "existing_emi_usd",
+          "property_value_usd",
+          "requested_loan_amount_usd",
+          "max_eligible_loan_amount_usd",
+          "indicative_ltv_pct",
+          "foir_pct",
+          "indicative_interest_rate_pct",
+          "eligible_tenor_months",
+          "pre_approval_status",
+          "partner_bank_name",
+          "dossier_reference",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MortgagePreApprovalResponse"
+      },
+      "MunicipalTaxResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "tax_authority": {
+            "type": "string",
+            "title": "Tax Authority"
+          },
+          "assessment_year": {
+            "type": "string",
+            "title": "Assessment Year"
+          },
+          "annual_tax_due": {
+            "type": "number",
+            "title": "Annual Tax Due"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "challan_reference_no": {
+            "type": "string",
+            "title": "Challan Reference No"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status"
+          },
+          "ca_form_15cb_required": {
+            "type": "boolean",
+            "title": "Ca Form 15Cb Required"
+          },
+          "ca_form_15cb_status": {
+            "type": "string",
+            "title": "Ca Form 15Cb Status"
+          },
+          "ca_membership_no": {
+            "type": "string",
+            "title": "Ca Membership No"
+          },
+          "dossier_url": {
+            "type": "string",
+            "title": "Dossier Url"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Statutory municipal assessment record and Form 15CA/CB documentation tracker. Teyrano is not a tax authority or chartered accountancy firm; all tax payments are made directly to municipal treasuries."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "tax_authority",
+          "assessment_year",
+          "annual_tax_due",
+          "currency",
+          "challan_reference_no",
+          "payment_status",
+          "ca_form_15cb_required",
+          "ca_form_15cb_status",
+          "ca_membership_no",
+          "dossier_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MunicipalTaxResponse"
       },
       "NotaryAttestRequest": {
         "properties": {
@@ -38340,6 +39288,81 @@
         "type": "object",
         "title": "SiteVisitUpdate"
       },
+      "SnagItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "civil, electrical, plumbing, finishing, mep, hvac"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "critical, major, minor",
+            "default": "minor"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "open, contractor_fixing, verified_resolved",
+            "default": "open"
+          },
+          "photo_evidence_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Evidence Url"
+          },
+          "contractor_response": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractor Response"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "title",
+          "location"
+        ],
+        "title": "SnagItem"
+      },
       "SnagItemResponse": {
         "properties": {
           "id": {
@@ -39580,6 +40603,105 @@
         ],
         "title": "UpdateMilestoneRequest"
       },
+      "UpdateMortgageStatusRequest": {
+        "properties": {
+          "pre_approval_status": {
+            "type": "string",
+            "title": "Pre Approval Status",
+            "description": "draft, indicative_eligible, submitted_to_bank, in_review, pre_approved, declined"
+          },
+          "partner_bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Bank Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pre_approval_status"
+        ],
+        "title": "UpdateMortgageStatusRequest"
+      },
+      "UpdateMunicipalTaxStatusRequest": {
+        "properties": {
+          "payment_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status",
+            "description": "pending, assessed, challan_generated, paid_verified, exempted"
+          },
+          "challan_reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challan Reference No"
+          },
+          "ca_form_15cb_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ca Form 15Cb Status",
+            "description": "not_started, documents_uploaded, ca_drafted, ca_certified, not_applicable"
+          },
+          "ca_membership_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ca Membership No"
+          },
+          "dossier_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dossier Url"
+          }
+        },
+        "type": "object",
+        "title": "UpdateMunicipalTaxStatusRequest"
+      },
       "UpdateSnagStatusRequest": {
         "properties": {
           "status": {
@@ -39606,6 +40728,42 @@
           "status"
         ],
         "title": "UpdateSnagStatusRequest"
+      },
+      "UpdateSnaggingStatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending_inspection, snags_logged, developer_notified, rectification_in_progress, re_inspected_passed, signoff_completed"
+          },
+          "contractor_signoff": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractor Signoff"
+          },
+          "buyer_signoff": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Signoff"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "UpdateSnaggingStatusRequest"
       },
       "UpdateTenancyStatusRequest": {
         "properties": {

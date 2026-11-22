@@ -31,6 +31,8 @@ import {
   QrCode,
   ExternalLink,
   FileSpreadsheet,
+  ClipboardCheck,
+  Receipt,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -50,6 +52,9 @@ import {
   TitleEncumbranceReportResponse,
   CurrencyForwardRateLockResponse,
   DigitalTenancyResponse,
+  MortgagePreApprovalResponse,
+  HandoverSnaggingResponse,
+  MunicipalTaxResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -406,6 +411,31 @@ export const DealRoomView: React.FC = () => {
   const [tenancyLoading, setTenancyLoading] = useState(false);
   const [tenancyError, setTenancyError] = useState<string | null>(null);
   const [submittingTenancy, setSubmittingTenancy] = useState(false);
+
+  // Cross-Border Mortgage Eligibility & Pre-Approval Desk (S60)
+  const [mortgageRecord, setMortgageRecord] = useState<MortgagePreApprovalResponse | null>(null);
+  const [mortgageLoading, setMortgageLoading] = useState(false);
+  const [mortgageError, setMortgageError] = useState<string | null>(null);
+  const [mortgageIncomeInput, setMortgageIncomeInput] = useState<number>(120000);
+  const [mortgageEmiInput, setMortgageEmiInput] = useState<number>(1500);
+  const [mortgageRequestedLoanInput, setMortgageRequestedLoanInput] = useState<number>(350000);
+  const [mortgageTenorInput, setMortgageTenorInput] = useState<number>(240);
+  const [calculatingMortgage, setCalculatingMortgage] = useState(false);
+  const [submittingMortgage, setSubmittingMortgage] = useState(false);
+
+  // Handover Snagging Audit & Defect Liability Desk (S61)
+  const [snaggingReport, setSnaggingReport] = useState<HandoverSnaggingResponse | null>(null);
+  const [snaggingLoading, setSnaggingLoading] = useState(false);
+  const [snaggingError, setSnaggingError] = useState<string | null>(null);
+  const [loggingSnags, setLoggingSnags] = useState(false);
+  const [signingOffSnags, setSigningOffSnags] = useState(false);
+
+  // Municipal Property Tax & Form 15CA/CB Filing Desk (S62)
+  const [municipalTax, setMunicipalTax] = useState<MunicipalTaxResponse | null>(null);
+  const [municipalTaxLoading, setMunicipalTaxLoading] = useState(false);
+  const [municipalTaxError, setMunicipalTaxError] = useState<string | null>(null);
+  const [updatingTax, setUpdatingTax] = useState(false);
+  const [certifyingTax, setCertifyingTax] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -1145,6 +1175,194 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Load Mortgage Pre-Approval (S60)
+  const loadMortgagePreApproval = useCallback(async (roomId: string) => {
+    setMortgageLoading(true);
+    setMortgageError(null);
+    try {
+      const res = await api.getMortgagePreApproval(roomId);
+      setMortgageRecord(res);
+      if (res) {
+        setMortgageIncomeInput(res.annual_income_usd || 120000);
+        setMortgageEmiInput(res.existing_emi_usd || 1500);
+        setMortgageRequestedLoanInput(res.requested_loan_amount_usd || 350000);
+        setMortgageTenorInput(res.eligible_tenor_months || 240);
+      }
+    } catch (err) {
+      setMortgageError(errorMessage(err, 'Could not load mortgage pre-approval eligibility.'));
+    } finally {
+      setMortgageLoading(false);
+    }
+  }, []);
+
+  const handleCalculateMortgage = async () => {
+    if (!selectedId || calculatingMortgage) return;
+    setCalculatingMortgage(true);
+    setMortgageError(null);
+    try {
+      const updated = await api.calculateMortgageEligibility(selectedId, {
+        jurisdiction: 'in',
+        employment_type: 'expat_nri',
+        annual_income_usd: Number(mortgageIncomeInput) || 120000,
+        existing_emi_usd: Number(mortgageEmiInput) || 1500,
+        property_value_usd: detail?.agreed_price || 500000,
+        requested_loan_amount_usd: Number(mortgageRequestedLoanInput) || 350000,
+        eligible_tenor_months: Number(mortgageTenorInput) || 240,
+      });
+      setMortgageRecord(updated);
+    } catch (err) {
+      setMortgageError(errorMessage(err, 'Failed to calculate mortgage underwriting.'));
+    } finally {
+      setCalculatingMortgage(false);
+    }
+  };
+
+  const handleSubmitMortgageBank = async () => {
+    if (!selectedId || submittingMortgage) return;
+    setSubmittingMortgage(true);
+    setMortgageError(null);
+    try {
+      const updated = await api.updateMortgageStatus(selectedId, {
+        pre_approval_status: 'submitted_to_bank',
+        partner_bank_name: 'ICICI NRI Home Loans & Emirates NBD',
+        notes: 'Underwriting dossier submitted to partner bank credit team.',
+      });
+      setMortgageRecord(updated);
+    } catch (err) {
+      setMortgageError(errorMessage(err, 'Failed to submit mortgage application.'));
+    } finally {
+      setSubmittingMortgage(false);
+    }
+  };
+
+  // Load Handover Snagging Report (S61)
+  const loadHandoverSnagging = useCallback(async (roomId: string) => {
+    setSnaggingLoading(true);
+    setSnaggingError(null);
+    try {
+      const res = await api.getHandoverSnagging(roomId);
+      setSnaggingReport(res);
+    } catch (err) {
+      setSnaggingError(errorMessage(err, 'Could not load handover snagging audit report.'));
+    } finally {
+      setSnaggingLoading(false);
+    }
+  }, []);
+
+  const handleLogSampleSnags = async () => {
+    if (!selectedId || loggingSnags) return;
+    setLoggingSnags(true);
+    setSnaggingError(null);
+    try {
+      const updated = await api.logHandoverSnags(selectedId, {
+        inspector_role: 'rics_certified_partner',
+        inspection_date: '2026-11-22',
+        rectification_deadline: '2026-12-05',
+        snags: [
+          {
+            id: 'snag-001',
+            category: 'electrical',
+            title: 'Loose earthing connection in kitchen island power point',
+            description: 'Grounding impedance exceeds RERA safety limits.',
+            location: 'Modular Kitchen',
+            severity: 'critical',
+            status: 'open',
+            photo_evidence_url: 'https://vault.teyrano.internal/evidence/kitchen-earthing.jpg',
+            contractor_response: 'Electrician deployed for rewiring.',
+          },
+          {
+            id: 'snag-002',
+            category: 'finishing',
+            title: 'Paint discoloration on foyer ceiling panel',
+            description: 'Minor moisture staining near exhaust duct.',
+            location: 'Entrance Foyer',
+            severity: 'minor',
+            status: 'verified_resolved',
+            photo_evidence_url: 'https://vault.teyrano.internal/evidence/foyer-paint.jpg',
+            contractor_response: 'Ceiling touched up with primer and top coat.',
+          },
+        ],
+      });
+      setSnaggingReport(updated);
+    } catch (err) {
+      setSnaggingError(errorMessage(err, 'Failed to log snagging items.'));
+    } finally {
+      setLoggingSnags(false);
+    }
+  };
+
+  const handleSignoffSnags = async () => {
+    if (!selectedId || signingOffSnags) return;
+    setSigningOffSnags(true);
+    setSnaggingError(null);
+    try {
+      const updated = await api.updateHandoverSnaggingStatus(selectedId, {
+        status: 'signoff_completed',
+        contractor_signoff: true,
+        buyer_signoff: true,
+      });
+      setSnaggingReport(updated);
+    } catch (err) {
+      setSnaggingError(errorMessage(err, 'Failed to update snagging signoff.'));
+    } finally {
+      setSigningOffSnags(false);
+    }
+  };
+
+  // Load Municipal Property Tax & Form 15CA/CB Record (S62)
+  const loadMunicipalTax = useCallback(async (roomId: string) => {
+    setMunicipalTaxLoading(true);
+    setMunicipalTaxError(null);
+    try {
+      const res = await api.getMunicipalTax(roomId);
+      setMunicipalTax(res);
+    } catch (err) {
+      setMunicipalTaxError(errorMessage(err, 'Could not load municipal property tax record.'));
+    } finally {
+      setMunicipalTaxLoading(false);
+    }
+  }, []);
+
+  const handleUpdateTaxAssessment = async () => {
+    if (!selectedId || updatingTax) return;
+    setUpdatingTax(true);
+    setMunicipalTaxError(null);
+    try {
+      const updated = await api.createOrUpdateMunicipalTax(selectedId, {
+        tax_authority: 'bmc_property_tax',
+        assessment_year: '2026-2027',
+        annual_tax_due: 620.0,
+        currency: 'USD',
+        challan_reference_no: `CHALLAN-BMC-${Date.now().toString(36).toUpperCase()}`,
+        ca_form_15cb_required: true,
+      });
+      setMunicipalTax(updated);
+    } catch (err) {
+      setMunicipalTaxError(errorMessage(err, 'Failed to update municipal tax assessment.'));
+    } finally {
+      setUpdatingTax(false);
+    }
+  };
+
+  const handleCertifyCA15CB = async () => {
+    if (!selectedId || certifyingTax) return;
+    setCertifyingTax(true);
+    setMunicipalTaxError(null);
+    try {
+      const updated = await api.updateMunicipalTaxStatus(selectedId, {
+        payment_status: 'paid_verified',
+        ca_form_15cb_status: 'ca_certified',
+        ca_membership_no: 'ICAI-294810',
+        dossier_url: `https://vault.teyrano.internal/dossiers/tax-${selectedId.slice(0, 8)}.pdf`,
+      });
+      setMunicipalTax(updated);
+    } catch (err) {
+      setMunicipalTaxError(errorMessage(err, 'Failed to update CA Form 15CB status.'));
+    } finally {
+      setCertifyingTax(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -1154,8 +1372,23 @@ export const DealRoomView: React.FC = () => {
       loadTitleReport(selectedId);
       loadHedgingRecord(selectedId);
       loadTenancyRecord(selectedId);
+      loadMortgagePreApproval(selectedId);
+      loadHandoverSnagging(selectedId);
+      loadMunicipalTax(selectedId);
     }
-  }, [selectedId, loadRepatriationDesk, loadSuccessionDesk, loadPropertyPassport, loadDTAARelief, loadTitleReport, loadHedgingRecord, loadTenancyRecord]);
+  }, [
+    selectedId,
+    loadRepatriationDesk,
+    loadSuccessionDesk,
+    loadPropertyPassport,
+    loadDTAARelief,
+    loadTitleReport,
+    loadHedgingRecord,
+    loadTenancyRecord,
+    loadMortgagePreApproval,
+    loadHandoverSnagging,
+    loadMunicipalTax,
+  ]);
 
   async function handleSealPassport() {
     if (!selectedId || passportSealing) return;
@@ -1738,6 +1971,155 @@ export const DealRoomView: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+
+          {/* ----------------- S60: Cross-Border Mortgage Eligibility & Pre-Approval Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Landmark className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Mortgage Eligibility &amp; Underwriting Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S60 Pre-Approval
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Indicative borrowing capacity, foreign income assessment, and partner bank underwriting pre-qualification dossiers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {mortgageRecord ? humanize(mortgageRecord.pre_approval_status) : 'Draft'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="submit-mortgage-bank-btn"
+                  disabled={submittingMortgage || mortgageLoading}
+                  onClick={handleSubmitMortgageBank}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${submittingMortgage ? 'animate-spin' : ''}`} />
+                  <span>{submittingMortgage ? 'Submitting…' : 'Submit Pre-Approval to Partner Bank'}</span>
+                </button>
+              </div>
+            </div>
+
+            {mortgageLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading mortgage pre-approval underwriting…</div>
+            )}
+
+            {mortgageError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {mortgageError}
+              </div>
+            )}
+
+            {mortgageRecord && (
+              <div className="space-y-4">
+                {/* Underwriting Parameters & Simulator */}
+                <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#F7F6F3] pb-2">
+                    <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider">NRI / Expat Underwriting Inputs</span>
+                    <button
+                      type="button"
+                      data-testid="calculate-mortgage-btn"
+                      disabled={calculatingMortgage}
+                      onClick={handleCalculateMortgage}
+                      className="py-1 px-3 rounded-lg bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center space-x-1 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                    >
+                      <Calculator className={`w-3.5 h-3.5 ${calculatingMortgage ? 'animate-spin' : ''}`} />
+                      <span>{calculatingMortgage ? 'Calculating…' : 'Recalculate Underwriting'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Annual Foreign Income (USD)</label>
+                      <input
+                        type="number"
+                        value={mortgageIncomeInput}
+                        onChange={(e) => setMortgageIncomeInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Existing Monthly Obligations (USD)</label>
+                      <input
+                        type="number"
+                        value={mortgageEmiInput}
+                        onChange={(e) => setMortgageEmiInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Requested Loan Amount (USD)</label>
+                      <input
+                        type="number"
+                        value={mortgageRequestedLoanInput}
+                        onChange={(e) => setMortgageRequestedLoanInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Tenor (Months)</label>
+                      <input
+                        type="number"
+                        value={mortgageTenorInput}
+                        onChange={(e) => setMortgageTenorInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Underwriting Metrics Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Max Eligible Loan</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(mortgageRecord.max_eligible_loan_amount_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Indicative LTV Ratio</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {mortgageRecord.indicative_ltv_pct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">FOIR / Debt Burden</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {mortgageRecord.foir_pct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Indicative Benchmark Rate</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {mortgageRecord.indicative_interest_rate_pct.toFixed(2)}% p.a.
+                    </span>
+                  </div>
+                </div>
+
+                {/* Partner Bank & Dossier Info */}
+                <div className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Underwriting Bank Partner</span>
+                    <strong className="text-sm text-[#1D1F1E]">{mortgageRecord.partner_bank_name}</strong>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Dossier Reference</span>
+                    <span className="font-mono text-xs text-[#0E7A55]">{mortgageRecord.dossier_reference || 'DOSSIER-PENDING'}</span>
+                  </div>
+                </div>
+
+                {/* Statutory Honesty Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{mortgageRecord.disclaimer}</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -3685,6 +4067,155 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* ----------------- S61: Handover Snagging Audit & Builder Defect Liability Manager ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <ClipboardCheck className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Handover Snagging Audit &amp; Builder Defect Liability Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S61 RERA Defect Audit
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Itemized civil, MEP, and architectural snag inspection, photographic evidence, and statutory developer defect liability tracking.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {snaggingReport ? humanize(snaggingReport.status) : 'Pending Inspection'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="log-sample-snags-btn"
+                  disabled={loggingSnags || snaggingLoading}
+                  onClick={handleLogSampleSnags}
+                  className="py-2 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <Plus className={`w-3.5 h-3.5 ${loggingSnags ? 'animate-spin' : ''}`} />
+                  <span>Log Snags Audit</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="signoff-snags-btn"
+                  disabled={signingOffSnags || snaggingLoading}
+                  onClick={handleSignoffSnags}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${signingOffSnags ? 'animate-spin' : ''}`} />
+                  <span>{signingOffSnags ? 'Completing…' : 'Sign Off Rectification'}</span>
+                </button>
+              </div>
+            </div>
+
+            {snaggingLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading handover snagging audit report…</div>
+            )}
+
+            {snaggingError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {snaggingError}
+              </div>
+            )}
+
+            {snaggingReport && (
+              <div className="space-y-4">
+                {/* Snag Counts Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Total Snags Logged</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">{snaggingReport.snags_total_count} items</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Resolved &amp; Rectified</span>
+                    <span className="font-bold text-[#0A6346] text-sm">{snaggingReport.snags_resolved_count} items</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Critical Defects</span>
+                    <span className="font-bold text-[#C03A2B] text-sm">{snaggingReport.critical_snags_count} critical</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">RERA Defect Liability</span>
+                    <span className="font-bold text-[#0E7A55] text-sm">
+                      {snaggingReport.rera_defect_liability_active ? 'Active (5-Year Statutory)' : 'Expired'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Snag Items List */}
+                <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+                  <h5 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Itemized Defect Log</h5>
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {snaggingReport.snags_data && snaggingReport.snags_data.length > 0 ? (
+                      snaggingReport.snags_data.map((snag) => (
+                        <div key={snag.id} className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-start justify-between gap-3 text-xs">
+                          <div className="space-y-1">
+                            <div className="flex items-center space-x-2">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                                  snag.severity === 'critical'
+                                    ? 'bg-[#FBE9E6] text-[#C03A2B] border border-[#E7BDB7]'
+                                    : snag.severity === 'major'
+                                    ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                                    : 'bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]'
+                                }`}
+                              >
+                                {snag.severity}
+                              </span>
+                              <strong className="text-[#1D1F1E]">{snag.title}</strong>
+                            </div>
+                            <span className="text-[11px] text-[#5C615D] block">
+                              Location: {snag.location} · Category: {snag.category}
+                            </span>
+                            {snag.contractor_response && (
+                              <p className="text-[11px] italic text-[#4A4F4C]">
+                                Developer Response: {snag.contractor_response}
+                              </p>
+                            )}
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 ${
+                              snag.status === 'verified_resolved'
+                                ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                                : 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                            }`}
+                          >
+                            {humanize(snag.status)}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-4 text-center text-[#5C615D] text-xs">No defect items recorded.</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sign-off Status */}
+                <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5C615D]">Contractor Sign-off:</span>
+                    <span className={`font-semibold ${snaggingReport.contractor_signoff ? 'text-[#0A6346]' : 'text-[#8A5200]'}`}>
+                      {snaggingReport.contractor_signoff ? 'Signed & Confirmed' : 'Pending'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5C615D]">Buyer Final Sign-off:</span>
+                    <span className={`font-semibold ${snaggingReport.buyer_signoff ? 'text-[#0A6346]' : 'text-[#8A5200]'}`}>
+                      {snaggingReport.buyer_signoff ? 'Signed & Confirmed' : 'Pending'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Statutory Honesty Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{snaggingReport.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -3981,6 +4512,116 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{tenancyRecord.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S62: Municipal Property Tax Assessment & Form 15CA/CB Filing Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Receipt className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Municipal Property Tax &amp; Form 15CA/CB Filing Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S62 Statutory Compliance
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  BBMP/BMC SAS municipal assessment tracking, challan verification, and Chartered Accountant Form 15CB certification dossiers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {municipalTax ? humanize(municipalTax.payment_status) : 'Pending'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="update-tax-assessment-btn"
+                  disabled={updatingTax || municipalTaxLoading}
+                  onClick={handleUpdateTaxAssessment}
+                  className="py-2 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${updatingTax ? 'animate-spin' : ''}`} />
+                  <span>Update Assessment</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="certify-ca-15cb-btn"
+                  disabled={certifyingTax || municipalTaxLoading}
+                  onClick={handleCertifyCA15CB}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${certifyingTax ? 'animate-spin' : ''}`} />
+                  <span>{certifyingTax ? 'Certifying…' : 'Certify Form 15CB with CA'}</span>
+                </button>
+              </div>
+            </div>
+
+            {municipalTaxLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading municipal property tax records…</div>
+            )}
+
+            {municipalTaxError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {municipalTaxError}
+              </div>
+            )}
+
+            {municipalTax && (
+              <div className="space-y-4">
+                {/* Tax Metrics Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Tax Authority</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">{humanize(municipalTax.tax_authority)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Assessment Year</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">{municipalTax.assessment_year}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Annual Tax Due</span>
+                    <span className="font-bold text-[#0A6346] text-sm">{formatMoney(municipalTax.annual_tax_due, municipalTax.currency)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Challan Reference</span>
+                    <span className="font-mono text-xs text-[#1D1F1E]">{municipalTax.challan_reference_no || 'Pending Generation'}</span>
+                  </div>
+                </div>
+
+                {/* CA Form 15CB Certification Details */}
+                <div className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">CA Form 15CB Status</span>
+                    <div className="flex items-center space-x-2 mt-0.5">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                        {humanize(municipalTax.ca_form_15cb_status)}
+                      </span>
+                      <span className="text-[11px] text-[#5C615D]">
+                        CA Membership: {municipalTax.ca_membership_no || 'ICAI-Empanelled'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Filing Dossier</span>
+                    <a
+                      href={municipalTax.dossier_url || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-[#0E7A55] font-semibold hover:underline inline-flex items-center space-x-1"
+                    >
+                      <span>Download Tax Challan Pack</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Statutory Honesty Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{municipalTax.disclaimer}</p>
                 </div>
               </div>
             )}

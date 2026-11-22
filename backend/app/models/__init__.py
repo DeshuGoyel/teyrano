@@ -249,6 +249,12 @@ __all__ = [
     "CurrencyForwardRateLockRecord",
     # Digital Tenancy Registration Desk (S59)
     "DigitalTenancyRegistrationRecord",
+    # Cross-Border Mortgage Eligibility Desk (S60)
+    "MortgagePreApprovalRecord",
+    # Handover Snagging Audit Desk (S61)
+    "HandoverSnaggingReport",
+    # Municipal Property Tax & Form 15CA/CB Filing Desk (S62)
+    "MunicipalTaxFilingRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -264,5 +270,8 @@ from app.models.utility_billing import PropertyUtilityAccountRecord, UtilityBill
 from app.models.title_anomaly import TitleEncumbranceAnomalyReport
 from app.models.currency_hedging import CurrencyForwardRateLockRecord
 from app.models.tenancy_registration import DigitalTenancyRegistrationRecord
+from app.models.mortgage_preapproval import MortgagePreApprovalRecord
+from app.models.handover_snagging import HandoverSnaggingReport
+from app.models.municipal_tax import MunicipalTaxFilingRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

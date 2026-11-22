@@ -51,6 +51,9 @@ from app.api.v1 import (
     title_anomaly,
     currency_hedging,
     tenancy_registration,
+    mortgage_preapproval,
+    handover_snagging,
+    municipal_tax,
 )
 
 api_router = APIRouter()
@@ -138,6 +141,12 @@ api_router.include_router(title_anomaly.router)
 api_router.include_router(currency_hedging.router)
 # Digital Tenant Onboarding & Municipal Tenancy Registration (S59)
 api_router.include_router(tenancy_registration.router)
+# Cross-Border Mortgage Eligibility & Bank Underwriting Pre-Approval Desk (S60)
+api_router.include_router(mortgage_preapproval.router)
+# Handover Snagging Audit & Builder Defect Liability Manager (S61)
+api_router.include_router(handover_snagging.router)
+# Municipal Property Tax & Form 15CA/CB Filing Dossier (S62)
+api_router.include_router(municipal_tax.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)
