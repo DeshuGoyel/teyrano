@@ -13337,6 +13337,155 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/passport": {
+      "get": {
+        "tags": [
+          "Digital Property Passport & Master Dossier"
+        ],
+        "summary": "Get Property Passport",
+        "description": "Retrieve the digital property passport and sealed audit dossier for a deal room.",
+        "operationId": "get_property_passport_api_v1_deals_rooms__deal_room_id__passport_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyPassportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/passport/generate": {
+      "post": {
+        "tags": [
+          "Digital Property Passport & Master Dossier"
+        ],
+        "summary": "Create Or Seal Property Passport",
+        "description": "Generate or re-seal the tamper-evident cryptographic property passport.",
+        "operationId": "create_or_seal_property_passport_api_v1_deals_rooms__deal_room_id__passport_generate_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyPassportGenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyPassportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passport/verify/{passport_number}": {
+      "get": {
+        "tags": [
+          "Digital Property Passport & Master Dossier"
+        ],
+        "summary": "Verify Passport",
+        "description": "Public verification endpoint to authenticate a property passport by its number or SHA256 checksum.",
+        "operationId": "verify_passport_api_v1_passport_verify__passport_number__get",
+        "parameters": [
+          {
+            "name": "passport_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Passport Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyPassportVerificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -28283,6 +28432,44 @@
         ],
         "title": "OfferStatus"
       },
+      "PassportDossierItem": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "item_title": {
+            "type": "string",
+            "title": "Item Title"
+          },
+          "reference_id": {
+            "type": "string",
+            "title": "Reference Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "verification_source": {
+            "type": "string",
+            "title": "Verification Source"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "item_title",
+          "reference_id",
+          "status",
+          "verification_source",
+          "timestamp"
+        ],
+        "title": "PassportDossierItem"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -30904,6 +31091,353 @@
           "created_at"
         ],
         "title": "PropertyMediaResponse"
+      },
+      "PropertyPassportGenerateRequest": {
+        "properties": {
+          "jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jurisdiction",
+            "description": "Governing registry jurisdiction code",
+            "default": "AE_DIFC"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "PropertyPassportGenerateRequest"
+      },
+      "PropertyPassportResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "passport_number": {
+            "type": "string",
+            "title": "Passport Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "sha256_checksum": {
+            "type": "string",
+            "title": "Sha256 Checksum"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "sealed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sealed At"
+          },
+          "issued_to_name": {
+            "type": "string",
+            "title": "Issued To Name"
+          },
+          "issued_to_id": {
+            "type": "string",
+            "title": "Issued To Id"
+          },
+          "title_deed_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Deed Ref"
+          },
+          "verification_score": {
+            "type": "integer",
+            "title": "Verification Score",
+            "default": 100
+          },
+          "closing_deed_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Deed Ref"
+          },
+          "estamp_certificate_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estamp Certificate No"
+          },
+          "possession_certificate_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possession Certificate No"
+          },
+          "rental_lease_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rental Lease Ref"
+          },
+          "tax_repatriation_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Repatriation Ref"
+          },
+          "will_registration_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Will Registration Ref"
+          },
+          "audit_events_count": {
+            "type": "integer",
+            "title": "Audit Events Count",
+            "default": 0
+          },
+          "custody_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custody Hash"
+          },
+          "statutory_seal": {
+            "type": "string",
+            "title": "Statutory Seal"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "dossier_items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportDossierItem"
+            },
+            "type": "array",
+            "title": "Dossier Items",
+            "default": []
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano Property Passport is an immutable cryptographic transaction ledger record. It consolidates recorded deal room artifacts, digital signatures, and audit trails. Official statutory property registration remains vested with the government land department or sub-registrar in the governing jurisdiction."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "passport_number",
+          "status",
+          "jurisdiction",
+          "sha256_checksum",
+          "generated_at",
+          "issued_to_name",
+          "issued_to_id",
+          "statutory_seal",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PropertyPassportResponse"
+      },
+      "PropertyPassportVerificationResponse": {
+        "properties": {
+          "is_valid": {
+            "type": "boolean",
+            "title": "Is Valid"
+          },
+          "passport_number": {
+            "type": "string",
+            "title": "Passport Number"
+          },
+          "sha256_checksum": {
+            "type": "string",
+            "title": "Sha256 Checksum"
+          },
+          "issued_to_name": {
+            "type": "string",
+            "title": "Issued To Name"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "property_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Title"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sealed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sealed At"
+          },
+          "dossier_items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportDossierItem"
+            },
+            "type": "array",
+            "title": "Dossier Items",
+            "default": []
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Verified At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano Property Passport is an immutable cryptographic transaction ledger record. It consolidates recorded deal room artifacts, digital signatures, and audit trails. Official statutory property registration remains vested with the government land department or sub-registrar in the governing jurisdiction."
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_valid",
+          "passport_number",
+          "sha256_checksum",
+          "issued_to_name",
+          "property_id",
+          "jurisdiction",
+          "status",
+          "verified_at"
+        ],
+        "title": "PropertyPassportVerificationResponse"
       },
       "PropertyPhotoUploadResponse": {
         "properties": {

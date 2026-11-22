@@ -42,6 +42,7 @@ from app.api.v1 import (
     asset_management,
     repatriation,
     succession,
+    passport,
 )
 
 api_router = APIRouter()
@@ -113,6 +114,8 @@ api_router.include_router(asset_management.router)
 api_router.include_router(repatriation.router)
 # Cross-Border Estate Succession & Will Registration Desk (S49)
 api_router.include_router(succession.router)
+# Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
+api_router.include_router(passport.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

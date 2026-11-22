@@ -1294,6 +1294,73 @@ export interface EstateSuccessionUpdateRequest {
   notes?: string;
 }
 
+// -----------------------------
+// Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
+// -----------------------------
+
+export interface PassportDossierItem {
+  category: string;
+  item_title: string;
+  reference_id: string;
+  status: string;
+  verification_source: string;
+  timestamp: string;
+}
+
+export interface PropertyPassportRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  passport_number: string;
+  status: 'draft' | 'sealed' | 'archived' | string;
+  jurisdiction: string;
+  sha256_checksum: string;
+  generated_at: string;
+  issued_to_name: string;
+  issued_to_id: string;
+
+  title_deed_ref?: string | null;
+  verification_score: number;
+  closing_deed_ref?: string | null;
+  estamp_certificate_no?: string | null;
+  possession_certificate_no?: string | null;
+  rental_lease_ref?: string | null;
+  tax_repatriation_ref?: string | null;
+  will_registration_ref?: string | null;
+  audit_events_count: number;
+  custody_hash?: string | null;
+
+  statutory_seal: string;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+
+  dossier_items: PassportDossierItem[];
+  statutory_disclaimer: string;
+}
+
+export interface PropertyPassportGenerateRequest {
+  jurisdiction?: string;
+  notes?: string;
+}
+
+export interface PropertyPassportVerificationResponse {
+  is_valid: boolean;
+  passport_number: string;
+  sha256_checksum: string;
+  issued_to_name: string;
+  property_id: string;
+  property_title?: string | null;
+  city?: string | null;
+  country_code?: string | null;
+  jurisdiction: string;
+  status: string;
+  dossier_items: PassportDossierItem[];
+  verified_at: string;
+  statutory_disclaimer: string;
+}
+
+
 
 
 

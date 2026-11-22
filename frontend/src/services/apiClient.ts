@@ -84,6 +84,9 @@ import {
   CapitalGainsComputeResponse,
   EstateSuccessionRecord,
   EstateSuccessionUpdateRequest,
+  PropertyPassportRecord,
+  PropertyPassportGenerateRequest,
+  PropertyPassportVerificationResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1112,6 +1115,30 @@ class ApiClient {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
+  }
+
+  /**
+   * Slice S50: Retrieve cross-border digital property passport and master dossier.
+   */
+  async getPropertyPassport(dealRoomId: string): Promise<PropertyPassportRecord> {
+    return await this.request<PropertyPassportRecord>(`/deals/rooms/${dealRoomId}/passport`);
+  }
+
+  /**
+   * Slice S50: Seal or re-seal the tamper-evident digital property passport.
+   */
+  async generatePropertyPassport(dealRoomId: string, payload: PropertyPassportGenerateRequest): Promise<PropertyPassportRecord> {
+    return await this.request<PropertyPassportRecord>(`/deals/rooms/${dealRoomId}/passport/generate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S50: Public verification lookup of a property passport by number or SHA-256 seal.
+   */
+  async verifyPropertyPassport(passportNumber: string): Promise<PropertyPassportVerificationResponse> {
+    return await this.request<PropertyPassportVerificationResponse>(`/passport/verify/${encodeURIComponent(passportNumber)}`);
   }
 
   // Public catalogue — each search result embeds a property brief

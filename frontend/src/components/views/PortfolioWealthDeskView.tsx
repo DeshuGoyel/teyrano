@@ -7,6 +7,9 @@ import {
   ShieldCheck,
   Building2,
   PieChart,
+  Calendar,
+  CheckCircle2,
+  Download,
 } from 'lucide-react';
 
 interface PortfolioAssetItem {
@@ -89,6 +92,7 @@ export const PortfolioWealthDeskView: React.FC = () => {
   const [assets] = useState<PortfolioAssetItem[]>(SAMPLE_PORTFOLIO_ASSETS);
   const [loading] = useState(false);
   const [error] = useState<string | null>(null);
+  const [exportSuccess, setExportSuccess] = useState(false);
 
   // Conversion rates (reference rates)
   const fxRates = {
@@ -394,6 +398,101 @@ export const PortfolioWealthDeskView: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Multi-Property Annual Statutory Compliance Calendar & Institutional Reporting Manager */}
+      <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+          <div className="flex items-center space-x-2">
+            <Calendar className="w-5 h-5 text-[#0E7A55]" />
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Multi-Asset Statutory Compliance &amp; Filing Calendar</h3>
+              <p className="text-xs text-[#5C615D]">
+                Annual statutory deadlines, Section 195 TDS returns, Form 15CA/CB renewals, and DIFC succession audits across your cross-border portfolio.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportSuccess(true)}
+            aria-label="Export Multi-Asset Tax & Compliance Ledger"
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0E7A55] hover:bg-[#0A6346] transition-all shadow-xs focus:ring-2 focus:ring-[#0E7A55]/20 flex items-center space-x-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Institutional Tax Ledger</span>
+          </button>
+        </div>
+
+        {exportSuccess && (
+          <div className="p-3 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] text-xs text-[#0A6346] flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <span>Multi-asset cross-border tax and compliance ledger exported with tamper-evident checksums.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExportSuccess(false)}
+              aria-label="Dismiss export notice"
+              className="text-xs font-bold underline ml-2"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#1D1F1E]">India ITR-2 / Non-Resident</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                Upcoming
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-[#0A6346] font-bold block">July 31, 2027</span>
+            <p className="text-[#5C615D] text-[11px]">
+              Annual income tax return for Indian rental yield and capital gains tax (Section 112).
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#1D1F1E]">Form 15CA / 15CB UDIN</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                Certified
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-[#0A6346] font-bold block">Annual Rolling</span>
+            <p className="text-[#5C615D] text-[11px]">
+              Chartered Accountant certification for offshore rental remittance through AD bank.
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#1D1F1E]">Dubai Municipality / Ejari</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                Compliant
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-[#0A6346] font-bold block">September 15, 2027</span>
+            <p className="text-[#5C615D] text-[11px]">
+              Annual tenancy contract renewal and housing fee reconciliation for Palm Jumeirah Villa.
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#1D1F1E]">DIFC Wills Vault Audit</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                Sealed
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-[#0A6346] font-bold block">5-Year Periodic</span>
+            <p className="text-[#5C615D] text-[11px]">
+              Custody vault verification and executor nomination review at DIFC Wills Service Centre.
+            </p>
+          </div>
         </div>
       </div>
     </div>

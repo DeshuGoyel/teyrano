@@ -229,6 +229,8 @@ __all__ = [
     "RepatriationDeskRecord",
     # Estate Succession & Will Registration Desk (S49)
     "EstateSuccessionRecord",
+    # Digital Property Passport & Master Transaction Dossier (S50)
+    "PropertyPassportRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -236,5 +238,6 @@ from app.models.possession_handover import PossessionHandover, PossessionSnagIte
 from app.models.asset_management import RentalAssetRecord
 from app.models.repatriation import RepatriationDeskRecord
 from app.models.succession import EstateSuccessionRecord
+from app.models.passport import PropertyPassportRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

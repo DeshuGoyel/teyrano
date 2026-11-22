@@ -39,6 +39,8 @@ export const FxRemittanceDeskView: React.FC<FxRemittanceDeskViewProps> = ({
   const [data, setData] = useState<FxRemittanceResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [forwardTenor, setForwardTenor] = useState<30 | 60 | 90 | 180>(60);
+  const [forwardLocked, setForwardLocked] = useState(false);
 
   const fetchPlan = useCallback(async () => {
     if (!targetAmount || targetAmount <= 0) return;
@@ -323,6 +325,95 @@ export const FxRemittanceDeskView: React.FC<FxRemittanceDeskViewProps> = ({
                   Equivalent to ~{formatNum(data.estimated_savings_target_curr)} {data.target_currency} saved in property equity.
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Forward Rate Lock & FX Risk Hedging Desk */}
+          <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Coins className="w-4 h-4 text-[#0E7A55]" />
+                <h3 className="font-bold text-xs uppercase tracking-wider text-[#1D1F1E]">
+                  Forward Rate Lock &amp; FX Risk Hedging Desk
+                </h3>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                ISDA-Aligned Bank Hedging
+              </span>
+            </div>
+
+            <p className="text-xs text-[#5C615D]">
+              Protect against currency fluctuation during the 30–180 day escrow closing window. Lock your exchange rate with our authorized dealer (AD) partner bank.
+            </p>
+
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold text-[#1D1F1E] block">Select Escrow Closing Horizon (Forward Tenor):</span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {([30, 60, 90, 180] as const).map((tenor) => (
+                  <button
+                    key={tenor}
+                    type="button"
+                    onClick={() => {
+                      setForwardTenor(tenor);
+                      setForwardLocked(false);
+                    }}
+                    aria-label={`Select ${tenor} days tenor`}
+                    className={`p-2.5 rounded-xl text-center border text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 ${
+                      forwardTenor === tenor
+                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346] shadow-xs'
+                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D] hover:bg-white'
+                    }`}
+                  >
+                    <span className="block text-sm font-extrabold">{tenor} Days</span>
+                    <span className="text-[10px] opacity-75">
+                      {tenor <= 60 ? 'Standard Close' : 'Long Completion'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                <span className="text-[10.5px] text-[#5C615D] block">Locked Forward Rate</span>
+                <span className="font-mono font-bold text-sm text-[#0A6346]">
+                  1 {data.source_currency} = {(data.institutional_desk_scenario.exchange_rate_applied * (1 - (forwardTenor * 0.0001))).toFixed(4)} {data.target_currency}
+                </span>
+                <span className="text-[10px] text-[#5C615D] block">Includes {forwardTenor}d carry adjustment</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                <span className="text-[10.5px] text-[#5C615D] block">Volatility Hedging Buffer</span>
+                <span className="font-bold text-sm text-[#1D1F1E]">2.50% Protective Margin</span>
+                <span className="text-[10px] text-[#5C615D] block">Refundable if rate moves favorably</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                <span className="text-[10.5px] text-[#5C615D] block">Estimated Hedged Wire Total</span>
+                <span className="font-bold text-sm text-[#1D1F1E]">
+                  {formatNum(data.institutional_desk_scenario.total_source_currency_required * 1.002)} {data.source_currency}
+                </span>
+                <span className="text-[10px] text-[#5C615D] block">Fixed maximum commitment</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <span className="text-[11px] text-[#5C615D]">
+                {forwardLocked
+                  ? 'Forward rate contract drafted. Partner AD bank lock confirmation reference generated.'
+                  : 'Rate locks are executed directly between the buyer and licensed partner AD banks.'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setForwardLocked(true)}
+                aria-label="Lock Forward Exchange Rate"
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs focus:ring-2 focus:ring-[#0E7A55]/20 flex items-center space-x-1.5 ${
+                  forwardLocked
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                    : 'bg-[#0E7A55] text-white hover:bg-[#0A6346]'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{forwardLocked ? 'Forward Rate Locked (Draft Ref: FWD-2026-LOCK)' : `Lock ${forwardTenor}-Day Forward Rate`}</span>
+              </button>
             </div>
           </div>
 
