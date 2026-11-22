@@ -14082,6 +14082,440 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/title-anomaly-report": {
+      "get": {
+        "tags": [
+          "Title Encumbrance Anomaly Detector"
+        ],
+        "summary": "Get Title Anomaly Report",
+        "description": "Retrieve or initialize the 13-year title encumbrance anomaly report.",
+        "operationId": "get_title_anomaly_report_api_v1_deals_rooms__deal_room_id__title_anomaly_report_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleEncumbranceReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/title-anomaly-report/scan": {
+      "post": {
+        "tags": [
+          "Title Encumbrance Anomaly Detector"
+        ],
+        "summary": "Trigger Title Anomaly Scan",
+        "description": "Trigger an on-demand OCR clause scan across title and Sub-Registrar EC records.",
+        "operationId": "trigger_title_anomaly_scan_api_v1_deals_rooms__deal_room_id__title_anomaly_report_scan_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerTitleAnomalyScanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleEncumbranceReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/currency-hedging": {
+      "get": {
+        "tags": [
+          "Currency Hedging & Forward Rate Lock"
+        ],
+        "summary": "Get Currency Hedging Record",
+        "description": "Retrieve or initialize indicative forward rate lock record.",
+        "operationId": "get_currency_hedging_record_api_v1_deals_rooms__deal_room_id__currency_hedging_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyForwardRateLockResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/currency-hedging/quote": {
+      "post": {
+        "tags": [
+          "Currency Hedging & Forward Rate Lock"
+        ],
+        "summary": "Calculate Currency Hedge Quote",
+        "description": "Simulate forward FX curve quotes across custom tenors (30d/60d/90d/180d).",
+        "operationId": "calculate_currency_hedge_quote_api_v1_deals_rooms__deal_room_id__currency_hedging_quote_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateForwardRateLockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyForwardRateLockResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/currency-hedging/lock": {
+      "patch": {
+        "tags": [
+          "Currency Hedging & Forward Rate Lock"
+        ],
+        "summary": "Update Currency Forward Lock",
+        "description": "Lock indicative forward rate with authorized AD-Cat-I banking partner.",
+        "operationId": "update_currency_forward_lock_api_v1_deals_rooms__deal_room_id__currency_hedging_lock_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateForwardRateLockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyForwardRateLockResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tenancy-registration": {
+      "get": {
+        "tags": [
+          "Digital Tenancy Registration"
+        ],
+        "summary": "Get Tenancy Registration",
+        "description": "Retrieve or initialize post-closing digital tenancy registration record.",
+        "operationId": "get_tenancy_registration_api_v1_deals_rooms__deal_room_id__tenancy_registration_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigitalTenancyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tenancy-registration/create": {
+      "post": {
+        "tags": [
+          "Digital Tenancy Registration"
+        ],
+        "summary": "Create Or Update Tenancy",
+        "description": "Create or update digital lease agreement and tenant KYC parameters.",
+        "operationId": "create_or_update_tenancy_api_v1_deals_rooms__deal_room_id__tenancy_registration_create_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenancyRegistrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigitalTenancyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tenancy-registration/status": {
+      "patch": {
+        "tags": [
+          "Digital Tenancy Registration"
+        ],
+        "summary": "Update Tenancy Status",
+        "description": "Update registration status (e.g. submitted_to_portal, ejari_certificate_issued).",
+        "operationId": "update_tenancy_status_api_v1_deals_rooms__deal_room_id__tenancy_registration_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenancyStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigitalTenancyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -21364,6 +21798,78 @@
         ],
         "title": "CounterOfferCreate"
       },
+      "CreateForwardRateLockRequest": {
+        "properties": {
+          "base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Currency",
+            "default": "AED"
+          },
+          "target_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Currency",
+            "default": "INR"
+          },
+          "hedged_amount_base": {
+            "type": "number",
+            "title": "Hedged Amount Base"
+          },
+          "tenor_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenor Days",
+            "default": 60
+          },
+          "ad_bank_partner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Bank Partner",
+            "default": "Standard Chartered / Emirates NBD AD-Cat-I"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hedged_amount_base"
+        ],
+        "title": "CreateForwardRateLockRequest"
+      },
       "CreateSnagItemRequest": {
         "properties": {
           "title": {
@@ -21405,6 +21911,89 @@
           "title"
         ],
         "title": "CreateSnagItemRequest"
+      },
+      "CreateTenancyRegistrationRequest": {
+        "properties": {
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "tenant_national_id_or_passport": {
+            "type": "string",
+            "title": "Tenant National Id Or Passport"
+          },
+          "tenant_email": {
+            "type": "string",
+            "title": "Tenant Email"
+          },
+          "tenant_phone": {
+            "type": "string",
+            "title": "Tenant Phone"
+          },
+          "lease_start_date": {
+            "type": "string",
+            "title": "Lease Start Date"
+          },
+          "lease_end_date": {
+            "type": "string",
+            "title": "Lease End Date"
+          },
+          "annual_rent_amount": {
+            "type": "number",
+            "title": "Annual Rent Amount"
+          },
+          "security_deposit_amount": {
+            "type": "number",
+            "title": "Security Deposit Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "default": "AED"
+          },
+          "ejari_or_municipal_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ejari Or Municipal System",
+            "default": "DUBAI_REST_E_EJARI"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_name",
+          "tenant_national_id_or_passport",
+          "tenant_email",
+          "tenant_phone",
+          "lease_start_date",
+          "lease_end_date",
+          "annual_rent_amount",
+          "security_deposit_amount"
+        ],
+        "title": "CreateTenancyRegistrationRequest"
       },
       "CreateUtilityAccountRequest": {
         "properties": {
@@ -21451,6 +22040,134 @@
           "account_consumer_number"
         ],
         "title": "CreateUtilityAccountRequest"
+      },
+      "CurrencyForwardRateLockResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "ad_bank_partner": {
+            "type": "string",
+            "title": "Ad Bank Partner"
+          },
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency"
+          },
+          "target_currency": {
+            "type": "string",
+            "title": "Target Currency"
+          },
+          "spot_fx_rate": {
+            "type": "number",
+            "title": "Spot Fx Rate"
+          },
+          "forward_fx_rate": {
+            "type": "number",
+            "title": "Forward Fx Rate"
+          },
+          "hedged_amount_base": {
+            "type": "number",
+            "title": "Hedged Amount Base"
+          },
+          "target_payout_amount": {
+            "type": "number",
+            "title": "Target Payout Amount"
+          },
+          "tenor_days": {
+            "type": "integer",
+            "title": "Tenor Days"
+          },
+          "margin_bps": {
+            "type": "number",
+            "title": "Margin Bps"
+          },
+          "expiry_date": {
+            "type": "string",
+            "title": "Expiry Date"
+          },
+          "lock_status": {
+            "type": "string",
+            "title": "Lock Status"
+          },
+          "mandate_ref": {
+            "type": "string",
+            "title": "Mandate Ref"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "locked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano is a technology platform and NOT a licensed foreign exchange dealer, broker, or financial custodian. Indicative rates, forward curve margins, and rate lock quotes are provided in collaboration with licensed Authorised Dealer Category-I (AD-Cat-I) banking partners. Binding foreign exchange contracts are executed strictly between the transacting party and the designated AD-Cat-I banking partner."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "user_id",
+          "ad_bank_partner",
+          "base_currency",
+          "target_currency",
+          "spot_fx_rate",
+          "forward_fx_rate",
+          "hedged_amount_base",
+          "target_payout_amount",
+          "tenor_days",
+          "margin_bps",
+          "expiry_date",
+          "lock_status",
+          "mandate_ref",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurrencyForwardRateLockResponse"
       },
       "DTAAReliefResponse": {
         "properties": {
@@ -22885,6 +23602,156 @@
           "currency"
         ],
         "title": "Details"
+      },
+      "DigitalTenancyResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "landlord_user_id": {
+            "type": "string",
+            "title": "Landlord User Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "tenant_national_id_or_passport": {
+            "type": "string",
+            "title": "Tenant National Id Or Passport"
+          },
+          "tenant_email": {
+            "type": "string",
+            "title": "Tenant Email"
+          },
+          "tenant_phone": {
+            "type": "string",
+            "title": "Tenant Phone"
+          },
+          "lease_start_date": {
+            "type": "string",
+            "title": "Lease Start Date"
+          },
+          "lease_end_date": {
+            "type": "string",
+            "title": "Lease End Date"
+          },
+          "annual_rent_amount": {
+            "type": "number",
+            "title": "Annual Rent Amount"
+          },
+          "security_deposit_amount": {
+            "type": "number",
+            "title": "Security Deposit Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "ejari_or_municipal_system": {
+            "type": "string",
+            "title": "Ejari Or Municipal System"
+          },
+          "municipal_contract_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipal Contract Number"
+          },
+          "registration_status": {
+            "type": "string",
+            "title": "Registration Status"
+          },
+          "deposit_custody_status": {
+            "type": "string",
+            "title": "Deposit Custody Status"
+          },
+          "certificate_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Ref"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "registered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano provides digital contract scaffolding and municipal filing preparation. Statutory tenancy registration remains governed by local municipal registries (e.g., Dubai Land Department e-Ejari, Karnataka BBMP / Seva Sindhu, Maharashtra IGR). Security deposit escrow is held through licensed deposit custodians."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "landlord_user_id",
+          "tenant_name",
+          "tenant_national_id_or_passport",
+          "tenant_email",
+          "tenant_phone",
+          "lease_start_date",
+          "lease_end_date",
+          "annual_rent_amount",
+          "security_deposit_amount",
+          "currency",
+          "ejari_or_municipal_system",
+          "registration_status",
+          "deposit_custody_status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DigitalTenancyResponse"
       },
       "DocumentResponse": {
         "properties": {
@@ -38161,6 +39028,65 @@
         ],
         "title": "TaxRuleStatusIn"
       },
+      "TitleAnomalyFinding": {
+        "properties": {
+          "entry_number": {
+            "type": "integer",
+            "title": "Entry Number"
+          },
+          "entry_date": {
+            "type": "string",
+            "title": "Entry Date"
+          },
+          "document_ref": {
+            "type": "string",
+            "title": "Document Ref"
+          },
+          "nature_of_encumbrance": {
+            "type": "string",
+            "title": "Nature Of Encumbrance"
+          },
+          "claimant_or_lender": {
+            "type": "string",
+            "title": "Claimant Or Lender"
+          },
+          "amount_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Inr"
+          },
+          "satisfaction_status": {
+            "type": "string",
+            "title": "Satisfaction Status"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "clause_snippet": {
+            "type": "string",
+            "title": "Clause Snippet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_number",
+          "entry_date",
+          "document_ref",
+          "nature_of_encumbrance",
+          "claimant_or_lender",
+          "satisfaction_status",
+          "severity",
+          "clause_snippet"
+        ],
+        "title": "TitleAnomalyFinding"
+      },
       "TitleChainNode": {
         "properties": {
           "node_id": {
@@ -38336,6 +39262,112 @@
         ],
         "title": "TitleChainResponse"
       },
+      "TitleEncumbranceReportResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "document_reference": {
+            "type": "string",
+            "title": "Document Reference"
+          },
+          "ec_form_type": {
+            "type": "string",
+            "title": "Ec Form Type"
+          },
+          "search_period_years": {
+            "type": "integer",
+            "title": "Search Period Years"
+          },
+          "total_entries_scanned": {
+            "type": "integer",
+            "title": "Total Entries Scanned"
+          },
+          "anomalies_detected_count": {
+            "type": "integer",
+            "title": "Anomalies Detected Count"
+          },
+          "risk_score": {
+            "type": "number",
+            "title": "Risk Score"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/TitleAnomalyFinding"
+            },
+            "type": "array",
+            "title": "Findings",
+            "default": []
+          },
+          "scanned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanned At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano provides algorithmic OCR clause extraction and encumbrance anomaly detection for convenience. This automated screening does not constitute legal title clearance, encumbrance guarantee, or statutory advocate search report. Formal title confirmation requires verification with the local Sub-Registrar or Land Department."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "document_reference",
+          "ec_form_type",
+          "search_period_years",
+          "total_entries_scanned",
+          "anomalies_detected_count",
+          "risk_score",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TitleEncumbranceReportResponse"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -38392,6 +39424,59 @@
         ],
         "title": "TopUpRequest"
       },
+      "TriggerTitleAnomalyScanRequest": {
+        "properties": {
+          "document_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Reference",
+            "default": "EC-FORM15-KA-BLR-2026-99120"
+          },
+          "ec_form_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ec Form Type",
+            "default": "EC_FORM_15"
+          },
+          "search_period_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Period Years",
+            "default": 13
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "TriggerTitleAnomalyScanRequest"
+      },
       "UnplacedMarket": {
         "properties": {
           "city": {
@@ -38421,6 +39506,41 @@
         ],
         "title": "UnplacedMarket",
         "description": "A market the ledger has homes in, but for which no centroid is curated.\n\nReported rather than guessed: an unplaced market is counted in the totals and named,\nbut gets no invented coordinate."
+      },
+      "UpdateForwardRateLockRequest": {
+        "properties": {
+          "lock_status": {
+            "type": "string",
+            "title": "Lock Status"
+          },
+          "mandate_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandate Ref"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lock_status"
+        ],
+        "title": "UpdateForwardRateLockRequest"
       },
       "UpdateMilestoneRequest": {
         "properties": {
@@ -38486,6 +39606,67 @@
           "status"
         ],
         "title": "UpdateSnagStatusRequest"
+      },
+      "UpdateTenancyStatusRequest": {
+        "properties": {
+          "registration_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Status"
+          },
+          "deposit_custody_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Custody Status"
+          },
+          "municipal_contract_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipal Contract Number"
+          },
+          "certificate_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Ref"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "UpdateTenancyStatusRequest"
       },
       "UsageStatsResponse": {
         "properties": {

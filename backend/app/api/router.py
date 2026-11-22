@@ -48,6 +48,9 @@ from app.api.v1 import (
     escrow_split,
     poa_video_kyc,
     utility_billing,
+    title_anomaly,
+    currency_hedging,
+    tenancy_registration,
 )
 
 api_router = APIRouter()
@@ -129,6 +132,12 @@ api_router.include_router(escrow_split.router)
 api_router.include_router(poa_video_kyc.router)
 # Post-Possession NRI Utility & Municipality Tax Auto-Debit Desk (S56)
 api_router.include_router(utility_billing.router)
+# AI-Assisted Sourced Title Encumbrance Anomaly Detector & OCR Clause Scanner (S57)
+api_router.include_router(title_anomaly.router)
+# Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk (S58)
+api_router.include_router(currency_hedging.router)
+# Digital Tenant Onboarding & Municipal Tenancy Registration (S59)
+api_router.include_router(tenancy_registration.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

@@ -243,6 +243,12 @@ __all__ = [
     # Post-Possession Utility & Municipality Tax Desk (S56)
     "PropertyUtilityAccountRecord",
     "UtilityBillItemRecord",
+    # AI Title Encumbrance Anomaly Detector (S57)
+    "TitleEncumbranceAnomalyReport",
+    # Currency Forward Rate Lock Advisory Desk (S58)
+    "CurrencyForwardRateLockRecord",
+    # Digital Tenancy Registration Desk (S59)
+    "DigitalTenancyRegistrationRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -255,5 +261,8 @@ from app.models.dtaa import DTAAReliefRecord
 from app.models.escrow_split import EscrowMilestoneSplitRecord, EscrowDisbursalItem
 from app.models.poa_video_kyc import PoAVideoKYCRecord
 from app.models.utility_billing import PropertyUtilityAccountRecord, UtilityBillItemRecord
+from app.models.title_anomaly import TitleEncumbranceAnomalyReport
+from app.models.currency_hedging import CurrencyForwardRateLockRecord
+from app.models.tenancy_registration import DigitalTenancyRegistrationRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

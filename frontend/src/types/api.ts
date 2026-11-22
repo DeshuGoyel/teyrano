@@ -1583,6 +1583,144 @@ export interface RecordBillPaymentRequest {
   notes?: string;
 }
 
+// -----------------------------
+// S57: AI-Assisted Sourced Title Encumbrance Anomaly Detector & OCR Clause Scanner
+// -----------------------------
+
+export interface TitleAnomalyFinding {
+  entry_number: number;
+  entry_date: string;
+  document_ref: string;
+  nature_of_encumbrance: string;
+  claimant_or_lender: string;
+  amount_inr?: number | null;
+  satisfaction_status: string;
+  severity: 'low' | 'medium' | 'high' | 'critical' | string;
+  clause_snippet: string;
+}
+
+export interface TitleEncumbranceReportResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  document_reference: string;
+  ec_form_type: string;
+  search_period_years: number;
+  total_entries_scanned: number;
+  anomalies_detected_count: number;
+  risk_score: number;
+  status: string;
+  findings: TitleAnomalyFinding[];
+  scanned_at?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface TriggerTitleAnomalyScanRequest {
+  document_reference?: string;
+  ec_form_type?: string;
+  search_period_years?: number;
+  notes?: string;
+}
+
+// -----------------------------
+// S58: Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk
+// -----------------------------
+
+export interface CurrencyForwardRateLockResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  user_id: string;
+  ad_bank_partner: string;
+  base_currency: string;
+  target_currency: string;
+  spot_fx_rate: number;
+  forward_fx_rate: number;
+  hedged_amount_base: number;
+  target_payout_amount: number;
+  tenor_days: number;
+  margin_bps: number;
+  expiry_date: string;
+  lock_status: 'indicative_quote' | 'rate_locked' | 'matured' | 'cancelled' | string;
+  mandate_ref: string;
+  notes?: string | null;
+  locked_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface CreateForwardRateLockRequest {
+  base_currency?: string;
+  target_currency?: string;
+  hedged_amount_base: number;
+  tenor_days?: number;
+  ad_bank_partner?: string;
+  notes?: string;
+}
+
+export interface UpdateForwardRateLockRequest {
+  lock_status: string;
+  mandate_ref?: string;
+  notes?: string;
+}
+
+// -----------------------------
+// S59: Digital Tenant Onboarding & Municipal Tenancy Registration Desk
+// -----------------------------
+
+export interface DigitalTenancyResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  landlord_user_id: string;
+  tenant_name: string;
+  tenant_national_id_or_passport: string;
+  tenant_email: string;
+  tenant_phone: string;
+  lease_start_date: string;
+  lease_end_date: string;
+  annual_rent_amount: number;
+  security_deposit_amount: number;
+  currency: string;
+  ejari_or_municipal_system: string;
+  municipal_contract_number?: string | null;
+  registration_status: 'draft_prepared' | 'signed_by_parties' | 'submitted_to_portal' | 'ejari_certificate_issued' | string;
+  deposit_custody_status: 'pending_deposit' | 'held_in_licensed_deposit_scheme' | 'released' | string;
+  certificate_ref?: string | null;
+  notes?: string | null;
+  registered_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface CreateTenancyRegistrationRequest {
+  tenant_name: string;
+  tenant_national_id_or_passport: string;
+  tenant_email: string;
+  tenant_phone: string;
+  lease_start_date: string;
+  lease_end_date: string;
+  annual_rent_amount: number;
+  security_deposit_amount: number;
+  currency?: string;
+  ejari_or_municipal_system?: string;
+  notes?: string;
+}
+
+export interface UpdateTenancyStatusRequest {
+  registration_status?: string;
+  deposit_custody_status?: string;
+  municipal_contract_number?: string;
+  certificate_ref?: string;
+  notes?: string;
+}
+
+
 
 
 

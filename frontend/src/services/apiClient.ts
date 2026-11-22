@@ -99,6 +99,14 @@ import {
   PropertyUtilityDeskResponse,
   CreateUtilityAccountRequest,
   RecordBillPaymentRequest,
+  TitleEncumbranceReportResponse,
+  TriggerTitleAnomalyScanRequest,
+  CurrencyForwardRateLockResponse,
+  CreateForwardRateLockRequest,
+  UpdateForwardRateLockRequest,
+  DigitalTenancyResponse,
+  CreateTenancyRegistrationRequest,
+  UpdateTenancyStatusRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1794,6 +1802,56 @@ class ApiClient {
 
   async updatePoAMilestone(workflowId: string, payload: UpdateMilestoneRequest): Promise<PoAWorkflow> {
     return await this.request<PoAWorkflow>(`/attestation/workflows/${encodeURIComponent(workflowId)}/milestones`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S57: AI-Assisted Sourced Title Encumbrance Anomaly Detector ---
+  async getTitleAnomalyReport(dealRoomId: string): Promise<TitleEncumbranceReportResponse> {
+    return await this.request<TitleEncumbranceReportResponse>(`/deals/rooms/${dealRoomId}/title-anomaly-report`);
+  }
+
+  async triggerTitleAnomalyScan(dealRoomId: string, payload: TriggerTitleAnomalyScanRequest): Promise<TitleEncumbranceReportResponse> {
+    return await this.request<TitleEncumbranceReportResponse>(`/deals/rooms/${dealRoomId}/title-anomaly-report/scan`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S58: Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk ---
+  async getCurrencyHedging(dealRoomId: string): Promise<CurrencyForwardRateLockResponse> {
+    return await this.request<CurrencyForwardRateLockResponse>(`/deals/rooms/${dealRoomId}/currency-hedging`);
+  }
+
+  async createOrRecalculateForwardRateLock(dealRoomId: string, payload: CreateForwardRateLockRequest): Promise<CurrencyForwardRateLockResponse> {
+    return await this.request<CurrencyForwardRateLockResponse>(`/deals/rooms/${dealRoomId}/currency-hedging/quote`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateForwardRateLockStatus(dealRoomId: string, payload: UpdateForwardRateLockRequest): Promise<CurrencyForwardRateLockResponse> {
+    return await this.request<CurrencyForwardRateLockResponse>(`/deals/rooms/${dealRoomId}/currency-hedging/lock`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S59: Digital Tenant Onboarding & Municipal Tenancy Registration Desk ---
+  async getTenancyRegistration(dealRoomId: string): Promise<DigitalTenancyResponse> {
+    return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration`);
+  }
+
+  async createOrUpdateTenancyRegistration(dealRoomId: string, payload: CreateTenancyRegistrationRequest): Promise<DigitalTenancyResponse> {
+    return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration/create`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateTenancyRegistrationStatus(dealRoomId: string, payload: UpdateTenancyStatusRequest): Promise<DigitalTenancyResponse> {
+    return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
