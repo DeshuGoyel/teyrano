@@ -1442,6 +1442,147 @@ export interface StatutoryChallanPackResponse {
   statutory_disclaimer: string;
 }
 
+// -----------------------------
+// Escrow Milestone Split & Partner Disbursals (S54)
+// -----------------------------
+
+export interface EscrowDisbursalItemResponse {
+  id: string;
+  split_record_id: string;
+  milestone_code: string;
+  milestone_name: string;
+  percentage: number;
+  amount_fc: number;
+  amount_local: number;
+  trigger_condition: string;
+  status: 'pending' | 'ready_for_release' | 'released' | 'on_hold' | string;
+  partner_transaction_ref?: string | null;
+  released_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EscrowMilestoneSplitResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  licensed_escrow_partner: string;
+  escrow_account_reference: string;
+  buyer_deposit_currency: string;
+  total_deposit_amount: number;
+  seller_proceeds_currency: string;
+  total_seller_proceeds: number;
+  tds_withholding_amount: number;
+  status: 'active' | 'disbursing' | 'completed' | 'disputed' | string;
+  notes?: string | null;
+  disbursal_items: EscrowDisbursalItemResponse[];
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface EscrowMilestoneUpdateRequest {
+  status?: string;
+  partner_transaction_ref?: string;
+  notes?: string;
+}
+
+// -----------------------------
+// Automated Digital PoA Video KYC & Notary Timestamping (S55)
+// -----------------------------
+
+export interface PoAVideoKYCResponse {
+  id: string;
+  attestation_workflow_id: string;
+  deal_room_id?: string | null;
+  user_id: string;
+  status: 'pending' | 'session_completed' | 'verified_by_notary' | 'rejected' | string;
+  session_reference: string;
+  liveliness_score: number;
+  id_face_match_confidence: number;
+  geo_hash: string;
+  video_checksum_sha256: string;
+  notary_accreditation_number?: string | null;
+  notary_timestamp?: string | null;
+  statutory_seal: string;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface PoAVideoKYCSubmitRequest {
+  geo_hash?: string;
+  video_checksum_sha256?: string;
+  notes?: string;
+}
+
+export interface PoANotaryTimestampRequest {
+  notary_accreditation_number: string;
+  notes?: string;
+}
+
+// -----------------------------
+// Post-Possession NRI Utility & Municipality Tax Desk (S56)
+// -----------------------------
+
+export interface UtilityBillItemResponse {
+  id: string;
+  account_id: string;
+  bill_period: string;
+  amount_local: number;
+  currency_local: string;
+  amount_converted?: number | null;
+  currency_converted?: string | null;
+  due_date: string;
+  status: 'unpaid' | 'scheduled' | 'paid' | 'overdue' | string;
+  payment_clearance_ref?: string | null;
+  paid_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PropertyUtilityAccountResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  utility_type: string;
+  provider_name: string;
+  account_consumer_number: string;
+  billing_cycle: string;
+  mandate_bank?: string | null;
+  mandate_status: string;
+  bills: UtilityBillItemResponse[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PropertyUtilityDeskResponse {
+  deal_room_id: string;
+  property_id: string;
+  accounts: PropertyUtilityAccountResponse[];
+  total_unpaid_local: number;
+  total_unpaid_converted: number;
+  currency_local: string;
+  currency_converted: string;
+  statutory_disclaimer: string;
+}
+
+export interface CreateUtilityAccountRequest {
+  utility_type: string;
+  provider_name: string;
+  account_consumer_number: string;
+  billing_cycle?: string;
+  mandate_bank?: string;
+}
+
+export interface RecordBillPaymentRequest {
+  payment_clearance_ref: string;
+  amount_paid?: number;
+  notes?: string;
+}
+
 
 
 

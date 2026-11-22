@@ -45,6 +45,8 @@ import {
   PropertyPassportRecord,
   DTAAReliefRecord,
   StatutoryChallanPackResponse,
+  EscrowMilestoneSplitResponse,
+  PropertyUtilityDeskResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -369,6 +371,18 @@ export const DealRoomView: React.FC = () => {
   const [challanLoading, setChallanLoading] = useState(false);
   const [showChallanModal, setShowChallanModal] = useState(false);
 
+  // Multi-Currency Escrow Milestone Split state (S54)
+  const [escrowSplit, setEscrowSplit] = useState<EscrowMilestoneSplitResponse | null>(null);
+  const [escrowSplitLoading, setEscrowSplitLoading] = useState(false);
+  const [escrowSplitError, setEscrowSplitError] = useState<string | null>(null);
+  const [authorizingMilestoneId, setAuthorizingMilestoneId] = useState<string | null>(null);
+
+  // Post-Possession NRI Utility & Municipality Tax Auto-Debit Desk state (S56)
+  const [utilityDesk, setUtilityDesk] = useState<PropertyUtilityDeskResponse | null>(null);
+  const [utilityDeskLoading, setUtilityDeskLoading] = useState(false);
+  const [utilityDeskError, setUtilityDeskError] = useState<string | null>(null);
+  const [recordingPaymentBillId, setRecordingPaymentBillId] = useState<string | null>(null);
+
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
   const [escrowLoading, setEscrowLoading] = useState(false);
@@ -643,6 +657,72 @@ export const DealRoomView: React.FC = () => {
       loadPossessionHandover(selectedId);
     }
   }, [selectedId, loadPossessionHandover]);
+
+  // Load escrow milestone split (S54)
+  const loadEscrowSplit = useCallback(async (roomId: string) => {
+    setEscrowSplitLoading(true);
+    setEscrowSplitError(null);
+    try {
+      const data = await api.getEscrowSplit(roomId);
+      setEscrowSplit(data);
+    } catch (e) {
+      setEscrowSplitError(errorMessage(e, 'Could not load escrow milestone split.'));
+    } finally {
+      setEscrowSplitLoading(false);
+    }
+  }, []);
+
+  // Load post-possession utility desk (S56)
+  const loadUtilityDesk = useCallback(async (roomId: string) => {
+    setUtilityDeskLoading(true);
+    setUtilityDeskError(null);
+    try {
+      const data = await api.getUtilityDesk(roomId);
+      setUtilityDesk(data);
+    } catch (e) {
+      setUtilityDeskError(errorMessage(e, 'Could not load utility manager desk.'));
+    } finally {
+      setUtilityDeskLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadEscrowSplit(selectedId);
+      loadUtilityDesk(selectedId);
+    }
+  }, [selectedId, loadEscrowSplit, loadUtilityDesk]);
+
+  async function handleAuthorizeMilestone(milestoneId: string) {
+    if (!selectedId || authorizingMilestoneId) return;
+    setAuthorizingMilestoneId(milestoneId);
+    setEscrowSplitError(null);
+    try {
+      const updated = await api.updateEscrowMilestone(selectedId, milestoneId, { status: 'released' });
+      setEscrowSplit(updated);
+    } catch (e) {
+      setEscrowSplitError(errorMessage(e, 'Failed to authorize milestone release.'));
+    } finally {
+      setAuthorizingMilestoneId(null);
+    }
+  }
+
+  async function handleRecordBillPayment(billId: string) {
+    if (!selectedId || recordingPaymentBillId) return;
+    setRecordingPaymentBillId(billId);
+    setUtilityDeskError(null);
+    try {
+      const updated = await api.recordUtilityBillPayment(selectedId, billId, {
+        payment_clearance_ref: `RCP-${Date.now().toString(36).toUpperCase()}`,
+        notes: 'Cleared via NRI NRE/NRO direct debit auto-clearance mandate',
+      });
+      setUtilityDesk(updated);
+    } catch (e) {
+      setUtilityDeskError(errorMessage(e, 'Failed to record bill payment.'));
+    } finally {
+      setRecordingPaymentBillId(null);
+    }
+  }
 
   async function handleCreateSnag(e: React.FormEvent) {
     e.preventDefault();
@@ -2222,6 +2302,152 @@ export const DealRoomView: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* ----------------- S54: Multi-Currency Escrow Milestone Split & Disbursals ----------------- */}
+              <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <h4 className="font-bold text-sm text-[#1D1F1E]">Multi-Currency Escrow Milestone Split &amp; Disbursal Desk</h4>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                        S54 Staged Release
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5C615D] mt-0.5">
+                      Staged tranche release ledger: 10% Deposit, 40% Title Clearance, 40% e-Stamp, 10% Possession Handover with NRI foreign currency conversion.
+                    </p>
+                  </div>
+                  {escrowSplit && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-mono bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] px-2.5 py-1 rounded-lg">
+                        Escrow: {escrowSplit.licensed_escrow_partner}
+                      </span>
+                      <span className="text-xs font-mono bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] px-2.5 py-1 rounded-lg">
+                        Ref: {escrowSplit.escrow_account_reference}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Honesty doctrine notice */}
+                <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#5C615D]">
+                  <strong className="text-[#1D1F1E]">Statutory Notice:</strong> Teyrano is a technology platform and NEVER holds or touches customer funds. All milestone funds are held in licensed escrow trust accounts and released directly by authorized escrow partners upon verified milestone fulfillment.
+                </div>
+
+                {escrowSplitLoading && (
+                  <div className="text-xs text-[#5C615D] py-4 text-center">Loading escrow milestone disbursal split…</div>
+                )}
+
+                {escrowSplitError && (
+                  <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                    {escrowSplitError}
+                  </div>
+                )}
+
+                {escrowSplit && (
+                  <div className="space-y-4">
+                    {/* Summary Bar */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Agreed Local Price</span>
+                        <span className="font-bold text-[#1D1F1E] text-sm">
+                          {formatMoney(escrowSplit.total_seller_proceeds, escrowSplit.seller_proceeds_currency)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Buyer Consideration</span>
+                        <span className="font-bold text-[#0A6346] text-sm">
+                          {formatMoney(escrowSplit.total_deposit_amount, escrowSplit.buyer_deposit_currency)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Disbursal Status</span>
+                        <span className="font-mono text-[#1D1F1E] uppercase font-bold text-xs">
+                          {escrowSplit.status}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Total TDS Withheld</span>
+                        <span className="font-bold text-[#8A5200]">
+                          {formatMoney(escrowSplit.tds_withholding_amount, escrowSplit.seller_proceeds_currency)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Milestones Tranches Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {escrowSplit.disbursal_items.map((m) => {
+                        const isReleased = m.status === 'released';
+                        return (
+                          <div
+                            key={m.id}
+                            className={`p-4 rounded-2xl border transition-all space-y-3 ${
+                              isReleased
+                                ? 'bg-[#E5F3EC]/20 border-[#AFD5C6]'
+                                : 'bg-[#FFFFFF] border-[#E8E6E1]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-2">
+                                <span className="text-xs font-mono font-bold bg-[#F7F6F3] text-[#1D1F1E] px-2 py-0.5 rounded border border-[#E8E6E1]">
+                                  {m.percentage}%
+                                </span>
+                                <h5 className="font-bold text-xs text-[#1D1F1E]">{m.milestone_name}</h5>
+                              </div>
+                              <span
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                                  isReleased
+                                    ? 'bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]'
+                                    : 'bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8]'
+                                }`}
+                              >
+                                {m.status}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 text-xs py-1">
+                              <div>
+                                <span className="text-[#5C615D] text-[11px] block">Buyer Tranche:</span>
+                                <span className="font-semibold text-[#1D1F1E]">
+                                  {formatMoney(m.amount_fc, escrowSplit.buyer_deposit_currency)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[#5C615D] text-[11px] block">Seller Disbursal:</span>
+                                <span className="font-semibold text-[#0A6346]">
+                                  {formatMoney(m.amount_local, escrowSplit.seller_proceeds_currency)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="text-[11px] text-[#5C615D] bg-[#F7F6F3] p-2 rounded-xl border border-[#E8E6E1]">
+                              <span className="font-semibold text-[#1D1F1E]">Release Condition: </span>
+                              {m.trigger_condition}
+                            </div>
+
+                            <div className="flex items-center justify-between pt-1">
+                              <span className="text-[10px] font-mono text-[#5C615D]">
+                                Ref: {m.partner_transaction_ref || 'PENDING'}
+                              </span>
+                              {!isReleased && (
+                                <button
+                                  type="button"
+                                  data-testid="authorize-milestone-btn"
+                                  disabled={authorizingMilestoneId === m.id}
+                                  onClick={() => handleAuthorizeMilestone(m.id)}
+                                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                                >
+                                  {authorizingMilestoneId === m.id ? 'Authorizing…' : 'Authorize Milestone Release'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -3023,6 +3249,169 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No possession handover desk initialized for this deal room.</p>
             </div>
           )}
+
+          {/* ----------------- S56: Post-Possession NRI Utility & Municipality Tax Auto-Debit Manager ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Post-Possession NRI Utility &amp; Municipality Tax Auto-Debit Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S56 Auto-Clearance
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Unified recurring utility billing schedules, BBMP/Dubai Municipality property taxes, and NRE/NRO direct debit auto-clearance tracking.
+                </p>
+              </div>
+              {utilityDesk && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-mono bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] px-2.5 py-1 rounded-lg">
+                    Accounts: {utilityDesk.accounts.length} registered
+                  </span>
+                  <span className="text-xs font-mono bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] px-2.5 py-1 rounded-lg">
+                    Auto-Debit: {utilityDesk.accounts.some((a) => a.mandate_status === 'active') ? 'active' : 'pending'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Honesty notice */}
+            <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#5C615D]">
+              <strong className="text-[#1D1F1E]">Statutory Notice:</strong> Teyrano is a technology platform and does not execute direct bank debits or process utility payments. Auto-debit mandates are registered directly with the buyer&apos;s NRE/NRO banking partner and regional utility boards.
+            </div>
+
+            {utilityDeskLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading NRI utility desk accounts and schedules…</div>
+            )}
+
+            {utilityDeskError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {utilityDeskError}
+              </div>
+            )}
+
+            {utilityDesk && (
+              <div className="space-y-4">
+                {/* Summary Metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Unpaid Local Balance</span>
+                    <span className="font-bold text-[#C03A2B] text-sm">
+                      {formatMoney(utilityDesk.total_unpaid_local, utilityDesk.currency_local)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Converted Foreign Balance</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(utilityDesk.total_unpaid_converted, utilityDesk.currency_converted)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Registered Accounts</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {utilityDesk.accounts.length} utilities
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Pending Invoices</span>
+                    <span className="font-bold text-[#8A5200] text-sm">
+                      {utilityDesk.accounts.flatMap((a) => a.bills).filter((b) => b.status === 'unpaid' || b.status === 'pending').length} bills due
+                    </span>
+                  </div>
+                </div>
+
+                {/* Accounts Grid */}
+                <div className="space-y-2">
+                  <h5 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Registered Utility Accounts</h5>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {utilityDesk.accounts.map((acc) => (
+                      <div key={acc.id} className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl flex items-center justify-between text-xs">
+                        <div>
+                          <div className="flex items-center space-x-1.5">
+                            <Zap className="w-3.5 h-3.5 text-[#0E7A55]" />
+                            <strong className="text-[#1D1F1E]">{acc.provider_name}</strong>
+                          </div>
+                          <span className="text-[#5C615D] text-[11px] block mt-0.5">
+                            Consumer #{acc.account_consumer_number} · Cycle: {acc.billing_cycle}
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                          Mandate {acc.mandate_status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bills Table */}
+                <div className="space-y-2">
+                  <h5 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Recurring Bills &amp; Payment Clearance Status</h5>
+                  <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#F7F6F3] text-[#5C615D] text-[11px] uppercase tracking-wider border-b border-[#E8E6E1]">
+                        <tr>
+                          <th className="p-3">Provider / Purpose</th>
+                          <th className="p-3">Billing Cycle</th>
+                          <th className="p-3">Due Date</th>
+                          <th className="p-3 text-right">Amount</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E8E6E1]">
+                        {utilityDesk.accounts
+                          .flatMap((acc) => acc.bills.map((b) => ({ ...b, provider_name: acc.provider_name })))
+                          .map((bill) => {
+                            const isPaid = bill.status === 'paid';
+                            return (
+                              <tr key={bill.id} className="hover:bg-[#F7F6F3]/50">
+                                <td className="p-3 font-medium text-[#1D1F1E]">
+                                  {bill.provider_name}
+                                </td>
+                                <td className="p-3 text-[#5C615D]">{bill.bill_period}</td>
+                                <td className="p-3 text-[#5C615D]">{bill.due_date}</td>
+                                <td className="p-3 text-right font-bold text-[#1D1F1E]">
+                                  {formatMoney(bill.amount_local, bill.currency_local)}
+                                </td>
+                                <td className="p-3">
+                                  <span
+                                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                      isPaid
+                                        ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                                        : 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                                    }`}
+                                  >
+                                    {bill.status}
+                                  </span>
+                                </td>
+                                <td className="p-3 text-right">
+                                  {!isPaid ? (
+                                    <button
+                                      type="button"
+                                      data-testid="record-payment-btn"
+                                      disabled={recordingPaymentBillId === bill.id}
+                                      onClick={() => handleRecordBillPayment(bill.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-[#0E7A55] hover:bg-[#0A6346] text-white text-[11px] font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                                    >
+                                      {recordingPaymentBillId === bill.id ? 'Clearing…' : 'Record Payment Clearance'}
+                                    </button>
+                                  ) : (
+                                    <span className="text-[11px] font-mono text-[#0A6346]">
+                                      {bill.payment_clearance_ref || 'CLEARED'}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

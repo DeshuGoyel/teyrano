@@ -235,6 +235,14 @@ __all__ = [
     "PropertyPassportRecord",
     # Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51)
     "DTAAReliefRecord",
+    # Escrow Milestone Split & Partner Disbursals (S54)
+    "EscrowMilestoneSplitRecord",
+    "EscrowDisbursalItem",
+    # Automated Digital PoA Video KYC (S55)
+    "PoAVideoKYCRecord",
+    # Post-Possession Utility & Municipality Tax Desk (S56)
+    "PropertyUtilityAccountRecord",
+    "UtilityBillItemRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -244,5 +252,8 @@ from app.models.repatriation import RepatriationDeskRecord
 from app.models.succession import EstateSuccessionRecord
 from app.models.passport import PropertyPassportRecord
 from app.models.dtaa import DTAAReliefRecord
+from app.models.escrow_split import EscrowMilestoneSplitRecord, EscrowDisbursalItem
+from app.models.poa_video_kyc import PoAVideoKYCRecord
+from app.models.utility_billing import PropertyUtilityAccountRecord, UtilityBillItemRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

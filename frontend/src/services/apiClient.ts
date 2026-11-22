@@ -91,6 +91,14 @@ import {
   DTAAReliefRecord,
   DTAAReliefUpdateRequest,
   StatutoryChallanPackResponse,
+  EscrowMilestoneSplitResponse,
+  EscrowMilestoneUpdateRequest,
+  PoAVideoKYCResponse,
+  PoAVideoKYCSubmitRequest,
+  PoANotaryTimestampRequest,
+  PropertyUtilityDeskResponse,
+  CreateUtilityAccountRequest,
+  RecordBillPaymentRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1189,6 +1197,77 @@ class ApiClient {
    */
   async getStatutoryChallanPack(dealRoomId: string): Promise<StatutoryChallanPackResponse> {
     return await this.request<StatutoryChallanPackResponse>(`/deals/rooms/${dealRoomId}/dtaa/challan-pack`);
+  }
+
+  /**
+   * Slice S54: Retrieve multi-currency escrow milestone split and partner release status.
+   */
+  async getEscrowSplit(dealRoomId: string): Promise<EscrowMilestoneSplitResponse> {
+    return await this.request<EscrowMilestoneSplitResponse>(`/deals/rooms/${dealRoomId}/escrow-split`);
+  }
+
+  /**
+   * Slice S54: Update milestone release condition with licensed escrow partner.
+   */
+  async updateEscrowMilestone(dealRoomId: string, milestoneId: string, payload: EscrowMilestoneUpdateRequest): Promise<EscrowMilestoneSplitResponse> {
+    return await this.request<EscrowMilestoneSplitResponse>(`/deals/rooms/${dealRoomId}/escrow-split/milestones/${milestoneId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S55: Get PoA Video KYC verification and notary timestamp.
+   */
+  async getPoAVideoKYC(workflowId: string): Promise<PoAVideoKYCResponse> {
+    return await this.request<PoAVideoKYCResponse>(`/attestations/workflows/${workflowId}/video-kyc`);
+  }
+
+  /**
+   * Slice S55: Complete video liveliness session and facial match.
+   */
+  async submitPoAVideoKYC(workflowId: string, payload: PoAVideoKYCSubmitRequest): Promise<PoAVideoKYCResponse> {
+    return await this.request<PoAVideoKYCResponse>(`/attestations/workflows/${workflowId}/video-kyc/submit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S55: Record accredited remote notary public timestamp and seal.
+   */
+  async notarizePoAVideoKYC(workflowId: string, payload: PoANotaryTimestampRequest): Promise<PoAVideoKYCResponse> {
+    return await this.request<PoAVideoKYCResponse>(`/attestations/workflows/${workflowId}/video-kyc/notarize`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S56: Retrieve utility accounts and recurring civic assessments.
+   */
+  async getUtilityDesk(dealRoomId: string): Promise<PropertyUtilityDeskResponse> {
+    return await this.request<PropertyUtilityDeskResponse>(`/deals/rooms/${dealRoomId}/utility-manager`);
+  }
+
+  /**
+   * Slice S56: Add utility or municipality tax account.
+   */
+  async addUtilityAccount(dealRoomId: string, payload: CreateUtilityAccountRequest): Promise<PropertyUtilityDeskResponse> {
+    return await this.request<PropertyUtilityDeskResponse>(`/deals/rooms/${dealRoomId}/utility-manager/accounts`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S56: Record payment clearance reference for utility bill.
+   */
+  async recordUtilityBillPayment(dealRoomId: string, billId: string, payload: RecordBillPaymentRequest): Promise<PropertyUtilityDeskResponse> {
+    return await this.request<PropertyUtilityDeskResponse>(`/deals/rooms/${dealRoomId}/utility-manager/bills/${billId}/record-payment`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 
   // Public catalogue — each search result embeds a property brief

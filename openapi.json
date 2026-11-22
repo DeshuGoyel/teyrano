@@ -13638,6 +13638,450 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/escrow-split": {
+      "get": {
+        "tags": [
+          "Escrow Milestone Split"
+        ],
+        "summary": "Get multi-currency escrow milestone split and partner release status",
+        "operationId": "get_escrow_split_endpoint_api_v1_deals_rooms__deal_room_id__escrow_split_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowMilestoneSplitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/escrow-split/milestones/{milestone_id}": {
+      "patch": {
+        "tags": [
+          "Escrow Milestone Split"
+        ],
+        "summary": "Update milestone trigger release state with licensed escrow partner",
+        "operationId": "update_escrow_milestone_endpoint_api_v1_deals_rooms__deal_room_id__escrow_split_milestones__milestone_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Milestone Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscrowMilestoneUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowMilestoneSplitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestations/workflows/{workflow_id}/video-kyc": {
+      "get": {
+        "tags": [
+          "PoA Video KYC"
+        ],
+        "summary": "Get PoA Video KYC identity verification and notary timestamp",
+        "operationId": "get_video_kyc_endpoint_api_v1_attestations_workflows__workflow_id__video_kyc_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAVideoKYCResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestations/workflows/{workflow_id}/video-kyc/submit": {
+      "post": {
+        "tags": [
+          "PoA Video KYC"
+        ],
+        "summary": "Complete video liveliness session and passport facial match",
+        "operationId": "submit_video_kyc_endpoint_api_v1_attestations_workflows__workflow_id__video_kyc_submit_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoAVideoKYCSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAVideoKYCResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attestations/workflows/{workflow_id}/video-kyc/notarize": {
+      "patch": {
+        "tags": [
+          "PoA Video KYC"
+        ],
+        "summary": "Record accredited remote notary public timestamp and seal",
+        "operationId": "notarize_video_kyc_endpoint_api_v1_attestations_workflows__workflow_id__video_kyc_notarize_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoANotaryTimestampRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoAVideoKYCResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/utility-manager": {
+      "get": {
+        "tags": [
+          "Utility & Municipality Manager"
+        ],
+        "summary": "Get utility accounts, recurring civic assessments, and auto-debit status",
+        "operationId": "get_utility_desk_endpoint_api_v1_deals_rooms__deal_room_id__utility_manager_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyUtilityDeskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/utility-manager/accounts": {
+      "post": {
+        "tags": [
+          "Utility & Municipality Manager"
+        ],
+        "summary": "Add a new utility or municipality tax account",
+        "operationId": "add_utility_account_endpoint_api_v1_deals_rooms__deal_room_id__utility_manager_accounts_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUtilityAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyUtilityDeskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/utility-manager/bills/{bill_id}/record-payment": {
+      "post": {
+        "tags": [
+          "Utility & Municipality Manager"
+        ],
+        "summary": "Record payment clearance reference for utility bill",
+        "operationId": "record_bill_payment_endpoint_api_v1_deals_rooms__deal_room_id__utility_manager_bills__bill_id__record_payment_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          },
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBillPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyUtilityDeskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -20962,6 +21406,52 @@
         ],
         "title": "CreateSnagItemRequest"
       },
+      "CreateUtilityAccountRequest": {
+        "properties": {
+          "utility_type": {
+            "type": "string",
+            "title": "Utility Type"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "account_consumer_number": {
+            "type": "string",
+            "title": "Account Consumer Number"
+          },
+          "billing_cycle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Cycle",
+            "default": "monthly"
+          },
+          "mandate_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandate Bank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "utility_type",
+          "provider_name",
+          "account_consumer_number"
+        ],
+        "title": "CreateUtilityAccountRequest"
+      },
       "DTAAReliefResponse": {
         "properties": {
           "id": {
@@ -22699,6 +23189,94 @@
         ],
         "title": "EscrowCreateOrderRequest"
       },
+      "EscrowDisbursalItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "split_record_id": {
+            "type": "string",
+            "title": "Split Record Id"
+          },
+          "milestone_code": {
+            "type": "string",
+            "title": "Milestone Code"
+          },
+          "milestone_name": {
+            "type": "string",
+            "title": "Milestone Name"
+          },
+          "percentage": {
+            "type": "number",
+            "title": "Percentage"
+          },
+          "amount_fc": {
+            "type": "number",
+            "title": "Amount Fc"
+          },
+          "amount_local": {
+            "type": "number",
+            "title": "Amount Local"
+          },
+          "trigger_condition": {
+            "type": "string",
+            "title": "Trigger Condition"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "partner_transaction_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Transaction Ref"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "split_record_id",
+          "milestone_code",
+          "milestone_name",
+          "percentage",
+          "amount_fc",
+          "amount_local",
+          "trigger_condition",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "EscrowDisbursalItemResponse"
+      },
       "EscrowMilestoneItem": {
         "properties": {
           "id": {
@@ -22814,6 +23392,144 @@
           "order_index"
         ],
         "title": "EscrowMilestoneItem"
+      },
+      "EscrowMilestoneSplitResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "licensed_escrow_partner": {
+            "type": "string",
+            "title": "Licensed Escrow Partner"
+          },
+          "escrow_account_reference": {
+            "type": "string",
+            "title": "Escrow Account Reference"
+          },
+          "buyer_deposit_currency": {
+            "type": "string",
+            "title": "Buyer Deposit Currency"
+          },
+          "total_deposit_amount": {
+            "type": "number",
+            "title": "Total Deposit Amount"
+          },
+          "seller_proceeds_currency": {
+            "type": "string",
+            "title": "Seller Proceeds Currency"
+          },
+          "total_seller_proceeds": {
+            "type": "number",
+            "title": "Total Seller Proceeds"
+          },
+          "tds_withholding_amount": {
+            "type": "number",
+            "title": "Tds Withholding Amount"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "disbursal_items": {
+            "items": {
+              "$ref": "#/components/schemas/EscrowDisbursalItemResponse"
+            },
+            "type": "array",
+            "title": "Disbursal Items",
+            "default": []
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano is a technology platform, NOT a broker or escrow trustee. Teyrano NEVER touches or holds customer funds. All deposit receipts, milestone triggers, and seller proceeds are held and disbursed by licensed partner escrow trustees in accordance with statutory conveyancing rules."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "licensed_escrow_partner",
+          "escrow_account_reference",
+          "buyer_deposit_currency",
+          "total_deposit_amount",
+          "seller_proceeds_currency",
+          "total_seller_proceeds",
+          "tds_withholding_amount",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "EscrowMilestoneSplitResponse"
+      },
+      "EscrowMilestoneUpdateRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "partner_transaction_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Transaction Ref"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "EscrowMilestoneUpdateRequest"
       },
       "EscrowReleaseRequest": {
         "properties": {
@@ -29758,6 +30474,30 @@
         ],
         "title": "PoAMilestoneStatus"
       },
+      "PoANotaryTimestampRequest": {
+        "properties": {
+          "notary_accreditation_number": {
+            "type": "string",
+            "title": "Notary Accreditation Number"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notary_accreditation_number"
+        ],
+        "title": "PoANotaryTimestampRequest"
+      },
       "PoAPartyInfo": {
         "properties": {
           "full_name": {
@@ -29801,6 +30541,166 @@
           "phone_masked"
         ],
         "title": "PoAPartyInfo"
+      },
+      "PoAVideoKYCResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "attestation_workflow_id": {
+            "type": "string",
+            "title": "Attestation Workflow Id"
+          },
+          "deal_room_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Room Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "session_reference": {
+            "type": "string",
+            "title": "Session Reference"
+          },
+          "liveliness_score": {
+            "type": "number",
+            "title": "Liveliness Score"
+          },
+          "id_face_match_confidence": {
+            "type": "number",
+            "title": "Id Face Match Confidence"
+          },
+          "geo_hash": {
+            "type": "string",
+            "title": "Geo Hash"
+          },
+          "video_checksum_sha256": {
+            "type": "string",
+            "title": "Video Checksum Sha256"
+          },
+          "notary_accreditation_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Accreditation Number"
+          },
+          "notary_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Timestamp"
+          },
+          "statutory_seal": {
+            "type": "string",
+            "title": "Statutory Seal"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano records cryptographic identity verification artifacts, liveliness confidence scores, and audit trails. Official statutory Special Power of Attorney notarization and consular attestation remain vested with accredited notary publics or embassy diplomatic consulates in the governing jurisdiction."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "attestation_workflow_id",
+          "user_id",
+          "status",
+          "session_reference",
+          "liveliness_score",
+          "id_face_match_confidence",
+          "geo_hash",
+          "video_checksum_sha256",
+          "statutory_seal",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PoAVideoKYCResponse"
+      },
+      "PoAVideoKYCSubmitRequest": {
+        "properties": {
+          "geo_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geo Hash",
+            "default": "25.2048N_55.2708E"
+          },
+          "video_checksum_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Checksum Sha256"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "PoAVideoKYCSubmitRequest"
       },
       "PoAWorkflow": {
         "properties": {
@@ -33332,6 +34232,141 @@
         "type": "object",
         "title": "PropertyUpdate"
       },
+      "PropertyUtilityAccountResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "owner_id": {
+            "type": "string",
+            "title": "Owner Id"
+          },
+          "utility_type": {
+            "type": "string",
+            "title": "Utility Type"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "account_consumer_number": {
+            "type": "string",
+            "title": "Account Consumer Number"
+          },
+          "billing_cycle": {
+            "type": "string",
+            "title": "Billing Cycle"
+          },
+          "mandate_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandate Bank"
+          },
+          "mandate_status": {
+            "type": "string",
+            "title": "Mandate Status"
+          },
+          "bills": {
+            "items": {
+              "$ref": "#/components/schemas/UtilityBillItemResponse"
+            },
+            "type": "array",
+            "title": "Bills",
+            "default": []
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "owner_id",
+          "utility_type",
+          "provider_name",
+          "account_consumer_number",
+          "billing_cycle",
+          "mandate_status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PropertyUtilityAccountResponse"
+      },
+      "PropertyUtilityDeskResponse": {
+        "properties": {
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyUtilityAccountResponse"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "default": []
+          },
+          "total_unpaid_local": {
+            "type": "number",
+            "title": "Total Unpaid Local"
+          },
+          "total_unpaid_converted": {
+            "type": "number",
+            "title": "Total Unpaid Converted"
+          },
+          "currency_local": {
+            "type": "string",
+            "title": "Currency Local"
+          },
+          "currency_converted": {
+            "type": "string",
+            "title": "Currency Converted"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "default": "Teyrano provides civic billing aggregation, auto-debit schedule monitoring, and cross-border currency reference rates. Utility provision and municipal assessments are governed by local utility statutory boards (e.g. DEWA, BBMP, MCGM) and payments are executed via licensed banking gateways."
+          }
+        },
+        "type": "object",
+        "required": [
+          "deal_room_id",
+          "property_id",
+          "total_unpaid_local",
+          "total_unpaid_converted",
+          "currency_local",
+          "currency_converted"
+        ],
+        "title": "PropertyUtilityDeskResponse"
+      },
       "PublicListingItem": {
         "properties": {
           "id": {
@@ -33667,6 +34702,41 @@
           "limit"
         ],
         "title": "PublicationReviewQueue"
+      },
+      "RecordBillPaymentRequest": {
+        "properties": {
+          "payment_clearance_ref": {
+            "type": "string",
+            "title": "Payment Clearance Ref"
+          },
+          "amount_paid": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Paid"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_clearance_ref"
+        ],
+        "title": "RecordBillPaymentRequest"
       },
       "RecordMeterReadingRequest": {
         "properties": {
@@ -37609,6 +38679,106 @@
         },
         "type": "object",
         "title": "UserUpdate"
+      },
+      "UtilityBillItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "bill_period": {
+            "type": "string",
+            "title": "Bill Period"
+          },
+          "amount_local": {
+            "type": "number",
+            "title": "Amount Local"
+          },
+          "currency_local": {
+            "type": "string",
+            "title": "Currency Local"
+          },
+          "amount_converted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Converted"
+          },
+          "currency_converted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Converted"
+          },
+          "due_date": {
+            "type": "string",
+            "title": "Due Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_clearance_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Clearance Ref"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "bill_period",
+          "amount_local",
+          "currency_local",
+          "due_date",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "UtilityBillItemResponse"
       },
       "ValidationError": {
         "properties": {

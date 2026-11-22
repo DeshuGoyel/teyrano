@@ -45,6 +45,9 @@ from app.api.v1 import (
     passport,
     admin_tax_rules,
     dtaa,
+    escrow_split,
+    poa_video_kyc,
+    utility_billing,
 )
 
 api_router = APIRouter()
@@ -120,6 +123,12 @@ api_router.include_router(succession.router)
 api_router.include_router(passport.router)
 # Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51)
 api_router.include_router(dtaa.router)
+# Escrow Milestone Split & Partner Disbursals (S54)
+api_router.include_router(escrow_split.router)
+# Automated Digital PoA Video KYC (S55)
+api_router.include_router(poa_video_kyc.router)
+# Post-Possession NRI Utility & Municipality Tax Auto-Debit Desk (S56)
+api_router.include_router(utility_billing.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)
