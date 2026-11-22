@@ -33,6 +33,8 @@ import {
   FileSpreadsheet,
   ClipboardCheck,
   Receipt,
+  Building2,
+  Award,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -55,6 +57,9 @@ import {
   MortgagePreApprovalResponse,
   HandoverSnaggingResponse,
   MunicipalTaxResponse,
+  PropertyInsurancePolicyResponse,
+  GoldenVisaQualificationResponse,
+  CommunityHOAMaintenanceResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -437,6 +442,35 @@ export const DealRoomView: React.FC = () => {
   const [updatingTax, setUpdatingTax] = useState(false);
   const [certifyingTax, setCertifyingTax] = useState(false);
 
+  // Property & Title Insurance Protection Desk (S63)
+  const [insurancePolicy, setInsurancePolicy] = useState<PropertyInsurancePolicyResponse | null>(null);
+  const [insuranceLoading, setInsuranceLoading] = useState(false);
+  const [insuranceError, setInsuranceError] = useState<string | null>(null);
+  const [insuranceCoverageInput, setInsuranceCoverageInput] = useState<number>(500000);
+  const [insuranceDeductibleInput, setInsuranceDeductibleInput] = useState<number>(1500);
+  const [insurancePolicyTypeInput, setInsurancePolicyTypeInput] = useState<string>('comprehensive_package');
+  const [calculatingInsurance, setCalculatingInsurance] = useState(false);
+  const [issuingBinder, setIssuingBinder] = useState(false);
+
+  // Golden Visa & Real Estate Residency Qualification Desk (S64)
+  const [goldenVisa, setGoldenVisa] = useState<GoldenVisaQualificationResponse | null>(null);
+  const [goldenVisaLoading, setGoldenVisaLoading] = useState(false);
+  const [goldenVisaError, setGoldenVisaError] = useState<string | null>(null);
+  const [visaEquityInput, setVisaEquityInput] = useState<number>(600000);
+  const [visaMortgageInput, setVisaMortgageInput] = useState<number>(0);
+  const [visaDependentsInput, setVisaDependentsInput] = useState<number>(2);
+  const [calculatingVisa, setCalculatingVisa] = useState(false);
+  const [submittingVisa, setSubmittingVisa] = useState(false);
+
+  // Multi-Currency HOA Maintenance Desk (S65)
+  const [hoaMaintenance, setHOAMaintenance] = useState<CommunityHOAMaintenanceResponse | null>(null);
+  const [hoaLoading, setHOALoading] = useState(false);
+  const [hoaError, setHOAError] = useState<string | null>(null);
+  const [hoaRateSqftInput, setHOARateSqftInput] = useState<number>(18.5);
+  const [hoaAreaSqftInput, setHOAAreaSqftInput] = useState<number>(1250);
+  const [recalculatingHOA, setRecalculatingHOA] = useState(false);
+  const [updatingHOAClearance, setUpdatingHOAClearance] = useState(false);
+
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
   const [escrowLoading, setEscrowLoading] = useState(false);
@@ -505,7 +539,7 @@ export const DealRoomView: React.FC = () => {
     setOffersError(null);
     try {
       const data = await api.getMyOffers();
-      setOffers((data ?? []) as OfferItem[]);
+      setOffers(Array.isArray(data) ? (data as OfferItem[]) : []);
     } catch (err) {
       setOffersError(errorMessage(err, 'Could not load offers.'));
     } finally {
@@ -518,7 +552,7 @@ export const DealRoomView: React.FC = () => {
     setConveyanceError(null);
     try {
       const data = await api.getConveyanceRequests();
-      setConveyanceRequests((data ?? []) as ConveyanceRequestItem[]);
+      setConveyanceRequests(Array.isArray(data) ? (data as ConveyanceRequestItem[]) : []);
     } catch (err) {
       setConveyanceError(errorMessage(err, 'Could not load conveyancing desk requests.'));
     } finally {
@@ -1363,6 +1397,181 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Load Property Insurance Policy (S63)
+  const loadPropertyInsurance = useCallback(async (roomId: string) => {
+    setInsuranceLoading(true);
+    setInsuranceError(null);
+    try {
+      const res = await api.getPropertyInsurance(roomId);
+      setInsurancePolicy(res);
+      if (res) {
+        setInsuranceCoverageInput(res.coverage_amount_usd || 500000);
+        setInsuranceDeductibleInput(res.deductible_amount_usd || 1500);
+        setInsurancePolicyTypeInput(res.policy_type || 'comprehensive_package');
+      }
+    } catch (err) {
+      setInsuranceError(errorMessage(err, 'Could not load property insurance policy.'));
+    } finally {
+      setInsuranceLoading(false);
+    }
+  }, []);
+
+  const handleCalculateInsurance = async () => {
+    if (!selectedId || calculatingInsurance) return;
+    setCalculatingInsurance(true);
+    setInsuranceError(null);
+    try {
+      const updated = await api.calculatePropertyInsurance(selectedId, {
+        policy_type: insurancePolicyTypeInput,
+        coverage_amount_usd: insuranceCoverageInput,
+        deductible_amount_usd: insuranceDeductibleInput,
+        title_defect_indemnity_active: true,
+        natural_hazard_coverage: true,
+        landlord_liability_active: true,
+      });
+      setInsurancePolicy(updated);
+    } catch (err) {
+      setInsuranceError(errorMessage(err, 'Failed to calculate insurance premium.'));
+    } finally {
+      setCalculatingInsurance(false);
+    }
+  };
+
+  const handleIssueInsuranceBinder = async () => {
+    if (!selectedId || issuingBinder) return;
+    setIssuingBinder(true);
+    setInsuranceError(null);
+    try {
+      const updated = await api.updatePropertyInsuranceStatus(selectedId, {
+        status: 'binder_issued',
+        policy_number: `POL-UAE-${selectedId.slice(0, 6).toUpperCase()}-99`,
+        effective_date: '2026-12-01',
+        notes: 'Underwriter binder confirmed and issued.',
+      });
+      setInsurancePolicy(updated);
+    } catch (err) {
+      setInsuranceError(errorMessage(err, 'Failed to issue insurance binder.'));
+    } finally {
+      setIssuingBinder(false);
+    }
+  };
+
+  // Load Golden Visa Qualification (S64)
+  const loadGoldenVisaQualification = useCallback(async (roomId: string) => {
+    setGoldenVisaLoading(true);
+    setGoldenVisaError(null);
+    try {
+      const res = await api.getGoldenVisaQualification(roomId);
+      setGoldenVisa(res);
+      if (res) {
+        setVisaEquityInput(res.property_equity_value_usd || 600000);
+        setVisaMortgageInput(res.mortgage_encumbrance_usd || 0);
+        setVisaDependentsInput(res.family_dependents_included || 2);
+      }
+    } catch (err) {
+      setGoldenVisaError(errorMessage(err, 'Could not load Golden Visa dossier.'));
+    } finally {
+      setGoldenVisaLoading(false);
+    }
+  }, []);
+
+  const handleCalculateGoldenVisa = async () => {
+    if (!selectedId || calculatingVisa) return;
+    setCalculatingVisa(true);
+    setGoldenVisaError(null);
+    try {
+      const updated = await api.calculateGoldenVisaEligibility(selectedId, {
+        jurisdiction: 'uae_golden_visa',
+        property_equity_value_usd: visaEquityInput,
+        mortgage_encumbrance_usd: visaMortgageInput,
+        family_dependents_included: visaDependentsInput,
+        fema_compliance_status: 'compliant',
+      });
+      setGoldenVisa(updated);
+    } catch (err) {
+      setGoldenVisaError(errorMessage(err, 'Failed to calculate visa eligibility.'));
+    } finally {
+      setCalculatingVisa(false);
+    }
+  };
+
+  const handleSubmitGoldenVisa = async () => {
+    if (!selectedId || submittingVisa) return;
+    setSubmittingVisa(true);
+    setGoldenVisaError(null);
+    try {
+      const updated = await api.updateGoldenVisaStatus(selectedId, {
+        qualification_status: 'submitted_to_authority',
+        authority_reference_number: `GDRFA-GV-${selectedId.slice(0, 6).toUpperCase()}-88`,
+        notes: 'Dossier lodged with immigration authority.',
+      });
+      setGoldenVisa(updated);
+    } catch (err) {
+      setGoldenVisaError(errorMessage(err, 'Failed to submit visa application.'));
+    } finally {
+      setSubmittingVisa(false);
+    }
+  };
+
+  // Load HOA Maintenance Account (S65)
+  const loadHOAMaintenance = useCallback(async (roomId: string) => {
+    setHOALoading(true);
+    setHOAError(null);
+    try {
+      const res = await api.getHOAMaintenance(roomId);
+      setHOAMaintenance(res);
+      if (res) {
+        setHOARateSqftInput(res.annual_service_charge_sqft || 18.5);
+        setHOAAreaSqftInput(res.total_area_sqft || 1250);
+      }
+    } catch (err) {
+      setHOAError(errorMessage(err, 'Could not load HOA maintenance account.'));
+    } finally {
+      setHOALoading(false);
+    }
+  }, []);
+
+  const handleRecalculateHOA = async () => {
+    if (!selectedId || recalculatingHOA) return;
+    setRecalculatingHOA(true);
+    setHOAError(null);
+    try {
+      const updated = await api.recalculateHOACharges(selectedId, {
+        annual_service_charge_sqft: hoaRateSqftInput,
+        total_area_sqft: hoaAreaSqftInput,
+        regulatory_authority: 'mollak_rera',
+        currency: 'AED',
+        payment_frequency: 'quarterly',
+        escrow_autopay_authorized: true,
+      });
+      setHOAMaintenance(updated);
+    } catch (err) {
+      setHOAError(errorMessage(err, 'Failed to recalculate HOA charges.'));
+    } finally {
+      setRecalculatingHOA(false);
+    }
+  };
+
+  const handleAuthorizeHOAClearance = async () => {
+    if (!selectedId || updatingHOAClearance) return;
+    setUpdatingHOAClearance(true);
+    setHOAError(null);
+    try {
+      const updated = await api.updateHOAClearanceStatus(selectedId, {
+        clearance_status: 'no_dues_cleared',
+        last_cleared_invoice_date: '2026-11-22',
+        next_due_date: '2027-02-01',
+        escrow_autopay_authorized: true,
+        notes: 'No-dues certificate confirmed via Mollak.',
+      });
+      setHOAMaintenance(updated);
+    } catch (err) {
+      setHOAError(errorMessage(err, 'Failed to update HOA clearance.'));
+    } finally {
+      setUpdatingHOAClearance(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -1375,6 +1584,9 @@ export const DealRoomView: React.FC = () => {
       loadMortgagePreApproval(selectedId);
       loadHandoverSnagging(selectedId);
       loadMunicipalTax(selectedId);
+      loadPropertyInsurance(selectedId);
+      loadGoldenVisaQualification(selectedId);
+      loadHOAMaintenance(selectedId);
     }
   }, [
     selectedId,
@@ -1388,6 +1600,9 @@ export const DealRoomView: React.FC = () => {
     loadMortgagePreApproval,
     loadHandoverSnagging,
     loadMunicipalTax,
+    loadPropertyInsurance,
+    loadGoldenVisaQualification,
+    loadHOAMaintenance,
   ]);
 
   async function handleSealPassport() {
@@ -1680,6 +1895,8 @@ export const DealRoomView: React.FC = () => {
           <span>Escrow Milestone Tracker</span>
         </button>
         <button
+          type="button"
+          data-testid="tab-conveyancing"
           onClick={() => setActiveTab('conveyancing')}
           aria-label="Legal & Title Desk"
           className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -1753,6 +1970,8 @@ export const DealRoomView: React.FC = () => {
               <span>Possession &amp; Handover Desk</span>
             </button>
             <button
+              type="button"
+              data-testid="tab-asset-management"
               onClick={() => setActiveTab('asset_management')}
               aria-label="Rental Yield & Asset Desk"
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -2340,6 +2559,136 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{titleReport.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S63: Comprehensive Cross-Border Home & Title Insurance Protection Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S63
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Property & Title Insurance Protection Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Cross-border title defect indemnity, hazard fire protection, and landlord third-party liability binder underwriting.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {insurancePolicy ? humanize(insurancePolicy.status) : 'Quote Requested'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="issue-insurance-binder-btn"
+                  disabled={issuingBinder || insuranceLoading}
+                  onClick={handleIssueInsuranceBinder}
+                  className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{issuingBinder ? 'Issuing Binder…' : 'Issue Underwriter Binder'}</span>
+                </button>
+              </div>
+            </div>
+
+            {insuranceLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading property insurance policy…</div>
+            )}
+
+            {insuranceError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {insuranceError}
+              </div>
+            )}
+
+            {insurancePolicy && (
+              <div className="space-y-4">
+                <div className="p-4 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl space-y-3">
+                  <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider block">
+                    Underwriting Coverage & Deductible Simulator
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Coverage Amount (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="insurance-coverage-input"
+                        value={insuranceCoverageInput}
+                        onChange={(e) => setInsuranceCoverageInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Deductible Amount (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="insurance-deductible-input"
+                        value={insuranceDeductibleInput}
+                        onChange={(e) => setInsuranceDeductibleInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        data-testid="calc-insurance-btn"
+                        disabled={calculatingInsurance || insuranceLoading}
+                        onClick={handleCalculateInsurance}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                      >
+                        {calculatingInsurance ? 'Calculating…' : 'Recalculate Premium'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Annual Premium</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(insurancePolicy.annual_premium_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Title Defect Indemnity</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {insurancePolicy.title_defect_indemnity_active ? 'Active Protection' : 'Not Included'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Natural Hazard / Fire</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {insurancePolicy.natural_hazard_coverage ? 'Covered' : 'Excluded'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Underwriter Partner</span>
+                    <span className="font-semibold text-[#1D1F1E] text-xs truncate block">
+                      {insurancePolicy.underwriter_name}
+                    </span>
+                  </div>
+                </div>
+
+                {insurancePolicy.policy_number && (
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Policy Number</span>
+                      <span className="font-mono font-bold text-[#1D1F1E]">{insurancePolicy.policy_number}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Effective Date</span>
+                      <span className="font-medium text-[#1D1F1E]">{insurancePolicy.effective_date || 'Pending'}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{insurancePolicy.disclaimer}</p>
                 </div>
               </div>
             )}
@@ -4626,6 +4975,137 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* ----------------- S65: Multi-Currency HOA Maintenance & Community Sinking Fund Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Building2 className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Community HOA Maintenance & Sinking Fund Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    Slice S65
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Mollak/RERA verified community service charges, operational general fund vs capital reserve sinking fund allocation, and escrow clearance.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Clearance: {hoaMaintenance ? humanize(hoaMaintenance.clearance_status) : 'No Dues Cleared'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="authorize-hoa-clearance-btn"
+                  disabled={updatingHOAClearance || hoaLoading}
+                  onClick={handleAuthorizeHOAClearance}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${updatingHOAClearance ? 'animate-spin' : ''}`} />
+                  <span>{updatingHOAClearance ? 'Clearing…' : 'Confirm HOA Clearance'}</span>
+                </button>
+              </div>
+            </div>
+
+            {hoaLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading community HOA maintenance account…</div>
+            )}
+
+            {hoaError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {hoaError}
+              </div>
+            )}
+
+            {hoaMaintenance && (
+              <div className="space-y-4">
+                <div className="p-4 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl space-y-3">
+                  <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider block">
+                    Service Charge & Sinking Fund Simulator
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Service Charge / Sq. Ft ({hoaMaintenance.currency})</label>
+                      <input
+                        type="number"
+                        data-testid="hoa-rate-input"
+                        value={hoaRateSqftInput}
+                        step="0.1"
+                        onChange={(e) => setHOARateSqftInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Total Unit Area (Sq. Ft)</label>
+                      <input
+                        type="number"
+                        data-testid="hoa-area-input"
+                        value={hoaAreaSqftInput}
+                        onChange={(e) => setHOAAreaSqftInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        data-testid="calc-hoa-btn"
+                        disabled={recalculatingHOA || hoaLoading}
+                        onClick={handleRecalculateHOA}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                      >
+                        {recalculatingHOA ? 'Recalculating…' : 'Recalculate Mollak Charges'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Total Annual Charge</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(hoaMaintenance.total_annual_charge, hoaMaintenance.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">General OPEX Fund (80%)</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(hoaMaintenance.general_fund_amount, hoaMaintenance.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Sinking Reserve Fund (20%)</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(hoaMaintenance.sinking_reserve_fund_amount, hoaMaintenance.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Payment Cycle</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm capitalize">
+                      {hoaMaintenance.payment_frequency}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Community &amp; Management</span>
+                    <span className="font-semibold text-[#1D1F1E]">{hoaMaintenance.community_name}</span>
+                    <span className="text-[11px] text-[#5C615D] block">{hoaMaintenance.management_company}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Next Invoice Due</span>
+                    <span className="font-mono font-medium text-[#1D1F1E]">{hoaMaintenance.next_due_date || '2027-01-01'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{hoaMaintenance.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -5476,6 +5956,147 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No digital property passport generated yet for this deal room.</p>
             </div>
           )}
+
+          {/* S64: Expat / NRI Golden Visa & Real Estate Residency Qualification Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S64
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Golden Visa & Real Estate Residency Qualification Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Statutory investment threshold audit (AED 2,000,000+ / EUR 500k), unencumbered net equity ratio, and immigration authority dossier dispatch.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {goldenVisa ? humanize(goldenVisa.qualification_status) : 'Eligible'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="submit-golden-visa-btn"
+                  disabled={submittingVisa || goldenVisaLoading}
+                  onClick={handleSubmitGoldenVisa}
+                  className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>{submittingVisa ? 'Submitting…' : 'Submit to GDRFA / Immigration'}</span>
+                </button>
+              </div>
+            </div>
+
+            {goldenVisaLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading Golden Visa qualification dossier…</div>
+            )}
+
+            {goldenVisaError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {goldenVisaError}
+              </div>
+            )}
+
+            {goldenVisa && (
+              <div className="space-y-4">
+                <div className="p-4 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl space-y-3">
+                  <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider block">
+                    Residency Equity & Encumbrance Audit
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Property Equity (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="visa-equity-input"
+                        value={visaEquityInput}
+                        onChange={(e) => setVisaEquityInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Mortgage Encumbrance (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="visa-mortgage-input"
+                        value={visaMortgageInput}
+                        onChange={(e) => setVisaMortgageInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Family Dependents</label>
+                      <input
+                        type="number"
+                        data-testid="visa-dependents-input"
+                        value={visaDependentsInput}
+                        onChange={(e) => setVisaDependentsInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        data-testid="calc-golden-visa-btn"
+                        disabled={calculatingVisa || goldenVisaLoading}
+                        onClick={handleCalculateGoldenVisa}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                      >
+                        {calculatingVisa ? 'Auditing…' : 'Re-audit Eligibility'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Statutory Threshold</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(goldenVisa.qualifying_threshold_usd, 'USD')}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D]">~AED 2,000,000</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Unencumbered Equity Ratio</span>
+                    <span className={`font-bold text-sm ${goldenVisa.unencumbered_equity_ratio >= 100 ? 'text-[#0A6346]' : 'text-[#8A5200]'}`}>
+                      {goldenVisa.unencumbered_equity_ratio.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">FEMA Compliance</span>
+                    <span className="font-bold text-[#0E7A55] text-sm capitalize">
+                      {goldenVisa.fema_compliance_status}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Jurisdiction</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs uppercase">
+                      {goldenVisa.jurisdiction.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                </div>
+
+                {goldenVisa.authority_reference_number && (
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">GDRFA / Authority Ref</span>
+                      <span className="font-mono font-bold text-[#0E7A55]">{goldenVisa.authority_reference_number}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Dependents Included</span>
+                      <span className="font-medium text-[#1D1F1E]">{goldenVisa.family_dependents_included} members</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{goldenVisa.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

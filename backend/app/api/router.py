@@ -54,6 +54,9 @@ from app.api.v1 import (
     mortgage_preapproval,
     handover_snagging,
     municipal_tax,
+    property_insurance,
+    golden_visa,
+    hoa_maintenance,
 )
 
 api_router = APIRouter()
@@ -147,6 +150,12 @@ api_router.include_router(mortgage_preapproval.router)
 api_router.include_router(handover_snagging.router)
 # Municipal Property Tax & Form 15CA/CB Filing Dossier (S62)
 api_router.include_router(municipal_tax.router)
+# Property & Title Insurance Protection Desk (S63)
+api_router.include_router(property_insurance.router)
+# Golden Visa & Real Estate Residency Qualification Desk (S64)
+api_router.include_router(golden_visa.router)
+# Multi-Currency HOA Maintenance & Community Sinking Fund Desk (S65)
+api_router.include_router(hoa_maintenance.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

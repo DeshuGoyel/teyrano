@@ -255,6 +255,12 @@ __all__ = [
     "HandoverSnaggingReport",
     # Municipal Property Tax & Form 15CA/CB Filing Desk (S62)
     "MunicipalTaxFilingRecord",
+    # Comprehensive Cross-Border Home & Title Insurance Protection Desk (S63)
+    "PropertyInsurancePolicyRecord",
+    # Expat / NRI Golden Visa & Real Estate Residency Qualification Desk (S64)
+    "GoldenVisaQualificationRecord",
+    # Multi-Currency HOA Maintenance & Community Sinking Fund Auto-Pay Desk (S65)
+    "CommunityHOAMaintenanceRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -273,5 +279,8 @@ from app.models.tenancy_registration import DigitalTenancyRegistrationRecord
 from app.models.mortgage_preapproval import MortgagePreApprovalRecord
 from app.models.handover_snagging import HandoverSnaggingReport
 from app.models.municipal_tax import MunicipalTaxFilingRecord
+from app.models.property_insurance import PropertyInsurancePolicyRecord
+from app.models.golden_visa import GoldenVisaQualificationRecord
+from app.models.hoa_maintenance import CommunityHOAMaintenanceRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

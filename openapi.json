@@ -15006,6 +15006,498 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/property-insurance": {
+      "get": {
+        "tags": [
+          "Property & Title Insurance Protection Desk (S63)"
+        ],
+        "summary": "Get Property Insurance Endpoint",
+        "description": "Retrieve indicative title defect and home insurance policy record.",
+        "operationId": "get_property_insurance_endpoint_api_v1_deals_rooms__deal_room_id__property_insurance_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyInsurancePolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/property-insurance/calculate": {
+      "post": {
+        "tags": [
+          "Property & Title Insurance Protection Desk (S63)"
+        ],
+        "summary": "Calculate Property Insurance Endpoint",
+        "description": "Calculate indicative annual insurance premium and underwriter quota.",
+        "operationId": "calculate_property_insurance_endpoint_api_v1_deals_rooms__deal_room_id__property_insurance_calculate_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateInsurancePremiumRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyInsurancePolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/property-insurance/status": {
+      "patch": {
+        "tags": [
+          "Property & Title Insurance Protection Desk (S63)"
+        ],
+        "summary": "Update Property Insurance Status Endpoint",
+        "description": "Update policy binder issuance, active status, or policy number.",
+        "operationId": "update_property_insurance_status_endpoint_api_v1_deals_rooms__deal_room_id__property_insurance_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInsurancePolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyInsurancePolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/golden-visa": {
+      "get": {
+        "tags": [
+          "Golden Visa & Real Estate Residency Qualification Desk (S64)"
+        ],
+        "summary": "Get Golden Visa Endpoint",
+        "description": "Retrieve Golden Visa and real estate residency qualification dossier.",
+        "operationId": "get_golden_visa_endpoint_api_v1_deals_rooms__deal_room_id__golden_visa_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenVisaQualificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/golden-visa/calculate": {
+      "post": {
+        "tags": [
+          "Golden Visa & Real Estate Residency Qualification Desk (S64)"
+        ],
+        "summary": "Calculate Golden Visa Endpoint",
+        "description": "Calculate unencumbered equity ratio and statutory investment threshold eligibility.",
+        "operationId": "calculate_golden_visa_endpoint_api_v1_deals_rooms__deal_room_id__golden_visa_calculate_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateGoldenVisaEligibilityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenVisaQualificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/golden-visa/status": {
+      "patch": {
+        "tags": [
+          "Golden Visa & Real Estate Residency Qualification Desk (S64)"
+        ],
+        "summary": "Update Golden Visa Status Endpoint",
+        "description": "Update immigration authority submission reference or qualification status.",
+        "operationId": "update_golden_visa_status_endpoint_api_v1_deals_rooms__deal_room_id__golden_visa_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGoldenVisaStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenVisaQualificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/hoa-maintenance": {
+      "get": {
+        "tags": [
+          "Multi-Currency HOA Maintenance & Community Sinking Fund Desk (S65)"
+        ],
+        "summary": "Get Hoa Maintenance Endpoint",
+        "description": "Retrieve community service charge and sinking reserve fund account breakdown.",
+        "operationId": "get_hoa_maintenance_endpoint_api_v1_deals_rooms__deal_room_id__hoa_maintenance_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityHOAMaintenanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/hoa-maintenance/recalculate": {
+      "post": {
+        "tags": [
+          "Multi-Currency HOA Maintenance & Community Sinking Fund Desk (S65)"
+        ],
+        "summary": "Recalculate Hoa Charges Endpoint",
+        "description": "Recalculate general and sinking fund allocations per square foot.",
+        "operationId": "recalculate_hoa_charges_endpoint_api_v1_deals_rooms__deal_room_id__hoa_maintenance_recalculate_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecalculateHOAChargesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityHOAMaintenanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/hoa-maintenance/status": {
+      "patch": {
+        "tags": [
+          "Multi-Currency HOA Maintenance & Community Sinking Fund Desk (S65)"
+        ],
+        "summary": "Update Hoa Status Endpoint",
+        "description": "Update HOA no-dues clearance status or auto-pay authorization.",
+        "operationId": "update_hoa_status_endpoint_api_v1_deals_rooms__deal_room_id__hoa_maintenance_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHOAClearanceStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityHOAMaintenanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -19288,6 +19780,82 @@
         "type": "object",
         "title": "BuyerCollectionUpdate"
       },
+      "CalculateGoldenVisaEligibilityRequest": {
+        "properties": {
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction",
+            "description": "uae_golden_visa, portugal_d2, spain_golden_visa, greece_golden_visa",
+            "default": "uae_golden_visa"
+          },
+          "property_equity_value_usd": {
+            "type": "number",
+            "minimum": 10000.0,
+            "title": "Property Equity Value Usd",
+            "default": 600000.0
+          },
+          "mortgage_encumbrance_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mortgage Encumbrance Usd",
+            "default": 0.0
+          },
+          "family_dependents_included": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Family Dependents Included",
+            "default": 2
+          },
+          "fema_compliance_status": {
+            "type": "string",
+            "title": "Fema Compliance Status",
+            "description": "compliant, non_applicable, review_needed",
+            "default": "compliant"
+          }
+        },
+        "type": "object",
+        "title": "CalculateGoldenVisaEligibilityRequest"
+      },
+      "CalculateInsurancePremiumRequest": {
+        "properties": {
+          "policy_type": {
+            "type": "string",
+            "title": "Policy Type",
+            "description": "title_indemnity, fire_hazard, landlord_liability, comprehensive_package",
+            "default": "comprehensive_package"
+          },
+          "coverage_amount_usd": {
+            "type": "number",
+            "minimum": 10000.0,
+            "title": "Coverage Amount Usd",
+            "default": 500000.0
+          },
+          "deductible_amount_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Deductible Amount Usd",
+            "default": 1500.0
+          },
+          "title_defect_indemnity_active": {
+            "type": "boolean",
+            "title": "Title Defect Indemnity Active",
+            "default": true
+          },
+          "natural_hazard_coverage": {
+            "type": "boolean",
+            "title": "Natural Hazard Coverage",
+            "default": true
+          },
+          "landlord_liability_active": {
+            "type": "boolean",
+            "title": "Landlord Liability Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CalculateInsurancePremiumRequest"
+      },
       "CalculateMortgageEligibilityRequest": {
         "properties": {
           "jurisdiction": {
@@ -21030,6 +21598,133 @@
           "created_at"
         ],
         "title": "CommunicationLogResponse"
+      },
+      "CommunityHOAMaintenanceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "community_name": {
+            "type": "string",
+            "title": "Community Name"
+          },
+          "management_company": {
+            "type": "string",
+            "title": "Management Company"
+          },
+          "regulatory_authority": {
+            "type": "string",
+            "title": "Regulatory Authority"
+          },
+          "annual_service_charge_sqft": {
+            "type": "number",
+            "title": "Annual Service Charge Sqft"
+          },
+          "total_area_sqft": {
+            "type": "number",
+            "title": "Total Area Sqft"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "general_fund_amount": {
+            "type": "number",
+            "title": "General Fund Amount"
+          },
+          "sinking_reserve_fund_amount": {
+            "type": "number",
+            "title": "Sinking Reserve Fund Amount"
+          },
+          "total_annual_charge": {
+            "type": "number",
+            "title": "Total Annual Charge"
+          },
+          "payment_frequency": {
+            "type": "string",
+            "title": "Payment Frequency"
+          },
+          "last_cleared_invoice_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Cleared Invoice Date"
+          },
+          "next_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Date"
+          },
+          "clearance_status": {
+            "type": "string",
+            "title": "Clearance Status"
+          },
+          "escrow_autopay_authorized": {
+            "type": "boolean",
+            "title": "Escrow Autopay Authorized"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Community service charges calculated per registered authority audit tables (e.g. Mollak / RERA). Teyrano is a technology platform and NEVER holds customer funds; all payments disburse directly through licensed banking / escrow channels."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "community_name",
+          "management_company",
+          "regulatory_authority",
+          "annual_service_charge_sqft",
+          "total_area_sqft",
+          "currency",
+          "general_fund_amount",
+          "sinking_reserve_fund_amount",
+          "total_annual_charge",
+          "payment_frequency",
+          "clearance_status",
+          "escrow_autopay_authorized",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CommunityHOAMaintenanceResponse"
       },
       "ComparisonAllInCostRow": {
         "properties": {
@@ -25798,6 +26493,101 @@
           "non_custodial_escrow_notice"
         ],
         "title": "FxRemittanceResponse"
+      },
+      "GoldenVisaQualificationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "buyer_id": {
+            "type": "string",
+            "title": "Buyer Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "qualifying_threshold_usd": {
+            "type": "number",
+            "title": "Qualifying Threshold Usd"
+          },
+          "property_equity_value_usd": {
+            "type": "number",
+            "title": "Property Equity Value Usd"
+          },
+          "mortgage_encumbrance_usd": {
+            "type": "number",
+            "title": "Mortgage Encumbrance Usd"
+          },
+          "unencumbered_equity_ratio": {
+            "type": "number",
+            "title": "Unencumbered Equity Ratio"
+          },
+          "fema_compliance_status": {
+            "type": "string",
+            "title": "Fema Compliance Status"
+          },
+          "qualification_status": {
+            "type": "string",
+            "title": "Qualification Status"
+          },
+          "family_dependents_included": {
+            "type": "integer",
+            "title": "Family Dependents Included"
+          },
+          "authority_reference_number": {
+            "type": "string",
+            "title": "Authority Reference Number"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Statutory residency assessment estimate only. Teyrano is a technology platform, NOT an immigration consultancy or government authority. Residency visa granting is subject to official government immigration review and statutory verification."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "buyer_id",
+          "jurisdiction",
+          "qualifying_threshold_usd",
+          "property_equity_value_usd",
+          "mortgage_encumbrance_usd",
+          "unencumbered_equity_ratio",
+          "fema_compliance_status",
+          "qualification_status",
+          "family_dependents_included",
+          "authority_reference_number",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "GoldenVisaQualificationResponse"
       },
       "GoogleLoginExchangeRequest": {
         "properties": {
@@ -34277,6 +35067,128 @@
         ],
         "title": "PropertyDocumentResponse"
       },
+      "PropertyInsurancePolicyResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "policy_type": {
+            "type": "string",
+            "title": "Policy Type"
+          },
+          "underwriter_name": {
+            "type": "string",
+            "title": "Underwriter Name"
+          },
+          "policy_number": {
+            "type": "string",
+            "title": "Policy Number"
+          },
+          "coverage_amount_usd": {
+            "type": "number",
+            "title": "Coverage Amount Usd"
+          },
+          "deductible_amount_usd": {
+            "type": "number",
+            "title": "Deductible Amount Usd"
+          },
+          "annual_premium_usd": {
+            "type": "number",
+            "title": "Annual Premium Usd"
+          },
+          "title_defect_indemnity_active": {
+            "type": "boolean",
+            "title": "Title Defect Indemnity Active"
+          },
+          "natural_hazard_coverage": {
+            "type": "boolean",
+            "title": "Natural Hazard Coverage"
+          },
+          "landlord_liability_active": {
+            "type": "boolean",
+            "title": "Landlord Liability Active"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "binder_document_url": {
+            "type": "string",
+            "title": "Binder Document Url"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Indicative premium estimate only. Teyrano is a technology platform, NOT an insurance underwriter or broker. Binding insurance coverage is underwritten directly by licensed insurance partners."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_id",
+          "policy_type",
+          "underwriter_name",
+          "policy_number",
+          "coverage_amount_usd",
+          "deductible_amount_usd",
+          "annual_premium_usd",
+          "title_defect_indemnity_active",
+          "natural_hazard_coverage",
+          "landlord_liability_active",
+          "status",
+          "binder_document_url",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PropertyInsurancePolicyResponse"
+      },
       "PropertyMediaCreate": {
         "properties": {
           "property_id": {
@@ -36517,6 +37429,69 @@
           "limit"
         ],
         "title": "PublicationReviewQueue"
+      },
+      "RecalculateHOAChargesRequest": {
+        "properties": {
+          "community_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Name"
+          },
+          "management_company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Management Company"
+          },
+          "regulatory_authority": {
+            "type": "string",
+            "title": "Regulatory Authority",
+            "description": "mollak_rera, rera_india, oa_management",
+            "default": "mollak_rera"
+          },
+          "annual_service_charge_sqft": {
+            "type": "number",
+            "minimum": 0.5,
+            "title": "Annual Service Charge Sqft",
+            "default": 18.5
+          },
+          "total_area_sqft": {
+            "type": "number",
+            "minimum": 50.0,
+            "title": "Total Area Sqft",
+            "default": 1250.0
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "AED, INR, USD, EUR",
+            "default": "AED"
+          },
+          "payment_frequency": {
+            "type": "string",
+            "title": "Payment Frequency",
+            "description": "quarterly, semi_annual, annual",
+            "default": "quarterly"
+          },
+          "escrow_autopay_authorized": {
+            "type": "boolean",
+            "title": "Escrow Autopay Authorized",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "RecalculateHOAChargesRequest"
       },
       "RecordBillPaymentRequest": {
         "properties": {
@@ -40564,6 +41539,191 @@
           "lock_status"
         ],
         "title": "UpdateForwardRateLockRequest"
+      },
+      "UpdateGoldenVisaStatusRequest": {
+        "properties": {
+          "qualification_status": {
+            "type": "string",
+            "title": "Qualification Status",
+            "description": "eligible, documentation_pending, submitted_to_authority, visa_granted, ineligible"
+          },
+          "authority_reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authority Reference Number"
+          },
+          "fema_compliance_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fema Compliance Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "qualification_status"
+        ],
+        "title": "UpdateGoldenVisaStatusRequest"
+      },
+      "UpdateHOAClearanceStatusRequest": {
+        "properties": {
+          "clearance_status": {
+            "type": "string",
+            "title": "Clearance Status",
+            "description": "no_dues_cleared, payment_pending, overdue, disputed"
+          },
+          "last_cleared_invoice_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Cleared Invoice Date"
+          },
+          "next_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Date"
+          },
+          "escrow_autopay_authorized": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Autopay Authorized"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clearance_status"
+        ],
+        "title": "UpdateHOAClearanceStatusRequest"
+      },
+      "UpdateInsurancePolicyRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "quote_requested, underwriter_review, binder_issued, policy_active, lapsed"
+          },
+          "underwriter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Underwriter Name"
+          },
+          "policy_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Number"
+          },
+          "binder_document_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binder Document Url"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "UpdateInsurancePolicyRequest"
       },
       "UpdateMilestoneRequest": {
         "properties": {

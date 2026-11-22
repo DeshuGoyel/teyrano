@@ -116,6 +116,15 @@ import {
   MunicipalTaxResponse,
   CreateOrUpdateMunicipalTaxRequest,
   UpdateMunicipalTaxStatusRequest,
+  PropertyInsurancePolicyResponse,
+  CalculateInsurancePremiumRequest,
+  UpdateInsurancePolicyRequest,
+  GoldenVisaQualificationResponse,
+  CalculateGoldenVisaEligibilityRequest,
+  UpdateGoldenVisaStatusRequest,
+  CommunityHOAMaintenanceResponse,
+  RecalculateHOAChargesRequest,
+  UpdateHOAClearanceStatusRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1918,6 +1927,63 @@ class ApiClient {
 
   async updateMunicipalTaxStatus(dealRoomId: string, payload: UpdateMunicipalTaxStatusRequest): Promise<MunicipalTaxResponse> {
     return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S63: Property & Title Insurance Protection Desk ---
+  async getPropertyInsurance(dealRoomId: string): Promise<PropertyInsurancePolicyResponse> {
+    return await this.request<PropertyInsurancePolicyResponse>(`/deals/rooms/${dealRoomId}/property-insurance`);
+  }
+
+  async calculatePropertyInsurance(dealRoomId: string, payload: CalculateInsurancePremiumRequest): Promise<PropertyInsurancePolicyResponse> {
+    return await this.request<PropertyInsurancePolicyResponse>(`/deals/rooms/${dealRoomId}/property-insurance/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePropertyInsuranceStatus(dealRoomId: string, payload: UpdateInsurancePolicyRequest): Promise<PropertyInsurancePolicyResponse> {
+    return await this.request<PropertyInsurancePolicyResponse>(`/deals/rooms/${dealRoomId}/property-insurance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S64: Golden Visa & Real Estate Residency Qualification Desk ---
+  async getGoldenVisaQualification(dealRoomId: string): Promise<GoldenVisaQualificationResponse> {
+    return await this.request<GoldenVisaQualificationResponse>(`/deals/rooms/${dealRoomId}/golden-visa`);
+  }
+
+  async calculateGoldenVisaEligibility(dealRoomId: string, payload: CalculateGoldenVisaEligibilityRequest): Promise<GoldenVisaQualificationResponse> {
+    return await this.request<GoldenVisaQualificationResponse>(`/deals/rooms/${dealRoomId}/golden-visa/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateGoldenVisaStatus(dealRoomId: string, payload: UpdateGoldenVisaStatusRequest): Promise<GoldenVisaQualificationResponse> {
+    return await this.request<GoldenVisaQualificationResponse>(`/deals/rooms/${dealRoomId}/golden-visa/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S65: Multi-Currency HOA Maintenance Desk ---
+  async getHOAMaintenance(dealRoomId: string): Promise<CommunityHOAMaintenanceResponse> {
+    return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance`);
+  }
+
+  async recalculateHOACharges(dealRoomId: string, payload: RecalculateHOAChargesRequest): Promise<CommunityHOAMaintenanceResponse> {
+    return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance/recalculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHOAClearanceStatus(dealRoomId: string, payload: UpdateHOAClearanceStatusRequest): Promise<CommunityHOAMaintenanceResponse> {
+    return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

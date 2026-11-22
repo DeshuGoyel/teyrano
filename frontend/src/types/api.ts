@@ -1855,6 +1855,138 @@ export interface MunicipalTaxResponse {
   updated_at: string;
 }
 
+// -----------------------------
+// S63: Property & Title Insurance Protection Desk
+// -----------------------------
+
+export interface CalculateInsurancePremiumRequest {
+  policy_type?: string;
+  coverage_amount_usd: number;
+  deductible_amount_usd?: number;
+  title_defect_indemnity_active?: boolean;
+  natural_hazard_coverage?: boolean;
+  landlord_liability_active?: boolean;
+}
+
+export interface UpdateInsurancePolicyRequest {
+  status: string;
+  underwriter_name?: string;
+  policy_number?: string;
+  binder_document_url?: string;
+  effective_date?: string;
+  expiry_date?: string;
+  notes?: string;
+}
+
+export interface PropertyInsurancePolicyResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  policy_type: 'title_indemnity' | 'fire_hazard' | 'landlord_liability' | 'comprehensive_package' | string;
+  underwriter_name: string;
+  policy_number: string;
+  coverage_amount_usd: number;
+  deductible_amount_usd: number;
+  annual_premium_usd: number;
+  title_defect_indemnity_active: boolean;
+  natural_hazard_coverage: boolean;
+  landlord_liability_active: boolean;
+  status: 'quote_requested' | 'underwriter_review' | 'binder_issued' | 'policy_active' | 'lapsed' | string;
+  binder_document_url: string;
+  effective_date?: string | null;
+  expiry_date?: string | null;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S64: Golden Visa & Real Estate Residency Qualification Desk
+// -----------------------------
+
+export interface CalculateGoldenVisaEligibilityRequest {
+  jurisdiction?: string;
+  property_equity_value_usd: number;
+  mortgage_encumbrance_usd?: number;
+  family_dependents_included?: number;
+  fema_compliance_status?: string;
+}
+
+export interface UpdateGoldenVisaStatusRequest {
+  qualification_status: string;
+  authority_reference_number?: string;
+  fema_compliance_status?: string;
+  notes?: string;
+}
+
+export interface GoldenVisaQualificationResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  buyer_id: string;
+  jurisdiction: string;
+  qualifying_threshold_usd: number;
+  property_equity_value_usd: number;
+  mortgage_encumbrance_usd: number;
+  unencumbered_equity_ratio: number;
+  fema_compliance_status: 'compliant' | 'non_applicable' | 'review_needed' | string;
+  qualification_status: 'eligible' | 'documentation_pending' | 'submitted_to_authority' | 'visa_granted' | 'ineligible' | string;
+  family_dependents_included: number;
+  authority_reference_number: string;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S65: Multi-Currency HOA Maintenance Desk
+// -----------------------------
+
+export interface RecalculateHOAChargesRequest {
+  community_name?: string;
+  management_company?: string;
+  regulatory_authority?: string;
+  annual_service_charge_sqft: number;
+  total_area_sqft: number;
+  currency?: string;
+  payment_frequency?: string;
+  escrow_autopay_authorized?: boolean;
+}
+
+export interface UpdateHOAClearanceStatusRequest {
+  clearance_status: string;
+  last_cleared_invoice_date?: string;
+  next_due_date?: string;
+  escrow_autopay_authorized?: boolean;
+  notes?: string;
+}
+
+export interface CommunityHOAMaintenanceResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  community_name: string;
+  management_company: string;
+  regulatory_authority: string;
+  annual_service_charge_sqft: number;
+  total_area_sqft: number;
+  currency: string;
+  general_fund_amount: number;
+  sinking_reserve_fund_amount: number;
+  total_annual_charge: number;
+  payment_frequency: 'quarterly' | 'semi_annual' | 'annual' | string;
+  last_cleared_invoice_date?: string | null;
+  next_due_date?: string | null;
+  clearance_status: 'no_dues_cleared' | 'payment_pending' | 'overdue' | 'disputed' | string;
+  escrow_autopay_authorized: boolean;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
 
 
 
