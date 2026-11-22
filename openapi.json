@@ -13486,6 +13486,181 @@
         }
       }
     },
+    "/api/v1/admin/tax-rules": {
+      "get": {
+        "tags": [
+          "Tax rules (admin)"
+        ],
+        "summary": "List Tax Rules",
+        "operationId": "list_tax_rules_api_v1_admin_tax_rules_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "country_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country Code"
+            }
+          },
+          {
+            "name": "status_filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxRuleOut"
+                  },
+                  "title": "Response List Tax Rules Api V1 Admin Tax Rules Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tax rules (admin)"
+        ],
+        "summary": "Create Tax Rule",
+        "operationId": "create_tax_rule_api_v1_admin_tax_rules_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxRuleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tax-rules/{rule_id}/status": {
+      "post": {
+        "tags": [
+          "Tax rules (admin)"
+        ],
+        "summary": "Set Tax Rule Status",
+        "operationId": "set_tax_rule_status_api_v1_admin_tax_rules__rule_id__status_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxRuleStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/n8n/{workspace_id}": {
       "post": {
         "tags": [
@@ -36203,6 +36378,181 @@
         },
         "type": "object",
         "title": "TaskUpdate"
+      },
+      "TaxRuleIn": {
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Code"
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code"
+          },
+          "charge_fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Charge Fields"
+          },
+          "source_citation": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Source Citation"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "local_counsel_reviewed": {
+            "type": "boolean",
+            "title": "Local Counsel Reviewed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_code",
+          "charge_fields",
+          "source_citation",
+          "effective_from"
+        ],
+        "title": "TaxRuleIn"
+      },
+      "TaxRuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "state_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Code"
+          },
+          "charge_fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Charge Fields"
+          },
+          "source_citation": {
+            "type": "string",
+            "title": "Source Citation"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_by_user_id": {
+            "type": "string",
+            "title": "Created By User Id"
+          },
+          "reviewed_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By User Id"
+          },
+          "last_reviewed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reviewed On"
+          },
+          "local_counsel_reviewed": {
+            "type": "boolean",
+            "title": "Local Counsel Reviewed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "country_code",
+          "state_code",
+          "charge_fields",
+          "source_citation",
+          "source_url",
+          "effective_from",
+          "status",
+          "created_by_user_id",
+          "reviewed_by_user_id",
+          "last_reviewed_on",
+          "local_counsel_reviewed"
+        ],
+        "title": "TaxRuleOut"
+      },
+      "TaxRuleStatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TaxRuleStatusIn"
       },
       "TitleChainNode": {
         "properties": {

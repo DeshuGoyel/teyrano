@@ -1,6 +1,7 @@
 import type { IntakeDetails, OwnerIntake } from '../types/ownerIntake';
 import type { ViewingRequestItem, ListingIssueItem, AdminIssueItem, RequestPage, ViewingAction, IssueCategory } from '../types/listingRequests';
 import type { PublicationDecision, PublicationReviewItem, PublicationReviewQueue } from '../types/publicationReview';
+import type { TaxRuleRecord } from '../types/api';
 import {
   User,
   Role,
@@ -763,6 +764,28 @@ class ApiClient {
   async decidePublication(listingId: string, decision: PublicationDecision): Promise<PublicationReviewItem> {
     return this.request<PublicationReviewItem>(`/admin/listing-publications/${encodeURIComponent(listingId)}`,
       { method: 'PUT', body: JSON.stringify(decision) });
+  }
+
+  // Versioned jurisdiction tax rules (S06) — platform-admin only
+  async listTaxRules(): Promise<TaxRuleRecord[]> {
+    return this.request<TaxRuleRecord[]>('/admin/tax-rules');
+  }
+
+  async createTaxRule(payload: {
+    country_code: string;
+    state_code?: string | null;
+    charge_fields: Record<string, unknown>;
+    source_citation: string;
+    source_url?: string | null;
+    effective_from: string;
+    local_counsel_reviewed: boolean;
+  }): Promise<TaxRuleRecord> {
+    return this.request<TaxRuleRecord>('/admin/tax-rules', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async setTaxRuleStatus(ruleId: string, body: { status: 'active' | 'retired' }): Promise<TaxRuleRecord> {
+    return this.request<TaxRuleRecord>(`/admin/tax-rules/${encodeURIComponent(ruleId)}/status`,
+      { method: 'POST', body: JSON.stringify(body) });
   }
 
   // Wallet & credits (resolved server-side from X-Workspace-Id)

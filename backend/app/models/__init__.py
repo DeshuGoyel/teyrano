@@ -121,8 +121,10 @@ from app.models.listing_import import (
 )
 
 from app.models.oauth import OAuthIdentity, OAuthLoginTransaction
+from app.models.tax_rules import TaxRule
 
 __all__ = [
+    "TaxRule",
     # Core
     "User",
     "Workspace",

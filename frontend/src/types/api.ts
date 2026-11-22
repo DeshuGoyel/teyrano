@@ -260,6 +260,21 @@ export interface AuditLogResponse {
   created_at: string;
 }
 
+export interface TaxRuleRecord {
+  id: string;
+  country_code: string;
+  state_code?: string | null;
+  charge_fields: Record<string, unknown>;
+  source_citation: string;
+  source_url?: string | null;
+  effective_from: string;
+  status: 'draft' | 'active' | 'retired';
+  created_by_user_id: string;
+  reviewed_by_user_id?: string | null;
+  last_reviewed_on?: string | null;
+  local_counsel_reviewed: boolean;
+}
+
 export interface WalletTransaction {
   id: string;
   kind: 'credit' | 'debit';

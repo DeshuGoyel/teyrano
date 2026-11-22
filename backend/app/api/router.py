@@ -43,6 +43,7 @@ from app.api.v1 import (
     repatriation,
     succession,
     passport,
+    admin_tax_rules,
 )
 
 api_router = APIRouter()
@@ -116,6 +117,9 @@ api_router.include_router(repatriation.router)
 api_router.include_router(succession.router)
 # Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
 api_router.include_router(passport.router)
+
+# Versioned jurisdiction tax rules — admin editor (S06)
+api_router.include_router(admin_tax_rules.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):
