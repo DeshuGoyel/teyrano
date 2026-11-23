@@ -88,6 +88,10 @@ import {
   PropertyPassportRecord,
   PropertyPassportGenerateRequest,
   PropertyPassportVerificationResponse,
+  TourismPermitResponse,
+  UpdateTourismPermitRequest,
+  MortgageRefinancingResponse,
+  UpdateMortgageRefinancingRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1145,6 +1149,45 @@ class ApiClient {
    */
   async getPropertyPassport(dealRoomId: string): Promise<PropertyPassportRecord> {
     return await this.request<PropertyPassportRecord>(`/deals/rooms/${dealRoomId}/passport`);
+  }
+
+  /**
+   * Slice S69: Holiday-home / short-term tourism permit desk.
+   */
+  async getTourismPermit(dealRoomId: string): Promise<TourismPermitResponse> {
+    return await this.request<TourismPermitResponse>(`/deals/rooms/${dealRoomId}/tourism-permit`);
+  }
+
+  async updateTourismPermit(
+    dealRoomId: string,
+    payload: UpdateTourismPermitRequest,
+  ): Promise<TourismPermitResponse> {
+    return await this.request<TourismPermitResponse>(`/deals/rooms/${dealRoomId}/tourism-permit`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S70: Cross-border mortgage refinancing / equity-release desk.
+   */
+  async getMortgageRefinancing(dealRoomId: string): Promise<MortgageRefinancingResponse> {
+    return await this.request<MortgageRefinancingResponse>(
+      `/deals/rooms/${dealRoomId}/mortgage-refinancing`,
+    );
+  }
+
+  async updateMortgageRefinancing(
+    dealRoomId: string,
+    payload: UpdateMortgageRefinancingRequest,
+  ): Promise<MortgageRefinancingResponse> {
+    return await this.request<MortgageRefinancingResponse>(
+      `/deals/rooms/${dealRoomId}/mortgage-refinancing`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    );
   }
 
   /**

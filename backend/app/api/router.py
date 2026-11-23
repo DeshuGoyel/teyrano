@@ -44,6 +44,9 @@ from app.api.v1 import (
     succession,
     passport,
     admin_tax_rules,
+    tourism_permit,
+    mortgage_refinancing,
+    ml_inference,
 )
 
 api_router = APIRouter()
@@ -120,6 +123,14 @@ api_router.include_router(passport.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)
+
+# Holiday Home & Short-Term Tourism Permit Desk (S69)
+api_router.include_router(tourism_permit.router)
+# Cross-Border Mortgage Refinancing & Equity Release Desk (S70)
+api_router.include_router(mortgage_refinancing.router)
+
+# ML inference — fail-closed until a trained artifact is deployed
+api_router.include_router(ml_inference.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

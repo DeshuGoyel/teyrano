@@ -241,5 +241,7 @@ from app.models.asset_management import RentalAssetRecord
 from app.models.repatriation import RepatriationDeskRecord
 from app.models.succession import EstateSuccessionRecord
 from app.models.passport import PropertyPassportRecord
+from app.models.tourism_permit import TourismPermitRecord
+from app.models.mortgage_refinancing import MortgageRefinancingRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

@@ -1384,3 +1384,66 @@ export interface PropertyPassportVerificationResponse {
 
 
 
+
+export interface TourismPermitResponse {
+  id: string;
+  deal_room_id: string;
+  permit_number?: string | null;
+  operator_name?: string | null;
+  qr_code_url?: string | null;
+  expiry_date?: string | null;
+  compliance_status: string;
+  tourism_fee_amount?: string | number | null;
+  tourism_fee_currency?: string | null;
+  fee_source_citation?: string | null;
+  notes?: string | null;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateTourismPermitRequest {
+  permit_number?: string;
+  operator_name?: string;
+  qr_code_url?: string;
+  expiry_date?: string;
+  compliance_status?: string;
+  tourism_fee_amount?: string;
+  tourism_fee_currency?: string;
+  fee_source_citation?: string;
+  notes?: string;
+}
+
+export interface MortgageRefinancingResponse {
+  id: string;
+  deal_room_id: string;
+  currency: string;
+  existing_loan_balance?: string | number | null;
+  current_property_valuation?: string | number | null;
+  maximum_ltv_pct?: string | number | null;
+  ltv_source_citation?: string | null;
+  refinance_offer_bank?: string | null;
+  tenor_years?: string | null;
+  interest_rate_pct?: string | number | null;
+  rate_source_citation?: string | null;
+  refinance_status: string;
+  notes?: string | null;
+  eligible_equity_release?: string | number | null;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateMortgageRefinancingRequest {
+  currency?: string;
+  existing_loan_balance?: string;
+  current_property_valuation?: string;
+  maximum_ltv_pct?: string;
+  ltv_source_citation?: string;
+  refinance_offer_bank?: string;
+  tenor_years?: string;
+  interest_rate_pct?: string;
+  rate_source_citation?: string;
+  refinance_status?: string;
+  notes?: string;
+}
