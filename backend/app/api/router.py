@@ -39,6 +39,14 @@ from app.api.v1 import (
     attestation,
     closing_signatures,
     possession_handover,
+    asset_management,
+    repatriation,
+    succession,
+    passport,
+    admin_tax_rules,
+    tourism_permit,
+    mortgage_refinancing,
+    ml_inference,
 )
 
 api_router = APIRouter()
@@ -104,6 +112,25 @@ api_router.include_router(attestation.router)
 api_router.include_router(closing_signatures.router)
 # Post-Closing Possession Handover & Utility Transition Desk (S46)
 api_router.include_router(possession_handover.router)
+# Post-Closing Rental Yield & NRI Asset Management Desk (S47)
+api_router.include_router(asset_management.router)
+# Capital Gains Tax & Repatriation Desk (S48)
+api_router.include_router(repatriation.router)
+# Cross-Border Estate Succession & Will Registration Desk (S49)
+api_router.include_router(succession.router)
+# Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
+api_router.include_router(passport.router)
+
+# Versioned jurisdiction tax rules — admin editor (S06)
+api_router.include_router(admin_tax_rules.router)
+
+# Holiday Home & Short-Term Tourism Permit Desk (S69)
+api_router.include_router(tourism_permit.router)
+# Cross-Border Mortgage Refinancing & Equity Release Desk (S70)
+api_router.include_router(mortgage_refinancing.router)
+
+# ML inference — fail-closed until a trained artifact is deployed
+api_router.include_router(ml_inference.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

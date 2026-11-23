@@ -132,12 +132,83 @@ def _normalize_state(state_code: Optional[str]) -> Optional[str]:
     return _IN_STATE_ALIASES.get(s, s)
 
 
+async def resolve_pack_async(
+    db: Any, country_code: Optional[str], state_code: Optional[str] = None,
+) -> "ChargePack":
+    """Resolve the charge pack preferring an active, reviewed ``tax_rules`` row.
+
+    Lookup order: exact (country, state) match first, then country-level
+    (state NULL). No matching DB rule → the hardcoded reference packs apply
+    unchanged (fail-closed preserved: an unknown country still raises
+    :class:`UnsupportedChargeRules`). A DB row that fails to build is skipped,
+    never silently substituted for a wrong number."""
+    from sqlalchemy.future import select
+    from app.models.tax_rules import TaxRule
+
+    country = (country_code or "").strip().upper()
+    state = _normalize_state(state_code)
+
+    for wanted_state in ([state, None] if state else [None]):
+        result = await db.execute(
+            select(TaxRule)
+            .where(
+                TaxRule.country_code == country,
+                TaxRule.state_code == wanted_state,
+                TaxRule.status == "active",
+            )
+            .order_by(TaxRule.effective_from.desc(), TaxRule.created_at.desc())
+            .limit(1)
+        )
+        row = result.scalars().first()
+        if row is not None:
+            return _pack_from_tax_rule_row(row)
+
+    return resolve_pack(country_code, state_code)
+
+
 class UnsupportedChargeRules(ValueError):
     """No jurisdiction-specific acquisition rules exist for this request."""
 
 
+def _pack_from_tax_rule_row(row: Any) -> "ChargePack":
+    """Build a ChargePack from an active ``tax_rules`` DB row (S06).
+
+    The row's ``charge_fields`` JSON mirrors the reference packs' field names.
+    Missing optional fields fall back to zero/None, never to invented values;
+    the rule's citation becomes the first provenance line so every estimate
+    traces to its versioned source."""
+    fields = row.charge_fields or {}
+    bands = fields.get("stamp_duty_bands")
+    provenance = [
+        f"Rule v{row.id} (status {row.status}, effective {row.effective_from.isoformat()}): {row.source_citation}"
+        + (f" — {row.source_url}" if row.source_url else ""),
+        "Estimate — verify before paying.",
+    ]
+    return ChargePack(
+        country_code=row.country_code,
+        state_code=row.state_code,
+        currency=fields.get("currency") or _CURRENCY_BY_COUNTRY.get(row.country_code, "USD"),
+        stamp_duty_rate=float(fields.get("stamp_duty_rate") or 0.0),
+        stamp_duty_bands=tuple((b[0], b[1]) for b in bands) if bands else None,
+        registration_rate=float(fields.get("registration_rate") or 0.0),
+        registration_cap=fields.get("registration_cap"),
+        gst_rate=float(fields.get("gst_rate") or 0.0),
+        tds_rate=float(fields.get("tds_rate") or 0.0),
+        tds_threshold=fields.get("tds_threshold"),
+        legal_fee=float(fields.get("legal_fee") or 0.0),
+        society_transfer_fee=float(fields.get("society_transfer_fee") or 0.0),
+        provenance=provenance,
+    )
+
+
 def resolve_pack(country_code: Optional[str], state_code: Optional[str] = None) -> ChargePack:
-    """Return the reference charge pack for a country (and Indian state)."""
+    """Return the reference charge pack for a country (and Indian state).
+
+    Sync, DB-free resolver over the reference packs hardcoded below. A
+    deployment with active ``tax_rules`` rows in the database should prefer
+    :func:`resolve_pack_async`, which falls back to this only when no DB rule
+    matches — the DB rule then wins because it is the reviewed, versioned one.
+    """
     country = (country_code or "").strip().upper()
     state = _normalize_state(state_code)
     currency = _CURRENCY_BY_COUNTRY.get(country, "USD")

@@ -32,6 +32,7 @@ import {
 import { errorMessage } from '../../lib/errors';
 import { AgentLicenseReviewPanel } from './AgentLicenseReviewPanel';
 import { PublicationReviewPanel } from './PublicationReviewPanel';
+import { TaxRulesPanel } from './TaxRulesPanel';
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'owner', label: 'Owner' },
@@ -619,6 +620,7 @@ export const AdminSettingsView: React.FC = () => {
         {isPlatformAdmin && <AgentLicenseReviewPanel />}
         {isPlatformAdmin && <PublicationReviewPanel />}
         {isPlatformAdmin && <ListingIssueReviewPanel />}
+        {isPlatformAdmin && <TaxRulesPanel />}
       </div>
 
       {/* Founding-seat applications - the public funnel, admin-only, real rows */}

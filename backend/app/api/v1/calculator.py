@@ -6,10 +6,12 @@ If statutory transfer taxes/fees for the requested jurisdiction are unverified,
 the calculator refuses to invent numbers and explicitly flags statutory costs as unverified.
 """
 from typing import List, Optional
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, ConfigDict
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.country_packs import resolve_pack, build_all_in_cost
+from app.core.database import get_db
+from app.services.country_packs import build_all_in_cost, resolve_pack_async, UnsupportedChargeRules
 from app.schemas.financial_schedules import (
     PaymentScheduleRequest,
     PaymentScheduleResponse,
@@ -68,9 +70,6 @@ class RentVsBuyResponse(BaseModel):
     provenance: List[str]
 
 
-VERIFIED_TAX_COUNTRIES = {"IN", "AE", "GB"}
-
-
 def calculate_emi(principal: float, annual_rate_pct: float, tenure_years: int) -> float:
     if principal <= 0:
         return 0.0
@@ -96,7 +95,10 @@ def calculate_remaining_balance(principal: float, annual_rate_pct: float, tenure
 
 
 @router.post("/rent-vs-buy", response_model=RentVsBuyResponse)
-async def compute_rent_vs_buy(payload: RentVsBuyRequest) -> RentVsBuyResponse:
+async def compute_rent_vs_buy(
+    payload: RentVsBuyRequest,
+    db: AsyncSession = Depends(get_db),
+) -> RentVsBuyResponse:
     country = payload.country_code.upper().strip()
     price = payload.property_price
     rent = payload.monthly_rent
@@ -106,13 +108,17 @@ async def compute_rent_vs_buy(payload: RentVsBuyRequest) -> RentVsBuyResponse:
     monthly_emi = calculate_emi(loan_principal, payload.loan_interest_pct, payload.loan_tenure_years)
     monthly_maint = round((price * (payload.annual_maintenance_pct / 100.0)) / 12.0, 2)
 
-    # Statutory acquisition costs (Fail-closed check)
+    # Statutory acquisition costs (Fail-closed check).
+    # The pack resolver is the single source of truth for "verified": a country
+    # is verified only if an active rule (DB row, else reference pack) resolves.
+    # The old hardcoded VERIFIED_TAX_COUNTRIES set claimed AE/GB were verified
+    # while the pack service rejected them — removed (S06).
     statutory_costs: Optional[float] = None
     tax_verified = False
     provenance = ["Input parameters provided by buyer"]
 
-    if country in VERIFIED_TAX_COUNTRIES:
-        pack = resolve_pack(country_code=country, state_code=payload.state_code)
+    try:
+        pack = await resolve_pack_async(db, country_code=country, state_code=payload.state_code)
         cost_breakdown = build_all_in_cost(
             price=price,
             pack=pack,
@@ -127,7 +133,7 @@ async def compute_rent_vs_buy(payload: RentVsBuyRequest) -> RentVsBuyResponse:
         tax_verified = True
         tax_caveat = f"Sourced from verified {pack.country_code} ({pack.state_code or 'national'}) reference statutory schedule: stamp duty {pack.stamp_duty_rate*100:.1f}%, legal and registration caps applied."
         provenance.extend(cost_breakdown.get("breakdown_notes", []))
-    else:
+    except UnsupportedChargeRules:
         statutory_costs = None
         tax_verified = False
         tax_caveat = f"Statutory stamp duty and transfer charges are unverified for country code '{country}'. Estimate fail-closed: statutory transfer charges excluded from initial total. Verify with local registrar or licensed conveyancer."

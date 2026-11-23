@@ -260,6 +260,21 @@ export interface AuditLogResponse {
   created_at: string;
 }
 
+export interface TaxRuleRecord {
+  id: string;
+  country_code: string;
+  state_code?: string | null;
+  charge_fields: Record<string, unknown>;
+  source_citation: string;
+  source_url?: string | null;
+  effective_from: string;
+  status: 'draft' | 'active' | 'retired';
+  created_by_user_id: string;
+  reviewed_by_user_id?: string | null;
+  last_reviewed_on?: string | null;
+  local_counsel_reviewed: boolean;
+}
+
 export interface WalletTransaction {
   id: string;
   kind: 'credit' | 'debit';
@@ -1090,9 +1105,345 @@ export interface AcknowledgeKeyHandoverRequest {
   inspection_notes?: string;
 }
 
+// -----------------------------
+// Post-Closing Rental Yield & NRI Asset Management Desk (S47)
+// -----------------------------
+
+export interface RentalAssetRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  lease_status: 'vacant' | 'active_lease' | 'renewal_pending' | 'expired' | string;
+  tenant_name?: string | null;
+  tenant_email?: string | null;
+  lease_start_date?: string | null;
+  lease_end_date?: string | null;
+  annual_rent: number;
+  currency: string;
+  security_deposit_amount: number;
+  security_deposit_status: 'held_in_escrow' | 'direct_deposit' | 'refunded' | string;
+  registration_authority_ref?: string | null;
+  annual_hoa_maintenance: number;
+  annual_property_insurance: number;
+  property_management_fee: number;
+  withholding_tax_pct: number;
+  gross_yield_pct: number;
+  net_yield_pct: number;
+  net_annual_income: number;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  disclaimer: string;
+}
+
+export interface RentalAssetUpdateRequest {
+  lease_status?: string;
+  tenant_name?: string;
+  tenant_email?: string;
+  lease_start_date?: string;
+  lease_end_date?: string;
+  annual_rent?: number;
+  currency?: string;
+  security_deposit_amount?: number;
+  security_deposit_status?: string;
+  registration_authority_ref?: string;
+  annual_hoa_maintenance?: number;
+  annual_property_insurance?: number;
+  property_management_fee?: number;
+  withholding_tax_pct?: number;
+  notes?: string;
+}
+
+export interface RentalYieldComputeRequest {
+  annual_rent: number;
+  acquisition_price: number;
+  annual_hoa_maintenance?: number;
+  annual_property_insurance?: number;
+  property_management_fee?: number;
+  withholding_tax_pct?: number;
+  currency?: string;
+}
+
+export interface RentalYieldComputeResponse {
+  annual_rent: number;
+  acquisition_price: number;
+  total_operating_expenses: number;
+  withholding_tax_amount: number;
+  net_annual_income: number;
+  gross_yield_pct: number;
+  net_yield_pct: number;
+  currency: string;
+  tax_rule_notice: string;
+  disclaimer: string;
+}
+
+// -----------------------------
+// Capital Gains Tax & Repatriation Desk (S48)
+// -----------------------------
+
+export interface RepatriationDeskRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  status: 'draft' | 'ca_certification_pending' | 'form_15ca_filed' | 'bank_cleared' | 'remitted' | string;
+  currency: string;
+  acquisition_date?: string | null;
+  acquisition_cost: number;
+  sale_date?: string | null;
+  projected_sale_price: number;
+  holding_period_months: number;
+  is_long_term: boolean;
+  estimated_capital_gain: number;
+  applicable_tax_rate_pct: number;
+  estimated_cgt_amount: number;
+  section_195_tds_pct: number;
+  form_15cb_ca_name?: string | null;
+  form_15cb_udin?: string | null;
+  form_15cb_cert_date?: string | null;
+  form_15ca_ack_number?: string | null;
+  form_15ca_filing_date?: string | null;
+  ad_bank_name?: string | null;
+  ad_bank_branch?: string | null;
+  remittance_currency: string;
+  remittance_amount_fc: number;
+  remittance_fx_rate: number;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  disclaimer: string;
+}
+
+export interface RepatriationDeskUpdateRequest {
+  status?: string;
+  currency?: string;
+  acquisition_date?: string;
+  acquisition_cost?: number;
+  sale_date?: string;
+  projected_sale_price?: number;
+  applicable_tax_rate_pct?: number;
+  section_195_tds_pct?: number;
+  form_15cb_ca_name?: string;
+  form_15cb_udin?: string;
+  form_15cb_cert_date?: string;
+  form_15ca_ack_number?: string;
+  form_15ca_filing_date?: string;
+  ad_bank_name?: string;
+  ad_bank_branch?: string;
+  remittance_currency?: string;
+  remittance_amount_fc?: number;
+  remittance_fx_rate?: number;
+  notes?: string;
+}
+
+export interface CapitalGainsComputeRequest {
+  acquisition_date: string;
+  sale_date: string;
+  acquisition_cost: number;
+  projected_sale_price: number;
+  currency?: string;
+  applicable_tax_rate_pct?: number;
+  improvement_costs?: number;
+  transfer_expenses?: number;
+}
+
+export interface CapitalGainsComputeResponse {
+  holding_period_months: number;
+  is_long_term: boolean;
+  net_sale_consideration: number;
+  total_cost_of_acquisition: number;
+  estimated_capital_gain: number;
+  applicable_tax_rate_pct: number;
+  estimated_cgt_amount: number;
+  section_195_tds_pct: number;
+  estimated_section_195_tds_amount: number;
+  currency: string;
+  fema_repatriation_eligible: boolean;
+  tax_rule_notice: string;
+  disclaimer: string;
+}
+
+export interface EstateSuccessionRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  status: 'draft' | 'will_drafted' | 'registered_with_authority' | 'probate_ready';
+  jurisdiction: 'AE_DIFC' | 'IN_SUB_REGISTRAR' | 'GB_PROBATE' | 'US_ESTATE' | string;
+  registry_authority: string;
+  will_registration_ref?: string | null;
+  registration_date?: string | null;
+  primary_beneficiary_name?: string | null;
+  primary_beneficiary_relationship?: string | null;
+  primary_beneficiary_allocation_pct: number;
+  contingent_beneficiary_name?: string | null;
+  contingent_beneficiary_allocation_pct: number;
+  executor_name?: string | null;
+  executor_contact?: string | null;
+  custody_location?: string | null;
+  witness_count: number;
+  is_notarized: boolean;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface EstateSuccessionUpdateRequest {
+  status?: string;
+  jurisdiction?: string;
+  registry_authority?: string;
+  will_registration_ref?: string;
+  registration_date?: string;
+  primary_beneficiary_name?: string;
+  primary_beneficiary_relationship?: string;
+  primary_beneficiary_allocation_pct?: number;
+  contingent_beneficiary_name?: string;
+  contingent_beneficiary_allocation_pct?: number;
+  executor_name?: string;
+  executor_contact?: string;
+  custody_location?: string;
+  witness_count?: number;
+  is_notarized?: boolean;
+  notes?: string;
+}
+
+// -----------------------------
+// Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
+// -----------------------------
+
+export interface PassportDossierItem {
+  category: string;
+  item_title: string;
+  reference_id: string;
+  status: string;
+  verification_source: string;
+  timestamp: string;
+}
+
+export interface PropertyPassportRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  passport_number: string;
+  status: 'draft' | 'sealed' | 'archived' | string;
+  jurisdiction: string;
+  sha256_checksum: string;
+  generated_at: string;
+  issued_to_name: string;
+  issued_to_id: string;
+
+  title_deed_ref?: string | null;
+  verification_score: number;
+  closing_deed_ref?: string | null;
+  estamp_certificate_no?: string | null;
+  possession_certificate_no?: string | null;
+  rental_lease_ref?: string | null;
+  tax_repatriation_ref?: string | null;
+  will_registration_ref?: string | null;
+  audit_events_count: number;
+  custody_hash?: string | null;
+
+  statutory_seal: string;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+
+  dossier_items: PassportDossierItem[];
+  statutory_disclaimer: string;
+}
+
+export interface PropertyPassportGenerateRequest {
+  jurisdiction?: string;
+  notes?: string;
+}
+
+export interface PropertyPassportVerificationResponse {
+  is_valid: boolean;
+  passport_number: string;
+  sha256_checksum: string;
+  issued_to_name: string;
+  property_id: string;
+  property_title?: string | null;
+  city?: string | null;
+  country_code?: string | null;
+  jurisdiction: string;
+  status: string;
+  dossier_items: PassportDossierItem[];
+  verified_at: string;
+  statutory_disclaimer: string;
+}
 
 
 
 
 
 
+
+
+
+
+
+export interface TourismPermitResponse {
+  id: string;
+  deal_room_id: string;
+  permit_number?: string | null;
+  operator_name?: string | null;
+  qr_code_url?: string | null;
+  expiry_date?: string | null;
+  compliance_status: string;
+  tourism_fee_amount?: string | number | null;
+  tourism_fee_currency?: string | null;
+  fee_source_citation?: string | null;
+  notes?: string | null;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateTourismPermitRequest {
+  permit_number?: string;
+  operator_name?: string;
+  qr_code_url?: string;
+  expiry_date?: string;
+  compliance_status?: string;
+  tourism_fee_amount?: string;
+  tourism_fee_currency?: string;
+  fee_source_citation?: string;
+  notes?: string;
+}
+
+export interface MortgageRefinancingResponse {
+  id: string;
+  deal_room_id: string;
+  currency: string;
+  existing_loan_balance?: string | number | null;
+  current_property_valuation?: string | number | null;
+  maximum_ltv_pct?: string | number | null;
+  ltv_source_citation?: string | null;
+  refinance_offer_bank?: string | null;
+  tenor_years?: string | null;
+  interest_rate_pct?: string | number | null;
+  rate_source_citation?: string | null;
+  refinance_status: string;
+  notes?: string | null;
+  eligible_equity_release?: string | number | null;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateMortgageRefinancingRequest {
+  currency?: string;
+  existing_loan_balance?: string;
+  current_property_valuation?: string;
+  maximum_ltv_pct?: string;
+  ltv_source_citation?: string;
+  refinance_offer_bank?: string;
+  tenor_years?: string;
+  interest_rate_pct?: string;
+  rate_source_citation?: string;
+  refinance_status?: string;
+  notes?: string;
+}

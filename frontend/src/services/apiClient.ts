@@ -1,6 +1,7 @@
 import type { IntakeDetails, OwnerIntake } from '../types/ownerIntake';
 import type { ViewingRequestItem, ListingIssueItem, AdminIssueItem, RequestPage, ViewingAction, IssueCategory } from '../types/listingRequests';
 import type { PublicationDecision, PublicationReviewItem, PublicationReviewQueue } from '../types/publicationReview';
+import type { TaxRuleRecord } from '../types/api';
 import {
   User,
   Role,
@@ -74,6 +75,23 @@ import {
   UpdateSnagStatusRequest,
   RecordMeterReadingRequest,
   AcknowledgeKeyHandoverRequest,
+  RentalAssetRecord,
+  RentalAssetUpdateRequest,
+  RentalYieldComputeRequest,
+  RentalYieldComputeResponse,
+  RepatriationDeskRecord,
+  RepatriationDeskUpdateRequest,
+  CapitalGainsComputeRequest,
+  CapitalGainsComputeResponse,
+  EstateSuccessionRecord,
+  EstateSuccessionUpdateRequest,
+  PropertyPassportRecord,
+  PropertyPassportGenerateRequest,
+  PropertyPassportVerificationResponse,
+  TourismPermitResponse,
+  UpdateTourismPermitRequest,
+  MortgageRefinancingResponse,
+  UpdateMortgageRefinancingRequest,
 } from '../types/api';
 import {
   ReindexResult,
@@ -752,6 +770,28 @@ class ApiClient {
       { method: 'PUT', body: JSON.stringify(decision) });
   }
 
+  // Versioned jurisdiction tax rules (S06) — platform-admin only
+  async listTaxRules(): Promise<TaxRuleRecord[]> {
+    return this.request<TaxRuleRecord[]>('/admin/tax-rules');
+  }
+
+  async createTaxRule(payload: {
+    country_code: string;
+    state_code?: string | null;
+    charge_fields: Record<string, unknown>;
+    source_citation: string;
+    source_url?: string | null;
+    effective_from: string;
+    local_counsel_reviewed: boolean;
+  }): Promise<TaxRuleRecord> {
+    return this.request<TaxRuleRecord>('/admin/tax-rules', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async setTaxRuleStatus(ruleId: string, body: { status: 'active' | 'retired' }): Promise<TaxRuleRecord> {
+    return this.request<TaxRuleRecord>(`/admin/tax-rules/${encodeURIComponent(ruleId)}/status`,
+      { method: 'POST', body: JSON.stringify(body) });
+  }
+
   // Wallet & credits (resolved server-side from X-Workspace-Id)
   async getWallet(): Promise<WalletInfo> {
     return await this.request<WalletInfo>('/wallet/');
@@ -1031,6 +1071,140 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  /**
+   * Slice S47: Retrieve post-closing rental asset management record & yield stats.
+   */
+  async getRentalAsset(dealRoomId: string): Promise<RentalAssetRecord> {
+    return await this.request<RentalAssetRecord>(`/deals/rooms/${dealRoomId}/asset-management`);
+  }
+
+  /**
+   * Slice S47: Update lease terms, tenant information, or operating costs.
+   */
+  async updateRentalAsset(dealRoomId: string, payload: RentalAssetUpdateRequest): Promise<RentalAssetRecord> {
+    return await this.request<RentalAssetRecord>(`/deals/rooms/${dealRoomId}/asset-management`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S47: Compute non-resident rental yield projection and statutory withholding tax.
+   */
+  async computeRentalYield(payload: RentalYieldComputeRequest): Promise<RentalYieldComputeResponse> {
+    return await this.request<RentalYieldComputeResponse>('/deals/rooms/asset-management/compute-yield', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S48: Retrieve capital gains tax calculation and Form 15CA/CB repatriation status.
+   */
+  async getRepatriationDesk(dealRoomId: string): Promise<RepatriationDeskRecord> {
+    return await this.request<RepatriationDeskRecord>(`/deals/rooms/${dealRoomId}/repatriation`);
+  }
+
+  /**
+   * Slice S48: Update capital gains terms, CA UDIN certificate, or AD bank filing status.
+   */
+  async updateRepatriationDesk(dealRoomId: string, payload: RepatriationDeskUpdateRequest): Promise<RepatriationDeskRecord> {
+    return await this.request<RepatriationDeskRecord>(`/deals/rooms/${dealRoomId}/repatriation`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S48: Compute capital gains tax and statutory Section 195 withholding TDS.
+   */
+  async calculateCapitalGains(payload: CapitalGainsComputeRequest): Promise<CapitalGainsComputeResponse> {
+    return await this.request<CapitalGainsComputeResponse>('/deals/rooms/repatriation/calculate-cgt', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S49: Retrieve cross-border will registration and estate succession status.
+   */
+  async getEstateSuccession(dealRoomId: string): Promise<EstateSuccessionRecord> {
+    return await this.request<EstateSuccessionRecord>(`/deals/rooms/${dealRoomId}/succession`);
+  }
+
+  /**
+   * Slice S49: Update cross-border will registration, beneficiary allocation, and executor vault.
+   */
+  async updateEstateSuccession(dealRoomId: string, payload: EstateSuccessionUpdateRequest): Promise<EstateSuccessionRecord> {
+    return await this.request<EstateSuccessionRecord>(`/deals/rooms/${dealRoomId}/succession`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S50: Retrieve cross-border digital property passport and master dossier.
+   */
+  async getPropertyPassport(dealRoomId: string): Promise<PropertyPassportRecord> {
+    return await this.request<PropertyPassportRecord>(`/deals/rooms/${dealRoomId}/passport`);
+  }
+
+  /**
+   * Slice S69: Holiday-home / short-term tourism permit desk.
+   */
+  async getTourismPermit(dealRoomId: string): Promise<TourismPermitResponse> {
+    return await this.request<TourismPermitResponse>(`/deals/rooms/${dealRoomId}/tourism-permit`);
+  }
+
+  async updateTourismPermit(
+    dealRoomId: string,
+    payload: UpdateTourismPermitRequest,
+  ): Promise<TourismPermitResponse> {
+    return await this.request<TourismPermitResponse>(`/deals/rooms/${dealRoomId}/tourism-permit`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S70: Cross-border mortgage refinancing / equity-release desk.
+   */
+  async getMortgageRefinancing(dealRoomId: string): Promise<MortgageRefinancingResponse> {
+    return await this.request<MortgageRefinancingResponse>(
+      `/deals/rooms/${dealRoomId}/mortgage-refinancing`,
+    );
+  }
+
+  async updateMortgageRefinancing(
+    dealRoomId: string,
+    payload: UpdateMortgageRefinancingRequest,
+  ): Promise<MortgageRefinancingResponse> {
+    return await this.request<MortgageRefinancingResponse>(
+      `/deals/rooms/${dealRoomId}/mortgage-refinancing`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    );
+  }
+
+  /**
+   * Slice S50: Seal or re-seal the tamper-evident digital property passport.
+   */
+  async generatePropertyPassport(dealRoomId: string, payload: PropertyPassportGenerateRequest): Promise<PropertyPassportRecord> {
+    return await this.request<PropertyPassportRecord>(`/deals/rooms/${dealRoomId}/passport/generate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S50: Public verification lookup of a property passport by number or SHA-256 seal.
+   */
+  async verifyPropertyPassport(passportNumber: string): Promise<PropertyPassportVerificationResponse> {
+    return await this.request<PropertyPassportVerificationResponse>(`/passport/verify/${encodeURIComponent(passportNumber)}`);
   }
 
   // Public catalogue — each search result embeds a property brief

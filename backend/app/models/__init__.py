@@ -121,8 +121,10 @@ from app.models.listing_import import (
 )
 
 from app.models.oauth import OAuthIdentity, OAuthLoginTransaction
+from app.models.tax_rules import TaxRule
 
 __all__ = [
+    "TaxRule",
     # Core
     "User",
     "Workspace",
@@ -223,9 +225,23 @@ __all__ = [
     # Possession Handover (S46)
     "PossessionHandover",
     "PossessionSnagItem",
+    # Post-Closing Rental Asset Management & Yield Desk (S47)
+    "RentalAssetRecord",
+    # Capital Gains Tax & Repatriation Desk (S48)
+    "RepatriationDeskRecord",
+    # Estate Succession & Will Registration Desk (S49)
+    "EstateSuccessionRecord",
+    # Digital Property Passport & Master Transaction Dossier (S50)
+    "PropertyPassportRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
 from app.models.possession_handover import PossessionHandover, PossessionSnagItem
+from app.models.asset_management import RentalAssetRecord
+from app.models.repatriation import RepatriationDeskRecord
+from app.models.succession import EstateSuccessionRecord
+from app.models.passport import PropertyPassportRecord
+from app.models.tourism_permit import TourismPermitRecord
+from app.models.mortgage_refinancing import MortgageRefinancingRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

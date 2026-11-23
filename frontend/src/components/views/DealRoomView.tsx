@@ -24,6 +24,11 @@ import {
   Key,
   Gauge,
   Zap,
+  TrendingUp,
+  Landmark,
+  FileCheck2,
+  Info,
+  Plane,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -32,6 +37,14 @@ import {
   ClosingDeedExecutionResponse,
   PossessionHandoverResponse,
   PossessionSnagItem,
+  RentalAssetRecord,
+  RepatriationDeskRecord,
+  EstateSuccessionRecord,
+  PropertyPassportRecord,
+  TourismPermitResponse,
+  UpdateTourismPermitRequest,
+  MortgageRefinancingResponse,
+  UpdateMortgageRefinancingRequest,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -192,7 +205,7 @@ function formatDateTime(value?: string | null): string {
 
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
-  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession'>('escrow');
+  const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management' | 'repatriation' | 'succession' | 'passport' | 'tourism' | 'refinancing'>('escrow');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -269,6 +282,97 @@ export const DealRoomView: React.FC = () => {
   const [keyHandoverBusy, setKeyHandoverBusy] = useState(false);
   const [keyNotesInput, setKeyNotesInput] = useState('');
   const [keyTokenInput, setKeyTokenInput] = useState('');
+
+  // Post-Closing Rental Yield & NRI Asset Desk state (S47)
+  const [rentalAsset, setRentalAsset] = useState<RentalAssetRecord | null>(null);
+  const [rentalLoading, setRentalLoading] = useState(false);
+  const [rentalError, setRentalError] = useState<string | null>(null);
+  const [showLeaseModal, setShowLeaseModal] = useState(false);
+  const [leaseStatusInput, setLeaseStatusInput] = useState('active_lease');
+  const [tenantNameInput, setTenantNameInput] = useState('');
+  const [tenantEmailInput, setTenantEmailInput] = useState('');
+  const [leaseStartInput, setLeaseStartInput] = useState('');
+  const [leaseEndInput, setLeaseEndInput] = useState('');
+  const [annualRentInput, setAnnualRentInput] = useState<number>(0);
+  const [securityDepositInput, setSecurityDepositInput] = useState<number>(0);
+  const [depositStatusInput, setDepositStatusInput] = useState('held_in_escrow');
+  const [regAuthRefInput, setRegAuthRefInput] = useState('');
+  const [annualHoaInput, setAnnualHoaInput] = useState<number>(0);
+  const [annualInsuranceInput, setAnnualInsuranceInput] = useState<number>(0);
+  const [pmFeeInput, setPmFeeInput] = useState<number>(0);
+  const [withholdingTaxPctInput, setWithholdingTaxPctInput] = useState<number>(0);
+  const [rentalSubmitting, setRentalSubmitting] = useState(false);
+  const [rentalUpdateError, setRentalUpdateError] = useState<string | null>(null);
+
+  // Capital Gains Tax & Repatriation Desk state (S48)
+  const [repatRecord, setRepatRecord] = useState<RepatriationDeskRecord | null>(null);
+  const [repatLoading, setRepatLoading] = useState(false);
+  const [repatError, setRepatError] = useState<string | null>(null);
+  const [showRepatModal, setShowRepatModal] = useState(false);
+  const [repatStatusInput, setRepatStatusInput] = useState('draft');
+  const [acqDateInput, setAcqDateInput] = useState('');
+  const [acqCostInput, setAcqCostInput] = useState<number>(0);
+  const [saleDateInput, setSaleDateInput] = useState('');
+  const [salePriceInput, setSalePriceInput] = useState<number>(0);
+  const [applicableTaxRateInput, setApplicableTaxRateInput] = useState<number>(12.5);
+  const [sec195TdsInput, setSec195TdsInput] = useState<number>(20.0);
+  const [caNameInput, setCaNameInput] = useState('');
+  const [caUdinInput, setCaUdinInput] = useState('');
+  const [caCertDateInput, setCaCertDateInput] = useState('');
+  const [form15caAckInput, setForm15caAckInput] = useState('');
+  const [form15caDateInput, setForm15caDateInput] = useState('');
+  const [adBankNameInput, setAdBankNameInput] = useState('');
+  const [adBankBranchInput, setAdBankBranchInput] = useState('');
+  const [remittanceCurrencyInput, setRemittanceCurrencyInput] = useState('USD');
+  const [remittanceAmountFcInput, setRemittanceAmountFcInput] = useState<number>(0);
+  const [remittanceFxRateInput, setRemittanceFxRateInput] = useState<number>(0);
+  const [repatSubmitting, setRepatSubmitting] = useState(false);
+  const [repatUpdateError, setRepatUpdateError] = useState<string | null>(null);
+
+  // Estate Succession & Will Registration Desk state (S49)
+  const [successionRecord, setSuccessionRecord] = useState<EstateSuccessionRecord | null>(null);
+  const [successionLoading, setSuccessionLoading] = useState(false);
+  const [successionError, setSuccessionError] = useState<string | null>(null);
+  const [showSuccessionModal, setShowSuccessionModal] = useState(false);
+  const [succStatusInput, setSuccStatusInput] = useState('draft');
+  const [succJurisdictionInput, setSuccJurisdictionInput] = useState('AE_DIFC');
+  const [succAuthorityInput, setSuccAuthorityInput] = useState('DIFC Wills Service Centre');
+  const [succWillRefInput, setSuccWillRefInput] = useState('');
+  const [succRegDateInput, setSuccRegDateInput] = useState('');
+  const [succPrimaryNameInput, setSuccPrimaryNameInput] = useState('');
+  const [succPrimaryRelInput, setSuccPrimaryRelInput] = useState('');
+  const [succPrimaryAllocInput, setSuccPrimaryAllocInput] = useState<number>(100.0);
+  const [succContingentNameInput, setSuccContingentNameInput] = useState('');
+  const [succContingentAllocInput, setSuccContingentAllocInput] = useState<number>(0.0);
+  const [succExecutorNameInput, setSuccExecutorNameInput] = useState('');
+  const [succExecutorContactInput, setSuccExecutorContactInput] = useState('');
+  const [succCustodyLocationInput, setSuccCustodyLocationInput] = useState('');
+  const [succWitnessCountInput, setSuccWitnessCountInput] = useState<number>(0);
+  const [succIsNotarizedInput, setSuccIsNotarizedInput] = useState(false);
+  const [succNotesInput, setSuccNotesInput] = useState('');
+  const [succSubmitting, setSuccSubmitting] = useState(false);
+  const [succUpdateError, setSuccUpdateError] = useState<string | null>(null);
+
+  // Digital Property Passport state (S50)
+  const [passportRecord, setPassportRecord] = useState<PropertyPassportRecord | null>(null);
+  const [passportLoading, setPassportLoading] = useState(false);
+  const [passportError, setPassportError] = useState<string | null>(null);
+  const [passportSealing, setPassportSealing] = useState(false);
+
+  // Tourism Permit Desk state (S69)
+  const [tourismPermit, setTourismPermit] = useState<TourismPermitResponse | null>(null);
+  const [tourismLoading, setTourismLoading] = useState(false);
+  const [tourismError, setTourismError] = useState<string | null>(null);
+  const [tourismSaving, setTourismSaving] = useState(false);
+  const [tourismForm, setTourismForm] = useState<UpdateTourismPermitRequest>({});
+
+  // Mortgage Refinancing Desk state (S70)
+  const [refiRecord, setRefiRecord] = useState<MortgageRefinancingResponse | null>(null);
+  const [refiLoading, setRefiLoading] = useState(false);
+  const [refiError, setRefiError] = useState<string | null>(null);
+  const [refiSaving, setRefiSaving] = useState(false);
+  const [refiForm, setRefiForm] = useState<UpdateMortgageRefinancingRequest>({});
+  const [refiMessage, setRefiMessage] = useState<string | null>(null);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -624,6 +728,272 @@ export const DealRoomView: React.FC = () => {
     }
   }
 
+  // Load rental asset record for selected room (S47)
+  const loadRentalAsset = useCallback(async (roomId: string) => {
+    setRentalLoading(true);
+    setRentalError(null);
+    try {
+      const data = await api.getRentalAsset(roomId);
+      setRentalAsset(data);
+      if (data) {
+        setLeaseStatusInput(data.lease_status || 'vacant');
+        setTenantNameInput(data.tenant_name || '');
+        setTenantEmailInput(data.tenant_email || '');
+        setLeaseStartInput(data.lease_start_date || '');
+        setLeaseEndInput(data.lease_end_date || '');
+        setAnnualRentInput(data.annual_rent || 0);
+        setSecurityDepositInput(data.security_deposit_amount || 0);
+        setDepositStatusInput(data.security_deposit_status || 'held_in_escrow');
+        setRegAuthRefInput(data.registration_authority_ref || '');
+        setAnnualHoaInput(data.annual_hoa_maintenance || 0);
+        setAnnualInsuranceInput(data.annual_property_insurance || 0);
+        setPmFeeInput(data.property_management_fee || 0);
+        setWithholdingTaxPctInput(data.withholding_tax_pct || 0);
+      }
+    } catch (err) {
+      setRentalError(errorMessage(err, 'Could not load rental asset management record.'));
+    } finally {
+      setRentalLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadRentalAsset(selectedId);
+    }
+  }, [selectedId, loadRentalAsset]);
+
+  async function handleUpdateRentalAsset(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || rentalSubmitting) return;
+    setRentalSubmitting(true);
+    setRentalUpdateError(null);
+    try {
+      const updated = await api.updateRentalAsset(selectedId, {
+        lease_status: leaseStatusInput,
+        tenant_name: tenantNameInput.trim() || undefined,
+        tenant_email: tenantEmailInput.trim() || undefined,
+        lease_start_date: leaseStartInput || undefined,
+        lease_end_date: leaseEndInput || undefined,
+        annual_rent: Number(annualRentInput),
+        security_deposit_amount: Number(securityDepositInput),
+        security_deposit_status: depositStatusInput,
+        registration_authority_ref: regAuthRefInput.trim() || undefined,
+        annual_hoa_maintenance: Number(annualHoaInput),
+        annual_property_insurance: Number(annualInsuranceInput),
+        property_management_fee: Number(pmFeeInput),
+        withholding_tax_pct: Number(withholdingTaxPctInput),
+      });
+      setRentalAsset(updated);
+      setShowLeaseModal(false);
+    } catch (err) {
+      setRentalUpdateError(errorMessage(err, 'Failed to update rental asset record.'));
+    } finally {
+      setRentalSubmitting(false);
+    }
+  }
+
+  // Load repatriation desk for selected room (S48)
+  const loadRepatriationDesk = useCallback(async (roomId: string) => {
+    setRepatLoading(true);
+    setRepatError(null);
+    try {
+      const data = await api.getRepatriationDesk(roomId);
+      setRepatRecord(data);
+      if (data) {
+        setRepatStatusInput(data.status || 'draft');
+        setAcqDateInput(data.acquisition_date || '');
+        setAcqCostInput(data.acquisition_cost || 0);
+        setSaleDateInput(data.sale_date || '');
+        setSalePriceInput(data.projected_sale_price || 0);
+        setApplicableTaxRateInput(data.applicable_tax_rate_pct || 12.5);
+        setSec195TdsInput(data.section_195_tds_pct || 20.0);
+        setCaNameInput(data.form_15cb_ca_name || '');
+        setCaUdinInput(data.form_15cb_udin || '');
+        setCaCertDateInput(data.form_15cb_cert_date || '');
+        setForm15caAckInput(data.form_15ca_ack_number || '');
+        setForm15caDateInput(data.form_15ca_filing_date || '');
+        setAdBankNameInput(data.ad_bank_name || '');
+        setAdBankBranchInput(data.ad_bank_branch || '');
+        setRemittanceCurrencyInput(data.remittance_currency || 'USD');
+        setRemittanceAmountFcInput(data.remittance_amount_fc || 0);
+        setRemittanceFxRateInput(data.remittance_fx_rate || 0);
+      }
+    } catch (err) {
+      setRepatError(errorMessage(err, 'Could not load repatriation & capital gains desk.'));
+    } finally {
+      setRepatLoading(false);
+    }
+  }, []);
+
+  // Load estate succession desk for selected room (S49)
+  const loadSuccessionDesk = useCallback(async (roomId: string) => {
+    setSuccessionLoading(true);
+    setSuccessionError(null);
+    try {
+      const data = await api.getEstateSuccession(roomId);
+      setSuccessionRecord(data);
+      if (data) {
+        setSuccStatusInput(data.status || 'draft');
+        setSuccJurisdictionInput(data.jurisdiction || 'AE_DIFC');
+        setSuccAuthorityInput(data.registry_authority || 'DIFC Wills Service Centre');
+        setSuccWillRefInput(data.will_registration_ref || '');
+        setSuccRegDateInput(data.registration_date || '');
+        setSuccPrimaryNameInput(data.primary_beneficiary_name || '');
+        setSuccPrimaryRelInput(data.primary_beneficiary_relationship || '');
+        setSuccPrimaryAllocInput(data.primary_beneficiary_allocation_pct ?? 100.0);
+        setSuccContingentNameInput(data.contingent_beneficiary_name || '');
+        setSuccContingentAllocInput(data.contingent_beneficiary_allocation_pct ?? 0.0);
+        setSuccExecutorNameInput(data.executor_name || '');
+        setSuccExecutorContactInput(data.executor_contact || '');
+        setSuccCustodyLocationInput(data.custody_location || '');
+        setSuccWitnessCountInput(data.witness_count ?? 0);
+        setSuccIsNotarizedInput(Boolean(data.is_notarized));
+        setSuccNotesInput(data.notes || '');
+      }
+    } catch (err) {
+      setSuccessionError(errorMessage(err, 'Could not load estate succession desk.'));
+    } finally {
+      setSuccessionLoading(false);
+    }
+  }, []);
+
+  // Load digital property passport for selected room (S50)
+  const loadPropertyPassport = useCallback(async (roomId: string) => {
+    setPassportLoading(true);
+    setPassportError(null);
+    try {
+      const data = await api.getPropertyPassport(roomId);
+      setPassportRecord(data);
+    } catch (err) {
+      setPassportError(errorMessage(err, 'Could not load digital property passport.'));
+    } finally {
+      setPassportLoading(false);
+    }
+  }, []);
+
+  // Load tourism permit desk (S69)
+  const loadTourismPermit = useCallback(async (roomId: string) => {
+    setTourismLoading(true);
+    setTourismError(null);
+    try {
+      const data = await api.getTourismPermit(roomId);
+      setTourismPermit(data);
+    } catch (err) {
+      setTourismError(errorMessage(err, 'Could not load tourism permit desk.'));
+    } finally {
+      setTourismLoading(false);
+    }
+  }, []);
+
+  // Load mortgage refinancing desk (S70)
+  const loadMortgageRefinancing = useCallback(async (roomId: string) => {
+    setRefiLoading(true);
+    setRefiError(null);
+    try {
+      const data = await api.getMortgageRefinancing(roomId);
+      setRefiRecord(data);
+    } catch (err) {
+      setRefiError(errorMessage(err, 'Could not load mortgage refinancing desk.'));
+    } finally {
+      setRefiLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadRepatriationDesk(selectedId);
+      loadSuccessionDesk(selectedId);
+      loadPropertyPassport(selectedId);
+      loadTourismPermit(selectedId);
+      loadMortgageRefinancing(selectedId);
+    }
+  }, [selectedId, loadRepatriationDesk, loadSuccessionDesk, loadPropertyPassport, loadTourismPermit, loadMortgageRefinancing]);
+
+  async function handleSealPassport() {
+    if (!selectedId || passportSealing) return;
+    setPassportSealing(true);
+    setPassportError(null);
+    try {
+      const res = await api.generatePropertyPassport(selectedId, {
+        jurisdiction: successionRecord?.jurisdiction || 'AE_DIFC',
+        notes: 'Full transaction cycle sealed: Title verified, e-Stamped deed executed, possession handed over, and rental contract active.',
+      });
+      setPassportRecord(res);
+    } catch (err) {
+      setPassportError(errorMessage(err, 'Failed to re-seal digital property passport.'));
+    } finally {
+      setPassportSealing(false);
+    }
+  }
+
+  async function handleUpdateRepatriation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || repatSubmitting) return;
+    setRepatSubmitting(true);
+    setRepatUpdateError(null);
+    try {
+      const updated = await api.updateRepatriationDesk(selectedId, {
+        status: repatStatusInput,
+        acquisition_date: acqDateInput || undefined,
+        acquisition_cost: Number(acqCostInput),
+        sale_date: saleDateInput || undefined,
+        projected_sale_price: Number(salePriceInput),
+        applicable_tax_rate_pct: Number(applicableTaxRateInput),
+        section_195_tds_pct: Number(sec195TdsInput),
+        form_15cb_ca_name: caNameInput.trim() || undefined,
+        form_15cb_udin: caUdinInput.trim() || undefined,
+        form_15cb_cert_date: caCertDateInput || undefined,
+        form_15ca_ack_number: form15caAckInput.trim() || undefined,
+        form_15ca_filing_date: form15caDateInput || undefined,
+        ad_bank_name: adBankNameInput.trim() || undefined,
+        ad_bank_branch: adBankBranchInput.trim() || undefined,
+        remittance_currency: remittanceCurrencyInput,
+        remittance_amount_fc: Number(remittanceAmountFcInput),
+        remittance_fx_rate: Number(remittanceFxRateInput),
+      });
+      setRepatRecord(updated);
+      setShowRepatModal(false);
+    } catch (err) {
+      setRepatUpdateError(errorMessage(err, 'Failed to update repatriation & tax records.'));
+    } finally {
+      setRepatSubmitting(false);
+    }
+  }
+
+  async function handleUpdateSuccession(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedId || succSubmitting) return;
+    setSuccSubmitting(true);
+    setSuccUpdateError(null);
+    try {
+      const updated = await api.updateEstateSuccession(selectedId, {
+        status: succStatusInput,
+        jurisdiction: succJurisdictionInput,
+        registry_authority: succAuthorityInput.trim() || undefined,
+        will_registration_ref: succWillRefInput.trim() || undefined,
+        registration_date: succRegDateInput || undefined,
+        primary_beneficiary_name: succPrimaryNameInput.trim() || undefined,
+        primary_beneficiary_relationship: succPrimaryRelInput.trim() || undefined,
+        primary_beneficiary_allocation_pct: Number(succPrimaryAllocInput),
+        contingent_beneficiary_name: succContingentNameInput.trim() || undefined,
+        contingent_beneficiary_allocation_pct: Number(succContingentAllocInput),
+        executor_name: succExecutorNameInput.trim() || undefined,
+        executor_contact: succExecutorContactInput.trim() || undefined,
+        custody_location: succCustodyLocationInput.trim() || undefined,
+        witness_count: Number(succWitnessCountInput),
+        is_notarized: succIsNotarizedInput,
+        notes: succNotesInput.trim() || undefined,
+      });
+      setSuccessionRecord(updated);
+      setShowSuccessionModal(false);
+    } catch (err) {
+      setSuccUpdateError(errorMessage(err, 'Failed to update estate succession records.'));
+    } finally {
+      setSuccSubmitting(false);
+    }
+  }
+
   async function handleAttestMilestone(milestoneKey: string, partnerRef?: string, notes?: string) {
     if (!selectedId || attestBusy) return;
     setAttestBusy(true);
@@ -900,6 +1270,78 @@ export const DealRoomView: React.FC = () => {
             >
               <Key className="w-3.5 h-3.5" />
               <span>Possession &amp; Handover Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('asset_management')}
+              aria-label="Rental Yield & Asset Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'asset_management'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>Rental Yield &amp; Asset Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('repatriation')}
+              aria-label="Repatriation & Tax Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'repatriation'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Landmark className="w-3.5 h-3.5" />
+              <span>Repatriation &amp; Tax Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('succession')}
+              aria-label="Estate & Succession Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'succession'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>Estate &amp; Succession Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('passport')}
+              aria-label="Digital Property Passport & Master Dossier"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'passport'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Digital Property Passport</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('tourism')}
+              aria-label="Holiday Home & Tourism Permit Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'tourism'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <Plane className="w-3.5 h-3.5" />
+              <span>Tourism Permit Desk</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('refinancing')}
+              aria-label="Mortgage Refinancing Desk"
+              className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
+                activeTab === 'refinancing'
+                  ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
+                  : 'text-[#5C615D] hover:text-[#4A4F4C] hover:bg-[#F7F6F3]'
+              }`}
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refinancing Desk</span>
             </button>
           </>
         )}
@@ -2591,6 +3033,815 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
+      {/* -------------------- TAB 9: RENTAL YIELD & NRI ASSET DESK (S47) -------------------- */}
+      {activeTab === 'asset_management' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Post-Closing Rental Yield &amp; NRI Asset Management Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Tenancy lease tracking, cross-border NRI tax withholding estimates, and net annual yield calculations.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`text-xs px-2.5 py-1 rounded-lg font-semibold ${
+                  rentalAsset?.lease_status === 'active_lease'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : rentalAsset?.lease_status === 'renewal_pending'
+                    ? 'bg-[#FDF2E2] text-[#8C6D1F]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {rentalAsset ? humanize(rentalAsset.lease_status) : 'Vacant'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadRentalAsset(selectedId)}
+                aria-label="Refresh rental asset desk"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${rentalLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {rentalError && (
+            <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{rentalError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Notice */}
+          <div className="p-3.5 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {rentalAsset?.disclaimer ||
+                'Teyrano is a technology platform and does not manage properties, collect tenant rents, or hold security deposits. All yields and tax deductions (such as Indian Section 195 TDS) are estimates for cross-border planning.'}
+            </p>
+          </div>
+
+          {rentalLoading && !rentalAsset ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-5 h-5 text-[#0E7A55] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading rental asset management desk...</p>
+            </div>
+          ) : rentalAsset ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Tenancy & Lease Details */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
+                    <div className="flex items-center space-x-2">
+                      <FileCheck className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-xs text-[#1D1F1E]">Tenancy &amp; Lease Record</h4>
+                    </div>
+                    <span className="text-xs font-mono text-[#5C615D] bg-[#F7F6F3] px-2 py-0.5 rounded">
+                      {rentalAsset.registration_authority_ref || 'Unregistered'}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Tenant:</span>
+                      <span className="font-semibold text-[#1D1F1E]">
+                        {rentalAsset.tenant_name || 'Vacant / No Tenant'}
+                      </span>
+                    </div>
+                    {rentalAsset.tenant_email && (
+                      <div className="flex justify-between">
+                        <span className="text-[#5C615D]">Contact:</span>
+                        <span className="font-medium text-[#4A4F4C]">{rentalAsset.tenant_email}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Lease Period:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {rentalAsset.lease_start_date ? formatDate(rentalAsset.lease_start_date) : '—'} to{' '}
+                        {rentalAsset.lease_end_date ? formatDate(rentalAsset.lease_end_date) : '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Annual Rent:</span>
+                      <span className="font-bold text-[#0E7A55]">
+                        {formatMoney(rentalAsset.annual_rent, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Security Deposit:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.security_deposit_amount, rentalAsset.currency)} ({humanize(rentalAsset.security_deposit_status)})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowLeaseModal(true)}
+                  aria-label="Update Lease Terms"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>Update Lease Terms</span>
+                </button>
+              </div>
+
+              {/* Card 2: Operating Expenses & NRI Withholding Tax */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <Calculator className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Operating Costs &amp; NRI Tax</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">HOA / Maintenance:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.annual_hoa_maintenance, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Property Insurance:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.annual_property_insurance, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Management Fee:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(rentalAsset.property_management_fee, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Withholding Tax (TDS):</span>
+                      <span className="font-bold text-[#C03A2B]">{rentalAsset.withholding_tax_pct}%</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D] space-y-1">
+                    <p className="font-semibold text-[#1D1F1E]">Statutory NRI Rule (Sec 195):</p>
+                    <p>
+                      Indian rental income remitted to non-residents is subject to 31.2% TDS at source unless lower deduction certificate Form 13 is obtained.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-[#5C615D] pt-2 border-t border-[#E8E6E1]">
+                  Total Annual Deductions: {formatMoney(rentalAsset.annual_hoa_maintenance + rentalAsset.annual_property_insurance + rentalAsset.property_management_fee + (rentalAsset.annual_rent * rentalAsset.withholding_tax_pct / 100), rentalAsset.currency)}
+                </div>
+              </div>
+
+              {/* Card 3: Financial Yield & Net Cashflow */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <TrendingUp className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Yield Metrics &amp; Cashflow</h4>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+                    <div className="p-2.5 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6]">
+                      <span className="text-[11px] text-[#0A6346] block font-medium">Gross Yield</span>
+                      <span className="text-lg font-bold text-[#0A6346]">
+                        {rentalAsset.gross_yield_pct.toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                      <span className="text-[11px] text-[#5C615D] block font-medium">Net Yield</span>
+                      <span className="text-lg font-bold text-[#1D1F1E]">
+                        {rentalAsset.net_yield_pct.toFixed(2)}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#5C615D]">Net Annual Income:</span>
+                      <span className="font-bold text-[#0E7A55] text-sm">
+                        {formatMoney(rentalAsset.net_annual_income, rentalAsset.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#5C615D]">Est. Monthly Cashflow:</span>
+                      <span className="font-semibold text-[#1D1F1E]">
+                        {formatMoney(Math.round(rentalAsset.net_annual_income / 12), rentalAsset.currency)} / mo
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Yields are calculated based on acquisition price recorded in the deal room.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No rental asset record initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* -------------------- TAB 10: REPATRIATION & CAPITAL GAINS TAX DESK (S48) -------------------- */}
+      {activeTab === 'repatriation' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Capital Gains Tax &amp; NRI Repatriation Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Statutory LTCG/STCG computation, Form 15CA &amp; 15CB compliance, and Authorized Dealer bank outward remittances.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`text-xs px-2.5 py-1 rounded-lg font-semibold ${
+                  repatRecord?.status === 'remitted' || repatRecord?.status === 'bank_cleared'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {repatRecord ? humanize(repatRecord.status) : 'Draft'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadRepatriationDesk(selectedId)}
+                aria-label="Refresh repatriation desk"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${repatLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {repatError && (
+            <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{repatError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Notice */}
+          <div className="p-3.5 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {repatRecord?.disclaimer ||
+                'Teyrano is a technology platform and not a Chartered Accountant, tax practitioner, or Authorized Dealer bank. All capital gains estimates and Form 15CA/CB compliance checklists are indicative figures based on statutory tax rules for cross-border planning.'}
+            </p>
+          </div>
+
+          {repatLoading && !repatRecord ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-5 h-5 text-[#0E7A55] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading repatriation &amp; capital gains desk...</p>
+            </div>
+          ) : repatRecord ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Exit Valuation & Capital Gains Computation */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
+                    <div className="flex items-center space-x-2">
+                      <Calculator className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-xs text-[#1D1F1E]">Capital Gains (LTCG / STCG)</h4>
+                    </div>
+                    {repatRecord.is_long_term ? (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#E5F3EC] text-[#0A6346]">
+                        Long-Term (Sec 112)
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                        Short-Term Asset
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Holding Period:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {repatRecord.holding_period_months} months
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Acquisition Cost:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {formatMoney(repatRecord.acquisition_cost, repatRecord.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Projected Sale Price:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {formatMoney(repatRecord.projected_sale_price, repatRecord.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Taxable Capital Gain:</span>
+                      <span className="font-bold text-[#0E7A55]">
+                        {formatMoney(repatRecord.estimated_capital_gain, repatRecord.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Applicable Tax Rate:</span>
+                      <span className="font-medium text-[#1D1F1E]">{repatRecord.applicable_tax_rate_pct}%</span>
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Estimated CGT:</span>
+                      <span className="font-bold text-[#0A6346]">
+                        {formatMoney(repatRecord.estimated_cgt_amount, repatRecord.currency)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowRepatModal(true)}
+                  aria-label="Update Tax & Remittance Terms"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>Update Tax &amp; Remittance Terms</span>
+                </button>
+              </div>
+
+              {/* Card 2: Statutory Form 15CA & 15CB Compliance */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <FileCheck className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Statutory 15CA / 15CB Desk</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">CA Firm / Certifier:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {repatRecord.form_15cb_ca_name || 'Pending CA Certificate'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Form 15CB UDIN:</span>
+                      <span className="font-mono font-medium text-[#1D1F1E]">
+                        {repatRecord.form_15cb_udin || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Form 15CA Ack #:</span>
+                      <span className="font-mono font-bold text-[#0E7A55]">
+                        {repatRecord.form_15ca_ack_number || 'Pending Filing'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Filing Date:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {repatRecord.form_15ca_filing_date ? formatDate(repatRecord.form_15ca_filing_date) : '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D] space-y-1">
+                    <p className="font-semibold text-[#1D1F1E]">Statutory Compliance Flow:</p>
+                    <p>
+                      Form 15CB is a Chartered Accountant certification verifying that applicable taxes (Section 195 TDS) have been paid. Form 15CA is the taxpayer declaration required by the Authorized Dealer Bank.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-[#5C615D] pt-2 border-t border-[#E8E6E1]">
+                  Section 195 TDS: {repatRecord.section_195_tds_pct}% on gross sale consideration unless Form 13 Lower Deduction Certificate is obtained.
+                </div>
+              </div>
+
+              {/* Card 3: Authorized Dealer Bank & Remittance */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <Landmark className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">AD Bank Outward Remittance</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Remitting AD Bank:</span>
+                      <span className="font-semibold text-[#1D1F1E]">
+                        {repatRecord.ad_bank_name || 'Select AD Bank'}
+                      </span>
+                    </div>
+                    {repatRecord.ad_bank_branch && (
+                      <div className="flex justify-between">
+                        <span className="text-[#5C615D]">Branch:</span>
+                        <span className="text-[#4A4F4C]">{repatRecord.ad_bank_branch}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Target Currency:</span>
+                      <span className="font-medium text-[#1D1F1E]">{repatRecord.remittance_currency}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Remittance FX Rate:</span>
+                      <span className="font-mono text-[#1D1F1E]">
+                        {repatRecord.remittance_fx_rate ? `1 ${repatRecord.remittance_currency} = ₹${repatRecord.remittance_fx_rate}` : 'Spot Benchmark'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-3 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] text-center">
+                    <span className="text-[11px] text-[#0A6346] block font-medium">Estimated Net Remittance</span>
+                    <span className="text-xl font-bold text-[#0A6346]">
+                      {repatRecord.remittance_amount_fc.toLocaleString()} {repatRecord.remittance_currency}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Eligible under RBI Liberalised Remittance Scheme (LRS) / NRO remittance quota up to USD 1,000,000 per financial year.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No repatriation record initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* -------------------- TAB 11: CROSS-BORDER ESTATE SUCCESSION & WILL REGISTRATION DESK (S49) -------------------- */}
+      {activeTab === 'succession' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Estate Succession &amp; Will Desk</h3>
+              <p className="text-xs text-[#5C615D]">
+                Statutory will registration (DIFC / Sub-Registrar), legal beneficiary allocations, and custody vault.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span
+                className={`text-xs px-2.5 py-1 rounded-lg font-semibold ${
+                  successionRecord?.status === 'registered_with_authority' || successionRecord?.status === 'probate_ready'
+                    ? 'bg-[#E5F3EC] text-[#0A6346]'
+                    : 'bg-[#F7F6F3] text-[#5C615D]'
+                }`}
+              >
+                {successionRecord ? humanize(successionRecord.status) : 'Draft'}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectedId && void loadSuccessionDesk(selectedId)}
+                aria-label="Refresh succession desk"
+                className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${successionLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {successionError && (
+            <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{successionError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Notice */}
+          <div className="p-3.5 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {successionRecord?.statutory_disclaimer ||
+                'Teyrano provides technology recordkeeping and document templates, not legal representation, formal probate administration, or statutory will execution. Cross-border estate succession plans must be executed before accredited legal authorities in the governing jurisdiction.'}
+            </p>
+          </div>
+
+          {successionLoading && !successionRecord ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-5 h-5 text-[#0E7A55] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading estate succession desk...</p>
+            </div>
+          ) : successionRecord ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Will Registration & Legal Registry */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#E8E6E1]">
+                    <div className="flex items-center space-x-2">
+                      <Scale className="w-4 h-4 text-[#0E7A55]" />
+                      <h4 className="font-bold text-xs text-[#1D1F1E]">Will Registration &amp; Registry</h4>
+                    </div>
+                    {successionRecord.is_notarized ? (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#E5F3EC] text-[#0A6346]">
+                        Notarized
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                        Unnotarized
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Governing Jurisdiction:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {successionRecord.jurisdiction}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Registry Authority:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.registry_authority}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Will Registration Ref:</span>
+                      <span className="font-mono font-bold text-[#0E7A55]">
+                        {successionRecord.will_registration_ref || 'Draft / Unregistered'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Registration Date:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {successionRecord.registration_date ? formatDate(successionRecord.registration_date) : '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Witness Count:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.witness_count} Attesting Witnesses
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowSuccessionModal(true)}
+                  aria-label="Update Will & Beneficiaries"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>Update Will &amp; Beneficiaries</span>
+                </button>
+              </div>
+
+              {/* Card 2: Beneficiary Allocation & Nominees */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <UserCheck className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Beneficiaries &amp; Allocations</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Primary Beneficiary:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {successionRecord.primary_beneficiary_name || 'Not Nominated'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Relationship:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.primary_beneficiary_relationship || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Primary Allocation:</span>
+                      <span className="font-bold text-[#0E7A55]">
+                        {successionRecord.primary_beneficiary_allocation_pct}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-[#F7F6F3]">
+                      <span className="text-[#5C615D]">Contingent Nominee:</span>
+                      <span className="font-medium text-[#1D1F1E]">
+                        {successionRecord.contingent_beneficiary_name || 'None'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Contingent Allocation:</span>
+                      <span className="font-medium text-[#5C615D]">
+                        {successionRecord.contingent_beneficiary_allocation_pct}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Succession allocations reflect registered testamentary intentions under non-Muslim wills jurisdiction or testamentary law.
+                </div>
+              </div>
+
+              {/* Card 3: Executor & Will Custody Vault */}
+              <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 pb-2 border-b border-[#E8E6E1]">
+                    <ShieldCheck className="w-4 h-4 text-[#0E7A55]" />
+                    <h4 className="font-bold text-xs text-[#1D1F1E]">Executor &amp; Custody Vault</h4>
+                  </div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Appointed Executor:</span>
+                      <span className="font-bold text-[#1D1F1E]">
+                        {successionRecord.executor_name || 'Designate Executor'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Executor Contact:</span>
+                      <span className="font-medium text-[#4A4F4C]">
+                        {successionRecord.executor_contact || '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5C615D]">Custody Vault Location:</span>
+                      <span className="font-medium text-[#1D1F1E] truncate max-w-[160px]" title={successionRecord.custody_location || '—'}>
+                        {successionRecord.custody_location || 'Safe Custody Not Specified'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-3 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] text-center">
+                    <span className="text-[11px] text-[#0A6346] block font-medium">Testamentary Status</span>
+                    <span className="text-base font-bold text-[#0A6346]">
+                      {successionRecord.status === 'registered_with_authority'
+                        ? 'Registered & In Effect'
+                        : successionRecord.status === 'probate_ready'
+                        ? 'Probate Dossier Ready'
+                        : 'Drafting / Pre-Registration'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] text-[#5C615D]">
+                  Physical and digital copies must be lodged in accredited custody vaults for cross-border probate validity.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No estate succession record initialized for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* -------------------- TAB 12: DIGITAL PROPERTY PASSPORT (S50) -------------------- */}
+      {activeTab === 'passport' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+            <div>
+              <div className="flex items-center space-x-2">
+                <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Digital Property Passport &amp; Master Dossier</h3>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                  {passportRecord?.status === 'sealed' ? 'Cryptographically Sealed' : 'Draft Dossier'}
+                </span>
+              </div>
+              <p className="text-xs text-[#5C615D]">
+                Consolidated immutable transaction ledger record linking title verification, executed deed, possession, rental desk, tax clearance, and registered will.
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={() => selectedId && loadPropertyPassport(selectedId)}
+                aria-label="Refresh property passport"
+                className="p-2 rounded-xl border border-[#E8E6E1] text-[#5C615D] hover:text-[#1D1F1E] hover:bg-[#F7F6F3] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${passportLoading ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={handleSealPassport}
+                disabled={passportSealing}
+                aria-label="Re-Seal Digital Passport"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0E7A55] hover:bg-[#0A6346] transition-all shadow-sm focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50 flex items-center space-x-1.5"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{passportSealing ? 'Sealing Cryptographic Ledger...' : 'Re-Seal Digital Passport'}</span>
+              </button>
+            </div>
+          </div>
+
+          {passportError && (
+            <div className="p-3.5 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-xs text-[#8A5200] flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{passportError}</span>
+            </div>
+          )}
+
+          {/* Statutory Honesty Banner */}
+          <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#5C615D] flex items-start space-x-2.5">
+            <Info className="w-4 h-4 text-[#5C615D] mt-0.5 flex-shrink-0" />
+            <div>
+              <span className="font-semibold text-[#1D1F1E] block">Statutory Non-Brokerage &amp; Registration Notice</span>
+              <p className="mt-0.5 leading-relaxed">
+                {passportRecord?.statutory_disclaimer ||
+                  'Teyrano Property Passport is an immutable cryptographic transaction ledger record. It consolidates recorded deal room artifacts, digital signatures, and audit trails. Official statutory property registration remains vested with the government land department or sub-registrar in the governing jurisdiction.'}
+              </p>
+            </div>
+          </div>
+
+          {passportLoading && !passportRecord ? (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#0E7A55] mb-2" />
+              <p className="text-xs text-[#5C615D]">Loading digital property passport...</p>
+            </div>
+          ) : passportRecord ? (
+            <div className="space-y-4">
+              {/* Master Passport Top Card */}
+              <div className="p-5 rounded-2xl bg-[#FFFFFF] border-2 border-[#AFD5C6] shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8E6E1]">
+                  <div>
+                    <span className="text-[10.5px] uppercase tracking-wider font-bold text-[#5C615D] block">Master Passport Identifier</span>
+                    <h4 className="text-lg font-black font-mono text-[#0A6346] tracking-tight">{passportRecord.passport_number}</h4>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10.5px] uppercase tracking-wider font-bold text-[#5C615D] block">Jurisdiction &amp; Seal</span>
+                    <span className="text-xs font-bold text-[#1D1F1E]">{passportRecord.jurisdiction} · {passportRecord.statutory_seal}</span>
+                  </div>
+                </div>
+
+                {/* SHA-256 Checksum Bar */}
+                <div className="mt-4 p-3 rounded-xl bg-white border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-[#0E7A55] flex-shrink-0" />
+                    <span className="text-[11px] font-bold text-[#5C615D]">SHA-256 Checksum Seal:</span>
+                    <span className="font-mono text-xs text-[#1D1F1E] font-semibold truncate max-w-[280px] sm:max-w-md" title={passportRecord.sha256_checksum}>
+                      {passportRecord.sha256_checksum}
+                    </span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    Tamper-Evident Verified
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
+                  <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10.5px] text-[#5C615D] block">Issued To</span>
+                    <span className="font-bold text-[#1D1F1E]">{passportRecord.issued_to_name}</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10.5px] text-[#5C615D] block">Sealed At</span>
+                    <span className="font-bold text-[#1D1F1E]">{formatDate(passportRecord.generated_at)}</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10.5px] text-[#5C615D] block">Trust Verification Score</span>
+                    <span className="font-bold text-[#0A6346]">{passportRecord.verification_score}/100</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10.5px] text-[#5C615D] block">Audit Trails Sealed</span>
+                    <span className="font-bold text-[#1D1F1E]">{passportRecord.audit_events_count} Events</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 6 Lifecycle Dossier Items */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider flex items-center space-x-1.5">
+                  <FileCheck2 className="w-4 h-4 text-[#0E7A55]" />
+                  <span>Consolidated Lifecycle Dossier Items (6 Verifiable Milestones)</span>
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {passportRecord.dossier_items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-xl bg-white border border-[#E8E6E1] space-y-2 shadow-xs hover:border-[#AFD5C6] transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10.5px] uppercase font-bold text-[#5C615D]">{item.category}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                          {item.status}
+                        </span>
+                      </div>
+                      <h5 className="font-bold text-xs text-[#1D1F1E]">{item.item_title}</h5>
+                      <div className="text-[11px] space-y-1 text-[#5C615D]">
+                        <div className="flex justify-between">
+                          <span>Reference ID:</span>
+                          <span className="font-mono font-semibold text-[#1D1F1E]">{item.reference_id}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Source Authority:</span>
+                          <span className="font-medium text-[#1D1F1E]">{item.verification_source}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+              <p className="text-xs text-[#5C615D]">No digital property passport generated yet for this deal room.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Counter Offer Modal */}
       {showCounterModal && counterTargetOffer && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3197,6 +4448,1058 @@ export const DealRoomView: React.FC = () => {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Update Rental Lease & Expenses Modal (S47) */}
+      {showLeaseModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <TrendingUp className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Update Lease Terms &amp; NRI Expenses</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLeaseModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {rentalUpdateError && (
+              <div className="p-2.5 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B]">
+                {rentalUpdateError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateRentalAsset} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Lease Status
+                  </label>
+                  <select
+                    value={leaseStatusInput}
+                    onChange={(e) => setLeaseStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="vacant">Vacant</option>
+                    <option value="active_lease">Active Lease</option>
+                    <option value="renewal_pending">Renewal Pending</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Registration Authority Ref (Ejari / Reg)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. EJARI-2026-9921"
+                    value={regAuthRefInput}
+                    onChange={(e) => setRegAuthRefInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Tenant Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    value={tenantNameInput}
+                    onChange={(e) => setTenantNameInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Tenant Email
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="tenant@example.com"
+                    value={tenantEmailInput}
+                    onChange={(e) => setTenantEmailInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Lease Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={leaseStartInput}
+                    onChange={(e) => setLeaseStartInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Lease End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={leaseEndInput}
+                    onChange={(e) => setLeaseEndInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Annual Rent ({rentalAsset?.currency || 'INR'}) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={annualRentInput}
+                    onChange={(e) => setAnnualRentInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Security Deposit Amount
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={securityDepositInput}
+                    onChange={(e) => setSecurityDepositInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Security Deposit Status
+                  </label>
+                  <select
+                    value={depositStatusInput}
+                    onChange={(e) => setDepositStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="held_in_escrow">Held in Licensed Escrow</option>
+                    <option value="direct_deposit">Direct Landlord Deposit</option>
+                    <option value="refunded">Refunded / Released</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Withholding Tax Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={withholdingTaxPctInput}
+                    onChange={(e) => setWithholdingTaxPctInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Annual HOA Fee
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={annualHoaInput}
+                    onChange={(e) => setAnnualHoaInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Annual Insurance
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={annualInsuranceInput}
+                    onChange={(e) => setAnnualInsuranceInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Management Fee
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={pmFeeInput}
+                    onChange={(e) => setPmFeeInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowLeaseModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={rentalSubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {rentalSubmitting ? 'Saving...' : 'Save Lease Terms'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Update Repatriation & Tax Modal (S48) */}
+      {showRepatModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Landmark className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Update Capital Gains &amp; 15CA/CB Repatriation</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRepatModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {repatUpdateError && (
+              <div className="p-2.5 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B]">
+                {repatUpdateError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateRepatriation} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Repatriation Status
+                  </label>
+                  <select
+                    value={repatStatusInput}
+                    onChange={(e) => setRepatStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="draft">Draft / Planning</option>
+                    <option value="ca_certification_pending">Form 15CB CA Pending</option>
+                    <option value="form_15ca_filed">Form 15CA E-Filed</option>
+                    <option value="bank_cleared">AD Bank Approved</option>
+                    <option value="remitted">Outward Remittance Completed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Remittance Target Currency
+                  </label>
+                  <select
+                    value={remittanceCurrencyInput}
+                    onChange={(e) => setRemittanceCurrencyInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="USD">USD (US Dollar)</option>
+                    <option value="AED">AED (UAE Dirham)</option>
+                    <option value="GBP">GBP (British Pound)</option>
+                    <option value="EUR">EUR (Euro)</option>
+                    <option value="SGD">SGD (Singapore Dollar)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Acquisition Date
+                  </label>
+                  <input
+                    type="date"
+                    value={acqDateInput}
+                    onChange={(e) => setAcqDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Acquisition Cost ({repatRecord?.currency || 'INR'}) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={acqCostInput}
+                    onChange={(e) => setAcqCostInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Sale / Liquidation Date
+                  </label>
+                  <input
+                    type="date"
+                    value={saleDateInput}
+                    onChange={(e) => setSaleDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Projected Sale Price ({repatRecord?.currency || 'INR'}) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={salePriceInput}
+                    onChange={(e) => setSalePriceInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Applicable CGT Rate (%) (e.g. 12.5 for LTCG)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={applicableTaxRateInput}
+                    onChange={(e) => setApplicableTaxRateInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Section 195 TDS Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={sec195TdsInput}
+                    onChange={(e) => setSec195TdsInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-2">
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    CA Name / Firm (Form 15CB)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. R. Sharma & Co., Chartered Accountants"
+                    value={caNameInput}
+                    onChange={(e) => setCaNameInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    CA UDIN Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="UDIN #"
+                    value={caUdinInput}
+                    onChange={(e) => setCaUdinInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Form 15CA E-Filing Ack #
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 15CA-2026-MUM-992140"
+                    value={form15caAckInput}
+                    onChange={(e) => setForm15caAckInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    15CA Filing Date
+                  </label>
+                  <input
+                    type="date"
+                    value={form15caDateInput}
+                    onChange={(e) => setForm15caDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    AD Bank Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. HDFC Bank"
+                    value={adBankNameInput}
+                    onChange={(e) => setAdBankNameInput(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Branch Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Fort, Mumbai"
+                    value={adBankBranchInput}
+                    onChange={(e) => setAdBankBranchInput(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Remittance FX Rate
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g. 86.5"
+                    value={remittanceFxRateInput}
+                    onChange={(e) => setRemittanceFxRateInput(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowRepatModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={repatSubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {repatSubmitting ? 'Saving...' : 'Save Repatriation Terms'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Update Estate Succession & Will Registration Modal (S49) */}
+      {showSuccessionModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <Scale className="w-5 h-5 text-[#0E7A55]" />
+                <h3 className="font-bold text-base text-[#1D1F1E]">Update Cross-Border Will &amp; Succession</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSuccessionModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#E5F3EC]/40 border border-[#AFD5C6] rounded-xl text-xs text-[#0A6346] leading-relaxed">
+              <strong>Statutory Recordkeeping:</strong> Record registered testamentary instruments, beneficiary quotas, and accredited custody vaults across cross-border jurisdictions.
+            </div>
+
+            {succUpdateError && (
+              <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{succUpdateError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateSuccession} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Will Registration Status
+                  </label>
+                  <select
+                    value={succStatusInput}
+                    onChange={(e) => setSuccStatusInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="draft">Drafting / Pre-Registration</option>
+                    <option value="will_drafted">Will Executed &amp; Witnessed</option>
+                    <option value="registered_with_authority">Registered with Authority</option>
+                    <option value="probate_ready">Probate Dossier Ready</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Governing Jurisdiction
+                  </label>
+                  <select
+                    value={succJurisdictionInput}
+                    onChange={(e) => setSuccJurisdictionInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  >
+                    <option value="AE_DIFC">AE — DIFC Non-Muslim Wills</option>
+                    <option value="IN_SUB_REGISTRAR">IN — Sub-Registrar Registered Will</option>
+                    <option value="GB_PROBATE">GB — UK Common Law Testamentary</option>
+                    <option value="US_ESTATE">US — Common Law Estate Trust</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                  Registry Authority / Court
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. DIFC Wills Service Centre, Dubai"
+                  value={succAuthorityInput}
+                  onChange={(e) => setSuccAuthorityInput(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Will Registration Reference
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DIFC-WSC-2026-9812"
+                    value={succWillRefInput}
+                    onChange={(e) => setSuccWillRefInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Registration Date
+                  </label>
+                  <input
+                    type="date"
+                    value={succRegDateInput}
+                    onChange={(e) => setSuccRegDateInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3">
+                <span className="text-[11px] font-bold text-[#0E7A55] uppercase block mb-2">
+                  Beneficiaries &amp; Asset Allocation
+                </span>
+                <div className="grid grid-cols-3 gap-2 mb-2">
+                  <div className="col-span-2">
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Primary Beneficiary Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Priya Sharma"
+                      value={succPrimaryNameInput}
+                      onChange={(e) => setSuccPrimaryNameInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Allocation (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={succPrimaryAllocInput}
+                      onChange={(e) => setSuccPrimaryAllocInput(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Relationship
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Spouse / Child / Sibling"
+                      value={succPrimaryRelInput}
+                      onChange={(e) => setSuccPrimaryRelInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Contingent (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={succContingentAllocInput}
+                      onChange={(e) => setSuccContingentAllocInput(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-2">
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Contingent Beneficiary Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Aarav Sharma"
+                    value={succContingentNameInput}
+                    onChange={(e) => setSuccContingentNameInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3">
+                <span className="text-[11px] font-bold text-[#0E7A55] uppercase block mb-2">
+                  Legal Executor &amp; Custody Vault
+                </span>
+                <div className="grid grid-cols-2 gap-3 mb-2">
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Appointed Executor Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Emirates Legal Custody Partners LLP"
+                      value={succExecutorNameInput}
+                      onChange={(e) => setSuccExecutorNameInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                      Executor Contact Email / Phone
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. probate@emirateslegal.ae"
+                      value={succExecutorContactInput}
+                      onChange={(e) => setSuccExecutorContactInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Custody Vault Location
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DIFC Registered Digital Vault & Physical Registry Box 44"
+                    value={succCustodyLocationInput}
+                    onChange={(e) => setSuccCustodyLocationInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3 grid grid-cols-2 gap-3 items-center">
+                <div>
+                  <label className="text-xs font-semibold text-[#1D1F1E] block mb-1">
+                    Witness Count
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    value={succWitnessCountInput}
+                    onChange={(e) => setSuccWitnessCountInput(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#D4D0C7] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                  />
+                </div>
+                <div className="pt-4">
+                  <label className="flex items-center space-x-2 text-xs font-semibold text-[#1D1F1E] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={succIsNotarizedInput}
+                      onChange={(e) => setSuccIsNotarizedInput(e.target.checked)}
+                      className="rounded border-[#D4D0C7] text-[#0E7A55] focus:ring-[#0E7A55]/20"
+                    />
+                    <span>Statutorily Notarized Instrument</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#E8E6E1]">
+                <button
+                  type="button"
+                  onClick={() => setShowSuccessionModal(false)}
+                  className="py-2 px-4 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#5C615D] hover:bg-[#F7F6F3]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={succSubmitting}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  {succSubmitting ? 'Saving...' : 'Save Will & Beneficiaries'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* S69: Tourism Permit Desk tab */}
+      {activeTab === 'tourism' && (
+        <div className="space-y-4">
+          <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex items-start space-x-2">
+            <Info className="w-4 h-4 text-[#0E7A55] shrink-0 mt-0.5" />
+            <p className="text-xs text-[#5C615D]">
+              {tourismPermit?.disclaimer ||
+                'Checklist only — Teyrano is not a permit issuer. Confirm holiday-home and tourism-permit requirements, fees and tax with the market\u2019s tourism authority.'}
+            </p>
+          </div>
+
+          {tourismLoading && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]" role="status">
+              Loading tourism permit desk…
+            </div>
+          )}
+          {tourismError && (
+            <div className="bg-[#FDF2F2] border border-[#E7BDBD] rounded-2xl p-4 text-sm text-[#8C3B3B]" role="alert">
+              {tourismError}
+            </div>
+          )}
+
+          {!tourismLoading && tourismPermit && (
+            <form
+              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-5 space-y-4 shadow-sm"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!selectedId || tourismSaving) return;
+                setTourismSaving(true);
+                setTourismError(null);
+                try {
+                  const data = await api.updateTourismPermit(selectedId, tourismForm);
+                  setTourismPermit(data);
+                  setTourismForm({});
+                } catch (err) {
+                  setTourismError(errorMessage(err, 'Could not save tourism permit details.'));
+                } finally {
+                  setTourismSaving(false);
+                }
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#1D1F1E]">Tourism Permit Record</h3>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-[#F7F6F3] border border-[#E8E6E1] text-[#5C615D] capitalize">
+                  {tourismPermit.compliance_status.replace('_', ' ')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Compliance status</span>
+                  <select
+                    value={tourismForm.compliance_status ?? tourismPermit.compliance_status}
+                    onChange={(e) => setTourismForm({ ...tourismForm, compliance_status: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  >
+                    {['not_started', 'applied', 'active', 'expired', 'revoked'].map((s) => (
+                      <option key={s} value={s}>
+                        {s.replace('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Permit number</span>
+                  <input
+                    type="text"
+                    value={tourismForm.permit_number ?? tourismPermit.permit_number ?? ''}
+                    onChange={(e) => setTourismForm({ ...tourismForm, permit_number: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Operator name</span>
+                  <input
+                    type="text"
+                    value={tourismForm.operator_name ?? tourismPermit.operator_name ?? ''}
+                    onChange={(e) => setTourismForm({ ...tourismForm, operator_name: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Expiry date</span>
+                  <input
+                    type="date"
+                    value={tourismForm.expiry_date ?? tourismPermit.expiry_date ?? ''}
+                    onChange={(e) => setTourismForm({ ...tourismForm, expiry_date: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="border-t border-[#E8E6E1] pt-3 space-y-1">
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Recorded permit fee (from your source — we do not supply rates)</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={tourismForm.tourism_fee_amount ?? String(tourismPermit.tourism_fee_amount ?? '')}
+                    onChange={(e) => setTourismForm({ ...tourismForm, tourism_fee_amount: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Fee source citation (required with a fee)</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Goa DTW fee schedule, retrieved 2026-11-23"
+                    value={tourismForm.fee_source_citation ?? tourismPermit.fee_source_citation ?? ''}
+                    onChange={(e) => setTourismForm({ ...tourismForm, fee_source_citation: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={tourismSaving}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-60"
+                >
+                  {tourismSaving ? 'Saving…' : 'Save Tourism Permit Details'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {!tourismLoading && !tourismPermit && !tourismError && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]">
+              No tourism permit record yet for this deal room.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* S70: Mortgage Refinancing Desk tab */}
+      {activeTab === 'refinancing' && (
+        <div className="space-y-4">
+          <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex items-start space-x-2">
+            <Info className="w-4 h-4 text-[#0E7A55] shrink-0 mt-0.5" />
+            <p className="text-xs text-[#5C615D]">
+              {refiRecord?.disclaimer ||
+                'Estimate — verify before paying. Equity-release figures are arithmetic from the amounts you enter, not a lender offer.'}
+            </p>
+          </div>
+
+          {refiLoading && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]" role="status">
+              Loading refinancing desk…
+            </div>
+          )}
+          {refiError && (
+            <div className="bg-[#FDF2F2] border border-[#E7BDBD] rounded-2xl p-4 text-sm text-[#8C3B3B]" role="alert">
+              {refiError}
+            </div>
+          )}
+          {refiMessage && (
+            <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-2xl p-4 text-sm text-[#0E7A55]" role="status">
+              {refiMessage}
+            </div>
+          )}
+
+          {!refiLoading && refiRecord && (
+            <form
+              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-5 space-y-4 shadow-sm"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!selectedId || refiSaving) return;
+                setRefiSaving(true);
+                setRefiError(null);
+                setRefiMessage(null);
+                try {
+                  const data = await api.updateMortgageRefinancing(selectedId, refiForm);
+                  setRefiRecord(data);
+                  setRefiForm({});
+                  setRefiMessage('Refinancing details saved. Figures shown are estimates only.');
+                } catch (err) {
+                  setRefiError(errorMessage(err, 'Could not save refinancing details.'));
+                } finally {
+                  setRefiSaving(false);
+                }
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#1D1F1E]">Refinancing &amp; Equity Release</h3>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-[#F7F6F3] border border-[#E8E6E1] text-[#5C615D] capitalize">
+                  {refiRecord.refinance_status.replace('_', ' ')}
+                </span>
+              </div>
+
+              {refiRecord.eligible_equity_release != null && (
+                <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-xl p-3 text-sm text-[#1D1F1E]">
+                  <span className="font-semibold">Estimated eligible equity release: </span>
+                  {refiRecord.currency} {refiRecord.eligible_equity_release}{' '}
+                  <span className="text-xs text-[#5C615D]">(Estimate — verify before paying)</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Existing loan balance</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={refiForm.existing_loan_balance ?? String(refiRecord.existing_loan_balance ?? '')}
+                    onChange={(e) => setRefiForm({ ...refiForm, existing_loan_balance: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Current property valuation</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={refiForm.current_property_valuation ?? String(refiRecord.current_property_valuation ?? '')}
+                    onChange={(e) =>
+                      setRefiForm({ ...refiForm, current_property_valuation: e.target.value })
+                    }
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Max LTV % (from your lender — cited)</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={refiForm.maximum_ltv_pct ?? String(refiRecord.maximum_ltv_pct ?? '')}
+                    onChange={(e) => setRefiForm({ ...refiForm, maximum_ltv_pct: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>LTV source citation (required with LTV)</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Lender product sheet, retrieved 2026-11-23"
+                    value={refiForm.ltv_source_citation ?? refiRecord.ltv_source_citation ?? ''}
+                    onChange={(e) => setRefiForm({ ...refiForm, ltv_source_citation: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Status</span>
+                  <select
+                    value={refiForm.refinance_status ?? refiRecord.refinance_status}
+                    onChange={(e) => setRefiForm({ ...refiForm, refinance_status: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  >
+                    {['not_started', 'exploring', 'offer_received', 'in_progress', 'completed', 'abandoned'].map((s) => (
+                      <option key={s} value={s}>
+                        {s.replace('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
+                  <span>Offer bank (if any)</span>
+                  <input
+                    type="text"
+                    value={refiForm.refinance_offer_bank ?? refiRecord.refinance_offer_bank ?? ''}
+                    onChange={(e) => setRefiForm({ ...refiForm, refinance_offer_bank: e.target.value })}
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={refiSaving}
+                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-60"
+                >
+                  {refiSaving ? 'Saving…' : 'Save Refinancing Details'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {!refiLoading && !refiRecord && !refiError && (
+            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]">
+              No refinancing record yet for this deal room.
+            </div>
+          )}
         </div>
       )}
     </div>
