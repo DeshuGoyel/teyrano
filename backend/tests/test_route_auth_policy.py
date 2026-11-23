@@ -93,6 +93,12 @@ PUBLIC_ALLOWLIST = {
     ("webhooks.py", "/webhooks/n8n/{workspace_id}"),
     # Public, non-sensitive FX reference data (no DB mutation, no PII).
     ("fx_rates.py", "/latest"),
+    # Buyer-facing property-passport verification: shared-secret lookup by
+    # passport number or SHA256 checksum. The secret acts as the capability
+    # token (same pattern as the verifications.py certificate route); the
+    # handler serves only the sealed verification record, never the owner-only
+    # dossier or private property fields.
+    ("passport.py", "/passport/verify/{passport_number}"),
     # Public market map: aggregate ACTIVE inventory per market at a curated city center,
     # no home-level data (no DB mutation, no PII).
     ("markets.py", "/map"),
