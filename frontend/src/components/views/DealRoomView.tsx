@@ -1946,6 +1946,8 @@ export const DealRoomView: React.FC = () => {
     loadSuccessionWill,
     loadTenancyLease,
     loadTaxResidency,
+    loadMortgageRefinancing,
+    loadTourismPermit,
   ]);
 
   async function handleSealPassport() {

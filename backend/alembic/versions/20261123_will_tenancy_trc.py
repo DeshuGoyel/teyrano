@@ -1,7 +1,7 @@
 """Cross-Border Succession Will, Tenancy Lease Ledger, and Tax Residency Relief (S72, S73, S74).
 
 Revision ID: 20261123_will_tenancy_trc
-Revises: 20261123_poa_offplan_gains
+Revises: 20261123_desks_s69_s70
 Create Date: 2026-11-23
 """
 from typing import Sequence, Union
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "20261123_will_tenancy_trc"
-down_revision: Union[str, Sequence[str], None] = "20261123_poa_offplan_gains"
+down_revision: Union[str, Sequence[str], None] = "20261123_desks_s69_s70"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
