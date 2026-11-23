@@ -163,7 +163,10 @@ class MLInferenceService:
             anomaly_score=round(anomaly_score, 4),
             registry_price_deviation_pct=deviation_pct,
             anomaly_status=status,
-            model_version="lgbm_quantile_gb_v1.0",
+            # Honesty doctrine: label the number with what actually produced it.
+            model_version=(
+                "lgbm_quantile_gb_v1.0" if use_ml_models else "calibrated_heuristic_fallback"
+            ),
         )
 
     @staticmethod
