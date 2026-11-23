@@ -140,6 +140,12 @@ import {
   AVMValuationResponse,
   AVMAnomalyDetectionRequest,
   AVMAnomalyDetectionResponse,
+  SuccessionWillResponse,
+  SuccessionWillUpdate,
+  TenancyLeaseResponse,
+  TenancyLeaseUpdate,
+  TaxResidencyResponse,
+  TaxResidencyUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2097,6 +2103,51 @@ class ApiClient {
   async detectAVMAnomaly(payload: AVMAnomalyDetectionRequest): Promise<AVMAnomalyDetectionResponse> {
     return await this.request<AVMAnomalyDetectionResponse>('/ml/avm/detect-anomaly', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Inheritance & Succession Will Desk (S72) ---
+  async getSuccessionWill(dealRoomId: string): Promise<SuccessionWillResponse> {
+    return await this.request<SuccessionWillResponse>(`/deals/rooms/${dealRoomId}/succession-will`);
+  }
+
+  async updateSuccessionWillStatus(
+    dealRoomId: string,
+    payload: SuccessionWillUpdate
+  ): Promise<SuccessionWillResponse> {
+    return await this.request<SuccessionWillResponse>(`/deals/rooms/${dealRoomId}/succession-will/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Tenant Management & Smart Rent Ledger Desk (S73) ---
+  async getTenancyLease(dealRoomId: string): Promise<TenancyLeaseResponse> {
+    return await this.request<TenancyLeaseResponse>(`/deals/rooms/${dealRoomId}/tenancy-lease`);
+  }
+
+  async updateTenancyLeaseStatus(
+    dealRoomId: string,
+    payload: TenancyLeaseUpdate
+  ): Promise<TenancyLeaseResponse> {
+    return await this.request<TenancyLeaseResponse>(`/deals/rooms/${dealRoomId}/tenancy-lease/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk (S74) ---
+  async getTaxResidency(dealRoomId: string): Promise<TaxResidencyResponse> {
+    return await this.request<TaxResidencyResponse>(`/deals/rooms/${dealRoomId}/tax-residency`);
+  }
+
+  async updateTaxResidencyStatus(
+    dealRoomId: string,
+    payload: TaxResidencyUpdate
+  ): Promise<TaxResidencyResponse> {
+    return await this.request<TaxResidencyResponse>(`/deals/rooms/${dealRoomId}/tax-residency/status`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   }

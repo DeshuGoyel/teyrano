@@ -63,6 +63,9 @@ from app.api.v1 import (
     offplan_construction,
     seller_repatriation,
     ml_avm,
+    succession_will,
+    tenancy_lease,
+    tax_residency,
 )
 
 api_router = APIRouter()
@@ -170,6 +173,12 @@ api_router.include_router(offplan_construction.router)
 api_router.include_router(seller_repatriation.router)
 # Real-Time Automated Valuation Model (AVM) & Isolation Forest Registry Anomaly API
 api_router.include_router(ml_avm.router)
+# Cross-Border Inheritance & Succession Will Desk (S72)
+api_router.include_router(succession_will.router)
+# Tenant Management & Smart Rent Ledger Desk (S73)
+api_router.include_router(tenancy_lease.router)
+# Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk (S74)
+api_router.include_router(tax_residency.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

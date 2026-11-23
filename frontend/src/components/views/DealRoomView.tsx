@@ -36,6 +36,7 @@ import {
   Building2,
   Award,
   Plane,
+  Percent,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
@@ -68,6 +69,9 @@ import {
   CrossBorderPoAResponse,
   OffPlanConstructionMilestoneResponse,
   SellerRepatriationClearanceResponse,
+  SuccessionWillResponse,
+  TenancyLeaseResponse,
+  TaxResidencyResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -515,6 +519,24 @@ export const DealRoomView: React.FC = () => {
   const [repatriationCostInput, setRepatriationCostInput] = useState<number>(500000);
   const [calculatingSellerRepatriation, setCalculatingSellerRepatriation] = useState(false);
   const [updatingSellerRepatriation, setUpdatingSellerRepatriation] = useState(false);
+
+  // Cross-Border Inheritance & Succession Will Desk (S72)
+  const [successionWill, setSuccessionWill] = useState<SuccessionWillResponse | null>(null);
+  const [successionWillLoading, setSuccessionWillLoading] = useState(false);
+  const [successionWillError, setSuccessionWillError] = useState<string | null>(null);
+  const [updatingWill, setUpdatingWill] = useState(false);
+
+  // Tenant Management & Smart Rent Ledger Desk (S73)
+  const [tenancyLease, setTenancyLease] = useState<TenancyLeaseResponse | null>(null);
+  const [tenancyLeaseLoading, setTenancyLeaseLoading] = useState(false);
+  const [tenancyLeaseError, setTenancyLeaseError] = useState<string | null>(null);
+  const [updatingTenancyLease, setUpdatingTenancyLease] = useState(false);
+
+  // Cross-Border Dual Tax Residency Certificate (TRC) Desk (S74)
+  const [taxResidency, setTaxResidency] = useState<TaxResidencyResponse | null>(null);
+  const [taxResidencyLoading, setTaxResidencyLoading] = useState(false);
+  const [taxResidencyError, setTaxResidencyError] = useState<string | null>(null);
+  const [updatingTaxResidency, setUpdatingTaxResidency] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -1777,6 +1799,108 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Cross-Border Inheritance & Succession Will Desk (S72)
+  const loadSuccessionWill = useCallback(async (roomId: string) => {
+    setSuccessionWillLoading(true);
+    setSuccessionWillError(null);
+    try {
+      const res = await api.getSuccessionWill(roomId);
+      setSuccessionWill(res);
+    } catch (err) {
+      setSuccessionWillError(errorMessage(err, 'Could not load succession will record.'));
+    } finally {
+      setSuccessionWillLoading(false);
+    }
+  }, []);
+
+  const handleLodgeWill = async () => {
+    if (!selectedId || updatingWill) return;
+    setUpdatingWill(true);
+    setSuccessionWillError(null);
+    try {
+      const updated = await api.updateSuccessionWillStatus(selectedId, {
+        will_registration_number: 'DIFC-PROBATE-2026-9901',
+        executor_name: 'Baker McKenzie Senior Partner',
+        status: 'registered',
+        notarized: true,
+        notes: 'Will formally lodged and registered with DIFC Wills & Probate Registry.',
+      });
+      setSuccessionWill(updated);
+    } catch (err) {
+      setSuccessionWillError(errorMessage(err, 'Failed to lodge will record.'));
+    } finally {
+      setUpdatingWill(false);
+    }
+  };
+
+  // Tenant Management & Smart Rent Ledger Desk (S73)
+  const loadTenancyLease = useCallback(async (roomId: string) => {
+    setTenancyLeaseLoading(true);
+    setTenancyLeaseError(null);
+    try {
+      const res = await api.getTenancyLease(roomId);
+      setTenancyLease(res);
+    } catch (err) {
+      setTenancyLeaseError(errorMessage(err, 'Could not load tenancy lease record.'));
+    } finally {
+      setTenancyLeaseLoading(false);
+    }
+  }, []);
+
+  const handleVerifyEjari = async () => {
+    if (!selectedId || updatingTenancyLease) return;
+    setUpdatingTenancyLease(true);
+    setTenancyLeaseError(null);
+    try {
+      const updated = await api.updateTenancyLeaseStatus(selectedId, {
+        ejari_certificate_number: 'EJARI-2027-DXB-9988',
+        annual_rent_usd: 45000.0,
+        rent_collection_status: 'active',
+        notes: 'Ejari tenancy contract validated with scheduled smart cheques.',
+      });
+      setTenancyLease(updated);
+    } catch (err) {
+      setTenancyLeaseError(errorMessage(err, 'Failed to verify Ejari contract.'));
+    } finally {
+      setUpdatingTenancyLease(false);
+    }
+  };
+
+  // Cross-Border Dual Tax Residency Certificate (TRC) Desk (S74)
+  const loadTaxResidency = useCallback(async (roomId: string) => {
+    setTaxResidencyLoading(true);
+    setTaxResidencyError(null);
+    try {
+      const res = await api.getTaxResidency(roomId);
+      setTaxResidency(res);
+    } catch (err) {
+      setTaxResidencyError(errorMessage(err, 'Could not load tax residency record.'));
+    } finally {
+      setTaxResidencyLoading(false);
+    }
+  }, []);
+
+  const handleClaimDTAARelief = async () => {
+    if (!selectedId || updatingTaxResidency) return;
+    setUpdatingTaxResidency(true);
+    setTaxResidencyError(null);
+    try {
+      const updated = await api.updateTaxResidencyStatus(selectedId, {
+        trc_certificate_number: 'TRC-FTA-2026-99001',
+        form_10f_filing_number: 'ACK-10F-ITD-88221',
+        form_10f_status: 'verified',
+        net_tax_saved_usd: 35000.0,
+        status: 'approved',
+        notes: 'Tax residency certificate confirmed with Form 10F withholding tax relief claim approved.',
+      });
+      setTaxResidency(updated);
+    } catch (err) {
+      setTaxResidencyError(errorMessage(err, 'Failed to claim DTAA relief.'));
+    } finally {
+      setUpdatingTaxResidency(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -1797,6 +1921,9 @@ export const DealRoomView: React.FC = () => {
       loadCrossBorderPoA(selectedId);
       loadOffPlanConstruction(selectedId);
       loadSellerRepatriation(selectedId);
+      loadSuccessionWill(selectedId);
+      loadTenancyLease(selectedId);
+      loadTaxResidency(selectedId);
     }
   }, [
     selectedId,
@@ -1816,6 +1943,9 @@ export const DealRoomView: React.FC = () => {
     loadCrossBorderPoA,
     loadOffPlanConstruction,
     loadSellerRepatriation,
+    loadSuccessionWill,
+    loadTenancyLease,
+    loadTaxResidency,
   ]);
 
   async function handleSealPassport() {
@@ -2213,6 +2343,8 @@ export const DealRoomView: React.FC = () => {
               <span>Repatriation &amp; Tax Desk</span>
             </button>
             <button
+              type="button"
+              data-testid="tab-succession"
               onClick={() => setActiveTab('succession')}
               aria-label="Estate & Succession Desk"
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -5124,13 +5256,13 @@ export const DealRoomView: React.FC = () => {
                     <div className="p-2.5 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6]">
                       <span className="text-[11px] text-[#0A6346] block font-medium">Gross Yield</span>
                       <span className="text-lg font-bold text-[#0A6346]">
-                        {rentalAsset.gross_yield_pct.toFixed(2)}%
+                        {rentalAsset.gross_yield_pct?.toFixed(2) ?? '0.00'}%
                       </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
                       <span className="text-[11px] text-[#5C615D] block font-medium">Net Yield</span>
                       <span className="text-lg font-bold text-[#1D1F1E]">
-                        {rentalAsset.net_yield_pct.toFixed(2)}%
+                        {rentalAsset.net_yield_pct?.toFixed(2) ?? '0.00'}%
                       </span>
                     </div>
                   </div>
@@ -5485,6 +5617,80 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{hoaMaintenance.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S73: Tenant Management & Smart Rent Ledger Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <FileCheck2 className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Tenant Management &amp; Smart Rent Ledger Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    Slice S73
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Ejari verified lease contract, automated smart cheque remittance schedule, and maintenance escrows.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-xs px-2.5 py-1 rounded-lg font-bold bg-[#E5F3EC] text-[#0A6346]">
+                  Status: {tenancyLease ? humanize(tenancyLease.rent_collection_status) : 'Active Lease'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="verify-ejari-btn"
+                  disabled={updatingTenancyLease || tenancyLeaseLoading}
+                  onClick={handleVerifyEjari}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${updatingTenancyLease ? 'animate-spin' : ''}`} />
+                  <span>{updatingTenancyLease ? 'Validating…' : 'Verify Ejari Contract'}</span>
+                </button>
+              </div>
+            </div>
+
+            {tenancyLeaseLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading tenancy lease ledger…</div>}
+            {tenancyLeaseError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {tenancyLeaseError}
+              </div>
+            )}
+
+            {tenancyLease && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Primary Tenant</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{tenancyLease.tenant_name}</span>
+                    <span className="text-[10px] text-[#5C615D]">{tenancyLease.tenant_email || 'Verified KYC'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Lease Term</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs block">{tenancyLease.lease_start_date}</span>
+                    <span className="text-[10px] text-[#5C615D]">to {tenancyLease.lease_end_date}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Annual Rent &amp; Cheques</span>
+                    <span className="font-bold text-[#0A6346] text-xs block">{formatMoney(tenancyLease.annual_rent_usd, 'USD')}</span>
+                    <span className="text-[10px] text-[#5C615D]">{tenancyLease.smart_cheques_count} Automated Cheques</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Ejari Registration</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">
+                      {tenancyLease.ejari_certificate_number || 'EJARI-PENDING'}
+                    </span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">Government Certified</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{tenancyLease.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -6066,6 +6272,78 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* ----------------- S74: Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Percent className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Dual Tax Residency Certificate (TRC) &amp; DTAA Relief Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    Slice S74
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  UAE FTA Tax Residency Certificate, Indian Form 10F filing, and DTAA Article 13 zero-withholding clearance.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-xs px-2.5 py-1 rounded-lg font-bold bg-[#E5F3EC] text-[#0A6346]">
+                  Status: {taxResidency ? humanize(taxResidency.status) : 'Approved'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="claim-dtaa-btn"
+                  disabled={updatingTaxResidency || taxResidencyLoading}
+                  onClick={handleClaimDTAARelief}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${updatingTaxResidency ? 'animate-spin' : ''}`} />
+                  <span>{updatingTaxResidency ? 'Claiming…' : 'File Form 10F & Claim DTAA'}</span>
+                </button>
+              </div>
+            </div>
+
+            {taxResidencyLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading tax residency relief desk…</div>}
+            {taxResidencyError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {taxResidencyError}
+              </div>
+            )}
+
+            {taxResidency && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">UAE FTA TRC Ref</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{taxResidency.trc_certificate_number || 'TRC-PENDING'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{taxResidency.fiscal_year} Certified</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Indian ITD Form 10F</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs block capitalize">{taxResidency.form_10f_status}</span>
+                    <span className="text-[10px] font-mono text-[#5C615D]">{taxResidency.form_10f_filing_number || 'E-File Pending'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Withholding Relief Rate</span>
+                    <span className="font-bold text-[#0A6346] text-xs block">{taxResidency.dtaa_relief_rate_pct}% (0% Treaty Rate)</span>
+                    <span className="text-[10px] text-[#5C615D]">vs {taxResidency.statutory_withholding_rate_pct}% Statutory TDS</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Net Tax Saved</span>
+                    <span className="font-extrabold text-[#0A6346] text-xs block">{formatMoney(taxResidency.net_tax_saved_usd, 'USD')}</span>
+                    <span className="text-[10px] text-[#0E7A55] font-semibold">Treaty Withholding Shield</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{taxResidency.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -6285,6 +6563,78 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No estate succession record initialized for this deal room.</p>
             </div>
           )}
+
+          {/* ----------------- S72: Cross-Border Inheritance & Succession Will Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Scale className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Succession &amp; Mirror Will Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    Slice S72
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  DIFC Wills &amp; Probate Registry, cross-border multi-heir distribution matrix, and registered mirror wills.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-xs px-2.5 py-1 rounded-lg font-bold bg-[#E5F3EC] text-[#0A6346]">
+                  Status: {successionWill ? humanize(successionWill.status) : 'Registered'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="lodge-will-btn"
+                  disabled={updatingWill || successionWillLoading}
+                  onClick={handleLodgeWill}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${updatingWill ? 'animate-spin' : ''}`} />
+                  <span>{updatingWill ? 'Lodging…' : 'Lodge with DIFC Probate Registry'}</span>
+                </button>
+              </div>
+            </div>
+
+            {successionWillLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading succession will desk…</div>}
+            {successionWillError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {successionWillError}
+              </div>
+            )}
+
+            {successionWill && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Will Registration No</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{successionWill.will_registration_number || 'DIFC-WILL-PENDING'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{successionWill.notarized ? 'Notarized & Sealed' : 'Draft'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Nominated Executor</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{successionWill.executor_name}</span>
+                    <span className="text-[10px] text-[#5C615D]">{successionWill.probate_registry}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Beneficiary Shares</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">{successionWill.beneficiaries_summary || '100% Equal Allocation'}</span>
+                    <span className="text-[10px] text-[#5C615D]">{successionWill.witness_count} Statutory Witnesses</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Jurisdiction</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs uppercase block">{successionWill.jurisdiction}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{successionWill.will_type.replace(/_/g, ' ')}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{successionWill.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

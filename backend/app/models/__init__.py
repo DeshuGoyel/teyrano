@@ -271,6 +271,12 @@ __all__ = [
     "OffPlanConstructionMilestoneRecord",
     # Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
     "SellerRepatriationClearanceRecord",
+    # Cross-Border Inheritance & Succession Will Desk (S72)
+    "SuccessionWillRecord",
+    # Tenant Management & Smart Rent Ledger Desk (S73)
+    "TenancyLeaseRecord",
+    # Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk (S74)
+    "TaxResidencyRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -295,6 +301,9 @@ from app.models.hoa_maintenance import CommunityHOAMaintenanceRecord
 from app.models.cross_border_poa import CrossBorderPoARecord
 from app.models.offplan_construction import OffPlanConstructionMilestoneRecord
 from app.models.seller_repatriation import SellerRepatriationClearanceRecord
+from app.models.succession_will import SuccessionWillRecord
+from app.models.tenancy_lease import TenancyLeaseRecord
+from app.models.tax_residency import TaxResidencyRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification
 from app.models.tourism_permit import TourismPermitRecord

@@ -15968,6 +15968,324 @@
         ]
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/succession-will": {
+      "get": {
+        "tags": [
+          "Cross-Border Inheritance & Succession Will Desk (S72)"
+        ],
+        "summary": "Get Succession Will Endpoint",
+        "description": "Retrieve cross-border succession will and probate registry status.",
+        "operationId": "get_succession_will_endpoint_api_v1_deals_rooms__deal_room_id__succession_will_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessionWillResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/succession-will/status": {
+      "patch": {
+        "tags": [
+          "Cross-Border Inheritance & Succession Will Desk (S72)"
+        ],
+        "summary": "Update Succession Will Status Endpoint",
+        "description": "Update will registration number, notarization, or probate milestone.",
+        "operationId": "update_succession_will_status_endpoint_api_v1_deals_rooms__deal_room_id__succession_will_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuccessionWillUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessionWillResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tenancy-lease": {
+      "get": {
+        "tags": [
+          "Tenant Management & Smart Rent Ledger Desk (S73)"
+        ],
+        "summary": "Get Tenancy Lease Endpoint",
+        "description": "Retrieve tenant lease details, Ejari certification, and rent ledger.",
+        "operationId": "get_tenancy_lease_endpoint_api_v1_deals_rooms__deal_room_id__tenancy_lease_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenancyLeaseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tenancy-lease/status": {
+      "patch": {
+        "tags": [
+          "Tenant Management & Smart Rent Ledger Desk (S73)"
+        ],
+        "summary": "Update Tenancy Lease Status Endpoint",
+        "description": "Update lease rent status, Ejari number, or maintenance deductions.",
+        "operationId": "update_tenancy_lease_status_endpoint_api_v1_deals_rooms__deal_room_id__tenancy_lease_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenancyLeaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenancyLeaseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tax-residency": {
+      "get": {
+        "tags": [
+          "Cross-Border Dual Tax Residency Certificate (TRC) Desk (S74)"
+        ],
+        "summary": "Get Tax Residency Endpoint",
+        "description": "Retrieve Tax Residency Certificate (TRC), Form 10F, and DTAA relief status.",
+        "operationId": "get_tax_residency_endpoint_api_v1_deals_rooms__deal_room_id__tax_residency_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxResidencyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/tax-residency/status": {
+      "patch": {
+        "tags": [
+          "Cross-Border Dual Tax Residency Certificate (TRC) Desk (S74)"
+        ],
+        "summary": "Update Tax Residency Status Endpoint",
+        "description": "Update TRC number, Form 10F acknowledgment, or treaty relief status.",
+        "operationId": "update_tax_residency_status_endpoint_api_v1_deals_rooms__deal_room_id__tax_residency_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxResidencyUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxResidencyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -42535,6 +42853,240 @@
         ],
         "title": "SubscriptionCheckoutRequest"
       },
+      "SuccessionWillResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "testator_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testator User Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "will_type": {
+            "type": "string",
+            "title": "Will Type"
+          },
+          "will_registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Will Registration Number"
+          },
+          "testator_full_name": {
+            "type": "string",
+            "title": "Testator Full Name"
+          },
+          "executor_name": {
+            "type": "string",
+            "title": "Executor Name"
+          },
+          "executor_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Contact"
+          },
+          "beneficiaries_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiaries Summary"
+          },
+          "probate_registry": {
+            "type": "string",
+            "title": "Probate Registry"
+          },
+          "witness_count": {
+            "type": "integer",
+            "title": "Witness Count"
+          },
+          "notarized": {
+            "type": "boolean",
+            "title": "Notarized"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "testator_user_id",
+          "jurisdiction",
+          "will_type",
+          "will_registration_number",
+          "testator_full_name",
+          "executor_name",
+          "executor_contact",
+          "beneficiaries_summary",
+          "probate_registry",
+          "witness_count",
+          "notarized",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SuccessionWillResponse"
+      },
+      "SuccessionWillUpdate": {
+        "properties": {
+          "will_registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Will Registration Number"
+          },
+          "executor_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Name"
+          },
+          "executor_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Contact"
+          },
+          "beneficiaries_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiaries Summary"
+          },
+          "witness_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Witness Count"
+          },
+          "notarized": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notarized"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(drafting|registered|probate_filed|executed)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "SuccessionWillUpdate"
+      },
       "TaskCreate": {
         "properties": {
           "title": {
@@ -42736,6 +43288,269 @@
         "type": "object",
         "title": "TaskUpdate"
       },
+      "TaxResidencyResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "fiscal_year": {
+            "type": "string",
+            "title": "Fiscal Year"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          },
+          "target_tax_country": {
+            "type": "string",
+            "title": "Target Tax Country"
+          },
+          "trc_certificate_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trc Certificate Number"
+          },
+          "form_10f_filing_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 10F Filing Number"
+          },
+          "form_10f_status": {
+            "type": "string",
+            "title": "Form 10F Status"
+          },
+          "uae_fta_approval_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uae Fta Approval Number"
+          },
+          "dtaa_treaty_article": {
+            "type": "string",
+            "title": "Dtaa Treaty Article"
+          },
+          "statutory_withholding_rate_pct": {
+            "type": "number",
+            "title": "Statutory Withholding Rate Pct"
+          },
+          "dtaa_relief_rate_pct": {
+            "type": "number",
+            "title": "Dtaa Relief Rate Pct"
+          },
+          "net_tax_saved_usd": {
+            "type": "number",
+            "title": "Net Tax Saved Usd"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "applicant_user_id",
+          "fiscal_year",
+          "origin_country",
+          "target_tax_country",
+          "trc_certificate_number",
+          "form_10f_filing_number",
+          "form_10f_status",
+          "uae_fta_approval_number",
+          "dtaa_treaty_article",
+          "statutory_withholding_rate_pct",
+          "dtaa_relief_rate_pct",
+          "net_tax_saved_usd",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TaxResidencyResponse"
+      },
+      "TaxResidencyUpdate": {
+        "properties": {
+          "trc_certificate_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trc Certificate Number"
+          },
+          "form_10f_filing_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 10F Filing Number"
+          },
+          "form_10f_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(pending|filed|verified)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 10F Status"
+          },
+          "uae_fta_approval_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uae Fta Approval Number"
+          },
+          "dtaa_treaty_article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dtaa Treaty Article"
+          },
+          "statutory_withholding_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Withholding Rate Pct"
+          },
+          "dtaa_relief_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dtaa Relief Rate Pct"
+          },
+          "net_tax_saved_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Tax Saved Usd"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(drafting|submitted|approved|expired)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "TaxResidencyUpdate"
+      },
       "TaxRuleIn": {
         "properties": {
           "country_code": {
@@ -42910,6 +43725,257 @@
           "status"
         ],
         "title": "TaxRuleStatusIn"
+      },
+      "TenancyLeaseResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "landlord_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landlord User Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "tenant_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Email"
+          },
+          "tenant_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Phone"
+          },
+          "lease_start_date": {
+            "type": "string",
+            "title": "Lease Start Date"
+          },
+          "lease_end_date": {
+            "type": "string",
+            "title": "Lease End Date"
+          },
+          "annual_rent_usd": {
+            "type": "number",
+            "title": "Annual Rent Usd"
+          },
+          "security_deposit_usd": {
+            "type": "number",
+            "title": "Security Deposit Usd"
+          },
+          "payment_frequency": {
+            "type": "string",
+            "title": "Payment Frequency"
+          },
+          "ejari_certificate_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ejari Certificate Number"
+          },
+          "rent_collection_status": {
+            "type": "string",
+            "title": "Rent Collection Status"
+          },
+          "smart_cheques_count": {
+            "type": "integer",
+            "title": "Smart Cheques Count"
+          },
+          "maintenance_deduction_usd": {
+            "type": "number",
+            "title": "Maintenance Deduction Usd"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "landlord_user_id",
+          "tenant_name",
+          "tenant_email",
+          "tenant_phone",
+          "lease_start_date",
+          "lease_end_date",
+          "annual_rent_usd",
+          "security_deposit_usd",
+          "payment_frequency",
+          "ejari_certificate_number",
+          "rent_collection_status",
+          "smart_cheques_count",
+          "maintenance_deduction_usd",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TenancyLeaseResponse"
+      },
+      "TenancyLeaseUpdate": {
+        "properties": {
+          "tenant_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Name"
+          },
+          "tenant_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Email"
+          },
+          "tenant_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Phone"
+          },
+          "annual_rent_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Rent Usd"
+          },
+          "security_deposit_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Deposit Usd"
+          },
+          "ejari_certificate_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ejari Certificate Number"
+          },
+          "rent_collection_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(active|pending_payment|overdue|terminated|dispute)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Collection Status"
+          },
+          "maintenance_deduction_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Deduction Usd"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "TenancyLeaseUpdate"
       },
       "TitleAnomalyFinding": {
         "properties": {

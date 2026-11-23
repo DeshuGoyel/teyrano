@@ -2157,6 +2157,110 @@ export interface AVMAnomalyDetectionResponse {
   statutory_disclaimer: string;
 }
 
+// S72: Cross-Border Inheritance & Succession Will Desk
+export interface SuccessionWillResponse {
+  id: string;
+  deal_room_id: string;
+  testator_user_id: string | null;
+  jurisdiction: string;
+  will_type: string;
+  will_registration_number: string | null;
+  testator_full_name: string;
+  executor_name: string;
+  executor_contact: string | null;
+  beneficiaries_summary: string | null;
+  probate_registry: string;
+  witness_count: number;
+  notarized: boolean;
+  status: 'drafting' | 'registered' | 'probate_filed' | 'executed';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SuccessionWillUpdate {
+  will_registration_number?: string | null;
+  executor_name?: string;
+  executor_contact?: string | null;
+  beneficiaries_summary?: string | null;
+  witness_count?: number;
+  notarized?: boolean;
+  status?: 'drafting' | 'registered' | 'probate_filed' | 'executed';
+  notes?: string | null;
+}
+
+// S73: Tenant Management & Smart Rent Ledger Desk
+export interface TenancyLeaseResponse {
+  id: string;
+  deal_room_id: string;
+  landlord_user_id: string | null;
+  tenant_name: string;
+  tenant_email: string | null;
+  tenant_phone: string | null;
+  lease_start_date: string;
+  lease_end_date: string;
+  annual_rent_usd: number;
+  security_deposit_usd: number;
+  payment_frequency: 'monthly' | 'quarterly' | 'bi_annual' | 'annual';
+  ejari_certificate_number: string | null;
+  rent_collection_status: 'active' | 'pending_payment' | 'overdue' | 'terminated' | 'dispute';
+  smart_cheques_count: number;
+  maintenance_deduction_usd: number;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TenancyLeaseUpdate {
+  tenant_name?: string;
+  tenant_email?: string | null;
+  tenant_phone?: string | null;
+  annual_rent_usd?: number;
+  security_deposit_usd?: number;
+  ejari_certificate_number?: string | null;
+  rent_collection_status?: 'active' | 'pending_payment' | 'overdue' | 'terminated' | 'dispute';
+  maintenance_deduction_usd?: number;
+  notes?: string | null;
+}
+
+// S74: Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk
+export interface TaxResidencyResponse {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  fiscal_year: string;
+  origin_country: string;
+  target_tax_country: string;
+  trc_certificate_number: string | null;
+  form_10f_filing_number: string | null;
+  form_10f_status: 'pending' | 'filed' | 'verified';
+  uae_fta_approval_number: string | null;
+  dtaa_treaty_article: string;
+  statutory_withholding_rate_pct: number;
+  dtaa_relief_rate_pct: number;
+  net_tax_saved_usd: number;
+  status: 'drafting' | 'submitted' | 'approved' | 'expired';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaxResidencyUpdate {
+  trc_certificate_number?: string | null;
+  form_10f_filing_number?: string | null;
+  form_10f_status?: 'pending' | 'filed' | 'verified';
+  uae_fta_approval_number?: string | null;
+  dtaa_treaty_article?: string;
+  statutory_withholding_rate_pct?: number;
+  dtaa_relief_rate_pct?: number;
+  net_tax_saved_usd?: number;
+  status?: 'drafting' | 'submitted' | 'approved' | 'expired';
+  notes?: string | null;
+}
+
 
 
 
