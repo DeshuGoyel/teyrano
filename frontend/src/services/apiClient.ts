@@ -132,6 +132,10 @@ import {
   SellerRepatriationClearanceResponse,
   SellerRepatriationCalculationRequest,
   SellerRepatriationClearanceUpdate,
+  AVMValuationRequest,
+  AVMValuationResponse,
+  AVMAnomalyDetectionRequest,
+  AVMAnomalyDetectionResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2035,6 +2039,21 @@ class ApiClient {
   async updateSellerRepatriationClearance(dealRoomId: string, payload: SellerRepatriationClearanceUpdate): Promise<SellerRepatriationClearanceResponse> {
     return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation/clearance`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Real-Time Machine Learning AVM & Registry Anomaly Engine ---
+  async predictAVMValuation(payload: AVMValuationRequest): Promise<AVMValuationResponse> {
+    return await this.request<AVMValuationResponse>('/ml/avm/predict', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async detectAVMAnomaly(payload: AVMAnomalyDetectionRequest): Promise<AVMAnomalyDetectionResponse> {
+    return await this.request<AVMAnomalyDetectionResponse>('/ml/avm/detect-anomaly', {
+      method: 'POST',
       body: JSON.stringify(payload),
     });
   }

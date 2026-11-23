@@ -15874,6 +15874,100 @@
         }
       }
     },
+    "/api/v1/ml/avm/predict": {
+      "post": {
+        "tags": [
+          "Machine Learning AVM"
+        ],
+        "summary": "Predict Valuation",
+        "description": "Sub-second real-time property valuation using Quantile Gradient Boosting.\nOutputs the median valuation ($q_{50}$) along with a 90% confidence interval ($q_{05}$ to $q_{95}$).\nOptionally evaluates asking price against registry anomaly bounds.",
+        "operationId": "predict_valuation_api_v1_ml_avm_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AVMValuationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AVMValuationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ml/avm/detect-anomaly": {
+      "post": {
+        "tags": [
+          "Machine Learning AVM"
+        ],
+        "summary": "Detect Anomaly",
+        "description": "Scores an asking price against the Isolation Forest trained on official registry transactions\nto detect under-invoicing or speculative over-pricing risks.",
+        "operationId": "detect_anomaly_api_v1_ml_avm_detect_anomaly_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AVMAnomalyDetectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AVMAnomalyDetectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -18260,6 +18354,276 @@
         ],
         "title": "AIMessageResponse",
         "description": "One stored line of an AI-advisor conversation.\n\n`ai_generated` is None for rows written before provenance was tracked\n(revision 015); the UI must label those as unknown rather than as an AI\nanswer. The fields mirror the real columns of `ai_conversation_messages` -\nthis schema previously described `token_count`/`metadata_info`, which the\ntable does not have, and no route ever used it."
+      },
+      "AVMAnomalyDetectionRequest": {
+        "properties": {
+          "area_sqft": {
+            "type": "number",
+            "exclusiveMinimum": 100.0,
+            "title": "Area Sqft"
+          },
+          "bedrooms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bedrooms",
+            "default": 2
+          },
+          "bathrooms": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Bathrooms",
+            "default": 2
+          },
+          "property_age": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Property Age",
+            "default": 2.0
+          },
+          "dist_to_metro_km": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Dist To Metro Km",
+            "default": 0.8
+          },
+          "floor_level": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Floor Level",
+            "default": 10
+          },
+          "corridor": {
+            "type": "string",
+            "enum": [
+              "dubai_downtown",
+              "dubai_marina",
+              "mumbai_bkc",
+              "bengaluru_whitefield"
+            ],
+            "title": "Corridor",
+            "default": "dubai_downtown"
+          },
+          "asking_price_usd": {
+            "type": "number",
+            "exclusiveMinimum": 1000.0,
+            "title": "Asking Price Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_sqft",
+          "asking_price_usd"
+        ],
+        "title": "AVMAnomalyDetectionRequest"
+      },
+      "AVMAnomalyDetectionResponse": {
+        "properties": {
+          "is_anomaly": {
+            "type": "boolean",
+            "title": "Is Anomaly"
+          },
+          "anomaly_score": {
+            "type": "number",
+            "title": "Anomaly Score"
+          },
+          "registry_price_deviation_pct": {
+            "type": "number",
+            "title": "Registry Price Deviation Pct"
+          },
+          "anomaly_status": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "under_invoiced_risk",
+              "over_priced_risk"
+            ],
+            "title": "Anomaly Status"
+          },
+          "median_benchmark_usd": {
+            "type": "number",
+            "title": "Median Benchmark Usd"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_anomaly",
+          "anomaly_score",
+          "registry_price_deviation_pct",
+          "anomaly_status",
+          "median_benchmark_usd",
+          "statutory_disclaimer"
+        ],
+        "title": "AVMAnomalyDetectionResponse"
+      },
+      "AVMValuationRequest": {
+        "properties": {
+          "area_sqft": {
+            "type": "number",
+            "maximum": 50000.0,
+            "exclusiveMinimum": 100.0,
+            "title": "Area Sqft",
+            "description": "Gross area in square feet"
+          },
+          "bedrooms": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Bedrooms",
+            "description": "Number of bedrooms",
+            "default": 2
+          },
+          "bathrooms": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Bathrooms",
+            "description": "Number of bathrooms",
+            "default": 2
+          },
+          "property_age": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Property Age",
+            "description": "Property age in years",
+            "default": 2.0
+          },
+          "dist_to_metro_km": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Dist To Metro Km",
+            "description": "Distance to rapid transit/metro in km",
+            "default": 0.8
+          },
+          "floor_level": {
+            "type": "integer",
+            "maximum": 160.0,
+            "minimum": 0.0,
+            "title": "Floor Level",
+            "description": "Floor level",
+            "default": 10
+          },
+          "corridor": {
+            "type": "string",
+            "enum": [
+              "dubai_downtown",
+              "dubai_marina",
+              "mumbai_bkc",
+              "bengaluru_whitefield"
+            ],
+            "title": "Corridor",
+            "description": "Target market corridor",
+            "default": "dubai_downtown"
+          },
+          "asking_price_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asking Price Usd",
+            "description": "Listing asking price in USD for anomaly testing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_sqft"
+        ],
+        "title": "AVMValuationRequest"
+      },
+      "AVMValuationResponse": {
+        "properties": {
+          "median_valuation_usd": {
+            "type": "number",
+            "title": "Median Valuation Usd",
+            "description": "Median algorithmic valuation (50th percentile)"
+          },
+          "lower_bound_usd": {
+            "type": "number",
+            "title": "Lower Bound Usd",
+            "description": "Lower confidence limit (5th percentile)"
+          },
+          "upper_bound_usd": {
+            "type": "number",
+            "title": "Upper Bound Usd",
+            "description": "Upper confidence limit (95th percentile)"
+          },
+          "confidence_interval_pct": {
+            "type": "number",
+            "title": "Confidence Interval Pct",
+            "description": "Prediction interval percentage",
+            "default": 90.0
+          },
+          "price_per_sqft_usd": {
+            "type": "number",
+            "title": "Price Per Sqft Usd",
+            "description": "Estimated price per square foot"
+          },
+          "is_anomaly": {
+            "type": "boolean",
+            "title": "Is Anomaly",
+            "description": "Flagged by isolation forest as registry outlier",
+            "default": false
+          },
+          "anomaly_score": {
+            "type": "number",
+            "title": "Anomaly Score",
+            "description": "Raw isolation forest anomaly score",
+            "default": 0.0
+          },
+          "registry_price_deviation_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registry Price Deviation Pct",
+            "description": "Percentage deviation from median registry AVM"
+          },
+          "anomaly_status": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "under_invoiced_risk",
+              "over_priced_risk"
+            ],
+            "title": "Anomaly Status",
+            "description": "Anomaly risk category",
+            "default": "normal"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version",
+            "description": "Active ML model version",
+            "default": "lgbm_quantile_gb_v1.0"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer",
+            "description": "Statutory honesty doctrine disclosure",
+            "default": "Teyrano Automated Valuation Models (AVM) provide indicative price distributions based on historical public registry records. Teyrano is a technology platform, NOT a licensed real estate appraiser or surveyor. Valuations do not constitute a formal appraisal or mortgage commitment."
+          }
+        },
+        "type": "object",
+        "required": [
+          "median_valuation_usd",
+          "lower_bound_usd",
+          "upper_bound_usd",
+          "price_per_sqft_usd"
+        ],
+        "title": "AVMValuationResponse"
       },
       "AcknowledgeKeyHandoverRequest": {
         "properties": {

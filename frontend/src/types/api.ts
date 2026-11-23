@@ -2108,6 +2108,55 @@ export interface SellerRepatriationClearanceResponse {
   updated_at: string;
 }
 
+// -----------------------------
+// Real-Time Machine Learning AVM & Isolation Forest Anomaly Detection
+// -----------------------------
+
+export interface AVMValuationRequest {
+  area_sqft: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  property_age?: number;
+  dist_to_metro_km?: number;
+  floor_level?: number;
+  corridor: 'dubai_downtown' | 'dubai_marina' | 'mumbai_bkc' | 'bengaluru_whitefield';
+  asking_price_usd?: number | null;
+}
+
+export interface AVMValuationResponse {
+  median_valuation_usd: number;
+  lower_bound_usd: number;
+  upper_bound_usd: number;
+  confidence_interval_pct: number;
+  price_per_sqft_usd: number;
+  is_anomaly: boolean;
+  anomaly_score: number;
+  registry_price_deviation_pct?: number | null;
+  anomaly_status: 'normal' | 'under_invoiced_risk' | 'over_priced_risk';
+  model_version: string;
+  statutory_disclaimer: string;
+}
+
+export interface AVMAnomalyDetectionRequest {
+  area_sqft: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  property_age?: number;
+  dist_to_metro_km?: number;
+  floor_level?: number;
+  corridor: 'dubai_downtown' | 'dubai_marina' | 'mumbai_bkc' | 'bengaluru_whitefield';
+  asking_price_usd: number;
+}
+
+export interface AVMAnomalyDetectionResponse {
+  is_anomaly: boolean;
+  anomaly_score: number;
+  registry_price_deviation_pct: number;
+  anomaly_status: 'normal' | 'under_invoiced_risk' | 'over_priced_risk';
+  median_benchmark_usd: number;
+  statutory_disclaimer: string;
+}
+
 
 
 

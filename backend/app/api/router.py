@@ -60,6 +60,7 @@ from app.api.v1 import (
     cross_border_poa,
     offplan_construction,
     seller_repatriation,
+    ml_avm,
 )
 
 api_router = APIRouter()
@@ -165,6 +166,8 @@ api_router.include_router(cross_border_poa.router)
 api_router.include_router(offplan_construction.router)
 # Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
 api_router.include_router(seller_repatriation.router)
+# Real-Time Automated Valuation Model (AVM) & Isolation Forest Registry Anomaly API
+api_router.include_router(ml_avm.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)
