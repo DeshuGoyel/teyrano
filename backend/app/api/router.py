@@ -46,7 +46,23 @@ from app.api.v1 import (
     admin_tax_rules,
     tourism_permit,
     mortgage_refinancing,
-    ml_inference,
+    dtaa,
+    escrow_split,
+    poa_video_kyc,
+    utility_billing,
+    title_anomaly,
+    currency_hedging,
+    tenancy_registration,
+    mortgage_preapproval,
+    handover_snagging,
+    municipal_tax,
+    property_insurance,
+    golden_visa,
+    hoa_maintenance,
+    cross_border_poa,
+    offplan_construction,
+    seller_repatriation,
+    ml_avm,
 )
 
 api_router = APIRouter()
@@ -120,6 +136,40 @@ api_router.include_router(repatriation.router)
 api_router.include_router(succession.router)
 # Cross-Border Digital Property Passport & Master Transaction Dossier (S50)
 api_router.include_router(passport.router)
+# Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51)
+api_router.include_router(dtaa.router)
+# Escrow Milestone Split & Partner Disbursals (S54)
+api_router.include_router(escrow_split.router)
+# Automated Digital PoA Video KYC (S55)
+api_router.include_router(poa_video_kyc.router)
+# Post-Possession NRI Utility & Municipality Tax Auto-Debit Desk (S56)
+api_router.include_router(utility_billing.router)
+# AI-Assisted Sourced Title Encumbrance Anomaly Detector & OCR Clause Scanner (S57)
+api_router.include_router(title_anomaly.router)
+# Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk (S58)
+api_router.include_router(currency_hedging.router)
+# Digital Tenant Onboarding & Municipal Tenancy Registration (S59)
+api_router.include_router(tenancy_registration.router)
+# Cross-Border Mortgage Eligibility & Bank Underwriting Pre-Approval Desk (S60)
+api_router.include_router(mortgage_preapproval.router)
+# Handover Snagging Audit & Builder Defect Liability Manager (S61)
+api_router.include_router(handover_snagging.router)
+# Municipal Property Tax & Form 15CA/CB Filing Dossier (S62)
+api_router.include_router(municipal_tax.router)
+# Property & Title Insurance Protection Desk (S63)
+api_router.include_router(property_insurance.router)
+# Golden Visa & Real Estate Residency Qualification Desk (S64)
+api_router.include_router(golden_visa.router)
+# Multi-Currency HOA Maintenance & Community Sinking Fund Desk (S65)
+api_router.include_router(hoa_maintenance.router)
+# Cross-Border Power of Attorney (PoA) & Embassy Attestation Desk (S66)
+api_router.include_router(cross_border_poa.router)
+# Expat Off-Plan Milestone Construction Tracker & Oqood / Escrow Inspection Desk (S67)
+api_router.include_router(offplan_construction.router)
+# Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+api_router.include_router(seller_repatriation.router)
+# Real-Time Automated Valuation Model (AVM) & Isolation Forest Registry Anomaly API
+api_router.include_router(ml_avm.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)
@@ -128,9 +178,6 @@ api_router.include_router(admin_tax_rules.router)
 api_router.include_router(tourism_permit.router)
 # Cross-Border Mortgage Refinancing & Equity Release Desk (S70)
 api_router.include_router(mortgage_refinancing.router)
-
-# ML inference — fail-closed until a trained artifact is deployed
-api_router.include_router(ml_inference.router)
 
 # Labs routers last, in name order, so the enabled surface is deterministic.
 for _module in sorted(_LAB_ROUTERS):

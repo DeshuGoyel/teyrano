@@ -92,6 +92,54 @@ import {
   UpdateTourismPermitRequest,
   MortgageRefinancingResponse,
   UpdateMortgageRefinancingRequest,
+  DTAAReliefRecord,
+  DTAAReliefUpdateRequest,
+  StatutoryChallanPackResponse,
+  EscrowMilestoneSplitResponse,
+  EscrowMilestoneUpdateRequest,
+  PoAVideoKYCResponse,
+  PoAVideoKYCSubmitRequest,
+  PoANotaryTimestampRequest,
+  PropertyUtilityDeskResponse,
+  CreateUtilityAccountRequest,
+  RecordBillPaymentRequest,
+  TitleEncumbranceReportResponse,
+  TriggerTitleAnomalyScanRequest,
+  CurrencyForwardRateLockResponse,
+  CreateForwardRateLockRequest,
+  UpdateForwardRateLockRequest,
+  DigitalTenancyResponse,
+  CreateTenancyRegistrationRequest,
+  UpdateTenancyStatusRequest,
+  MortgagePreApprovalResponse,
+  CalculateMortgageEligibilityRequest,
+  UpdateMortgageStatusRequest,
+  HandoverSnaggingResponse,
+  LogSnagsRequest,
+  UpdateSnaggingStatusRequest,
+  MunicipalTaxResponse,
+  CreateOrUpdateMunicipalTaxRequest,
+  UpdateMunicipalTaxStatusRequest,
+  PropertyInsurancePolicyResponse,
+  CalculateInsurancePremiumRequest,
+  UpdateInsurancePolicyRequest,
+  GoldenVisaQualificationResponse,
+  CalculateGoldenVisaEligibilityRequest,
+  UpdateGoldenVisaStatusRequest,
+  CommunityHOAMaintenanceResponse,
+  RecalculateHOAChargesRequest,
+  UpdateHOAClearanceStatusRequest,
+  CrossBorderPoAResponse,
+  CrossBorderPoAUpdate,
+  OffPlanConstructionMilestoneResponse,
+  OffPlanConstructionMilestoneUpdate,
+  SellerRepatriationClearanceResponse,
+  SellerRepatriationCalculationRequest,
+  SellerRepatriationClearanceUpdate,
+  AVMValuationRequest,
+  AVMValuationResponse,
+  AVMAnomalyDetectionRequest,
+  AVMAnomalyDetectionResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1207,6 +1255,101 @@ class ApiClient {
     return await this.request<PropertyPassportVerificationResponse>(`/passport/verify/${encodeURIComponent(passportNumber)}`);
   }
 
+  /**
+   * Slice S51: Retrieve double tax treaty (DTAA) relief configuration.
+   */
+  async getDTAARelief(dealRoomId: string): Promise<DTAAReliefRecord> {
+    return await this.request<DTAAReliefRecord>(`/deals/rooms/${dealRoomId}/dtaa`);
+  }
+
+  /**
+   * Slice S51: Update tax residency certificate (TRC) and Form 10F details.
+   */
+  async updateDTAARelief(dealRoomId: string, payload: DTAAReliefUpdateRequest): Promise<DTAAReliefRecord> {
+    return await this.request<DTAAReliefRecord>(`/deals/rooms/${dealRoomId}/dtaa`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S53: Generate structured statutory Form 15CA/CB and Section 195 TDS Challan Pack.
+   */
+  async getStatutoryChallanPack(dealRoomId: string): Promise<StatutoryChallanPackResponse> {
+    return await this.request<StatutoryChallanPackResponse>(`/deals/rooms/${dealRoomId}/dtaa/challan-pack`);
+  }
+
+  /**
+   * Slice S54: Retrieve multi-currency escrow milestone split and partner release status.
+   */
+  async getEscrowSplit(dealRoomId: string): Promise<EscrowMilestoneSplitResponse> {
+    return await this.request<EscrowMilestoneSplitResponse>(`/deals/rooms/${dealRoomId}/escrow-split`);
+  }
+
+  /**
+   * Slice S54: Update milestone release condition with licensed escrow partner.
+   */
+  async updateEscrowMilestone(dealRoomId: string, milestoneId: string, payload: EscrowMilestoneUpdateRequest): Promise<EscrowMilestoneSplitResponse> {
+    return await this.request<EscrowMilestoneSplitResponse>(`/deals/rooms/${dealRoomId}/escrow-split/milestones/${milestoneId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S55: Get PoA Video KYC verification and notary timestamp.
+   */
+  async getPoAVideoKYC(workflowId: string): Promise<PoAVideoKYCResponse> {
+    return await this.request<PoAVideoKYCResponse>(`/attestations/workflows/${workflowId}/video-kyc`);
+  }
+
+  /**
+   * Slice S55: Complete video liveliness session and facial match.
+   */
+  async submitPoAVideoKYC(workflowId: string, payload: PoAVideoKYCSubmitRequest): Promise<PoAVideoKYCResponse> {
+    return await this.request<PoAVideoKYCResponse>(`/attestations/workflows/${workflowId}/video-kyc/submit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S55: Record accredited remote notary public timestamp and seal.
+   */
+  async notarizePoAVideoKYC(workflowId: string, payload: PoANotaryTimestampRequest): Promise<PoAVideoKYCResponse> {
+    return await this.request<PoAVideoKYCResponse>(`/attestations/workflows/${workflowId}/video-kyc/notarize`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S56: Retrieve utility accounts and recurring civic assessments.
+   */
+  async getUtilityDesk(dealRoomId: string): Promise<PropertyUtilityDeskResponse> {
+    return await this.request<PropertyUtilityDeskResponse>(`/deals/rooms/${dealRoomId}/utility-manager`);
+  }
+
+  /**
+   * Slice S56: Add utility or municipality tax account.
+   */
+  async addUtilityAccount(dealRoomId: string, payload: CreateUtilityAccountRequest): Promise<PropertyUtilityDeskResponse> {
+    return await this.request<PropertyUtilityDeskResponse>(`/deals/rooms/${dealRoomId}/utility-manager/accounts`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Slice S56: Record payment clearance reference for utility bill.
+   */
+  async recordUtilityBillPayment(dealRoomId: string, billId: string, payload: RecordBillPaymentRequest): Promise<PropertyUtilityDeskResponse> {
+    return await this.request<PropertyUtilityDeskResponse>(`/deals/rooms/${dealRoomId}/utility-manager/bills/${billId}/record-payment`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   // Public catalogue — each search result embeds a property brief
   async getListings(params?: {
     search?: string;
@@ -1732,6 +1875,228 @@ class ApiClient {
   async updatePoAMilestone(workflowId: string, payload: UpdateMilestoneRequest): Promise<PoAWorkflow> {
     return await this.request<PoAWorkflow>(`/attestation/workflows/${encodeURIComponent(workflowId)}/milestones`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S57: AI-Assisted Sourced Title Encumbrance Anomaly Detector ---
+  async getTitleAnomalyReport(dealRoomId: string): Promise<TitleEncumbranceReportResponse> {
+    return await this.request<TitleEncumbranceReportResponse>(`/deals/rooms/${dealRoomId}/title-anomaly-report`);
+  }
+
+  async triggerTitleAnomalyScan(dealRoomId: string, payload: TriggerTitleAnomalyScanRequest): Promise<TitleEncumbranceReportResponse> {
+    return await this.request<TitleEncumbranceReportResponse>(`/deals/rooms/${dealRoomId}/title-anomaly-report/scan`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S58: Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk ---
+  async getCurrencyHedging(dealRoomId: string): Promise<CurrencyForwardRateLockResponse> {
+    return await this.request<CurrencyForwardRateLockResponse>(`/deals/rooms/${dealRoomId}/currency-hedging`);
+  }
+
+  async createOrRecalculateForwardRateLock(dealRoomId: string, payload: CreateForwardRateLockRequest): Promise<CurrencyForwardRateLockResponse> {
+    return await this.request<CurrencyForwardRateLockResponse>(`/deals/rooms/${dealRoomId}/currency-hedging/quote`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateForwardRateLockStatus(dealRoomId: string, payload: UpdateForwardRateLockRequest): Promise<CurrencyForwardRateLockResponse> {
+    return await this.request<CurrencyForwardRateLockResponse>(`/deals/rooms/${dealRoomId}/currency-hedging/lock`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S59: Digital Tenant Onboarding & Municipal Tenancy Registration Desk ---
+  async getTenancyRegistration(dealRoomId: string): Promise<DigitalTenancyResponse> {
+    return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration`);
+  }
+
+  async createOrUpdateTenancyRegistration(dealRoomId: string, payload: CreateTenancyRegistrationRequest): Promise<DigitalTenancyResponse> {
+    return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration/create`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateTenancyRegistrationStatus(dealRoomId: string, payload: UpdateTenancyStatusRequest): Promise<DigitalTenancyResponse> {
+    return await this.request<DigitalTenancyResponse>(`/deals/rooms/${dealRoomId}/tenancy-registration/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S60: Cross-Border Mortgage Eligibility Desk ---
+  async getMortgagePreApproval(dealRoomId: string): Promise<MortgagePreApprovalResponse> {
+    return await this.request<MortgagePreApprovalResponse>(`/deals/rooms/${dealRoomId}/mortgage-preapproval`);
+  }
+
+  async calculateMortgageEligibility(dealRoomId: string, payload: CalculateMortgageEligibilityRequest): Promise<MortgagePreApprovalResponse> {
+    return await this.request<MortgagePreApprovalResponse>(`/deals/rooms/${dealRoomId}/mortgage-preapproval/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMortgageStatus(dealRoomId: string, payload: UpdateMortgageStatusRequest): Promise<MortgagePreApprovalResponse> {
+    return await this.request<MortgagePreApprovalResponse>(`/deals/rooms/${dealRoomId}/mortgage-preapproval/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S61: Handover Snagging Desk ---
+  async getHandoverSnagging(dealRoomId: string): Promise<HandoverSnaggingResponse> {
+    return await this.request<HandoverSnaggingResponse>(`/deals/rooms/${dealRoomId}/handover-snagging`);
+  }
+
+  async logHandoverSnags(dealRoomId: string, payload: LogSnagsRequest): Promise<HandoverSnaggingResponse> {
+    return await this.request<HandoverSnaggingResponse>(`/deals/rooms/${dealRoomId}/handover-snagging/log-snags`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHandoverSnaggingStatus(dealRoomId: string, payload: UpdateSnaggingStatusRequest): Promise<HandoverSnaggingResponse> {
+    return await this.request<HandoverSnaggingResponse>(`/deals/rooms/${dealRoomId}/handover-snagging/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S62: Municipal Property Tax & Form 15CA/CB Desk ---
+  async getMunicipalTax(dealRoomId: string): Promise<MunicipalTaxResponse> {
+    return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax`);
+  }
+
+  async createOrUpdateMunicipalTax(dealRoomId: string, payload: CreateOrUpdateMunicipalTaxRequest): Promise<MunicipalTaxResponse> {
+    return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMunicipalTaxStatus(dealRoomId: string, payload: UpdateMunicipalTaxStatusRequest): Promise<MunicipalTaxResponse> {
+    return await this.request<MunicipalTaxResponse>(`/deals/rooms/${dealRoomId}/municipal-tax/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S63: Property & Title Insurance Protection Desk ---
+  async getPropertyInsurance(dealRoomId: string): Promise<PropertyInsurancePolicyResponse> {
+    return await this.request<PropertyInsurancePolicyResponse>(`/deals/rooms/${dealRoomId}/property-insurance`);
+  }
+
+  async calculatePropertyInsurance(dealRoomId: string, payload: CalculateInsurancePremiumRequest): Promise<PropertyInsurancePolicyResponse> {
+    return await this.request<PropertyInsurancePolicyResponse>(`/deals/rooms/${dealRoomId}/property-insurance/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePropertyInsuranceStatus(dealRoomId: string, payload: UpdateInsurancePolicyRequest): Promise<PropertyInsurancePolicyResponse> {
+    return await this.request<PropertyInsurancePolicyResponse>(`/deals/rooms/${dealRoomId}/property-insurance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S64: Golden Visa & Real Estate Residency Qualification Desk ---
+  async getGoldenVisaQualification(dealRoomId: string): Promise<GoldenVisaQualificationResponse> {
+    return await this.request<GoldenVisaQualificationResponse>(`/deals/rooms/${dealRoomId}/golden-visa`);
+  }
+
+  async calculateGoldenVisaEligibility(dealRoomId: string, payload: CalculateGoldenVisaEligibilityRequest): Promise<GoldenVisaQualificationResponse> {
+    return await this.request<GoldenVisaQualificationResponse>(`/deals/rooms/${dealRoomId}/golden-visa/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateGoldenVisaStatus(dealRoomId: string, payload: UpdateGoldenVisaStatusRequest): Promise<GoldenVisaQualificationResponse> {
+    return await this.request<GoldenVisaQualificationResponse>(`/deals/rooms/${dealRoomId}/golden-visa/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S65: Multi-Currency HOA Maintenance Desk ---
+  async getHOAMaintenance(dealRoomId: string): Promise<CommunityHOAMaintenanceResponse> {
+    return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance`);
+  }
+
+  async recalculateHOACharges(dealRoomId: string, payload: RecalculateHOAChargesRequest): Promise<CommunityHOAMaintenanceResponse> {
+    return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance/recalculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHOAClearanceStatus(dealRoomId: string, payload: UpdateHOAClearanceStatusRequest): Promise<CommunityHOAMaintenanceResponse> {
+    return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S66: Cross-Border Power of Attorney (PoA) Desk ---
+  async getCrossBorderPoA(dealRoomId: string): Promise<CrossBorderPoAResponse> {
+    return await this.request<CrossBorderPoAResponse>(`/deals/rooms/${dealRoomId}/cross-border-poa`);
+  }
+
+  async updateCrossBorderPoAStatus(dealRoomId: string, payload: CrossBorderPoAUpdate): Promise<CrossBorderPoAResponse> {
+    return await this.request<CrossBorderPoAResponse>(`/deals/rooms/${dealRoomId}/cross-border-poa/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S67: Expat Off-Plan Milestone Construction Tracker & Oqood Desk ---
+  async getOffPlanConstruction(dealRoomId: string): Promise<OffPlanConstructionMilestoneResponse> {
+    return await this.request<OffPlanConstructionMilestoneResponse>(`/deals/rooms/${dealRoomId}/offplan-construction`);
+  }
+
+  async updateOffPlanConstructionStatus(dealRoomId: string, payload: OffPlanConstructionMilestoneUpdate): Promise<OffPlanConstructionMilestoneResponse> {
+    return await this.request<OffPlanConstructionMilestoneResponse>(`/deals/rooms/${dealRoomId}/offplan-construction/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S68: Cross-Border Seller Capital Gains & Repatriation Clearance Desk ---
+  async getSellerRepatriation(dealRoomId: string): Promise<SellerRepatriationClearanceResponse> {
+    return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation`);
+  }
+
+  async calculateSellerRepatriation(dealRoomId: string, payload: SellerRepatriationCalculationRequest): Promise<SellerRepatriationClearanceResponse> {
+    return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateSellerRepatriationClearance(dealRoomId: string, payload: SellerRepatriationClearanceUpdate): Promise<SellerRepatriationClearanceResponse> {
+    return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation/clearance`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Real-Time Machine Learning AVM & Registry Anomaly Engine ---
+  async predictAVMValuation(payload: AVMValuationRequest): Promise<AVMValuationResponse> {
+    return await this.request<AVMValuationResponse>('/ml/avm/predict', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async detectAVMAnomaly(payload: AVMAnomalyDetectionRequest): Promise<AVMAnomalyDetectionResponse> {
+    return await this.request<AVMAnomalyDetectionResponse>('/ml/avm/detect-anomaly', {
+      method: 'POST',
       body: JSON.stringify(payload),
     });
   }

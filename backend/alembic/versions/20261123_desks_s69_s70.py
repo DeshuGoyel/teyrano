@@ -8,7 +8,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "20261123_desks_s69_s70"
-down_revision = "3648f1044b12"
+down_revision = "20261123_poa_offplan_gains"
 branch_labels = None
 depends_on = None
 

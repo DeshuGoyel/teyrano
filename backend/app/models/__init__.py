@@ -233,6 +233,44 @@ __all__ = [
     "EstateSuccessionRecord",
     # Digital Property Passport & Master Transaction Dossier (S50)
     "PropertyPassportRecord",
+    # Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51)
+    "DTAAReliefRecord",
+    # Escrow Milestone Split & Partner Disbursals (S54)
+    "EscrowMilestoneSplitRecord",
+    "EscrowDisbursalItem",
+    # Automated Digital PoA Video KYC (S55)
+    "PoAVideoKYCRecord",
+    # Post-Possession Utility & Municipality Tax Desk (S56)
+    "PropertyUtilityAccountRecord",
+    "UtilityBillItemRecord",
+    # AI Title Encumbrance Anomaly Detector (S57)
+    "TitleEncumbranceAnomalyReport",
+    # Currency Forward Rate Lock Advisory Desk (S58)
+    "CurrencyForwardRateLockRecord",
+    # Digital Tenancy Registration Desk (S59)
+    "DigitalTenancyRegistrationRecord",
+    # Cross-Border Mortgage Eligibility Desk (S60)
+    "MortgagePreApprovalRecord",
+    # Handover Snagging Audit Desk (S61)
+    "HandoverSnaggingReport",
+    # Municipal Property Tax & Form 15CA/CB Filing Desk (S62)
+    "MunicipalTaxFilingRecord",
+    # Comprehensive Cross-Border Home & Title Insurance Protection Desk (S63)
+    "PropertyInsurancePolicyRecord",
+    # Holiday Home & Short-Term Tourism Permit Desk (S69)
+    "TourismPermitRecord",
+    # Cross-Border Mortgage Refinancing & Equity Release Desk (S70)
+    "MortgageRefinancingRecord",
+    # Expat / NRI Golden Visa & Real Estate Residency Qualification Desk (S64)
+    "GoldenVisaQualificationRecord",
+    # Multi-Currency HOA Maintenance & Community Sinking Fund Auto-Pay Desk (S65)
+    "CommunityHOAMaintenanceRecord",
+    # Cross-Border Power of Attorney (PoA) & Embassy Attestation Desk (S66)
+    "CrossBorderPoARecord",
+    # Expat Off-Plan Milestone Construction Tracker & Oqood / Escrow Inspection Desk (S67)
+    "OffPlanConstructionMilestoneRecord",
+    # Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+    "SellerRepatriationClearanceRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -241,7 +279,23 @@ from app.models.asset_management import RentalAssetRecord
 from app.models.repatriation import RepatriationDeskRecord
 from app.models.succession import EstateSuccessionRecord
 from app.models.passport import PropertyPassportRecord
-from app.models.tourism_permit import TourismPermitRecord
-from app.models.mortgage_refinancing import MortgageRefinancingRecord
+from app.models.dtaa import DTAAReliefRecord
+from app.models.escrow_split import EscrowMilestoneSplitRecord, EscrowDisbursalItem
+from app.models.poa_video_kyc import PoAVideoKYCRecord
+from app.models.utility_billing import PropertyUtilityAccountRecord, UtilityBillItemRecord
+from app.models.title_anomaly import TitleEncumbranceAnomalyReport
+from app.models.currency_hedging import CurrencyForwardRateLockRecord
+from app.models.tenancy_registration import DigitalTenancyRegistrationRecord
+from app.models.mortgage_preapproval import MortgagePreApprovalRecord
+from app.models.handover_snagging import HandoverSnaggingReport
+from app.models.municipal_tax import MunicipalTaxFilingRecord
+from app.models.property_insurance import PropertyInsurancePolicyRecord
+from app.models.golden_visa import GoldenVisaQualificationRecord
+from app.models.hoa_maintenance import CommunityHOAMaintenanceRecord
+from app.models.cross_border_poa import CrossBorderPoARecord
+from app.models.offplan_construction import OffPlanConstructionMilestoneRecord
+from app.models.seller_repatriation import SellerRepatriationClearanceRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification
+from app.models.tourism_permit import TourismPermitRecord
+from app.models.mortgage_refinancing import MortgageRefinancingRecord

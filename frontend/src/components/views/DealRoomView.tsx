@@ -28,6 +28,13 @@ import {
   Landmark,
   FileCheck2,
   Info,
+  QrCode,
+  ExternalLink,
+  FileSpreadsheet,
+  ClipboardCheck,
+  Receipt,
+  Building2,
+  Award,
   Plane,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
@@ -45,6 +52,22 @@ import {
   UpdateTourismPermitRequest,
   MortgageRefinancingResponse,
   UpdateMortgageRefinancingRequest,
+  DTAAReliefRecord,
+  StatutoryChallanPackResponse,
+  EscrowMilestoneSplitResponse,
+  PropertyUtilityDeskResponse,
+  TitleEncumbranceReportResponse,
+  CurrencyForwardRateLockResponse,
+  DigitalTenancyResponse,
+  MortgagePreApprovalResponse,
+  HandoverSnaggingResponse,
+  MunicipalTaxResponse,
+  PropertyInsurancePolicyResponse,
+  GoldenVisaQualificationResponse,
+  CommunityHOAMaintenanceResponse,
+  CrossBorderPoAResponse,
+  OffPlanConstructionMilestoneResponse,
+  SellerRepatriationClearanceResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -170,7 +193,8 @@ const STAGE_LABEL: Record<string, string> = {
   possession: '6. Possession',
 };
 
-function humanize(value: string): string {
+function humanize(value?: string | null): string {
+  if (!value) return '';
   return value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -374,6 +398,124 @@ export const DealRoomView: React.FC = () => {
   const [refiForm, setRefiForm] = useState<UpdateMortgageRefinancingRequest>({});
   const [refiMessage, setRefiMessage] = useState<string | null>(null);
 
+  // Tax Treaty (DTAA) & Challan Pack state (S51 & S53)
+  const [dtaaRecord, setDtaaRecord] = useState<DTAAReliefRecord | null>(null);
+  const [dtaaLoading, setDtaaLoading] = useState(false);
+  const [dtaaError, setDtaaError] = useState<string | null>(null);
+  const [trcInput, setTrcInput] = useState('');
+  const [form10fInput, setForm10fInput] = useState(false);
+  const [challanPack, setChallanPack] = useState<StatutoryChallanPackResponse | null>(null);
+  const [challanLoading, setChallanLoading] = useState(false);
+  const [showChallanModal, setShowChallanModal] = useState(false);
+
+  // Multi-Currency Escrow Milestone Split state (S54)
+  const [escrowSplit, setEscrowSplit] = useState<EscrowMilestoneSplitResponse | null>(null);
+  const [escrowSplitLoading, setEscrowSplitLoading] = useState(false);
+  const [escrowSplitError, setEscrowSplitError] = useState<string | null>(null);
+  const [authorizingMilestoneId, setAuthorizingMilestoneId] = useState<string | null>(null);
+
+  // Post-Possession NRI Utility & Municipality Tax Auto-Debit Desk state (S56)
+  const [utilityDesk, setUtilityDesk] = useState<PropertyUtilityDeskResponse | null>(null);
+  const [utilityDeskLoading, setUtilityDeskLoading] = useState(false);
+  const [utilityDeskError, setUtilityDeskError] = useState<string | null>(null);
+  const [recordingPaymentBillId, setRecordingPaymentBillId] = useState<string | null>(null);
+
+  // AI-Assisted Sourced Title Encumbrance Anomaly Detector & OCR Clause Scanner (S57)
+  const [titleReport, setTitleReport] = useState<TitleEncumbranceReportResponse | null>(null);
+  const [titleReportLoading, setTitleReportLoading] = useState(false);
+  const [titleReportError, setTitleReportError] = useState<string | null>(null);
+  const [scanningTitle, setScanningTitle] = useState(false);
+
+  // Cross-Border Currency Hedging & Forward Rate Lock Desk (S58)
+  const [hedgingRecord, setHedgingRecord] = useState<CurrencyForwardRateLockResponse | null>(null);
+  const [hedgingLoading, setHedgingLoading] = useState(false);
+  const [hedgingError, setHedgingError] = useState<string | null>(null);
+  const [lockingRate, setLockingRate] = useState(false);
+  const [simulatingQuote, setSimulatingQuote] = useState(false);
+  const [hedgingTenorInput, setHedgingTenorInput] = useState<number>(60);
+  const [hedgedAmountInput, setHedgedAmountInput] = useState<number>(500000);
+
+  // Digital Tenant Onboarding & Municipal Tenancy Registration Desk (S59)
+  const [tenancyRecord, setTenancyRecord] = useState<DigitalTenancyResponse | null>(null);
+  const [tenancyLoading, setTenancyLoading] = useState(false);
+  const [tenancyError, setTenancyError] = useState<string | null>(null);
+  const [submittingTenancy, setSubmittingTenancy] = useState(false);
+
+  // Cross-Border Mortgage Eligibility & Pre-Approval Desk (S60)
+  const [mortgageRecord, setMortgageRecord] = useState<MortgagePreApprovalResponse | null>(null);
+  const [mortgageLoading, setMortgageLoading] = useState(false);
+  const [mortgageError, setMortgageError] = useState<string | null>(null);
+  const [mortgageIncomeInput, setMortgageIncomeInput] = useState<number>(120000);
+  const [mortgageEmiInput, setMortgageEmiInput] = useState<number>(1500);
+  const [mortgageRequestedLoanInput, setMortgageRequestedLoanInput] = useState<number>(350000);
+  const [mortgageTenorInput, setMortgageTenorInput] = useState<number>(240);
+  const [calculatingMortgage, setCalculatingMortgage] = useState(false);
+  const [submittingMortgage, setSubmittingMortgage] = useState(false);
+
+  // Handover Snagging Audit & Defect Liability Desk (S61)
+  const [snaggingReport, setSnaggingReport] = useState<HandoverSnaggingResponse | null>(null);
+  const [snaggingLoading, setSnaggingLoading] = useState(false);
+  const [snaggingError, setSnaggingError] = useState<string | null>(null);
+  const [loggingSnags, setLoggingSnags] = useState(false);
+  const [signingOffSnags, setSigningOffSnags] = useState(false);
+
+  // Municipal Property Tax & Form 15CA/CB Filing Desk (S62)
+  const [municipalTax, setMunicipalTax] = useState<MunicipalTaxResponse | null>(null);
+  const [municipalTaxLoading, setMunicipalTaxLoading] = useState(false);
+  const [municipalTaxError, setMunicipalTaxError] = useState<string | null>(null);
+  const [updatingTax, setUpdatingTax] = useState(false);
+  const [certifyingTax, setCertifyingTax] = useState(false);
+
+  // Property & Title Insurance Protection Desk (S63)
+  const [insurancePolicy, setInsurancePolicy] = useState<PropertyInsurancePolicyResponse | null>(null);
+  const [insuranceLoading, setInsuranceLoading] = useState(false);
+  const [insuranceError, setInsuranceError] = useState<string | null>(null);
+  const [insuranceCoverageInput, setInsuranceCoverageInput] = useState<number>(500000);
+  const [insuranceDeductibleInput, setInsuranceDeductibleInput] = useState<number>(1500);
+  const [insurancePolicyTypeInput, setInsurancePolicyTypeInput] = useState<string>('comprehensive_package');
+  const [calculatingInsurance, setCalculatingInsurance] = useState(false);
+  const [issuingBinder, setIssuingBinder] = useState(false);
+
+  // Golden Visa & Real Estate Residency Qualification Desk (S64)
+  const [goldenVisa, setGoldenVisa] = useState<GoldenVisaQualificationResponse | null>(null);
+  const [goldenVisaLoading, setGoldenVisaLoading] = useState(false);
+  const [goldenVisaError, setGoldenVisaError] = useState<string | null>(null);
+  const [visaEquityInput, setVisaEquityInput] = useState<number>(600000);
+  const [visaMortgageInput, setVisaMortgageInput] = useState<number>(0);
+  const [visaDependentsInput, setVisaDependentsInput] = useState<number>(2);
+  const [calculatingVisa, setCalculatingVisa] = useState(false);
+  const [submittingVisa, setSubmittingVisa] = useState(false);
+
+  // Multi-Currency HOA Maintenance Desk (S65)
+  const [hoaMaintenance, setHOAMaintenance] = useState<CommunityHOAMaintenanceResponse | null>(null);
+  const [hoaLoading, setHOALoading] = useState(false);
+  const [hoaError, setHOAError] = useState<string | null>(null);
+  const [hoaRateSqftInput, setHOARateSqftInput] = useState<number>(18.5);
+  const [hoaAreaSqftInput, setHOAAreaSqftInput] = useState<number>(1250);
+  const [recalculatingHOA, setRecalculatingHOA] = useState(false);
+  const [updatingHOAClearance, setUpdatingHOAClearance] = useState(false);
+
+  // Cross-Border Power of Attorney (PoA) Desk (S66)
+  const [crossBorderPoA, setCrossBorderPoA] = useState<CrossBorderPoAResponse | null>(null);
+  const [poaLoading, setPoaLoading] = useState(false);
+  const [poaError, setPoaError] = useState<string | null>(null);
+  const [updatingPoA, setUpdatingPoA] = useState(false);
+
+  // Expat Off-Plan Milestone Construction Tracker & Oqood Desk (S67)
+  const [offplanMilestone, setOffplanMilestone] = useState<OffPlanConstructionMilestoneResponse | null>(null);
+  const [offplanLoading, setOffplanLoading] = useState(false);
+  const [offplanError, setOffplanError] = useState<string | null>(null);
+  const [updatingOffplan, setUpdatingOffplan] = useState(false);
+
+  // Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+  const [sellerRepatriation, setSellerRepatriation] = useState<SellerRepatriationClearanceResponse | null>(null);
+  const [sellerRepatriationLoading, setSellerRepatriationLoading] = useState(false);
+  const [sellerRepatriationError, setSellerRepatriationError] = useState<string | null>(null);
+  const [repatriationGrossInput, setRepatriationGrossInput] = useState<number>(750000);
+  const [repatriationCostInput, setRepatriationCostInput] = useState<number>(500000);
+  const [calculatingSellerRepatriation, setCalculatingSellerRepatriation] = useState(false);
+  const [updatingSellerRepatriation, setUpdatingSellerRepatriation] = useState(false);
+
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
   const [escrowLoading, setEscrowLoading] = useState(false);
@@ -442,7 +584,7 @@ export const DealRoomView: React.FC = () => {
     setOffersError(null);
     try {
       const data = await api.getMyOffers();
-      setOffers((data ?? []) as OfferItem[]);
+      setOffers(Array.isArray(data) ? (data as OfferItem[]) : []);
     } catch (err) {
       setOffersError(errorMessage(err, 'Could not load offers.'));
     } finally {
@@ -455,7 +597,7 @@ export const DealRoomView: React.FC = () => {
     setConveyanceError(null);
     try {
       const data = await api.getConveyanceRequests();
-      setConveyanceRequests((data ?? []) as ConveyanceRequestItem[]);
+      setConveyanceRequests(Array.isArray(data) ? (data as ConveyanceRequestItem[]) : []);
     } catch (err) {
       setConveyanceError(errorMessage(err, 'Could not load conveyancing desk requests.'));
     } finally {
@@ -648,6 +790,72 @@ export const DealRoomView: React.FC = () => {
       loadPossessionHandover(selectedId);
     }
   }, [selectedId, loadPossessionHandover]);
+
+  // Load escrow milestone split (S54)
+  const loadEscrowSplit = useCallback(async (roomId: string) => {
+    setEscrowSplitLoading(true);
+    setEscrowSplitError(null);
+    try {
+      const data = await api.getEscrowSplit(roomId);
+      setEscrowSplit(data);
+    } catch (e) {
+      setEscrowSplitError(errorMessage(e, 'Could not load escrow milestone split.'));
+    } finally {
+      setEscrowSplitLoading(false);
+    }
+  }, []);
+
+  // Load post-possession utility desk (S56)
+  const loadUtilityDesk = useCallback(async (roomId: string) => {
+    setUtilityDeskLoading(true);
+    setUtilityDeskError(null);
+    try {
+      const data = await api.getUtilityDesk(roomId);
+      setUtilityDesk(data);
+    } catch (e) {
+      setUtilityDeskError(errorMessage(e, 'Could not load utility manager desk.'));
+    } finally {
+      setUtilityDeskLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      loadEscrowSplit(selectedId);
+      loadUtilityDesk(selectedId);
+    }
+  }, [selectedId, loadEscrowSplit, loadUtilityDesk]);
+
+  async function handleAuthorizeMilestone(milestoneId: string) {
+    if (!selectedId || authorizingMilestoneId) return;
+    setAuthorizingMilestoneId(milestoneId);
+    setEscrowSplitError(null);
+    try {
+      const updated = await api.updateEscrowMilestone(selectedId, milestoneId, { status: 'released' });
+      setEscrowSplit(updated);
+    } catch (e) {
+      setEscrowSplitError(errorMessage(e, 'Failed to authorize milestone release.'));
+    } finally {
+      setAuthorizingMilestoneId(null);
+    }
+  }
+
+  async function handleRecordBillPayment(billId: string) {
+    if (!selectedId || recordingPaymentBillId) return;
+    setRecordingPaymentBillId(billId);
+    setUtilityDeskError(null);
+    try {
+      const updated = await api.recordUtilityBillPayment(selectedId, billId, {
+        payment_clearance_ref: `RCP-${Date.now().toString(36).toUpperCase()}`,
+        notes: 'Cleared via NRI NRE/NRO direct debit auto-clearance mandate',
+      });
+      setUtilityDesk(updated);
+    } catch (e) {
+      setUtilityDeskError(errorMessage(e, 'Failed to record bill payment.'));
+    } finally {
+      setRecordingPaymentBillId(null);
+    }
+  }
 
   async function handleCreateSnag(e: React.FormEvent) {
     e.preventDefault();
@@ -858,20 +1066,6 @@ export const DealRoomView: React.FC = () => {
     }
   }, []);
 
-  // Load digital property passport for selected room (S50)
-  const loadPropertyPassport = useCallback(async (roomId: string) => {
-    setPassportLoading(true);
-    setPassportError(null);
-    try {
-      const data = await api.getPropertyPassport(roomId);
-      setPassportRecord(data);
-    } catch (err) {
-      setPassportError(errorMessage(err, 'Could not load digital property passport.'));
-    } finally {
-      setPassportLoading(false);
-    }
-  }, []);
-
   // Load tourism permit desk (S69)
   const loadTourismPermit = useCallback(async (roomId: string) => {
     setTourismLoading(true);
@@ -900,6 +1094,689 @@ export const DealRoomView: React.FC = () => {
     }
   }, []);
 
+  // Load digital property passport for selected room (S50)
+  const loadPropertyPassport = useCallback(async (roomId: string) => {
+    setPassportLoading(true);
+    setPassportError(null);
+    try {
+      const data = await api.getPropertyPassport(roomId);
+      setPassportRecord(data);
+    } catch (err) {
+      setPassportError(errorMessage(err, 'Could not load digital property passport.'));
+    } finally {
+      setPassportLoading(false);
+    }
+  }, []);
+
+  // Load DTAA relief configuration (S51)
+  const loadDTAARelief = useCallback(async (roomId: string) => {
+    setDtaaLoading(true);
+    setDtaaError(null);
+    try {
+      const data = await api.getDTAARelief(roomId);
+      setDtaaRecord(data);
+      if (data) {
+        setTrcInput(data.trc_reference_no || '');
+        setForm10fInput(Boolean(data.form_10f_acknowledged));
+      }
+    } catch (err) {
+      setDtaaError(errorMessage(err, 'Could not load tax treaty configuration.'));
+    } finally {
+      setDtaaLoading(false);
+    }
+  }, []);
+
+  const handleUpdateDTAA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedId) return;
+    setDtaaLoading(true);
+    setDtaaError(null);
+    try {
+      const updated = await api.updateDTAARelief(selectedId, {
+        trc_reference_no: trcInput.trim() || undefined,
+        form_10f_acknowledged: form10fInput,
+        status: trcInput.trim() ? 'trc_verified' : 'draft',
+      });
+      setDtaaRecord(updated);
+    } catch (err) {
+      setDtaaError(errorMessage(err, 'Failed to update tax treaty settings.'));
+    } finally {
+      setDtaaLoading(false);
+    }
+  };
+
+  const handleFetchChallanPack = async () => {
+    if (!selectedId) return;
+    setChallanLoading(true);
+    try {
+      const pack = await api.getStatutoryChallanPack(selectedId);
+      setChallanPack(pack);
+      setShowChallanModal(true);
+    } catch (err) {
+      setDtaaError(errorMessage(err, 'Failed to load statutory challan pack.'));
+    } finally {
+      setChallanLoading(false);
+    }
+  };
+
+  // Load Title Anomaly Report (S57)
+  const loadTitleReport = useCallback(async (roomId: string) => {
+    setTitleReportLoading(true);
+    setTitleReportError(null);
+    try {
+      const res = await api.getTitleAnomalyReport(roomId);
+      setTitleReport(res);
+    } catch (err) {
+      setTitleReportError(errorMessage(err, 'Could not load title encumbrance anomaly report.'));
+    } finally {
+      setTitleReportLoading(false);
+    }
+  }, []);
+
+  const handleTriggerTitleScan = async () => {
+    if (!selectedId || scanningTitle) return;
+    setScanningTitle(true);
+    setTitleReportError(null);
+    try {
+      const updated = await api.triggerTitleAnomalyScan(selectedId, {
+        document_reference: 'EC-FORM15-KA-BLR-2026-99120',
+        ec_form_type: 'EC_FORM_15',
+        search_period_years: 13,
+        notes: '13-year continuous Sub-Registrar ledger scanned; zero active encumbrances detected.',
+      });
+      setTitleReport(updated);
+    } catch (err) {
+      setTitleReportError(errorMessage(err, 'Failed to trigger title encumbrance anomaly scan.'));
+    } finally {
+      setScanningTitle(false);
+    }
+  };
+
+  // Load Currency Forward Rate Lock Record (S58)
+  const loadHedgingRecord = useCallback(async (roomId: string) => {
+    setHedgingLoading(true);
+    setHedgingError(null);
+    try {
+      const res = await api.getCurrencyHedging(roomId);
+      setHedgingRecord(res);
+      if (res) {
+        setHedgedAmountInput(res.hedged_amount_base || 500000);
+        setHedgingTenorInput(res.tenor_days || 60);
+      }
+    } catch (err) {
+      setHedgingError(errorMessage(err, 'Could not load currency forward hedging record.'));
+    } finally {
+      setHedgingLoading(false);
+    }
+  }, []);
+
+  const handleSimulateHedgeQuote = async () => {
+    if (!selectedId || simulatingQuote) return;
+    setSimulatingQuote(true);
+    setHedgingError(null);
+    try {
+      const updated = await api.createOrRecalculateForwardRateLock(selectedId, {
+        base_currency: 'AED',
+        target_currency: 'INR',
+        hedged_amount_base: Number(hedgedAmountInput) || 500000,
+        tenor_days: Number(hedgingTenorInput) || 60,
+        ad_bank_partner: 'Standard Chartered Bank / Emirates NBD AD-Cat-I',
+      });
+      setHedgingRecord(updated);
+    } catch (err) {
+      setHedgingError(errorMessage(err, 'Failed to simulate forward rate lock quote.'));
+    } finally {
+      setSimulatingQuote(false);
+    }
+  };
+
+  const handleLockForwardRate = async () => {
+    if (!selectedId || lockingRate) return;
+    setLockingRate(true);
+    setHedgingError(null);
+    try {
+      const updated = await api.updateForwardRateLockStatus(selectedId, {
+        lock_status: 'rate_locked',
+        mandate_ref: `FX-FWD-AD1-${Date.now().toString(36).toUpperCase()}`,
+        notes: 'Forward exchange rate locked under AD-Cat-I bank framework.',
+      });
+      setHedgingRecord(updated);
+    } catch (err) {
+      setHedgingError(errorMessage(err, 'Failed to lock forward exchange rate.'));
+    } finally {
+      setLockingRate(false);
+    }
+  };
+
+  // Load Tenancy Registration Record (S59)
+  const loadTenancyRecord = useCallback(async (roomId: string) => {
+    setTenancyLoading(true);
+    setTenancyError(null);
+    try {
+      const res = await api.getTenancyRegistration(roomId);
+      setTenancyRecord(res);
+    } catch (err) {
+      setTenancyError(errorMessage(err, 'Could not load tenancy registration record.'));
+    } finally {
+      setTenancyLoading(false);
+    }
+  }, []);
+
+  const handleSubmitTenancyPortal = async () => {
+    if (!selectedId || submittingTenancy) return;
+    setSubmittingTenancy(true);
+    setTenancyError(null);
+    try {
+      const updated = await api.updateTenancyRegistrationStatus(selectedId, {
+        registration_status: 'ejari_certificate_issued',
+        deposit_custody_status: 'held_in_licensed_deposit_scheme',
+        municipal_contract_number: `EJARI-${Date.now().toString(36).toUpperCase()}`,
+        certificate_ref: `CERT-MUNI-${Date.now().toString(36).toUpperCase()}`,
+        notes: 'Registered with municipal land department tenancy portal.',
+      });
+      setTenancyRecord(updated);
+    } catch (err) {
+      setTenancyError(errorMessage(err, 'Failed to submit tenancy registration.'));
+    } finally {
+      setSubmittingTenancy(false);
+    }
+  };
+
+  // Load Mortgage Pre-Approval (S60)
+  const loadMortgagePreApproval = useCallback(async (roomId: string) => {
+    setMortgageLoading(true);
+    setMortgageError(null);
+    try {
+      const res = await api.getMortgagePreApproval(roomId);
+      setMortgageRecord(res);
+      if (res) {
+        setMortgageIncomeInput(res.annual_income_usd || 120000);
+        setMortgageEmiInput(res.existing_emi_usd || 1500);
+        setMortgageRequestedLoanInput(res.requested_loan_amount_usd || 350000);
+        setMortgageTenorInput(res.eligible_tenor_months || 240);
+      }
+    } catch (err) {
+      setMortgageError(errorMessage(err, 'Could not load mortgage pre-approval eligibility.'));
+    } finally {
+      setMortgageLoading(false);
+    }
+  }, []);
+
+  const handleCalculateMortgage = async () => {
+    if (!selectedId || calculatingMortgage) return;
+    setCalculatingMortgage(true);
+    setMortgageError(null);
+    try {
+      const updated = await api.calculateMortgageEligibility(selectedId, {
+        jurisdiction: 'in',
+        employment_type: 'expat_nri',
+        annual_income_usd: Number(mortgageIncomeInput) || 120000,
+        existing_emi_usd: Number(mortgageEmiInput) || 1500,
+        property_value_usd: detail?.agreed_price || 500000,
+        requested_loan_amount_usd: Number(mortgageRequestedLoanInput) || 350000,
+        eligible_tenor_months: Number(mortgageTenorInput) || 240,
+      });
+      setMortgageRecord(updated);
+    } catch (err) {
+      setMortgageError(errorMessage(err, 'Failed to calculate mortgage underwriting.'));
+    } finally {
+      setCalculatingMortgage(false);
+    }
+  };
+
+  const handleSubmitMortgageBank = async () => {
+    if (!selectedId || submittingMortgage) return;
+    setSubmittingMortgage(true);
+    setMortgageError(null);
+    try {
+      const updated = await api.updateMortgageStatus(selectedId, {
+        pre_approval_status: 'submitted_to_bank',
+        partner_bank_name: 'ICICI NRI Home Loans & Emirates NBD',
+        notes: 'Underwriting dossier submitted to partner bank credit team.',
+      });
+      setMortgageRecord(updated);
+    } catch (err) {
+      setMortgageError(errorMessage(err, 'Failed to submit mortgage application.'));
+    } finally {
+      setSubmittingMortgage(false);
+    }
+  };
+
+  // Load Handover Snagging Report (S61)
+  const loadHandoverSnagging = useCallback(async (roomId: string) => {
+    setSnaggingLoading(true);
+    setSnaggingError(null);
+    try {
+      const res = await api.getHandoverSnagging(roomId);
+      setSnaggingReport(res);
+    } catch (err) {
+      setSnaggingError(errorMessage(err, 'Could not load handover snagging audit report.'));
+    } finally {
+      setSnaggingLoading(false);
+    }
+  }, []);
+
+  const handleLogSampleSnags = async () => {
+    if (!selectedId || loggingSnags) return;
+    setLoggingSnags(true);
+    setSnaggingError(null);
+    try {
+      const updated = await api.logHandoverSnags(selectedId, {
+        inspector_role: 'rics_certified_partner',
+        inspection_date: '2026-11-22',
+        rectification_deadline: '2026-12-05',
+        snags: [
+          {
+            id: 'snag-001',
+            category: 'electrical',
+            title: 'Loose earthing connection in kitchen island power point',
+            description: 'Grounding impedance exceeds RERA safety limits.',
+            location: 'Modular Kitchen',
+            severity: 'critical',
+            status: 'open',
+            photo_evidence_url: 'https://vault.teyrano.internal/evidence/kitchen-earthing.jpg',
+            contractor_response: 'Electrician deployed for rewiring.',
+          },
+          {
+            id: 'snag-002',
+            category: 'finishing',
+            title: 'Paint discoloration on foyer ceiling panel',
+            description: 'Minor moisture staining near exhaust duct.',
+            location: 'Entrance Foyer',
+            severity: 'minor',
+            status: 'verified_resolved',
+            photo_evidence_url: 'https://vault.teyrano.internal/evidence/foyer-paint.jpg',
+            contractor_response: 'Ceiling touched up with primer and top coat.',
+          },
+        ],
+      });
+      setSnaggingReport(updated);
+    } catch (err) {
+      setSnaggingError(errorMessage(err, 'Failed to log snagging items.'));
+    } finally {
+      setLoggingSnags(false);
+    }
+  };
+
+  const handleSignoffSnags = async () => {
+    if (!selectedId || signingOffSnags) return;
+    setSigningOffSnags(true);
+    setSnaggingError(null);
+    try {
+      const updated = await api.updateHandoverSnaggingStatus(selectedId, {
+        status: 'signoff_completed',
+        contractor_signoff: true,
+        buyer_signoff: true,
+      });
+      setSnaggingReport(updated);
+    } catch (err) {
+      setSnaggingError(errorMessage(err, 'Failed to update snagging signoff.'));
+    } finally {
+      setSigningOffSnags(false);
+    }
+  };
+
+  // Load Municipal Property Tax & Form 15CA/CB Record (S62)
+  const loadMunicipalTax = useCallback(async (roomId: string) => {
+    setMunicipalTaxLoading(true);
+    setMunicipalTaxError(null);
+    try {
+      const res = await api.getMunicipalTax(roomId);
+      setMunicipalTax(res);
+    } catch (err) {
+      setMunicipalTaxError(errorMessage(err, 'Could not load municipal property tax record.'));
+    } finally {
+      setMunicipalTaxLoading(false);
+    }
+  }, []);
+
+  const handleUpdateTaxAssessment = async () => {
+    if (!selectedId || updatingTax) return;
+    setUpdatingTax(true);
+    setMunicipalTaxError(null);
+    try {
+      const updated = await api.createOrUpdateMunicipalTax(selectedId, {
+        tax_authority: 'bmc_property_tax',
+        assessment_year: '2026-2027',
+        annual_tax_due: 620.0,
+        currency: 'USD',
+        challan_reference_no: `CHALLAN-BMC-${Date.now().toString(36).toUpperCase()}`,
+        ca_form_15cb_required: true,
+      });
+      setMunicipalTax(updated);
+    } catch (err) {
+      setMunicipalTaxError(errorMessage(err, 'Failed to update municipal tax assessment.'));
+    } finally {
+      setUpdatingTax(false);
+    }
+  };
+
+  const handleCertifyCA15CB = async () => {
+    if (!selectedId || certifyingTax) return;
+    setCertifyingTax(true);
+    setMunicipalTaxError(null);
+    try {
+      const updated = await api.updateMunicipalTaxStatus(selectedId, {
+        payment_status: 'paid_verified',
+        ca_form_15cb_status: 'ca_certified',
+        ca_membership_no: 'ICAI-294810',
+        dossier_url: `https://vault.teyrano.internal/dossiers/tax-${selectedId.slice(0, 8)}.pdf`,
+      });
+      setMunicipalTax(updated);
+    } catch (err) {
+      setMunicipalTaxError(errorMessage(err, 'Failed to update CA Form 15CB status.'));
+    } finally {
+      setCertifyingTax(false);
+    }
+  };
+
+  // Load Property Insurance Policy (S63)
+  const loadPropertyInsurance = useCallback(async (roomId: string) => {
+    setInsuranceLoading(true);
+    setInsuranceError(null);
+    try {
+      const res = await api.getPropertyInsurance(roomId);
+      setInsurancePolicy(res);
+      if (res) {
+        setInsuranceCoverageInput(res.coverage_amount_usd || 500000);
+        setInsuranceDeductibleInput(res.deductible_amount_usd || 1500);
+        setInsurancePolicyTypeInput(res.policy_type || 'comprehensive_package');
+      }
+    } catch (err) {
+      setInsuranceError(errorMessage(err, 'Could not load property insurance policy.'));
+    } finally {
+      setInsuranceLoading(false);
+    }
+  }, []);
+
+  const handleCalculateInsurance = async () => {
+    if (!selectedId || calculatingInsurance) return;
+    setCalculatingInsurance(true);
+    setInsuranceError(null);
+    try {
+      const updated = await api.calculatePropertyInsurance(selectedId, {
+        policy_type: insurancePolicyTypeInput,
+        coverage_amount_usd: insuranceCoverageInput,
+        deductible_amount_usd: insuranceDeductibleInput,
+        title_defect_indemnity_active: true,
+        natural_hazard_coverage: true,
+        landlord_liability_active: true,
+      });
+      setInsurancePolicy(updated);
+    } catch (err) {
+      setInsuranceError(errorMessage(err, 'Failed to calculate insurance premium.'));
+    } finally {
+      setCalculatingInsurance(false);
+    }
+  };
+
+  const handleIssueInsuranceBinder = async () => {
+    if (!selectedId || issuingBinder) return;
+    setIssuingBinder(true);
+    setInsuranceError(null);
+    try {
+      const updated = await api.updatePropertyInsuranceStatus(selectedId, {
+        status: 'binder_issued',
+        policy_number: `POL-UAE-${selectedId.slice(0, 6).toUpperCase()}-99`,
+        effective_date: '2026-12-01',
+        notes: 'Underwriter binder confirmed and issued.',
+      });
+      setInsurancePolicy(updated);
+    } catch (err) {
+      setInsuranceError(errorMessage(err, 'Failed to issue insurance binder.'));
+    } finally {
+      setIssuingBinder(false);
+    }
+  };
+
+  // Load Golden Visa Qualification (S64)
+  const loadGoldenVisaQualification = useCallback(async (roomId: string) => {
+    setGoldenVisaLoading(true);
+    setGoldenVisaError(null);
+    try {
+      const res = await api.getGoldenVisaQualification(roomId);
+      setGoldenVisa(res);
+      if (res) {
+        setVisaEquityInput(res.property_equity_value_usd || 600000);
+        setVisaMortgageInput(res.mortgage_encumbrance_usd || 0);
+        setVisaDependentsInput(res.family_dependents_included || 2);
+      }
+    } catch (err) {
+      setGoldenVisaError(errorMessage(err, 'Could not load Golden Visa dossier.'));
+    } finally {
+      setGoldenVisaLoading(false);
+    }
+  }, []);
+
+  const handleCalculateGoldenVisa = async () => {
+    if (!selectedId || calculatingVisa) return;
+    setCalculatingVisa(true);
+    setGoldenVisaError(null);
+    try {
+      const updated = await api.calculateGoldenVisaEligibility(selectedId, {
+        jurisdiction: 'uae_golden_visa',
+        property_equity_value_usd: visaEquityInput,
+        mortgage_encumbrance_usd: visaMortgageInput,
+        family_dependents_included: visaDependentsInput,
+        fema_compliance_status: 'compliant',
+      });
+      setGoldenVisa(updated);
+    } catch (err) {
+      setGoldenVisaError(errorMessage(err, 'Failed to calculate visa eligibility.'));
+    } finally {
+      setCalculatingVisa(false);
+    }
+  };
+
+  const handleSubmitGoldenVisa = async () => {
+    if (!selectedId || submittingVisa) return;
+    setSubmittingVisa(true);
+    setGoldenVisaError(null);
+    try {
+      const updated = await api.updateGoldenVisaStatus(selectedId, {
+        qualification_status: 'submitted_to_authority',
+        authority_reference_number: `GDRFA-GV-${selectedId.slice(0, 6).toUpperCase()}-88`,
+        notes: 'Dossier lodged with immigration authority.',
+      });
+      setGoldenVisa(updated);
+    } catch (err) {
+      setGoldenVisaError(errorMessage(err, 'Failed to submit visa application.'));
+    } finally {
+      setSubmittingVisa(false);
+    }
+  };
+
+  // Load HOA Maintenance Account (S65)
+  const loadHOAMaintenance = useCallback(async (roomId: string) => {
+    setHOALoading(true);
+    setHOAError(null);
+    try {
+      const res = await api.getHOAMaintenance(roomId);
+      setHOAMaintenance(res);
+      if (res) {
+        setHOARateSqftInput(res.annual_service_charge_sqft || 18.5);
+        setHOAAreaSqftInput(res.total_area_sqft || 1250);
+      }
+    } catch (err) {
+      setHOAError(errorMessage(err, 'Could not load HOA maintenance account.'));
+    } finally {
+      setHOALoading(false);
+    }
+  }, []);
+
+  const handleRecalculateHOA = async () => {
+    if (!selectedId || recalculatingHOA) return;
+    setRecalculatingHOA(true);
+    setHOAError(null);
+    try {
+      const updated = await api.recalculateHOACharges(selectedId, {
+        annual_service_charge_sqft: hoaRateSqftInput,
+        total_area_sqft: hoaAreaSqftInput,
+        regulatory_authority: 'mollak_rera',
+        currency: 'AED',
+        payment_frequency: 'quarterly',
+        escrow_autopay_authorized: true,
+      });
+      setHOAMaintenance(updated);
+    } catch (err) {
+      setHOAError(errorMessage(err, 'Failed to recalculate HOA charges.'));
+    } finally {
+      setRecalculatingHOA(false);
+    }
+  };
+
+  const handleAuthorizeHOAClearance = async () => {
+    if (!selectedId || updatingHOAClearance) return;
+    setUpdatingHOAClearance(true);
+    setHOAError(null);
+    try {
+      const updated = await api.updateHOAClearanceStatus(selectedId, {
+        clearance_status: 'no_dues_cleared',
+        last_cleared_invoice_date: '2026-11-22',
+        next_due_date: '2027-02-01',
+        escrow_autopay_authorized: true,
+        notes: 'No-dues certificate confirmed via Mollak.',
+      });
+      setHOAMaintenance(updated);
+    } catch (err) {
+      setHOAError(errorMessage(err, 'Failed to update HOA clearance.'));
+    } finally {
+      setUpdatingHOAClearance(false);
+    }
+  };
+
+  // Cross-Border Power of Attorney (PoA) Desk (S66)
+  const loadCrossBorderPoA = useCallback(async (roomId: string) => {
+    setPoaLoading(true);
+    setPoaError(null);
+    try {
+      const res = await api.getCrossBorderPoA(roomId);
+      setCrossBorderPoA(res);
+    } catch (err) {
+      setPoaError(errorMessage(err, 'Could not load cross-border PoA record.'));
+    } finally {
+      setPoaLoading(false);
+    }
+  }, []);
+
+  const handleAttestPoA = async () => {
+    if (!selectedId || updatingPoA) return;
+    setUpdatingPoA(true);
+    setPoaError(null);
+    try {
+      const updated = await api.updateCrossBorderPoAStatus(selectedId, {
+        attorney_name: 'Al Tamimi & Company Advocates',
+        notary_status: 'notarized',
+        apostille_ref: 'APOST-DELHI-2026-99120',
+        mofa_attestation_status: 'attested',
+        mofa_attestation_number: 'MOFA-DXB-2026-5541',
+        consular_stamp_verified: true,
+        notes: 'Original consular stamp verified and registered with jurisdictional land registry.',
+      });
+      setCrossBorderPoA(updated);
+    } catch (err) {
+      setPoaError(errorMessage(err, 'Failed to update PoA attestation status.'));
+    } finally {
+      setUpdatingPoA(false);
+    }
+  };
+
+  // Expat Off-Plan Milestone Construction Tracker & Oqood Desk (S67)
+  const loadOffPlanConstruction = useCallback(async (roomId: string) => {
+    setOffplanLoading(true);
+    setOffplanError(null);
+    try {
+      const res = await api.getOffPlanConstruction(roomId);
+      setOffplanMilestone(res);
+    } catch (err) {
+      setOffplanError(errorMessage(err, 'Could not load off-plan construction record.'));
+    } finally {
+      setOffplanLoading(false);
+    }
+  }, []);
+
+  const handleAuthorizeMilestoneDisbursement = async () => {
+    if (!selectedId || updatingOffplan) return;
+    setUpdatingOffplan(true);
+    setOffplanError(null);
+    try {
+      const updated = await api.updateOffPlanConstructionStatus(selectedId, {
+        construction_stage: 'mep_facade',
+        completion_percentage: 65.0,
+        inspection_authority: 'rera_dld_audit',
+        last_inspection_date: '2026-11-23',
+        developer_disbursement_authorized: true,
+        disbursement_amount_usd: 120000.0,
+        liquidated_damages_risk_flag: false,
+        notes: 'RERA engineering milestone verified. Developer statutory escrow disbursement approved.',
+      });
+      setOffplanMilestone(updated);
+    } catch (err) {
+      setOffplanError(errorMessage(err, 'Failed to authorize milestone disbursement.'));
+    } finally {
+      setUpdatingOffplan(false);
+    }
+  };
+
+  // Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+  const loadSellerRepatriation = useCallback(async (roomId: string) => {
+    setSellerRepatriationLoading(true);
+    setSellerRepatriationError(null);
+    try {
+      const res = await api.getSellerRepatriation(roomId);
+      setSellerRepatriation(res);
+      if (res) {
+        setRepatriationGrossInput(res.gross_sale_proceeds_usd || 750000);
+        setRepatriationCostInput(res.original_purchase_cost_usd || 500000);
+      }
+    } catch (err) {
+      setSellerRepatriationError(errorMessage(err, 'Could not load seller capital gains record.'));
+    } finally {
+      setSellerRepatriationLoading(false);
+    }
+  }, []);
+
+  const handleRecalculateSellerRepatriation = async () => {
+    if (!selectedId || calculatingSellerRepatriation) return;
+    setCalculatingSellerRepatriation(true);
+    setSellerRepatriationError(null);
+    try {
+      const updated = await api.calculateSellerRepatriation(selectedId, {
+        gross_sale_proceeds_usd: repatriationGrossInput,
+        original_purchase_cost_usd: repatriationCostInput,
+        holding_period_months: 36,
+        cost_inflation_index_ratio: 1.15,
+        dtaa_treaty_applicable: true,
+      });
+      setSellerRepatriation(updated);
+    } catch (err) {
+      setSellerRepatriationError(errorMessage(err, 'Failed to calculate capital gains repatriation.'));
+    } finally {
+      setCalculatingSellerRepatriation(false);
+    }
+  };
+
+  const handleVerifyUDINClearance = async () => {
+    if (!selectedId || updatingSellerRepatriation) return;
+    setUpdatingSellerRepatriation(true);
+    setSellerRepatriationError(null);
+    try {
+      const updated = await api.updateSellerRepatriationClearance(selectedId, {
+        form_15ca_acknowledgment_number: '15CA-2026-MUM-881290',
+        form_15cb_udin_number: '26099120AAAA11928',
+        chartered_accountant_name: 'PwC Global Expat Tax Services',
+        destination_bank_country: 'AE',
+        clearance_status: 'udin_verified',
+        notes: '15CB certificate verified and confirmed for bank repatriation clearance.',
+      });
+      setSellerRepatriation(updated);
+    } catch (err) {
+      setSellerRepatriationError(errorMessage(err, 'Failed to update repatriation clearance.'));
+    } finally {
+      setUpdatingSellerRepatriation(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -907,8 +1784,39 @@ export const DealRoomView: React.FC = () => {
       loadPropertyPassport(selectedId);
       loadTourismPermit(selectedId);
       loadMortgageRefinancing(selectedId);
+      loadDTAARelief(selectedId);
+      loadTitleReport(selectedId);
+      loadHedgingRecord(selectedId);
+      loadTenancyRecord(selectedId);
+      loadMortgagePreApproval(selectedId);
+      loadHandoverSnagging(selectedId);
+      loadMunicipalTax(selectedId);
+      loadPropertyInsurance(selectedId);
+      loadGoldenVisaQualification(selectedId);
+      loadHOAMaintenance(selectedId);
+      loadCrossBorderPoA(selectedId);
+      loadOffPlanConstruction(selectedId);
+      loadSellerRepatriation(selectedId);
     }
-  }, [selectedId, loadRepatriationDesk, loadSuccessionDesk, loadPropertyPassport, loadTourismPermit, loadMortgageRefinancing]);
+  }, [
+    selectedId,
+    loadRepatriationDesk,
+    loadSuccessionDesk,
+    loadPropertyPassport,
+    loadDTAARelief,
+    loadTitleReport,
+    loadHedgingRecord,
+    loadTenancyRecord,
+    loadMortgagePreApproval,
+    loadHandoverSnagging,
+    loadMunicipalTax,
+    loadPropertyInsurance,
+    loadGoldenVisaQualification,
+    loadHOAMaintenance,
+    loadCrossBorderPoA,
+    loadOffPlanConstruction,
+    loadSellerRepatriation,
+  ]);
 
   async function handleSealPassport() {
     if (!selectedId || passportSealing) return;
@@ -1188,6 +2096,8 @@ export const DealRoomView: React.FC = () => {
           <span>Offers &amp; Negotiation ({offers.length})</span>
         </button>
         <button
+          type="button"
+          data-testid="tab-escrow"
           onClick={() => setActiveTab('escrow')}
           aria-label="Milestone Tracker"
           className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -1200,7 +2110,10 @@ export const DealRoomView: React.FC = () => {
           <span>Escrow Milestone Tracker</span>
         </button>
         <button
+          type="button"
+          data-testid="tab-conveyancing"
           onClick={() => setActiveTab('conveyancing')}
+          aria-label="Legal & Title Desk"
           className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
             activeTab === 'conveyancing'
               ? 'bg-[#0E7A55] text-white shadow-md shadow-[#0E7A55]/10'
@@ -1272,6 +2185,8 @@ export const DealRoomView: React.FC = () => {
               <span>Possession &amp; Handover Desk</span>
             </button>
             <button
+              type="button"
+              data-testid="tab-asset-management"
               onClick={() => setActiveTab('asset_management')}
               aria-label="Rental Yield & Asset Desk"
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -1284,6 +2199,8 @@ export const DealRoomView: React.FC = () => {
               <span>Rental Yield &amp; Asset Desk</span>
             </button>
             <button
+              type="button"
+              data-testid="tab-repatriation"
               onClick={() => setActiveTab('repatriation')}
               aria-label="Repatriation & Tax Desk"
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -1515,6 +2432,155 @@ export const DealRoomView: React.FC = () => {
               );
             })}
           </div>
+
+          {/* ----------------- S60: Cross-Border Mortgage Eligibility & Pre-Approval Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Landmark className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Mortgage Eligibility &amp; Underwriting Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S60 Pre-Approval
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Indicative borrowing capacity, foreign income assessment, and partner bank underwriting pre-qualification dossiers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {mortgageRecord ? humanize(mortgageRecord.pre_approval_status) : 'Draft'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="submit-mortgage-bank-btn"
+                  disabled={submittingMortgage || mortgageLoading}
+                  onClick={handleSubmitMortgageBank}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${submittingMortgage ? 'animate-spin' : ''}`} />
+                  <span>{submittingMortgage ? 'Submitting…' : 'Submit Pre-Approval to Partner Bank'}</span>
+                </button>
+              </div>
+            </div>
+
+            {mortgageLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading mortgage pre-approval underwriting…</div>
+            )}
+
+            {mortgageError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {mortgageError}
+              </div>
+            )}
+
+            {mortgageRecord && (
+              <div className="space-y-4">
+                {/* Underwriting Parameters & Simulator */}
+                <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#F7F6F3] pb-2">
+                    <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider">NRI / Expat Underwriting Inputs</span>
+                    <button
+                      type="button"
+                      data-testid="calculate-mortgage-btn"
+                      disabled={calculatingMortgage}
+                      onClick={handleCalculateMortgage}
+                      className="py-1 px-3 rounded-lg bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center space-x-1 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                    >
+                      <Calculator className={`w-3.5 h-3.5 ${calculatingMortgage ? 'animate-spin' : ''}`} />
+                      <span>{calculatingMortgage ? 'Calculating…' : 'Recalculate Underwriting'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Annual Foreign Income (USD)</label>
+                      <input
+                        type="number"
+                        value={mortgageIncomeInput}
+                        onChange={(e) => setMortgageIncomeInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Existing Monthly Obligations (USD)</label>
+                      <input
+                        type="number"
+                        value={mortgageEmiInput}
+                        onChange={(e) => setMortgageEmiInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Requested Loan Amount (USD)</label>
+                      <input
+                        type="number"
+                        value={mortgageRequestedLoanInput}
+                        onChange={(e) => setMortgageRequestedLoanInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#5C615D] font-medium block mb-1">Tenor (Months)</label>
+                      <input
+                        type="number"
+                        value={mortgageTenorInput}
+                        onChange={(e) => setMortgageTenorInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#D4D0C7] text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20 focus:border-[#0E7A55]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Underwriting Metrics Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Max Eligible Loan</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(mortgageRecord.max_eligible_loan_amount_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Indicative LTV Ratio</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {mortgageRecord.indicative_ltv_pct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">FOIR / Debt Burden</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {mortgageRecord.foir_pct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Indicative Benchmark Rate</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {mortgageRecord.indicative_interest_rate_pct.toFixed(2)}% p.a.
+                    </span>
+                  </div>
+                </div>
+
+                {/* Partner Bank & Dossier Info */}
+                <div className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Underwriting Bank Partner</span>
+                    <strong className="text-sm text-[#1D1F1E]">{mortgageRecord.partner_bank_name}</strong>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Dossier Reference</span>
+                    <span className="font-mono text-xs text-[#0E7A55]">{mortgageRecord.dossier_reference || 'DOSSIER-PENDING'}</span>
+                  </div>
+                </div>
+
+                {/* Statutory Honesty Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{mortgageRecord.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1615,6 +2681,329 @@ export const DealRoomView: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* S57: AI-Assisted Sourced Title Encumbrance Anomaly Detector & OCR Clause Scanner */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S57
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">AI-Assisted Title Encumbrance Anomaly Detector</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  13-year continuous Sub-Registrar EC Form 15/16 and Land Department ledger audit with OCR clause extraction.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="trigger-title-scan-btn"
+                disabled={scanningTitle || titleReportLoading}
+                onClick={handleTriggerTitleScan}
+                className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${scanningTitle ? 'animate-spin' : ''}`} />
+                <span>{scanningTitle ? 'Scanning Ledger…' : 'Run Sourced 13-Year EC Scan'}</span>
+              </button>
+            </div>
+
+            {titleReportLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading title encumbrance anomaly ledger…</div>
+            )}
+
+            {titleReportError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {titleReportError}
+              </div>
+            )}
+
+            {titleReport && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">EC Document Ref</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">
+                      {titleReport.document_reference}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D]">{titleReport.ec_form_type}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Search Period</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {titleReport.search_period_years} Years
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D]">{titleReport.total_entries_scanned} entries parsed</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Anomalies Detected</span>
+                    <span className={`font-bold text-sm ${titleReport.anomalies_detected_count > 0 ? 'text-[#C03A2B]' : 'text-[#0A6346]'}`}>
+                      {titleReport.anomalies_detected_count} Active
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D]">Status: {titleReport.status}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Encumbrance Risk Score</span>
+                    <span className={`font-bold text-sm ${titleReport.risk_score > 20 ? 'text-[#C03A2B]' : 'text-[#0A6346]'}`}>
+                      {titleReport.risk_score.toFixed(1)} / 100
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D]">
+                      {titleReport.risk_score === 0 ? 'Clear Title' : 'Advisory Note'}
+                    </span>
+                  </div>
+                </div>
+
+                {titleReport.findings.length > 0 ? (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider">
+                      Flagged OCR Clause Findings ({titleReport.findings.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {titleReport.findings.map((f, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-[#1D1F1E]">
+                              Entry #{f.entry_number} · {f.entry_date} · {f.document_ref}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                f.severity === 'high' || f.severity === 'critical'
+                                  ? 'bg-[#FBE9E6] text-[#C03A2B]'
+                                  : 'bg-[#FDF2E2] text-[#8A5200]'
+                              }`}
+                            >
+                              {f.severity}
+                            </span>
+                          </div>
+                          <p className="text-[#4A4F4C] text-[11px]">
+                            <span className="font-semibold">Nature:</span> {f.nature_of_encumbrance} · <span className="font-semibold">Lender/Claimant:</span> {f.claimant_or_lender} · <span className="font-semibold">Status:</span> {f.satisfaction_status}
+                          </p>
+                          <p className="text-[10px] font-mono text-[#5C615D] bg-[#FFFFFF] p-2 rounded border border-[#E8E6E1] italic">
+                            &ldquo;{f.clause_snippet}&rdquo;
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-[#E5F3EC]/30 border border-[#AFD5C6] text-xs text-[#0A6346] flex items-center space-x-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#0E7A55] shrink-0" />
+                    <span>No unreleased mortgages, court attachments, or caveat liens detected in the 13-year ledger.</span>
+                  </div>
+                )}
+
+                {/* Honesty Doctrine Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{titleReport.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S63: Comprehensive Cross-Border Home & Title Insurance Protection Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S63
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Property & Title Insurance Protection Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Cross-border title defect indemnity, hazard fire protection, and landlord third-party liability binder underwriting.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {insurancePolicy ? humanize(insurancePolicy.status) : 'Quote Requested'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="issue-insurance-binder-btn"
+                  disabled={issuingBinder || insuranceLoading}
+                  onClick={handleIssueInsuranceBinder}
+                  className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{issuingBinder ? 'Issuing Binder…' : 'Issue Underwriter Binder'}</span>
+                </button>
+              </div>
+            </div>
+
+            {insuranceLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading property insurance policy…</div>
+            )}
+
+            {insuranceError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {insuranceError}
+              </div>
+            )}
+
+            {insurancePolicy && (
+              <div className="space-y-4">
+                <div className="p-4 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl space-y-3">
+                  <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider block">
+                    Underwriting Coverage & Deductible Simulator
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Coverage Amount (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="insurance-coverage-input"
+                        value={insuranceCoverageInput}
+                        onChange={(e) => setInsuranceCoverageInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Deductible Amount (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="insurance-deductible-input"
+                        value={insuranceDeductibleInput}
+                        onChange={(e) => setInsuranceDeductibleInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        data-testid="calc-insurance-btn"
+                        disabled={calculatingInsurance || insuranceLoading}
+                        onClick={handleCalculateInsurance}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                      >
+                        {calculatingInsurance ? 'Calculating…' : 'Recalculate Premium'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Annual Premium</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(insurancePolicy.annual_premium_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Title Defect Indemnity</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {insurancePolicy.title_defect_indemnity_active ? 'Active Protection' : 'Not Included'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Natural Hazard / Fire</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {insurancePolicy.natural_hazard_coverage ? 'Covered' : 'Excluded'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Underwriter Partner</span>
+                    <span className="font-semibold text-[#1D1F1E] text-xs truncate block">
+                      {insurancePolicy.underwriter_name}
+                    </span>
+                  </div>
+                </div>
+
+                {insurancePolicy.policy_number && (
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Policy Number</span>
+                      <span className="font-mono font-bold text-[#1D1F1E]">{insurancePolicy.policy_number}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Effective Date</span>
+                      <span className="font-medium text-[#1D1F1E]">{insurancePolicy.effective_date || 'Pending'}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{insurancePolicy.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S66: Cross-Border Power of Attorney (PoA) & Embassy Attestation Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S66
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Power of Attorney (PoA) &amp; Attestation Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Bilingual English-Arabic/Hindi legal PoA drafting, consular notary authentication, and Ministry of Foreign Affairs (MOFA) attestation.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {crossBorderPoA ? humanize(crossBorderPoA.status) : 'Drafting'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="attest-poa-btn"
+                  disabled={updatingPoA || poaLoading}
+                  onClick={handleAttestPoA}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${updatingPoA ? 'animate-spin' : ''}`} />
+                  <span>{updatingPoA ? 'Attesting…' : 'Attest & Verify Consular PoA'}</span>
+                </button>
+              </div>
+            </div>
+
+            {poaLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading cross-border PoA desk…</div>}
+            {poaError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {poaError}
+              </div>
+            )}
+
+            {crossBorderPoA && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Appointed Attorney</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{crossBorderPoA.attorney_name}</span>
+                    <span className="text-[9.5px] font-mono text-[#5C615D]">{crossBorderPoA.attorney_id_ref}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">PoA Scope</span>
+                    <span className="font-bold text-[#1D1F1E] capitalize">{crossBorderPoA.poa_scope.replace('_', ' ')}</span>
+                    <span className="text-[9.5px] text-[#5C615D]">{crossBorderPoA.origin_country} → {crossBorderPoA.target_jurisdiction}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Notary / Apostille</span>
+                    <span className="font-bold text-[#0A6346] capitalize">{crossBorderPoA.notary_status}</span>
+                    <span className="text-[9.5px] font-mono text-[#5C615D] truncate block">{crossBorderPoA.apostille_ref || 'Apostille Pending'}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">MOFA Attestation</span>
+                    <span className="font-bold text-[#0A6346] capitalize">{crossBorderPoA.mofa_attestation_status}</span>
+                    <span className="text-[9.5px] font-mono text-[#5C615D]">{crossBorderPoA.mofa_attestation_number || 'Attestation In Progress'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{crossBorderPoA.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2229,8 +3618,225 @@ export const DealRoomView: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* ----------------- S54: Multi-Currency Escrow Milestone Split & Disbursals ----------------- */}
+              <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <h4 className="font-bold text-sm text-[#1D1F1E]">Multi-Currency Escrow Milestone Split &amp; Disbursal Desk</h4>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                        S54 Staged Release
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5C615D] mt-0.5">
+                      Staged tranche release ledger: 10% Deposit, 40% Title Clearance, 40% e-Stamp, 10% Possession Handover with NRI foreign currency conversion.
+                    </p>
+                  </div>
+                  {escrowSplit && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-mono bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] px-2.5 py-1 rounded-lg">
+                        Escrow: {escrowSplit.licensed_escrow_partner}
+                      </span>
+                      <span className="text-xs font-mono bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] px-2.5 py-1 rounded-lg">
+                        Ref: {escrowSplit.escrow_account_reference}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Honesty doctrine notice */}
+                <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#5C615D]">
+                  <strong className="text-[#1D1F1E]">Statutory Notice:</strong> Teyrano is a technology platform and NEVER holds or touches customer funds. All milestone funds are held in licensed escrow trust accounts and released directly by authorized escrow partners upon verified milestone fulfillment.
+                </div>
+
+                {escrowSplitLoading && (
+                  <div className="text-xs text-[#5C615D] py-4 text-center">Loading escrow milestone disbursal split…</div>
+                )}
+
+                {escrowSplitError && (
+                  <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                    {escrowSplitError}
+                  </div>
+                )}
+
+                {escrowSplit && (
+                  <div className="space-y-4">
+                    {/* Summary Bar */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Agreed Local Price</span>
+                        <span className="font-bold text-[#1D1F1E] text-sm">
+                          {formatMoney(escrowSplit.total_seller_proceeds, escrowSplit.seller_proceeds_currency)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Buyer Consideration</span>
+                        <span className="font-bold text-[#0A6346] text-sm">
+                          {formatMoney(escrowSplit.total_deposit_amount, escrowSplit.buyer_deposit_currency)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Disbursal Status</span>
+                        <span className="font-mono text-[#1D1F1E] uppercase font-bold text-xs">
+                          {escrowSplit.status}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#5C615D] block text-[11px]">Total TDS Withheld</span>
+                        <span className="font-bold text-[#8A5200]">
+                          {formatMoney(escrowSplit.tds_withholding_amount, escrowSplit.seller_proceeds_currency)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Milestones Tranches Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {escrowSplit.disbursal_items.map((m) => {
+                        const isReleased = m.status === 'released';
+                        return (
+                          <div
+                            key={m.id}
+                            className={`p-4 rounded-2xl border transition-all space-y-3 ${
+                              isReleased
+                                ? 'bg-[#E5F3EC]/20 border-[#AFD5C6]'
+                                : 'bg-[#FFFFFF] border-[#E8E6E1]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-2">
+                                <span className="text-xs font-mono font-bold bg-[#F7F6F3] text-[#1D1F1E] px-2 py-0.5 rounded border border-[#E8E6E1]">
+                                  {m.percentage}%
+                                </span>
+                                <h5 className="font-bold text-xs text-[#1D1F1E]">{m.milestone_name}</h5>
+                              </div>
+                              <span
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                                  isReleased
+                                    ? 'bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]'
+                                    : 'bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8]'
+                                }`}
+                              >
+                                {m.status}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 text-xs py-1">
+                              <div>
+                                <span className="text-[#5C615D] text-[11px] block">Buyer Tranche:</span>
+                                <span className="font-semibold text-[#1D1F1E]">
+                                  {formatMoney(m.amount_fc, escrowSplit.buyer_deposit_currency)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[#5C615D] text-[11px] block">Seller Disbursal:</span>
+                                <span className="font-semibold text-[#0A6346]">
+                                  {formatMoney(m.amount_local, escrowSplit.seller_proceeds_currency)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="text-[11px] text-[#5C615D] bg-[#F7F6F3] p-2 rounded-xl border border-[#E8E6E1]">
+                              <span className="font-semibold text-[#1D1F1E]">Release Condition: </span>
+                              {m.trigger_condition}
+                            </div>
+
+                            <div className="flex items-center justify-between pt-1">
+                              <span className="text-[10px] font-mono text-[#5C615D]">
+                                Ref: {m.partner_transaction_ref || 'PENDING'}
+                              </span>
+                              {!isReleased && (
+                                <button
+                                  type="button"
+                                  data-testid="authorize-milestone-btn"
+                                  disabled={authorizingMilestoneId === m.id}
+                                  onClick={() => handleAuthorizeMilestone(m.id)}
+                                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                                >
+                                  {authorizingMilestoneId === m.id ? 'Authorizing…' : 'Authorize Milestone Release'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           )}
+
+          {/* S67: Expat Off-Plan Milestone Construction Tracker & Oqood / Escrow Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S67
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Expat Off-Plan Milestone Construction Tracker &amp; Oqood Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Statutory project escrow accounts, RERA engineering site audit progress, and independent milestone release authorization.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {offplanMilestone ? humanize(offplanMilestone.status) : 'On Schedule'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="authorize-offplan-disbursement-btn"
+                  disabled={updatingOffplan || offplanLoading}
+                  onClick={handleAuthorizeMilestoneDisbursement}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <Building2 className={`w-3.5 h-3.5 ${updatingOffplan ? 'animate-spin' : ''}`} />
+                  <span>{updatingOffplan ? 'Authorizing…' : 'Authorize Escrow Disbursement ($120k)'}</span>
+                </button>
+              </div>
+            </div>
+
+            {offplanLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading off-plan construction desk…</div>}
+            {offplanError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {offplanError}
+              </div>
+            )}
+
+            {offplanMilestone && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Project &amp; Developer</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{offplanMilestone.project_name}</span>
+                    <span className="text-[9.5px] text-[#5C615D] truncate block">{offplanMilestone.developer_name}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Construction Stage</span>
+                    <span className="font-bold text-[#1D1F1E] capitalize">{offplanMilestone.construction_stage.replace('_', ' ')}</span>
+                    <span className="text-[9.5px] font-bold text-[#0A6346]">{offplanMilestone.completion_percentage}% Certified</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Statutory Escrow Acc</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{offplanMilestone.escrow_account_number}</span>
+                    <span className="text-[9.5px] text-[#5C615D]">{offplanMilestone.escrow_bank_name}</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Inspection Authority</span>
+                    <span className="font-bold text-[#0A6346] capitalize">{offplanMilestone.inspection_authority.replace(/_/g, ' ')}</span>
+                    <span className="text-[9.5px] text-[#5C615D]">Oqood: {offplanMilestone.oqood_registration_number}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{offplanMilestone.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -3030,6 +4636,318 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No possession handover desk initialized for this deal room.</p>
             </div>
           )}
+
+          {/* ----------------- S56: Post-Possession NRI Utility & Municipality Tax Auto-Debit Manager ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Post-Possession NRI Utility &amp; Municipality Tax Auto-Debit Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S56 Auto-Clearance
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Unified recurring utility billing schedules, BBMP/Dubai Municipality property taxes, and NRE/NRO direct debit auto-clearance tracking.
+                </p>
+              </div>
+              {utilityDesk && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-mono bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] px-2.5 py-1 rounded-lg">
+                    Accounts: {utilityDesk.accounts.length} registered
+                  </span>
+                  <span className="text-xs font-mono bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] px-2.5 py-1 rounded-lg">
+                    Auto-Debit: {utilityDesk.accounts.some((a) => a.mandate_status === 'active') ? 'active' : 'pending'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Honesty notice */}
+            <div className="p-3.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs text-[#5C615D]">
+              <strong className="text-[#1D1F1E]">Statutory Notice:</strong> Teyrano is a technology platform and does not execute direct bank debits or process utility payments. Auto-debit mandates are registered directly with the buyer&apos;s NRE/NRO banking partner and regional utility boards.
+            </div>
+
+            {utilityDeskLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading NRI utility desk accounts and schedules…</div>
+            )}
+
+            {utilityDeskError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {utilityDeskError}
+              </div>
+            )}
+
+            {utilityDesk && (
+              <div className="space-y-4">
+                {/* Summary Metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Unpaid Local Balance</span>
+                    <span className="font-bold text-[#C03A2B] text-sm">
+                      {formatMoney(utilityDesk.total_unpaid_local, utilityDesk.currency_local)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Converted Foreign Balance</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(utilityDesk.total_unpaid_converted, utilityDesk.currency_converted)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Registered Accounts</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {utilityDesk.accounts.length} utilities
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Pending Invoices</span>
+                    <span className="font-bold text-[#8A5200] text-sm">
+                      {utilityDesk.accounts.flatMap((a) => a.bills).filter((b) => b.status === 'unpaid' || b.status === 'pending').length} bills due
+                    </span>
+                  </div>
+                </div>
+
+                {/* Accounts Grid */}
+                <div className="space-y-2">
+                  <h5 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Registered Utility Accounts</h5>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {utilityDesk.accounts.map((acc) => (
+                      <div key={acc.id} className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl flex items-center justify-between text-xs">
+                        <div>
+                          <div className="flex items-center space-x-1.5">
+                            <Zap className="w-3.5 h-3.5 text-[#0E7A55]" />
+                            <strong className="text-[#1D1F1E]">{acc.provider_name}</strong>
+                          </div>
+                          <span className="text-[#5C615D] text-[11px] block mt-0.5">
+                            Consumer #{acc.account_consumer_number} · Cycle: {acc.billing_cycle}
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                          Mandate {acc.mandate_status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bills Table */}
+                <div className="space-y-2">
+                  <h5 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Recurring Bills &amp; Payment Clearance Status</h5>
+                  <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#F7F6F3] text-[#5C615D] text-[11px] uppercase tracking-wider border-b border-[#E8E6E1]">
+                        <tr>
+                          <th className="p-3">Provider / Purpose</th>
+                          <th className="p-3">Billing Cycle</th>
+                          <th className="p-3">Due Date</th>
+                          <th className="p-3 text-right">Amount</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E8E6E1]">
+                        {utilityDesk.accounts
+                          .flatMap((acc) => acc.bills.map((b) => ({ ...b, provider_name: acc.provider_name })))
+                          .map((bill) => {
+                            const isPaid = bill.status === 'paid';
+                            return (
+                              <tr key={bill.id} className="hover:bg-[#F7F6F3]/50">
+                                <td className="p-3 font-medium text-[#1D1F1E]">
+                                  {bill.provider_name}
+                                </td>
+                                <td className="p-3 text-[#5C615D]">{bill.bill_period}</td>
+                                <td className="p-3 text-[#5C615D]">{bill.due_date}</td>
+                                <td className="p-3 text-right font-bold text-[#1D1F1E]">
+                                  {formatMoney(bill.amount_local, bill.currency_local)}
+                                </td>
+                                <td className="p-3">
+                                  <span
+                                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                      isPaid
+                                        ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                                        : 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                                    }`}
+                                  >
+                                    {bill.status}
+                                  </span>
+                                </td>
+                                <td className="p-3 text-right">
+                                  {!isPaid ? (
+                                    <button
+                                      type="button"
+                                      data-testid="record-payment-btn"
+                                      disabled={recordingPaymentBillId === bill.id}
+                                      onClick={() => handleRecordBillPayment(bill.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-[#0E7A55] hover:bg-[#0A6346] text-white text-[11px] font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                                    >
+                                      {recordingPaymentBillId === bill.id ? 'Clearing…' : 'Record Payment Clearance'}
+                                    </button>
+                                  ) : (
+                                    <span className="text-[11px] font-mono text-[#0A6346]">
+                                      {bill.payment_clearance_ref || 'CLEARED'}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S61: Handover Snagging Audit & Builder Defect Liability Manager ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <ClipboardCheck className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Handover Snagging Audit &amp; Builder Defect Liability Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S61 RERA Defect Audit
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Itemized civil, MEP, and architectural snag inspection, photographic evidence, and statutory developer defect liability tracking.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {snaggingReport ? humanize(snaggingReport.status) : 'Pending Inspection'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="log-sample-snags-btn"
+                  disabled={loggingSnags || snaggingLoading}
+                  onClick={handleLogSampleSnags}
+                  className="py-2 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <Plus className={`w-3.5 h-3.5 ${loggingSnags ? 'animate-spin' : ''}`} />
+                  <span>Log Snags Audit</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="signoff-snags-btn"
+                  disabled={signingOffSnags || snaggingLoading}
+                  onClick={handleSignoffSnags}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${signingOffSnags ? 'animate-spin' : ''}`} />
+                  <span>{signingOffSnags ? 'Completing…' : 'Sign Off Rectification'}</span>
+                </button>
+              </div>
+            </div>
+
+            {snaggingLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading handover snagging audit report…</div>
+            )}
+
+            {snaggingError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {snaggingError}
+              </div>
+            )}
+
+            {snaggingReport && (
+              <div className="space-y-4">
+                {/* Snag Counts Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Total Snags Logged</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">{snaggingReport.snags_total_count} items</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Resolved &amp; Rectified</span>
+                    <span className="font-bold text-[#0A6346] text-sm">{snaggingReport.snags_resolved_count} items</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Critical Defects</span>
+                    <span className="font-bold text-[#C03A2B] text-sm">{snaggingReport.critical_snags_count} critical</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">RERA Defect Liability</span>
+                    <span className="font-bold text-[#0E7A55] text-sm">
+                      {snaggingReport.rera_defect_liability_active ? 'Active (5-Year Statutory)' : 'Expired'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Snag Items List */}
+                <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+                  <h5 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Itemized Defect Log</h5>
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {snaggingReport.snags_data && snaggingReport.snags_data.length > 0 ? (
+                      snaggingReport.snags_data.map((snag) => (
+                        <div key={snag.id} className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-start justify-between gap-3 text-xs">
+                          <div className="space-y-1">
+                            <div className="flex items-center space-x-2">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                                  snag.severity === 'critical'
+                                    ? 'bg-[#FBE9E6] text-[#C03A2B] border border-[#E7BDB7]'
+                                    : snag.severity === 'major'
+                                    ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                                    : 'bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]'
+                                }`}
+                              >
+                                {snag.severity}
+                              </span>
+                              <strong className="text-[#1D1F1E]">{snag.title}</strong>
+                            </div>
+                            <span className="text-[11px] text-[#5C615D] block">
+                              Location: {snag.location} · Category: {snag.category}
+                            </span>
+                            {snag.contractor_response && (
+                              <p className="text-[11px] italic text-[#4A4F4C]">
+                                Developer Response: {snag.contractor_response}
+                              </p>
+                            )}
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 ${
+                              snag.status === 'verified_resolved'
+                                ? 'bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]'
+                                : 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
+                            }`}
+                          >
+                            {humanize(snag.status)}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-4 text-center text-[#5C615D] text-xs">No defect items recorded.</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sign-off Status */}
+                <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5C615D]">Contractor Sign-off:</span>
+                    <span className={`font-semibold ${snaggingReport.contractor_signoff ? 'text-[#0A6346]' : 'text-[#8A5200]'}`}>
+                      {snaggingReport.contractor_signoff ? 'Signed & Confirmed' : 'Pending'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5C615D]">Buyer Final Sign-off:</span>
+                    <span className={`font-semibold ${snaggingReport.buyer_signoff ? 'text-[#0A6346]' : 'text-[#8A5200]'}`}>
+                      {snaggingReport.buyer_signoff ? 'Signed & Confirmed' : 'Pending'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Statutory Honesty Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{snaggingReport.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -3243,6 +5161,334 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No rental asset record initialized for this deal room.</p>
             </div>
           )}
+
+          {/* S59: Digital Tenant Onboarding & Municipal Tenancy Registration Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S59
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Digital Tenant Onboarding &amp; Municipal Tenancy Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Digital unified tenancy lease agreement scaffolding, tenant KYC, and direct e-Ejari / BBMP / IGR portal submission.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  {tenancyRecord ? humanize(tenancyRecord.registration_status) : 'Draft'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="submit-tenancy-portal-btn"
+                  disabled={submittingTenancy || tenancyLoading}
+                  onClick={handleSubmitTenancyPortal}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${submittingTenancy ? 'animate-spin' : ''}`} />
+                  <span>{submittingTenancy ? 'Submitting to Portal…' : 'Submit to Government Tenancy Portal'}</span>
+                </button>
+              </div>
+            </div>
+
+            {tenancyLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading digital tenancy registration record…</div>
+            )}
+
+            {tenancyError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {tenancyError}
+              </div>
+            )}
+
+            {tenancyRecord && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3.5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Tenant Profile</span>
+                    <span className="font-bold text-sm text-[#1D1F1E] block">{tenancyRecord.tenant_name}</span>
+                    <span className="text-[11px] text-[#5C615D] block">ID: {tenancyRecord.tenant_national_id_or_passport}</span>
+                    <span className="text-[11px] text-[#5C615D] block">Phone: {tenancyRecord.tenant_phone}</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Lease &amp; Escrow Deposit</span>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-[#5C615D]">Annual Rent:</span>
+                      <span className="font-bold text-[#0A6346]">{formatMoney(tenancyRecord.annual_rent_amount, tenancyRecord.currency)}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-[#5C615D]">Security Deposit:</span>
+                      <span className="font-semibold text-[#1D1F1E]">{formatMoney(tenancyRecord.security_deposit_amount, tenancyRecord.currency)}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-[10.5px] pt-1 border-t border-[#E8E6E1]">
+                      <span className="text-[#5C615D]">Custody:</span>
+                      <span className="font-semibold text-[#0E7A55]">{humanize(tenancyRecord.deposit_custody_status)}</span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Municipal System Filing</span>
+                    <span className="font-bold text-xs text-[#1D1F1E] block">{tenancyRecord.ejari_or_municipal_system}</span>
+                    <span className="text-[11px] text-[#5C615D] block">
+                      Contract Ref: {tenancyRecord.municipal_contract_number || 'Pending Submission'}
+                    </span>
+                    <span className="text-[11px] text-[#0A6346] font-semibold block">
+                      Cert Ref: {tenancyRecord.certificate_ref || 'Pending'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{tenancyRecord.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S62: Municipal Property Tax Assessment & Form 15CA/CB Filing Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Receipt className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Municipal Property Tax &amp; Form 15CA/CB Filing Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    S62 Statutory Compliance
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  BBMP/BMC SAS municipal assessment tracking, challan verification, and Chartered Accountant Form 15CB certification dossiers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {municipalTax ? humanize(municipalTax.payment_status) : 'Pending'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="update-tax-assessment-btn"
+                  disabled={updatingTax || municipalTaxLoading}
+                  onClick={handleUpdateTaxAssessment}
+                  className="py-2 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${updatingTax ? 'animate-spin' : ''}`} />
+                  <span>Update Assessment</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="certify-ca-15cb-btn"
+                  disabled={certifyingTax || municipalTaxLoading}
+                  onClick={handleCertifyCA15CB}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${certifyingTax ? 'animate-spin' : ''}`} />
+                  <span>{certifyingTax ? 'Certifying…' : 'Certify Form 15CB with CA'}</span>
+                </button>
+              </div>
+            </div>
+
+            {municipalTaxLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading municipal property tax records…</div>
+            )}
+
+            {municipalTaxError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {municipalTaxError}
+              </div>
+            )}
+
+            {municipalTax && (
+              <div className="space-y-4">
+                {/* Tax Metrics Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl text-xs">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Tax Authority</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">{humanize(municipalTax.tax_authority)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Assessment Year</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">{municipalTax.assessment_year}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Annual Tax Due</span>
+                    <span className="font-bold text-[#0A6346] text-sm">{formatMoney(municipalTax.annual_tax_due, municipalTax.currency)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Challan Reference</span>
+                    <span className="font-mono text-xs text-[#1D1F1E]">{municipalTax.challan_reference_no || 'Pending Generation'}</span>
+                  </div>
+                </div>
+
+                {/* CA Form 15CB Certification Details */}
+                <div className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">CA Form 15CB Status</span>
+                    <div className="flex items-center space-x-2 mt-0.5">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                        {humanize(municipalTax.ca_form_15cb_status)}
+                      </span>
+                      <span className="text-[11px] text-[#5C615D]">
+                        CA Membership: {municipalTax.ca_membership_no || 'ICAI-Empanelled'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Filing Dossier</span>
+                    <a
+                      href={municipalTax.dossier_url || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-[#0E7A55] font-semibold hover:underline inline-flex items-center space-x-1"
+                    >
+                      <span>Download Tax Challan Pack</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Statutory Honesty Disclaimer */}
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{municipalTax.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S65: Multi-Currency HOA Maintenance & Community Sinking Fund Desk ----------------- */}
+          <div className="mt-8 pt-6 border-t border-[#E8E6E1] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Building2 className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-sm text-[#1D1F1E]">Community HOA Maintenance & Sinking Fund Desk</h4>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    Slice S65
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Mollak/RERA verified community service charges, operational general fund vs capital reserve sinking fund allocation, and escrow clearance.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Clearance: {hoaMaintenance ? humanize(hoaMaintenance.clearance_status) : 'No Dues Cleared'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="authorize-hoa-clearance-btn"
+                  disabled={updatingHOAClearance || hoaLoading}
+                  onClick={handleAuthorizeHOAClearance}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${updatingHOAClearance ? 'animate-spin' : ''}`} />
+                  <span>{updatingHOAClearance ? 'Clearing…' : 'Confirm HOA Clearance'}</span>
+                </button>
+              </div>
+            </div>
+
+            {hoaLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading community HOA maintenance account…</div>
+            )}
+
+            {hoaError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {hoaError}
+              </div>
+            )}
+
+            {hoaMaintenance && (
+              <div className="space-y-4">
+                <div className="p-4 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl space-y-3">
+                  <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider block">
+                    Service Charge & Sinking Fund Simulator
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Service Charge / Sq. Ft ({hoaMaintenance.currency})</label>
+                      <input
+                        type="number"
+                        data-testid="hoa-rate-input"
+                        value={hoaRateSqftInput}
+                        step="0.1"
+                        onChange={(e) => setHOARateSqftInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Total Unit Area (Sq. Ft)</label>
+                      <input
+                        type="number"
+                        data-testid="hoa-area-input"
+                        value={hoaAreaSqftInput}
+                        onChange={(e) => setHOAAreaSqftInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        data-testid="calc-hoa-btn"
+                        disabled={recalculatingHOA || hoaLoading}
+                        onClick={handleRecalculateHOA}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                      >
+                        {recalculatingHOA ? 'Recalculating…' : 'Recalculate Mollak Charges'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Total Annual Charge</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(hoaMaintenance.total_annual_charge, hoaMaintenance.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">General OPEX Fund (80%)</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(hoaMaintenance.general_fund_amount, hoaMaintenance.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Sinking Reserve Fund (20%)</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(hoaMaintenance.sinking_reserve_fund_amount, hoaMaintenance.currency)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Payment Cycle</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm capitalize">
+                      {hoaMaintenance.payment_frequency}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Community &amp; Management</span>
+                    <span className="font-semibold text-[#1D1F1E]">{hoaMaintenance.community_name}</span>
+                    <span className="text-[11px] text-[#5C615D] block">{hoaMaintenance.management_company}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Next Invoice Due</span>
+                    <span className="font-mono font-medium text-[#1D1F1E]">{hoaMaintenance.next_due_date || '2027-01-01'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{hoaMaintenance.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -3299,7 +5545,8 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">Loading repatriation &amp; capital gains desk...</p>
             </div>
           ) : repatRecord ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Card 1: Exit Valuation & Capital Gains Computation */}
               <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-3 shadow-sm flex flex-col justify-between">
                 <div>
@@ -3462,11 +5709,363 @@ export const DealRoomView: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {/* DTAA Double Tax Treaty & Foreign Tax Credit (FTC) Optimizer (S51 & S53) */}
+            <div className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl space-y-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+                <div className="flex items-center space-x-2">
+                  <Scale className="w-4 h-4 text-[#0E7A55]" />
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D1F1E]">
+                    Cross-Border Double Tax Treaty (DTAA) &amp; Foreign Tax Credit (FTC) Optimizer
+                  </h4>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6]">
+                    {dtaaRecord?.status === 'trc_verified' ? 'TRC Verified & Effective' : 'Treaty Applicable'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleFetchChallanPack}
+                    disabled={challanLoading}
+                    aria-label="Generate Statutory Form 15CA/CB Challan Pack"
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#0E7A55] hover:bg-[#0A6346] transition-all shadow-xs focus:ring-2 focus:ring-[#0E7A55]/20 flex items-center space-x-1.5"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>{challanLoading ? 'Generating Pack...' : 'Generate 15CA/CB Challan Pack'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {dtaaError && (
+                <div className="p-3 bg-[#FBE9E6] border border-[#F3C5BE] rounded-xl text-xs text-[#C03A2B] flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{dtaaError}</span>
+                </div>
+              )}
+
+              {dtaaRecord && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                      <span className="text-[10.5px] text-[#5C615D] block">Governing Treaty &amp; Articles</span>
+                      <span className="font-bold text-xs text-[#1D1F1E] block">{dtaaRecord.treaty_name}</span>
+                      <span className="text-[11px] text-[#0A6346] font-medium block">{dtaaRecord.applicable_article}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                      <span className="text-[10.5px] text-[#5C615D] block">Withholding Tax Relief</span>
+                      <div className="flex items-baseline space-x-2">
+                        <span className="text-lg font-bold text-[#0A6346]">{dtaaRecord.effective_withholding_rate_pct}%</span>
+                        <span className="text-xs text-[#5C615D] line-through">Domestic: {dtaaRecord.domestic_tax_rate_pct}%</span>
+                      </div>
+                      <span className="text-[10px] text-[#5C615D] block">Subject to valid TRC submission</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
+                      <span className="text-[10.5px] text-[#5C615D] block">Foreign Tax Credit (FTC) Filing</span>
+                      <span className="font-bold text-xs text-[#1D1F1E] block">{dtaaRecord.ftc_reporting_form}</span>
+                      <span className="text-[10px] text-[#0A6346] block">
+                        {dtaaRecord.tax_sparing_clause_active ? 'Tax sparing clause eligible' : 'Standard credit relief'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* TRC and Form 10F Update Form */}
+                  <form onSubmit={handleUpdateDTAA} className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-3 flex-1">
+                      <div className="flex items-center space-x-2">
+                        <span className="font-medium text-[#1D1F1E]">TRC Reference:</span>
+                        <input
+                          type="text"
+                          value={trcInput}
+                          onChange={(e) => setTrcInput(e.target.value)}
+                          placeholder="e.g. TRC-UAE-MOF-2026-88129"
+                          aria-label="Tax Residency Certificate Reference"
+                          className="px-2.5 py-1.5 bg-white border border-[#E8E6E1] rounded-lg text-xs text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20"
+                        />
+                      </div>
+                      <label className="flex items-center space-x-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form10fInput}
+                          onChange={(e) => setForm10fInput(e.target.checked)}
+                          className="rounded border-[#E8E6E1] text-[#0E7A55] focus:ring-[#0E7A55]"
+                        />
+                        <span className="font-medium text-[#1D1F1E]">Form 10F Online Self-Declaration Acknowledged</span>
+                      </label>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={dtaaLoading}
+                      aria-label="Update Tax Treaty Records"
+                      className="px-3.5 py-1.5 rounded-xl font-semibold bg-white border border-[#E8E6E1] text-[#1D1F1E] hover:bg-[#F7F6F3] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+                    >
+                      {dtaaLoading ? 'Updating...' : 'Update Treaty Records'}
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          </div>
           ) : (
             <div className="p-8 text-center bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
               <p className="text-xs text-[#5C615D]">No repatriation record initialized for this deal room.</p>
             </div>
           )}
+
+          {/* S58: Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S58
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Currency Hedging &amp; Forward Rate Lock</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Simulate tenor curves and lock binding cross-border foreign exchange forward contracts directly with licensed AD-Cat-I banks.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  {hedgingRecord ? humanize(hedgingRecord.lock_status) : 'Quote'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="lock-forward-rate-btn"
+                  disabled={lockingRate || hedgingLoading || hedgingRecord?.lock_status === 'rate_locked'}
+                  onClick={handleLockForwardRate}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <Lock className={`w-3.5 h-3.5 ${lockingRate ? 'animate-spin' : ''}`} />
+                  <span>{hedgingRecord?.lock_status === 'rate_locked' ? 'Forward Rate Locked' : 'Lock Forward Rate with AD-Cat-I Partner'}</span>
+                </button>
+              </div>
+            </div>
+
+            {hedgingLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading forward currency hedging records…</div>
+            )}
+
+            {hedgingError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {hedgingError}
+              </div>
+            )}
+
+            {hedgingRecord && hedgingRecord.id && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Spot Exchange Rate</span>
+                    <span className="font-bold text-sm text-[#1D1F1E]">
+                      1 {hedgingRecord.base_currency} = {hedgingRecord.spot_fx_rate?.toFixed(2) ?? '0.00'} {hedgingRecord.target_currency}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D] block">Market Reference Spot</span>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Forward Rate Lock</span>
+                    <span className="font-bold text-sm text-[#0A6346]">
+                      1 {hedgingRecord.base_currency} = {hedgingRecord.forward_fx_rate?.toFixed(2) ?? '0.00'} {hedgingRecord.target_currency}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D] block">
+                      +{hedgingRecord.margin_bps} bps ({hedgingRecord.tenor_days}-day curve)
+                    </span>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Hedged Principal</span>
+                    <span className="font-bold text-sm text-[#1D1F1E]">
+                      {formatMoney(hedgingRecord.hedged_amount_base, hedgingRecord.base_currency)}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D] block">Expiry: {hedgingRecord.expiry_date}</span>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Guaranteed Local Payout</span>
+                    <span className="font-bold text-sm text-[#0A6346]">
+                      {formatMoney(hedgingRecord.target_payout_amount, hedgingRecord.target_currency)}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D] block">Ref: {hedgingRecord.mandate_ref}</span>
+                  </div>
+                </div>
+
+                {/* Forward Curve Calculator Form */}
+                <div className="p-4 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-3">
+                  <h4 className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider">
+                    Forward FX Tenor &amp; Margin Simulator
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[#5C615D]">Amount ({hedgingRecord.base_currency}):</span>
+                      <input
+                        type="number"
+                        value={hedgedAmountInput}
+                        onChange={(e) => setHedgedAmountInput(Number(e.target.value))}
+                        aria-label="Hedged Principal Amount"
+                        className="w-32 px-2.5 py-1.5 bg-white border border-[#E8E6E1] rounded-lg text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[#5C615D]">Tenor Days:</span>
+                      <select
+                        value={hedgingTenorInput}
+                        onChange={(e) => setHedgingTenorInput(Number(e.target.value))}
+                        aria-label="Forward Tenor Selection"
+                        className="px-2.5 py-1.5 bg-white border border-[#E8E6E1] rounded-lg text-xs font-semibold text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]/20"
+                      >
+                        <option value={30}>30 Days (1 Month)</option>
+                        <option value={60}>60 Days (2 Months)</option>
+                        <option value={90}>90 Days (3 Months)</option>
+                        <option value={180}>180 Days (6 Months)</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={simulatingQuote}
+                      onClick={handleSimulateHedgeQuote}
+                      className="py-1.5 px-3 rounded-xl bg-white hover:bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                    >
+                      {simulatingQuote ? 'Simulating…' : 'Recalculate Forward Quote'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{hedgingRecord.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S68: Cross-Border Seller Capital Gains & Repatriation Clearance Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S68
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Seller Capital Gains &amp; 15CA/CB Repatriation Clearance Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Indexed capital gains tax computation under India-UAE DTAA Article 13, Chartered Accountant Form 15CB UDIN verification, and bank repatriation clearance.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Clearance: {sellerRepatriation ? humanize(sellerRepatriation.clearance_status) : 'Assessment Pending'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="verify-udin-btn"
+                  disabled={updatingSellerRepatriation || sellerRepatriationLoading}
+                  onClick={handleVerifyUDINClearance}
+                  className="py-2 px-3.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${updatingSellerRepatriation ? 'animate-spin' : ''}`} />
+                  <span>{updatingSellerRepatriation ? 'Verifying…' : 'Verify CA 15CB UDIN Certificate'}</span>
+                </button>
+              </div>
+            </div>
+
+            {sellerRepatriationLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading seller repatriation desk…</div>}
+            {sellerRepatriationError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {sellerRepatriationError}
+              </div>
+            )}
+
+            {sellerRepatriation && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Gross Sale Proceeds</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(sellerRepatriation.gross_sale_proceeds_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Indexed Acquisition Cost</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(sellerRepatriation.indexed_cost_of_acquisition_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Taxable Capital Gains</span>
+                    <span className="font-bold text-[#8A5200] text-sm">
+                      {formatMoney(sellerRepatriation.capital_gains_usd, 'USD')}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                    <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Net Repatriable Amount</span>
+                    <span className="font-bold text-[#0A6346] text-sm">
+                      {formatMoney(sellerRepatriation.net_repatriable_amount_usd, 'USD')}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-[#F7F6F3] rounded-2xl border border-[#E8E6E1] items-end text-xs">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#1D1F1E] block mb-1">
+                      Sale Consideration (USD)
+                    </label>
+                    <input
+                      type="number"
+                      data-testid="repatriation-gross-input"
+                      value={repatriationGrossInput}
+                      onChange={(e) => setRepatriationGrossInput(Number(e.target.value))}
+                      className="w-full p-2 rounded-xl border border-[#D4D0C7] bg-white text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#1D1F1E] block mb-1">
+                      Original Acquisition Cost (USD)
+                    </label>
+                    <input
+                      type="number"
+                      data-testid="repatriation-cost-input"
+                      value={repatriationCostInput}
+                      onChange={(e) => setRepatriationCostInput(Number(e.target.value))}
+                      className="w-full p-2 rounded-xl border border-[#D4D0C7] bg-white text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]/20"
+                    />
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      data-testid="calc-seller-repatriation-btn"
+                      disabled={calculatingSellerRepatriation}
+                      onClick={handleRecalculateSellerRepatriation}
+                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-[#E5F3EC] border border-[#AFD5C6] text-[#0A6346] text-xs font-semibold shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                    >
+                      {calculatingSellerRepatriation ? 'Recalculating…' : 'Recalculate DTAA Tax (20%)'}
+                    </button>
+                  </div>
+                </div>
+
+                {sellerRepatriation.form_15cb_udin_number && (
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">CA Form 15CB UDIN</span>
+                      <span className="font-mono font-bold text-[#0A6346]">{sellerRepatriation.form_15cb_udin_number}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Certifying Firm</span>
+                      <span className="font-medium text-[#1D1F1E]">{sellerRepatriation.chartered_accountant_name || 'Deloitte & Touche'}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{sellerRepatriation.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -3797,6 +6396,33 @@ export const DealRoomView: React.FC = () => {
                     <span className="font-bold text-[#1D1F1E]">{passportRecord.audit_events_count} Events</span>
                   </div>
                 </div>
+
+                {/* Instant QR Code & External Bank Portal Section (S52) */}
+                <div className="mt-4 p-4 rounded-xl bg-white border border-[#E8E6E1] flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-12 h-12 rounded-xl bg-[#E5F3EC] border border-[#AFD5C6] flex items-center justify-center text-[#0A6346] flex-shrink-0">
+                      <QrCode className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h5 className="font-bold text-xs text-[#1D1F1E]">Public QR Code &amp; Bank Verification Portal</h5>
+                      <p className="text-[11px] text-[#5C615D]">
+                        External lenders and conveyancing solicitors can verify this authentic ledger record without signing in.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <a
+                      href={`#/verify/${passportRecord.passport_number}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open Public Bank Verification Portal"
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0E7A55] hover:bg-[#0A6346] transition-all flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55]/20 shadow-xs"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Bank Verification Portal</span>
+                    </a>
+                  </div>
+                </div>
               </div>
 
               {/* 6 Lifecycle Dossier Items */}
@@ -3839,6 +6465,147 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No digital property passport generated yet for this deal room.</p>
             </div>
           )}
+
+          {/* S64: Expat / NRI Golden Visa & Real Estate Residency Qualification Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S64
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Golden Visa & Real Estate Residency Qualification Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Statutory investment threshold audit (AED 2,000,000+ / EUR 500k), unencumbered net equity ratio, and immigration authority dossier dispatch.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {goldenVisa ? humanize(goldenVisa.qualification_status) : 'Eligible'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="submit-golden-visa-btn"
+                  disabled={submittingVisa || goldenVisaLoading}
+                  onClick={handleSubmitGoldenVisa}
+                  className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>{submittingVisa ? 'Submitting…' : 'Submit to GDRFA / Immigration'}</span>
+                </button>
+              </div>
+            </div>
+
+            {goldenVisaLoading && (
+              <div className="text-xs text-[#5C615D] py-4 text-center">Loading Golden Visa qualification dossier…</div>
+            )}
+
+            {goldenVisaError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {goldenVisaError}
+              </div>
+            )}
+
+            {goldenVisa && (
+              <div className="space-y-4">
+                <div className="p-4 bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl space-y-3">
+                  <span className="text-xs font-bold text-[#1D1F1E] uppercase tracking-wider block">
+                    Residency Equity & Encumbrance Audit
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Property Equity (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="visa-equity-input"
+                        value={visaEquityInput}
+                        onChange={(e) => setVisaEquityInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Mortgage Encumbrance (USD)</label>
+                      <input
+                        type="number"
+                        data-testid="visa-mortgage-input"
+                        value={visaMortgageInput}
+                        onChange={(e) => setVisaMortgageInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5C615D] block text-[11px] mb-1">Family Dependents</label>
+                      <input
+                        type="number"
+                        data-testid="visa-dependents-input"
+                        value={visaDependentsInput}
+                        onChange={(e) => setVisaDependentsInput(Number(e.target.value))}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E8E6E1] bg-[#FFFFFF] text-xs focus:ring-2 focus:ring-[#0E7A55]/20"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        data-testid="calc-golden-visa-btn"
+                        disabled={calculatingVisa || goldenVisaLoading}
+                        onClick={handleCalculateGoldenVisa}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold transition-all focus:ring-2 focus:ring-[#0E7A55]/20 disabled:opacity-50"
+                      >
+                        {calculatingVisa ? 'Auditing…' : 'Re-audit Eligibility'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl">
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Statutory Threshold</span>
+                    <span className="font-bold text-[#1D1F1E] text-sm">
+                      {formatMoney(goldenVisa.qualifying_threshold_usd, 'USD')}
+                    </span>
+                    <span className="text-[9.5px] text-[#5C615D]">~AED 2,000,000</span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Unencumbered Equity Ratio</span>
+                    <span className={`font-bold text-sm ${goldenVisa.unencumbered_equity_ratio >= 100 ? 'text-[#0A6346]' : 'text-[#8A5200]'}`}>
+                      {goldenVisa.unencumbered_equity_ratio.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">FEMA Compliance</span>
+                    <span className="font-bold text-[#0E7A55] text-sm capitalize">
+                      {goldenVisa.fema_compliance_status}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#5C615D] block text-[11px]">Jurisdiction</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs uppercase">
+                      {goldenVisa.jurisdiction.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                </div>
+
+                {goldenVisa.authority_reference_number && (
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">GDRFA / Authority Ref</span>
+                      <span className="font-mono font-bold text-[#0E7A55]">{goldenVisa.authority_reference_number}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-[#5C615D] uppercase font-semibold block">Dependents Included</span>
+                      <span className="font-medium text-[#1D1F1E]">{goldenVisa.family_dependents_included} members</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{goldenVisa.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -5214,6 +7981,82 @@ export const DealRoomView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Statutory Form 15CA/CB Challan Pack Modal (S53) */}
+      {showChallanModal && challanPack && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <div className="flex items-center space-x-2">
+                <FileSpreadsheet className="w-5 h-5 text-[#0E7A55]" />
+                <div>
+                  <h3 className="font-bold text-base text-[#1D1F1E]">Statutory Form 15CA/CB Challan Pack</h3>
+                  <span className="text-xs text-[#5C615D]">{challanPack.statutory_form_number} · {challanPack.applicable_section}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowChallanModal(false)}
+                aria-label="Close modal"
+                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3] focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl text-xs text-[#5C615D]">
+              <p className="leading-relaxed">{challanPack.statutory_disclaimer}</p>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Statutory Schedule Fields</h4>
+              <div className="space-y-2">
+                {challanPack.schedule_fields.map((f, i) => (
+                  <div key={i} className="p-3 rounded-xl bg-white border border-[#E8E6E1] text-xs space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-[#1D1F1E]">{f.field_name}</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">{f.field_code}</span>
+                    </div>
+                    <div className="font-mono font-semibold text-[#0A6346]">{f.field_value}</div>
+                    <p className="text-[11px] text-[#5C615D]">{f.guidance_note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[#E8E6E1]">
+              <h4 className="font-bold text-xs text-[#1D1F1E] uppercase tracking-wider">Chartered Accountant UDIN Checklist</h4>
+              <ul className="space-y-1.5 text-xs text-[#5C615D]">
+                {challanPack.udin_validation_checklist.map((c, i) => (
+                  <li key={i} className="flex items-center space-x-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0A6346] flex-shrink-0" />
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                aria-label="Print Challan Schedule"
+                className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#E8E6E1] text-[#1D1F1E] hover:bg-[#F7F6F3] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                Print Challan Schedule
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowChallanModal(false)}
+                aria-label="Done"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0E7A55] text-white hover:bg-[#0A6346] transition-all focus:ring-2 focus:ring-[#0E7A55]/20"
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1370,10 +1370,795 @@ export interface PropertyPassportVerificationResponse {
   country_code?: string | null;
   jurisdiction: string;
   status: string;
+  sealed_at?: string | null;
   dossier_items: PassportDossierItem[];
   verified_at: string;
   statutory_disclaimer: string;
 }
+
+// -----------------------------
+// Tax Treaty (DTAA) & Foreign Tax Credit Optimizer (S51) & Challan Pack (S53)
+// -----------------------------
+
+export interface DTAAReliefRecord {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  buyer_country: string;
+  property_country: string;
+  treaty_name: string;
+  applicable_article: string;
+  status: 'draft' | 'trc_verified' | 'form_10f_filed' | 'relief_claimed' | string;
+  domestic_tax_rate_pct: number;
+  treaty_tax_rate_pct: number;
+  effective_withholding_rate_pct: number;
+  foreign_tax_credit_eligible: boolean;
+  ftc_reporting_form: string;
+  trc_reference_no?: string | null;
+  trc_valid_until?: string | null;
+  form_10f_acknowledged: boolean;
+  tax_sparing_clause_active: boolean;
+  challan_reference_no?: string | null;
+  challan_amount?: number | null;
+  challan_date?: string | null;
+  statutory_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface DTAAReliefUpdateRequest {
+  status?: string;
+  buyer_country?: string;
+  property_country?: string;
+  trc_reference_no?: string;
+  trc_valid_until?: string;
+  form_10f_acknowledged?: boolean;
+  challan_reference_no?: string;
+  challan_amount?: number;
+  challan_date?: string;
+  statutory_notes?: string;
+}
+
+export interface StatutoryChallanItem {
+  field_code: string;
+  field_name: string;
+  field_value: string;
+  guidance_note: string;
+}
+
+export interface StatutoryChallanPackResponse {
+  deal_room_id: string;
+  property_id: string;
+  challan_type: string;
+  statutory_form_number: string;
+  applicable_section: string;
+  remitter_jurisdiction: string;
+  beneficiary_jurisdiction: string;
+  schedule_fields: StatutoryChallanItem[];
+  ad_bank_remittance_mandate: string;
+  udin_validation_checklist: string[];
+  generated_at: string;
+  statutory_disclaimer: string;
+}
+
+// -----------------------------
+// Escrow Milestone Split & Partner Disbursals (S54)
+// -----------------------------
+
+export interface EscrowDisbursalItemResponse {
+  id: string;
+  split_record_id: string;
+  milestone_code: string;
+  milestone_name: string;
+  percentage: number;
+  amount_fc: number;
+  amount_local: number;
+  trigger_condition: string;
+  status: 'pending' | 'ready_for_release' | 'released' | 'on_hold' | string;
+  partner_transaction_ref?: string | null;
+  released_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EscrowMilestoneSplitResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  licensed_escrow_partner: string;
+  escrow_account_reference: string;
+  buyer_deposit_currency: string;
+  total_deposit_amount: number;
+  seller_proceeds_currency: string;
+  total_seller_proceeds: number;
+  tds_withholding_amount: number;
+  status: 'active' | 'disbursing' | 'completed' | 'disputed' | string;
+  notes?: string | null;
+  disbursal_items: EscrowDisbursalItemResponse[];
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface EscrowMilestoneUpdateRequest {
+  status?: string;
+  partner_transaction_ref?: string;
+  notes?: string;
+}
+
+// -----------------------------
+// Automated Digital PoA Video KYC & Notary Timestamping (S55)
+// -----------------------------
+
+export interface PoAVideoKYCResponse {
+  id: string;
+  attestation_workflow_id: string;
+  deal_room_id?: string | null;
+  user_id: string;
+  status: 'pending' | 'session_completed' | 'verified_by_notary' | 'rejected' | string;
+  session_reference: string;
+  liveliness_score: number;
+  id_face_match_confidence: number;
+  geo_hash: string;
+  video_checksum_sha256: string;
+  notary_accreditation_number?: string | null;
+  notary_timestamp?: string | null;
+  statutory_seal: string;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface PoAVideoKYCSubmitRequest {
+  geo_hash?: string;
+  video_checksum_sha256?: string;
+  notes?: string;
+}
+
+export interface PoANotaryTimestampRequest {
+  notary_accreditation_number: string;
+  notes?: string;
+}
+
+// -----------------------------
+// Post-Possession NRI Utility & Municipality Tax Desk (S56)
+// -----------------------------
+
+export interface UtilityBillItemResponse {
+  id: string;
+  account_id: string;
+  bill_period: string;
+  amount_local: number;
+  currency_local: string;
+  amount_converted?: number | null;
+  currency_converted?: string | null;
+  due_date: string;
+  status: 'unpaid' | 'scheduled' | 'paid' | 'overdue' | string;
+  payment_clearance_ref?: string | null;
+  paid_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PropertyUtilityAccountResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  owner_id: string;
+  utility_type: string;
+  provider_name: string;
+  account_consumer_number: string;
+  billing_cycle: string;
+  mandate_bank?: string | null;
+  mandate_status: string;
+  bills: UtilityBillItemResponse[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PropertyUtilityDeskResponse {
+  deal_room_id: string;
+  property_id: string;
+  accounts: PropertyUtilityAccountResponse[];
+  total_unpaid_local: number;
+  total_unpaid_converted: number;
+  currency_local: string;
+  currency_converted: string;
+  statutory_disclaimer: string;
+}
+
+export interface CreateUtilityAccountRequest {
+  utility_type: string;
+  provider_name: string;
+  account_consumer_number: string;
+  billing_cycle?: string;
+  mandate_bank?: string;
+}
+
+export interface RecordBillPaymentRequest {
+  payment_clearance_ref: string;
+  amount_paid?: number;
+  notes?: string;
+}
+
+// -----------------------------
+// S57: AI-Assisted Sourced Title Encumbrance Anomaly Detector & OCR Clause Scanner
+// -----------------------------
+
+export interface TitleAnomalyFinding {
+  entry_number: number;
+  entry_date: string;
+  document_ref: string;
+  nature_of_encumbrance: string;
+  claimant_or_lender: string;
+  amount_inr?: number | null;
+  satisfaction_status: string;
+  severity: 'low' | 'medium' | 'high' | 'critical' | string;
+  clause_snippet: string;
+}
+
+export interface TitleEncumbranceReportResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  document_reference: string;
+  ec_form_type: string;
+  search_period_years: number;
+  total_entries_scanned: number;
+  anomalies_detected_count: number;
+  risk_score: number;
+  status: string;
+  findings: TitleAnomalyFinding[];
+  scanned_at?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface TriggerTitleAnomalyScanRequest {
+  document_reference?: string;
+  ec_form_type?: string;
+  search_period_years?: number;
+  notes?: string;
+}
+
+// -----------------------------
+// S58: Cross-Border Currency Hedging & Forward Rate Lock Advisory Desk
+// -----------------------------
+
+export interface CurrencyForwardRateLockResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  user_id: string;
+  ad_bank_partner: string;
+  base_currency: string;
+  target_currency: string;
+  spot_fx_rate: number;
+  forward_fx_rate: number;
+  hedged_amount_base: number;
+  target_payout_amount: number;
+  tenor_days: number;
+  margin_bps: number;
+  expiry_date: string;
+  lock_status: 'indicative_quote' | 'rate_locked' | 'matured' | 'cancelled' | string;
+  mandate_ref: string;
+  notes?: string | null;
+  locked_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface CreateForwardRateLockRequest {
+  base_currency?: string;
+  target_currency?: string;
+  hedged_amount_base: number;
+  tenor_days?: number;
+  ad_bank_partner?: string;
+  notes?: string;
+}
+
+export interface UpdateForwardRateLockRequest {
+  lock_status: string;
+  mandate_ref?: string;
+  notes?: string;
+}
+
+// -----------------------------
+// S59: Digital Tenant Onboarding & Municipal Tenancy Registration Desk
+// -----------------------------
+
+export interface DigitalTenancyResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  landlord_user_id: string;
+  tenant_name: string;
+  tenant_national_id_or_passport: string;
+  tenant_email: string;
+  tenant_phone: string;
+  lease_start_date: string;
+  lease_end_date: string;
+  annual_rent_amount: number;
+  security_deposit_amount: number;
+  currency: string;
+  ejari_or_municipal_system: string;
+  municipal_contract_number?: string | null;
+  registration_status: 'draft_prepared' | 'signed_by_parties' | 'submitted_to_portal' | 'ejari_certificate_issued' | string;
+  deposit_custody_status: 'pending_deposit' | 'held_in_licensed_deposit_scheme' | 'released' | string;
+  certificate_ref?: string | null;
+  notes?: string | null;
+  registered_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  statutory_disclaimer: string;
+}
+
+export interface CreateTenancyRegistrationRequest {
+  tenant_name: string;
+  tenant_national_id_or_passport: string;
+  tenant_email: string;
+  tenant_phone: string;
+  lease_start_date: string;
+  lease_end_date: string;
+  annual_rent_amount: number;
+  security_deposit_amount: number;
+  currency?: string;
+  ejari_or_municipal_system?: string;
+  notes?: string;
+}
+
+export interface UpdateTenancyStatusRequest {
+  registration_status?: string;
+  deposit_custody_status?: string;
+  municipal_contract_number?: string;
+  certificate_ref?: string;
+  notes?: string;
+}
+
+// -----------------------------
+// S60: Cross-Border Mortgage Pre-Approval Desk
+// -----------------------------
+
+export interface CalculateMortgageEligibilityRequest {
+  jurisdiction?: string;
+  employment_type?: string;
+  annual_income_usd: number;
+  existing_emi_usd: number;
+  property_value_usd: number;
+  requested_loan_amount_usd: number;
+  eligible_tenor_months?: number;
+}
+
+export interface UpdateMortgageStatusRequest {
+  pre_approval_status: string;
+  partner_bank_name?: string;
+  notes?: string;
+}
+
+export interface MortgagePreApprovalResponse {
+  id: string;
+  deal_room_id: string;
+  buyer_id: string;
+  jurisdiction: string;
+  employment_type: string;
+  annual_income_usd: number;
+  existing_emi_usd: number;
+  property_value_usd: number;
+  requested_loan_amount_usd: number;
+  max_eligible_loan_amount_usd: number;
+  indicative_ltv_pct: number;
+  foir_pct: number;
+  indicative_interest_rate_pct: number;
+  eligible_tenor_months: number;
+  pre_approval_status: 'draft' | 'indicative_eligible' | 'submitted_to_bank' | 'in_review' | 'pre_approved' | 'declined' | string;
+  partner_bank_name: string;
+  dossier_reference: string;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S61: Handover Snagging Desk
+// -----------------------------
+
+export interface SnagItem {
+  id: string;
+  category: 'civil' | 'electrical' | 'plumbing' | 'finishing' | 'mep' | 'hvac' | string;
+  title: string;
+  description?: string;
+  location: string;
+  severity: 'critical' | 'major' | 'minor' | string;
+  status: 'open' | 'contractor_fixing' | 'verified_resolved' | string;
+  photo_evidence_url?: string;
+  contractor_response?: string;
+}
+
+export interface LogSnagsRequest {
+  inspector_role?: string;
+  inspection_date?: string;
+  rectification_deadline?: string;
+  snags: SnagItem[];
+}
+
+export interface UpdateSnaggingStatusRequest {
+  status: string;
+  contractor_signoff?: boolean;
+  buyer_signoff?: boolean;
+}
+
+export interface HandoverSnaggingResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  inspector_role: string;
+  snags_total_count: number;
+  snags_resolved_count: number;
+  critical_snags_count: number;
+  major_snags_count: number;
+  minor_snags_count: number;
+  snags_data: SnagItem[];
+  inspection_date?: string | null;
+  rectification_deadline?: string | null;
+  rera_defect_liability_active: boolean;
+  status: 'pending_inspection' | 'snags_logged' | 'developer_notified' | 'rectification_in_progress' | 're_inspected_passed' | 'signoff_completed' | string;
+  contractor_signoff: boolean;
+  buyer_signoff: boolean;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S62: Municipal Property Tax & Form 15CA/CB Filing Desk
+// -----------------------------
+
+export interface CreateOrUpdateMunicipalTaxRequest {
+  tax_authority?: string;
+  assessment_year?: string;
+  annual_tax_due: number;
+  currency?: string;
+  challan_reference_no?: string;
+  ca_form_15cb_required?: boolean;
+}
+
+export interface UpdateMunicipalTaxStatusRequest {
+  payment_status?: string;
+  challan_reference_no?: string;
+  ca_form_15cb_status?: string;
+  ca_membership_no?: string;
+  dossier_url?: string;
+}
+
+export interface MunicipalTaxResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  tax_authority: string;
+  assessment_year: string;
+  annual_tax_due: number;
+  currency: string;
+  challan_reference_no: string;
+  payment_status: 'pending' | 'assessed' | 'challan_generated' | 'paid_verified' | 'exempted' | string;
+  ca_form_15cb_required: boolean;
+  ca_form_15cb_status: 'not_started' | 'documents_uploaded' | 'ca_drafted' | 'ca_certified' | 'not_applicable' | string;
+  ca_membership_no: string;
+  dossier_url: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S63: Property & Title Insurance Protection Desk
+// -----------------------------
+
+export interface CalculateInsurancePremiumRequest {
+  policy_type?: string;
+  coverage_amount_usd: number;
+  deductible_amount_usd?: number;
+  title_defect_indemnity_active?: boolean;
+  natural_hazard_coverage?: boolean;
+  landlord_liability_active?: boolean;
+}
+
+export interface UpdateInsurancePolicyRequest {
+  status: string;
+  underwriter_name?: string;
+  policy_number?: string;
+  binder_document_url?: string;
+  effective_date?: string;
+  expiry_date?: string;
+  notes?: string;
+}
+
+export interface PropertyInsurancePolicyResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  policy_type: 'title_indemnity' | 'fire_hazard' | 'landlord_liability' | 'comprehensive_package' | string;
+  underwriter_name: string;
+  policy_number: string;
+  coverage_amount_usd: number;
+  deductible_amount_usd: number;
+  annual_premium_usd: number;
+  title_defect_indemnity_active: boolean;
+  natural_hazard_coverage: boolean;
+  landlord_liability_active: boolean;
+  status: 'quote_requested' | 'underwriter_review' | 'binder_issued' | 'policy_active' | 'lapsed' | string;
+  binder_document_url: string;
+  effective_date?: string | null;
+  expiry_date?: string | null;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S64: Golden Visa & Real Estate Residency Qualification Desk
+// -----------------------------
+
+export interface CalculateGoldenVisaEligibilityRequest {
+  jurisdiction?: string;
+  property_equity_value_usd: number;
+  mortgage_encumbrance_usd?: number;
+  family_dependents_included?: number;
+  fema_compliance_status?: string;
+}
+
+export interface UpdateGoldenVisaStatusRequest {
+  qualification_status: string;
+  authority_reference_number?: string;
+  fema_compliance_status?: string;
+  notes?: string;
+}
+
+export interface GoldenVisaQualificationResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  buyer_id: string;
+  jurisdiction: string;
+  qualifying_threshold_usd: number;
+  property_equity_value_usd: number;
+  mortgage_encumbrance_usd: number;
+  unencumbered_equity_ratio: number;
+  fema_compliance_status: 'compliant' | 'non_applicable' | 'review_needed' | string;
+  qualification_status: 'eligible' | 'documentation_pending' | 'submitted_to_authority' | 'visa_granted' | 'ineligible' | string;
+  family_dependents_included: number;
+  authority_reference_number: string;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// S65: Multi-Currency HOA Maintenance Desk
+// -----------------------------
+
+export interface RecalculateHOAChargesRequest {
+  community_name?: string;
+  management_company?: string;
+  regulatory_authority?: string;
+  annual_service_charge_sqft: number;
+  total_area_sqft: number;
+  currency?: string;
+  payment_frequency?: string;
+  escrow_autopay_authorized?: boolean;
+}
+
+export interface UpdateHOAClearanceStatusRequest {
+  clearance_status: string;
+  last_cleared_invoice_date?: string;
+  next_due_date?: string;
+  escrow_autopay_authorized?: boolean;
+  notes?: string;
+}
+
+export interface CommunityHOAMaintenanceResponse {
+  id: string;
+  deal_room_id: string;
+  property_id: string;
+  community_name: string;
+  management_company: string;
+  regulatory_authority: string;
+  annual_service_charge_sqft: number;
+  total_area_sqft: number;
+  currency: string;
+  general_fund_amount: number;
+  sinking_reserve_fund_amount: number;
+  total_annual_charge: number;
+  payment_frequency: 'quarterly' | 'semi_annual' | 'annual' | string;
+  last_cleared_invoice_date?: string | null;
+  next_due_date?: string | null;
+  clearance_status: 'no_dues_cleared' | 'payment_pending' | 'overdue' | 'disputed' | string;
+  escrow_autopay_authorized: boolean;
+  notes: string;
+  disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// Cross-Border Power of Attorney (PoA) Desk (S66)
+// -----------------------------
+export interface CrossBorderPoAUpdate {
+  attorney_name?: string;
+  attorney_id_ref?: string;
+  poa_scope?: string;
+  draft_document_url?: string;
+  notary_status?: string;
+  apostille_ref?: string;
+  mofa_attestation_status?: string;
+  mofa_attestation_number?: string;
+  consular_stamp_verified?: boolean;
+  status?: string;
+  expiry_date?: string;
+  notes?: string;
+}
+
+export interface CrossBorderPoAResponse {
+  id: string;
+  deal_room_id: string;
+  principal_user_id?: string | null;
+  attorney_name: string;
+  attorney_id_ref: string;
+  poa_scope: string;
+  origin_country: string;
+  target_jurisdiction: string;
+  draft_document_url?: string | null;
+  notary_status: string;
+  apostille_ref?: string | null;
+  mofa_attestation_status: string;
+  mofa_attestation_number?: string | null;
+  consular_stamp_verified: boolean;
+  status: string;
+  expiry_date?: string | null;
+  notes?: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// Expat Off-Plan Milestone Construction Tracker & Oqood Desk (S67)
+// -----------------------------
+export interface OffPlanConstructionMilestoneUpdate {
+  construction_stage?: string;
+  completion_percentage?: number;
+  inspection_authority?: string;
+  last_inspection_date?: string;
+  developer_disbursement_authorized?: boolean;
+  disbursement_amount_usd?: number;
+  liquidated_damages_risk_flag?: boolean;
+  status?: string;
+  notes?: string;
+}
+
+export interface OffPlanConstructionMilestoneResponse {
+  id: string;
+  deal_room_id: string;
+  project_name: string;
+  developer_name: string;
+  rera_project_number: string;
+  escrow_account_number: string;
+  escrow_bank_name: string;
+  oqood_registration_number: string;
+  construction_stage: string;
+  completion_percentage: number;
+  inspection_authority: string;
+  last_inspection_date?: string | null;
+  developer_disbursement_authorized: boolean;
+  disbursement_amount_usd: number;
+  liquidated_damages_risk_flag: boolean;
+  status: string;
+  notes?: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+// -----------------------------
+export interface SellerRepatriationCalculationRequest {
+  gross_sale_proceeds_usd: number;
+  original_purchase_cost_usd: number;
+  holding_period_months?: number;
+  cost_inflation_index_ratio?: number;
+  dtaa_treaty_applicable?: boolean;
+}
+
+export interface SellerRepatriationClearanceUpdate {
+  form_15ca_acknowledgment_number?: string;
+  form_15cb_udin_number?: string;
+  chartered_accountant_name?: string;
+  destination_bank_country?: string;
+  clearance_status?: string;
+  notes?: string;
+}
+
+export interface SellerRepatriationClearanceResponse {
+  id: string;
+  deal_room_id: string;
+  seller_user_id?: string | null;
+  gross_sale_proceeds_usd: number;
+  original_purchase_cost_usd: number;
+  indexed_cost_of_acquisition_usd: number;
+  capital_gains_usd: number;
+  withholding_tax_tds_usd: number;
+  dtaa_tax_rate_percent: number;
+  form_15ca_acknowledgment_number?: string | null;
+  form_15cb_udin_number?: string | null;
+  chartered_accountant_name?: string | null;
+  net_repatriable_amount_usd: number;
+  destination_bank_country: string;
+  clearance_status: string;
+  notes?: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// Real-Time Machine Learning AVM & Isolation Forest Anomaly Detection
+// -----------------------------
+
+export interface AVMValuationRequest {
+  area_sqft: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  property_age?: number;
+  dist_to_metro_km?: number;
+  floor_level?: number;
+  corridor: 'dubai_downtown' | 'dubai_marina' | 'mumbai_bkc' | 'bengaluru_whitefield';
+  asking_price_usd?: number | null;
+}
+
+export interface AVMValuationResponse {
+  median_valuation_usd: number;
+  lower_bound_usd: number;
+  upper_bound_usd: number;
+  confidence_interval_pct: number;
+  price_per_sqft_usd: number;
+  is_anomaly: boolean;
+  anomaly_score: number;
+  registry_price_deviation_pct?: number | null;
+  anomaly_status: 'normal' | 'under_invoiced_risk' | 'over_priced_risk';
+  model_version: string;
+  statutory_disclaimer: string;
+}
+
+export interface AVMAnomalyDetectionRequest {
+  area_sqft: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  property_age?: number;
+  dist_to_metro_km?: number;
+  floor_level?: number;
+  corridor: 'dubai_downtown' | 'dubai_marina' | 'mumbai_bkc' | 'bengaluru_whitefield';
+  asking_price_usd: number;
+}
+
+export interface AVMAnomalyDetectionResponse {
+  is_anomaly: boolean;
+  anomaly_score: number;
+  registry_price_deviation_pct: number;
+  anomaly_status: 'normal' | 'under_invoiced_risk' | 'over_priced_risk';
+  median_benchmark_usd: number;
+  statutory_disclaimer: string;
+}
+
+
+
 
 
 
