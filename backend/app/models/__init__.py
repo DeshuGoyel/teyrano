@@ -261,6 +261,12 @@ __all__ = [
     "GoldenVisaQualificationRecord",
     # Multi-Currency HOA Maintenance & Community Sinking Fund Auto-Pay Desk (S65)
     "CommunityHOAMaintenanceRecord",
+    # Cross-Border Power of Attorney (PoA) & Embassy Attestation Desk (S66)
+    "CrossBorderPoARecord",
+    # Expat Off-Plan Milestone Construction Tracker & Oqood / Escrow Inspection Desk (S67)
+    "OffPlanConstructionMilestoneRecord",
+    # Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+    "SellerRepatriationClearanceRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -282,5 +288,8 @@ from app.models.municipal_tax import MunicipalTaxFilingRecord
 from app.models.property_insurance import PropertyInsurancePolicyRecord
 from app.models.golden_visa import GoldenVisaQualificationRecord
 from app.models.hoa_maintenance import CommunityHOAMaintenanceRecord
+from app.models.cross_border_poa import CrossBorderPoARecord
+from app.models.offplan_construction import OffPlanConstructionMilestoneRecord
+from app.models.seller_repatriation import SellerRepatriationClearanceRecord
 from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification

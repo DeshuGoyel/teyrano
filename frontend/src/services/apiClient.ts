@@ -125,6 +125,13 @@ import {
   CommunityHOAMaintenanceResponse,
   RecalculateHOAChargesRequest,
   UpdateHOAClearanceStatusRequest,
+  CrossBorderPoAResponse,
+  CrossBorderPoAUpdate,
+  OffPlanConstructionMilestoneResponse,
+  OffPlanConstructionMilestoneUpdate,
+  SellerRepatriationClearanceResponse,
+  SellerRepatriationCalculationRequest,
+  SellerRepatriationClearanceUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -1984,6 +1991,49 @@ class ApiClient {
 
   async updateHOAClearanceStatus(dealRoomId: string, payload: UpdateHOAClearanceStatusRequest): Promise<CommunityHOAMaintenanceResponse> {
     return await this.request<CommunityHOAMaintenanceResponse>(`/deals/rooms/${dealRoomId}/hoa-maintenance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S66: Cross-Border Power of Attorney (PoA) Desk ---
+  async getCrossBorderPoA(dealRoomId: string): Promise<CrossBorderPoAResponse> {
+    return await this.request<CrossBorderPoAResponse>(`/deals/rooms/${dealRoomId}/cross-border-poa`);
+  }
+
+  async updateCrossBorderPoAStatus(dealRoomId: string, payload: CrossBorderPoAUpdate): Promise<CrossBorderPoAResponse> {
+    return await this.request<CrossBorderPoAResponse>(`/deals/rooms/${dealRoomId}/cross-border-poa/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S67: Expat Off-Plan Milestone Construction Tracker & Oqood Desk ---
+  async getOffPlanConstruction(dealRoomId: string): Promise<OffPlanConstructionMilestoneResponse> {
+    return await this.request<OffPlanConstructionMilestoneResponse>(`/deals/rooms/${dealRoomId}/offplan-construction`);
+  }
+
+  async updateOffPlanConstructionStatus(dealRoomId: string, payload: OffPlanConstructionMilestoneUpdate): Promise<OffPlanConstructionMilestoneResponse> {
+    return await this.request<OffPlanConstructionMilestoneResponse>(`/deals/rooms/${dealRoomId}/offplan-construction/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Slice S68: Cross-Border Seller Capital Gains & Repatriation Clearance Desk ---
+  async getSellerRepatriation(dealRoomId: string): Promise<SellerRepatriationClearanceResponse> {
+    return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation`);
+  }
+
+  async calculateSellerRepatriation(dealRoomId: string, payload: SellerRepatriationCalculationRequest): Promise<SellerRepatriationClearanceResponse> {
+    return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation/calculate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateSellerRepatriationClearance(dealRoomId: string, payload: SellerRepatriationClearanceUpdate): Promise<SellerRepatriationClearanceResponse> {
+    return await this.request<SellerRepatriationClearanceResponse>(`/deals/rooms/${dealRoomId}/seller-repatriation/clearance`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

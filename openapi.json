@@ -15498,6 +15498,382 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/cross-border-poa": {
+      "get": {
+        "tags": [
+          "Cross-Border Power of Attorney (PoA) Desk (S66)"
+        ],
+        "summary": "Get Cross Border Poa Endpoint",
+        "description": "Retrieve cross-border PoA record and embassy attestation status.",
+        "operationId": "get_cross_border_poa_endpoint_api_v1_deals_rooms__deal_room_id__cross_border_poa_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrossBorderPoAResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/cross-border-poa/status": {
+      "patch": {
+        "tags": [
+          "Cross-Border Power of Attorney (PoA) Desk (S66)"
+        ],
+        "summary": "Update Cross Border Poa Status Endpoint",
+        "description": "Update PoA notary, Apostille, or MOFA attestation milestones.",
+        "operationId": "update_cross_border_poa_status_endpoint_api_v1_deals_rooms__deal_room_id__cross_border_poa_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrossBorderPoAUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrossBorderPoAResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/offplan-construction": {
+      "get": {
+        "tags": [
+          "Expat Off-Plan Milestone Construction Tracker & Oqood Desk (S67)"
+        ],
+        "summary": "Get Offplan Construction Endpoint",
+        "description": "Retrieve off-plan construction progress and project escrow account details.",
+        "operationId": "get_offplan_construction_endpoint_api_v1_deals_rooms__deal_room_id__offplan_construction_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffPlanConstructionMilestoneResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/offplan-construction/status": {
+      "patch": {
+        "tags": [
+          "Expat Off-Plan Milestone Construction Tracker & Oqood Desk (S67)"
+        ],
+        "summary": "Update Offplan Construction Status Endpoint",
+        "description": "Update RERA engineering inspection audit and developer milestone disbursement authorization.",
+        "operationId": "update_offplan_construction_status_endpoint_api_v1_deals_rooms__deal_room_id__offplan_construction_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffPlanConstructionMilestoneUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffPlanConstructionMilestoneResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/seller-repatriation": {
+      "get": {
+        "tags": [
+          "Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)"
+        ],
+        "summary": "Get Seller Repatriation Endpoint",
+        "description": "Retrieve capital gains tax calculation and 15CA/CB repatriation clearance.",
+        "operationId": "get_seller_repatriation_endpoint_api_v1_deals_rooms__deal_room_id__seller_repatriation_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRepatriationClearanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/seller-repatriation/calculate": {
+      "post": {
+        "tags": [
+          "Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)"
+        ],
+        "summary": "Calculate Seller Repatriation Endpoint",
+        "description": "Recalculate indexed capital gains and DTAA treaty withholding tax.",
+        "operationId": "calculate_seller_repatriation_endpoint_api_v1_deals_rooms__deal_room_id__seller_repatriation_calculate_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerRepatriationCalculationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRepatriationClearanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/seller-repatriation/clearance": {
+      "patch": {
+        "tags": [
+          "Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)"
+        ],
+        "summary": "Update Seller Repatriation Clearance Endpoint",
+        "description": "Update Chartered Accountant Form 15CA/CB UDIN verification and bank repatriation clearance.",
+        "operationId": "update_seller_repatriation_clearance_endpoint_api_v1_deals_rooms__deal_room_id__seller_repatriation_clearance_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerRepatriationClearanceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRepatriationClearanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -23318,6 +23694,304 @@
           "account_consumer_number"
         ],
         "title": "CreateUtilityAccountRequest"
+      },
+      "CrossBorderPoAResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "principal_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal User Id"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "attorney_id_ref": {
+            "type": "string",
+            "title": "Attorney Id Ref"
+          },
+          "poa_scope": {
+            "type": "string",
+            "title": "Poa Scope"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          },
+          "target_jurisdiction": {
+            "type": "string",
+            "title": "Target Jurisdiction"
+          },
+          "draft_document_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Document Url"
+          },
+          "notary_status": {
+            "type": "string",
+            "title": "Notary Status"
+          },
+          "apostille_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apostille Ref"
+          },
+          "mofa_attestation_status": {
+            "type": "string",
+            "title": "Mofa Attestation Status"
+          },
+          "mofa_attestation_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Attestation Number"
+          },
+          "consular_stamp_verified": {
+            "type": "boolean",
+            "title": "Consular Stamp Verified"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "principal_user_id",
+          "attorney_name",
+          "attorney_id_ref",
+          "poa_scope",
+          "origin_country",
+          "target_jurisdiction",
+          "draft_document_url",
+          "notary_status",
+          "apostille_ref",
+          "mofa_attestation_status",
+          "mofa_attestation_number",
+          "consular_stamp_verified",
+          "status",
+          "expiry_date",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CrossBorderPoAResponse"
+      },
+      "CrossBorderPoAUpdate": {
+        "properties": {
+          "attorney_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attorney Name"
+          },
+          "attorney_id_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attorney Id Ref"
+          },
+          "poa_scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(property_purchase|property_sale|representation_full)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poa Scope"
+          },
+          "draft_document_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Document Url"
+          },
+          "notary_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(pending|notarized|rejected)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Status"
+          },
+          "apostille_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apostille Ref"
+          },
+          "mofa_attestation_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(pending|submitted|attested|waived_apostille)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Attestation Status"
+          },
+          "mofa_attestation_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Attestation Number"
+          },
+          "consular_stamp_verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consular Stamp Verified"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(drafting|notarized|attestation_in_progress|fully_attested|rejected)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "CrossBorderPoAUpdate"
       },
       "CurrencyForwardRateLockResponse": {
         "properties": {
@@ -32139,6 +32813,241 @@
         ],
         "title": "OAuthProviderStatus"
       },
+      "OffPlanConstructionMilestoneResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "project_name": {
+            "type": "string",
+            "title": "Project Name"
+          },
+          "developer_name": {
+            "type": "string",
+            "title": "Developer Name"
+          },
+          "rera_project_number": {
+            "type": "string",
+            "title": "Rera Project Number"
+          },
+          "escrow_account_number": {
+            "type": "string",
+            "title": "Escrow Account Number"
+          },
+          "escrow_bank_name": {
+            "type": "string",
+            "title": "Escrow Bank Name"
+          },
+          "oqood_registration_number": {
+            "type": "string",
+            "title": "Oqood Registration Number"
+          },
+          "construction_stage": {
+            "type": "string",
+            "title": "Construction Stage"
+          },
+          "completion_percentage": {
+            "type": "number",
+            "title": "Completion Percentage"
+          },
+          "inspection_authority": {
+            "type": "string",
+            "title": "Inspection Authority"
+          },
+          "last_inspection_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inspection Date"
+          },
+          "developer_disbursement_authorized": {
+            "type": "boolean",
+            "title": "Developer Disbursement Authorized"
+          },
+          "disbursement_amount_usd": {
+            "type": "number",
+            "title": "Disbursement Amount Usd"
+          },
+          "liquidated_damages_risk_flag": {
+            "type": "boolean",
+            "title": "Liquidated Damages Risk Flag"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "project_name",
+          "developer_name",
+          "rera_project_number",
+          "escrow_account_number",
+          "escrow_bank_name",
+          "oqood_registration_number",
+          "construction_stage",
+          "completion_percentage",
+          "inspection_authority",
+          "last_inspection_date",
+          "developer_disbursement_authorized",
+          "disbursement_amount_usd",
+          "liquidated_damages_risk_flag",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OffPlanConstructionMilestoneResponse"
+      },
+      "OffPlanConstructionMilestoneUpdate": {
+        "properties": {
+          "construction_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(substructure_foundation|superstructure_structure|mep_facade|internal_finishes|handover_readiness)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Construction Stage"
+          },
+          "completion_percentage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Percentage"
+          },
+          "inspection_authority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(rera_dld_audit|independent_engineer|municipal_authority)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Authority"
+          },
+          "last_inspection_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inspection Date"
+          },
+          "developer_disbursement_authorized": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Developer Disbursement Authorized"
+          },
+          "disbursement_amount_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disbursement Amount Usd"
+          },
+          "liquidated_damages_risk_flag": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidated Damages Risk Flag"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(on_schedule|delayed|inspection_pending|disbursement_approved|completed)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "OffPlanConstructionMilestoneUpdate"
+      },
       "OfferCreate": {
         "properties": {
           "listing_id": {
@@ -39854,6 +40763,259 @@
         },
         "type": "object",
         "title": "SavedListingUpdateNotes"
+      },
+      "SellerRepatriationCalculationRequest": {
+        "properties": {
+          "gross_sale_proceeds_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Gross Sale Proceeds Usd"
+          },
+          "original_purchase_cost_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Original Purchase Cost Usd"
+          },
+          "holding_period_months": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Holding Period Months",
+            "default": 24
+          },
+          "cost_inflation_index_ratio": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Cost Inflation Index Ratio",
+            "default": 1.1
+          },
+          "dtaa_treaty_applicable": {
+            "type": "boolean",
+            "title": "Dtaa Treaty Applicable",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "gross_sale_proceeds_usd",
+          "original_purchase_cost_usd"
+        ],
+        "title": "SellerRepatriationCalculationRequest"
+      },
+      "SellerRepatriationClearanceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "seller_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller User Id"
+          },
+          "gross_sale_proceeds_usd": {
+            "type": "number",
+            "title": "Gross Sale Proceeds Usd"
+          },
+          "original_purchase_cost_usd": {
+            "type": "number",
+            "title": "Original Purchase Cost Usd"
+          },
+          "indexed_cost_of_acquisition_usd": {
+            "type": "number",
+            "title": "Indexed Cost Of Acquisition Usd"
+          },
+          "capital_gains_usd": {
+            "type": "number",
+            "title": "Capital Gains Usd"
+          },
+          "withholding_tax_tds_usd": {
+            "type": "number",
+            "title": "Withholding Tax Tds Usd"
+          },
+          "dtaa_tax_rate_percent": {
+            "type": "number",
+            "title": "Dtaa Tax Rate Percent"
+          },
+          "form_15ca_acknowledgment_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Ca Acknowledgment Number"
+          },
+          "form_15cb_udin_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Udin Number"
+          },
+          "chartered_accountant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chartered Accountant Name"
+          },
+          "net_repatriable_amount_usd": {
+            "type": "number",
+            "title": "Net Repatriable Amount Usd"
+          },
+          "destination_bank_country": {
+            "type": "string",
+            "title": "Destination Bank Country"
+          },
+          "clearance_status": {
+            "type": "string",
+            "title": "Clearance Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "seller_user_id",
+          "gross_sale_proceeds_usd",
+          "original_purchase_cost_usd",
+          "indexed_cost_of_acquisition_usd",
+          "capital_gains_usd",
+          "withholding_tax_tds_usd",
+          "dtaa_tax_rate_percent",
+          "form_15ca_acknowledgment_number",
+          "form_15cb_udin_number",
+          "chartered_accountant_name",
+          "net_repatriable_amount_usd",
+          "destination_bank_country",
+          "clearance_status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SellerRepatriationClearanceResponse"
+      },
+      "SellerRepatriationClearanceUpdate": {
+        "properties": {
+          "form_15ca_acknowledgment_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Ca Acknowledgment Number"
+          },
+          "form_15cb_udin_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form 15Cb Udin Number"
+          },
+          "chartered_accountant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chartered Accountant Name"
+          },
+          "destination_bank_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Bank Country"
+          },
+          "clearance_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(assessment_pending|udin_verified|bank_repatriation_cleared|repatriated)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clearance Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "SellerRepatriationClearanceUpdate"
       },
       "SessionInfo": {
         "properties": {

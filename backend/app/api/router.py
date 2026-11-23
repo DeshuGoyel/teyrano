@@ -57,6 +57,9 @@ from app.api.v1 import (
     property_insurance,
     golden_visa,
     hoa_maintenance,
+    cross_border_poa,
+    offplan_construction,
+    seller_repatriation,
 )
 
 api_router = APIRouter()
@@ -156,6 +159,12 @@ api_router.include_router(property_insurance.router)
 api_router.include_router(golden_visa.router)
 # Multi-Currency HOA Maintenance & Community Sinking Fund Desk (S65)
 api_router.include_router(hoa_maintenance.router)
+# Cross-Border Power of Attorney (PoA) & Embassy Attestation Desk (S66)
+api_router.include_router(cross_border_poa.router)
+# Expat Off-Plan Milestone Construction Tracker & Oqood / Escrow Inspection Desk (S67)
+api_router.include_router(offplan_construction.router)
+# Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+api_router.include_router(seller_repatriation.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

@@ -1987,6 +1987,127 @@ export interface CommunityHOAMaintenanceResponse {
   updated_at: string;
 }
 
+// -----------------------------
+// Cross-Border Power of Attorney (PoA) Desk (S66)
+// -----------------------------
+export interface CrossBorderPoAUpdate {
+  attorney_name?: string;
+  attorney_id_ref?: string;
+  poa_scope?: string;
+  draft_document_url?: string;
+  notary_status?: string;
+  apostille_ref?: string;
+  mofa_attestation_status?: string;
+  mofa_attestation_number?: string;
+  consular_stamp_verified?: boolean;
+  status?: string;
+  expiry_date?: string;
+  notes?: string;
+}
+
+export interface CrossBorderPoAResponse {
+  id: string;
+  deal_room_id: string;
+  principal_user_id?: string | null;
+  attorney_name: string;
+  attorney_id_ref: string;
+  poa_scope: string;
+  origin_country: string;
+  target_jurisdiction: string;
+  draft_document_url?: string | null;
+  notary_status: string;
+  apostille_ref?: string | null;
+  mofa_attestation_status: string;
+  mofa_attestation_number?: string | null;
+  consular_stamp_verified: boolean;
+  status: string;
+  expiry_date?: string | null;
+  notes?: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// Expat Off-Plan Milestone Construction Tracker & Oqood Desk (S67)
+// -----------------------------
+export interface OffPlanConstructionMilestoneUpdate {
+  construction_stage?: string;
+  completion_percentage?: number;
+  inspection_authority?: string;
+  last_inspection_date?: string;
+  developer_disbursement_authorized?: boolean;
+  disbursement_amount_usd?: number;
+  liquidated_damages_risk_flag?: boolean;
+  status?: string;
+  notes?: string;
+}
+
+export interface OffPlanConstructionMilestoneResponse {
+  id: string;
+  deal_room_id: string;
+  project_name: string;
+  developer_name: string;
+  rera_project_number: string;
+  escrow_account_number: string;
+  escrow_bank_name: string;
+  oqood_registration_number: string;
+  construction_stage: string;
+  completion_percentage: number;
+  inspection_authority: string;
+  last_inspection_date?: string | null;
+  developer_disbursement_authorized: boolean;
+  disbursement_amount_usd: number;
+  liquidated_damages_risk_flag: boolean;
+  status: string;
+  notes?: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// -----------------------------
+// Cross-Border Seller Capital Gains & Repatriation Clearance Desk (S68)
+// -----------------------------
+export interface SellerRepatriationCalculationRequest {
+  gross_sale_proceeds_usd: number;
+  original_purchase_cost_usd: number;
+  holding_period_months?: number;
+  cost_inflation_index_ratio?: number;
+  dtaa_treaty_applicable?: boolean;
+}
+
+export interface SellerRepatriationClearanceUpdate {
+  form_15ca_acknowledgment_number?: string;
+  form_15cb_udin_number?: string;
+  chartered_accountant_name?: string;
+  destination_bank_country?: string;
+  clearance_status?: string;
+  notes?: string;
+}
+
+export interface SellerRepatriationClearanceResponse {
+  id: string;
+  deal_room_id: string;
+  seller_user_id?: string | null;
+  gross_sale_proceeds_usd: number;
+  original_purchase_cost_usd: number;
+  indexed_cost_of_acquisition_usd: number;
+  capital_gains_usd: number;
+  withholding_tax_tds_usd: number;
+  dtaa_tax_rate_percent: number;
+  form_15ca_acknowledgment_number?: string | null;
+  form_15cb_udin_number?: string | null;
+  chartered_accountant_name?: string | null;
+  net_repatriable_amount_usd: number;
+  destination_bank_country: string;
+  clearance_status: string;
+  notes?: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
 
 
 
