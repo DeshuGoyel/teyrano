@@ -8064,7 +8064,7 @@ export const DealRoomView: React.FC = () => {
       {activeTab === 'tourism' && (
         <div className="space-y-4">
           <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex items-start space-x-2">
-            <Info className="w-4 h-4 text-[#0E7A55] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#5C615D] shrink-0 mt-0.5" />
             <p className="text-xs text-[#5C615D]">
               {tourismPermit?.disclaimer ||
                 'Checklist only — Teyrano is not a permit issuer. Confirm holiday-home and tourism-permit requirements, fees and tax with the market\u2019s tourism authority.'}
@@ -8114,7 +8114,7 @@ export const DealRoomView: React.FC = () => {
                   <select
                     value={tourismForm.compliance_status ?? tourismPermit.compliance_status}
                     onChange={(e) => setTourismForm({ ...tourismForm, compliance_status: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   >
                     {['not_started', 'applied', 'active', 'expired', 'revoked'].map((s) => (
                       <option key={s} value={s}>
@@ -8129,7 +8129,7 @@ export const DealRoomView: React.FC = () => {
                     type="text"
                     value={tourismForm.permit_number ?? tourismPermit.permit_number ?? ''}
                     onChange={(e) => setTourismForm({ ...tourismForm, permit_number: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8138,7 +8138,7 @@ export const DealRoomView: React.FC = () => {
                     type="text"
                     value={tourismForm.operator_name ?? tourismPermit.operator_name ?? ''}
                     onChange={(e) => setTourismForm({ ...tourismForm, operator_name: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8147,7 +8147,7 @@ export const DealRoomView: React.FC = () => {
                     type="date"
                     value={tourismForm.expiry_date ?? tourismPermit.expiry_date ?? ''}
                     onChange={(e) => setTourismForm({ ...tourismForm, expiry_date: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
               </div>
@@ -8160,7 +8160,7 @@ export const DealRoomView: React.FC = () => {
                     inputMode="decimal"
                     value={tourismForm.tourism_fee_amount ?? String(tourismPermit.tourism_fee_amount ?? '')}
                     onChange={(e) => setTourismForm({ ...tourismForm, tourism_fee_amount: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8170,7 +8170,7 @@ export const DealRoomView: React.FC = () => {
                     placeholder="e.g. Goa DTW fee schedule, retrieved 2026-11-23"
                     value={tourismForm.fee_source_citation ?? tourismPermit.fee_source_citation ?? ''}
                     onChange={(e) => setTourismForm({ ...tourismForm, fee_source_citation: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
               </div>
@@ -8199,7 +8199,7 @@ export const DealRoomView: React.FC = () => {
       {activeTab === 'refinancing' && (
         <div className="space-y-4">
           <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex items-start space-x-2">
-            <Info className="w-4 h-4 text-[#0E7A55] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#5C615D] shrink-0 mt-0.5" />
             <p className="text-xs text-[#5C615D]">
               {refiRecord?.disclaimer ||
                 'Estimate — verify before paying. Equity-release figures are arithmetic from the amounts you enter, not a lender offer.'}
@@ -8217,7 +8217,7 @@ export const DealRoomView: React.FC = () => {
             </div>
           )}
           {refiMessage && (
-            <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-2xl p-4 text-sm text-[#0E7A55]" role="status">
+            <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-2xl p-4 text-sm text-[#0A5237]" role="status">
               {refiMessage}
             </div>
           )}
@@ -8251,7 +8251,7 @@ export const DealRoomView: React.FC = () => {
               </div>
 
               {refiRecord.eligible_equity_release != null && (
-                <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-xl p-3 text-sm text-[#1D1F1E]">
+                <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-xl p-3 text-sm text-[#14201B]">
                   <span className="font-semibold">Estimated eligible equity release: </span>
                   {refiRecord.currency} {refiRecord.eligible_equity_release}{' '}
                   <span className="text-xs text-[#5C615D]">(Estimate — verify before paying)</span>
@@ -8266,7 +8266,7 @@ export const DealRoomView: React.FC = () => {
                     inputMode="decimal"
                     value={refiForm.existing_loan_balance ?? String(refiRecord.existing_loan_balance ?? '')}
                     onChange={(e) => setRefiForm({ ...refiForm, existing_loan_balance: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8278,7 +8278,7 @@ export const DealRoomView: React.FC = () => {
                     onChange={(e) =>
                       setRefiForm({ ...refiForm, current_property_valuation: e.target.value })
                     }
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8288,7 +8288,7 @@ export const DealRoomView: React.FC = () => {
                     inputMode="decimal"
                     value={refiForm.maximum_ltv_pct ?? String(refiRecord.maximum_ltv_pct ?? '')}
                     onChange={(e) => setRefiForm({ ...refiForm, maximum_ltv_pct: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8298,7 +8298,7 @@ export const DealRoomView: React.FC = () => {
                     placeholder="e.g. Lender product sheet, retrieved 2026-11-23"
                     value={refiForm.ltv_source_citation ?? refiRecord.ltv_source_citation ?? ''}
                     onChange={(e) => setRefiForm({ ...refiForm, ltv_source_citation: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
@@ -8306,7 +8306,7 @@ export const DealRoomView: React.FC = () => {
                   <select
                     value={refiForm.refinance_status ?? refiRecord.refinance_status}
                     onChange={(e) => setRefiForm({ ...refiForm, refinance_status: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   >
                     {['not_started', 'exploring', 'offer_received', 'in_progress', 'completed', 'abandoned'].map((s) => (
                       <option key={s} value={s}>
@@ -8321,7 +8321,7 @@ export const DealRoomView: React.FC = () => {
                     type="text"
                     value={refiForm.refinance_offer_bank ?? refiRecord.refinance_offer_bank ?? ''}
                     onChange={(e) => setRefiForm({ ...refiForm, refinance_offer_bank: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55] focus:outline-none"
+                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
                   />
                 </label>
               </div>
