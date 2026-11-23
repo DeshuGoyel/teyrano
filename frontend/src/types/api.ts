@@ -2336,3 +2336,105 @@ export interface UpdateMortgageRefinancingRequest {
   refinance_status?: string;
   notes?: string;
 }
+
+// S71: Secondary Market Property Resale NOC & Clearance Desk
+export interface ResaleNocResponse {
+  id: string;
+  deal_room_id: string;
+  seller_user_id: string | null;
+  developer_name: string;
+  developer_project_name: string;
+  title_deed_number: string;
+  noc_application_number: string | null;
+  outstanding_service_charges_usd: number;
+  service_charge_cleared: boolean;
+  noc_fee_usd: number;
+  noc_issue_date: string | null;
+  noc_expiry_date: string | null;
+  transfer_trustee_office: string | null;
+  transfer_appointment_date: string | null;
+  status: 'application_submitted' | 'charges_pending' | 'noc_issued' | 'expired' | 'transferred';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResaleNocUpdate {
+  noc_application_number?: string | null;
+  outstanding_service_charges_usd?: number;
+  service_charge_cleared?: boolean;
+  noc_fee_usd?: number;
+  noc_issue_date?: string | null;
+  noc_expiry_date?: string | null;
+  transfer_trustee_office?: string | null;
+  transfer_appointment_date?: string | null;
+  status?: 'application_submitted' | 'charges_pending' | 'noc_issued' | 'expired' | 'transferred';
+  notes?: string | null;
+}
+
+// S75: Overseas Power of Attorney Revocation & Registry Cancellation Desk
+export interface PoaRevocationResponse {
+  id: string;
+  deal_room_id: string;
+  principal_user_id: string | null;
+  attorney_name: string;
+  original_poa_registration_number: string;
+  revocation_reason: string;
+  jurisdiction: string;
+  notary_revocation_ref: string | null;
+  embassy_attestation_ref: string | null;
+  mofa_cancellation_number: string | null;
+  registry_notice_served: boolean;
+  status: 'drafting' | 'notarized' | 'registry_notified' | 'fully_cancelled';
+  effective_date: string | null;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PoaRevocationUpdate {
+  notary_revocation_ref?: string | null;
+  embassy_attestation_ref?: string | null;
+  mofa_cancellation_number?: string | null;
+  registry_notice_served?: boolean;
+  status?: 'drafting' | 'notarized' | 'registry_notified' | 'fully_cancelled';
+  effective_date?: string | null;
+  notes?: string | null;
+}
+
+// S76: Cross-Border Joint Ownership Partition & Separation Desk
+export interface OwnershipPartitionResponse {
+  id: string;
+  deal_room_id: string;
+  initiator_user_id: string | null;
+  property_title_ref: string;
+  ownership_structure: string;
+  co_owners_count: number;
+  share_distribution_json: string;
+  partition_type: string;
+  agreed_buyout_valuation_usd: number;
+  buyout_escrow_deposit_usd: number;
+  exit_party_name: string;
+  settlement_agreement_ref: string | null;
+  status: 'deliberation' | 'settlement_drafted' | 'buyout_funded' | 'partition_registered';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OwnershipPartitionUpdate {
+  ownership_structure?: string;
+  co_owners_count?: number;
+  share_distribution_json?: string;
+  partition_type?: string;
+  agreed_buyout_valuation_usd?: number;
+  buyout_escrow_deposit_usd?: number;
+  exit_party_name?: string;
+  settlement_agreement_ref?: string | null;
+  status?: 'deliberation' | 'settlement_drafted' | 'buyout_funded' | 'partition_registered';
+  notes?: string | null;
+}
+

@@ -72,6 +72,9 @@ import {
   SuccessionWillResponse,
   TenancyLeaseResponse,
   TaxResidencyResponse,
+  ResaleNocResponse,
+  PoaRevocationResponse,
+  OwnershipPartitionResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -537,6 +540,24 @@ export const DealRoomView: React.FC = () => {
   const [taxResidencyLoading, setTaxResidencyLoading] = useState(false);
   const [taxResidencyError, setTaxResidencyError] = useState<string | null>(null);
   const [updatingTaxResidency, setUpdatingTaxResidency] = useState(false);
+
+  // Secondary Market Developer Resale NOC & Clearance Desk (S71)
+  const [resaleNoc, setResaleNoc] = useState<ResaleNocResponse | null>(null);
+  const [resaleNocLoading, setResaleNocLoading] = useState(false);
+  const [resaleNocError, setResaleNocError] = useState<string | null>(null);
+  const [updatingResaleNoc, setUpdatingResaleNoc] = useState(false);
+
+  // Overseas Power of Attorney Revocation & Registry Cancellation Desk (S75)
+  const [poaRevocation, setPoaRevocation] = useState<PoaRevocationResponse | null>(null);
+  const [poaRevocationLoading, setPoaRevocationLoading] = useState(false);
+  const [poaRevocationError, setPoaRevocationError] = useState<string | null>(null);
+  const [updatingPoaRevocation, setUpdatingPoaRevocation] = useState(false);
+
+  // Cross-Border Joint Ownership Partition & Separation Desk (S76)
+  const [ownershipPartition, setOwnershipPartition] = useState<OwnershipPartitionResponse | null>(null);
+  const [ownershipPartitionLoading, setOwnershipPartitionLoading] = useState(false);
+  const [ownershipPartitionError, setOwnershipPartitionError] = useState<string | null>(null);
+  const [updatingOwnershipPartition, setUpdatingOwnershipPartition] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -1901,6 +1922,113 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Secondary Market Developer Resale NOC & Clearance Desk (S71)
+  const loadResaleNoc = useCallback(async (roomId: string) => {
+    setResaleNocLoading(true);
+    setResaleNocError(null);
+    try {
+      const res = await api.getResaleNoc(roomId);
+      setResaleNoc(res);
+    } catch (err) {
+      setResaleNocError(errorMessage(err, 'Could not load resale NOC record.'));
+    } finally {
+      setResaleNocLoading(false);
+    }
+  }, []);
+
+  const handleClearServiceCharges = async () => {
+    if (!selectedId || updatingResaleNoc) return;
+    setUpdatingResaleNoc(true);
+    setResaleNocError(null);
+    try {
+      const updated = await api.updateResaleNocStatus(selectedId, {
+        noc_application_number: 'NOC-EMAAR-2026-9988',
+        service_charge_cleared: true,
+        outstanding_service_charges_usd: 0.0,
+        transfer_trustee_office: 'Dubai Land Department Trustee Al Barsha',
+        transfer_appointment_date: '2026-12-02',
+        status: 'noc_issued',
+        notes: 'Emaar NOC issued with zero pending service charges.',
+      });
+      setResaleNoc(updated);
+    } catch (err) {
+      setResaleNocError(errorMessage(err, 'Failed to clear developer service charges.'));
+    } finally {
+      setUpdatingResaleNoc(false);
+    }
+  };
+
+  // Overseas Power of Attorney Revocation Desk (S75)
+  const loadPoaRevocation = useCallback(async (roomId: string) => {
+    setPoaRevocationLoading(true);
+    setPoaRevocationError(null);
+    try {
+      const res = await api.getPoaRevocation(roomId);
+      setPoaRevocation(res);
+    } catch (err) {
+      setPoaRevocationError(errorMessage(err, 'Could not load PoA revocation record.'));
+    } finally {
+      setPoaRevocationLoading(false);
+    }
+  }, []);
+
+  const handleCancelPoaRegistry = async () => {
+    if (!selectedId || updatingPoaRevocation) return;
+    setUpdatingPoaRevocation(true);
+    setPoaRevocationError(null);
+    try {
+      const updated = await api.updatePoaRevocationStatus(selectedId, {
+        notary_revocation_ref: 'NOT-REV-2026-99100',
+        mofa_cancellation_number: 'MOFA-CAN-DXB-55441',
+        registry_notice_served: true,
+        status: 'fully_cancelled',
+        effective_date: '2026-11-23',
+        notes: 'Deed of revocation executed and confirmed with Dubai Land Department.',
+      });
+      setPoaRevocation(updated);
+    } catch (err) {
+      setPoaRevocationError(errorMessage(err, 'Failed to cancel PoA registration.'));
+    } finally {
+      setUpdatingPoaRevocation(false);
+    }
+  };
+
+  // Cross-Border Joint Ownership Partition Desk (S76)
+  const loadOwnershipPartition = useCallback(async (roomId: string) => {
+    setOwnershipPartitionLoading(true);
+    setOwnershipPartitionError(null);
+    try {
+      const res = await api.getOwnershipPartition(roomId);
+      setOwnershipPartition(res);
+    } catch (err) {
+      setOwnershipPartitionError(errorMessage(err, 'Could not load ownership partition record.'));
+    } finally {
+      setOwnershipPartitionLoading(false);
+    }
+  }, []);
+
+  const handleFundBuyoutSettlement = async () => {
+    if (!selectedId || updatingOwnershipPartition) return;
+    setUpdatingOwnershipPartition(true);
+    setOwnershipPartitionError(null);
+    try {
+      const updated = await api.updateOwnershipPartitionStatus(selectedId, {
+        partition_type: 'partner_buyout',
+        agreed_buyout_valuation_usd: 500000.0,
+        buyout_escrow_deposit_usd: 50000.0,
+        exit_party_name: 'Sanjay Verma',
+        settlement_agreement_ref: 'SETTLE-DXB-2026-9901',
+        status: 'partition_registered',
+        notes: 'Partner buyout settlement executed and registered at Dubai Land Department.',
+      });
+      setOwnershipPartition(updated);
+    } catch (err) {
+      setOwnershipPartitionError(errorMessage(err, 'Failed to register partition settlement.'));
+    } finally {
+      setUpdatingOwnershipPartition(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -1924,6 +2052,9 @@ export const DealRoomView: React.FC = () => {
       loadSuccessionWill(selectedId);
       loadTenancyLease(selectedId);
       loadTaxResidency(selectedId);
+      loadResaleNoc(selectedId);
+      loadPoaRevocation(selectedId);
+      loadOwnershipPartition(selectedId);
     }
   }, [
     selectedId,
@@ -1948,6 +2079,9 @@ export const DealRoomView: React.FC = () => {
     loadTaxResidency,
     loadMortgageRefinancing,
     loadTourismPermit,
+    loadResaleNoc,
+    loadPoaRevocation,
+    loadOwnershipPartition,
   ]);
 
   async function handleSealPassport() {
@@ -2293,6 +2427,8 @@ export const DealRoomView: React.FC = () => {
               <span>Deal Room Audit Feed</span>
             </button>
             <button
+              type="button"
+              data-testid="tab-closing"
               onClick={() => setActiveTab('closing')}
               aria-label="Closing & Deeds"
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -3135,6 +3271,77 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{crossBorderPoA.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S75: Overseas Power of Attorney Revocation & Electronic Registry Cancellation Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S75
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Overseas Power of Attorney Revocation &amp; Registry Cancellation Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Cross-border PoA legal cancellation, diplomatic attestation revocation, and Land Registry gazette publication.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {poaRevocation ? humanize(poaRevocation.status) : 'Active / Pending Revocation'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="cancel-poa-btn"
+                  disabled={updatingPoaRevocation || poaRevocationLoading}
+                  onClick={handleCancelPoaRegistry}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Scale className={`w-3.5 h-3.5 ${updatingPoaRevocation ? 'animate-spin' : ''}`} />
+                  <span>{updatingPoaRevocation ? 'Filing Revocation…' : 'File Registry Cancellation'}</span>
+                </button>
+              </div>
+            </div>
+
+            {poaRevocationLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading PoA revocation desk…</div>}
+            {poaRevocationError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {poaRevocationError}
+              </div>
+            )}
+
+            {poaRevocation && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Original PoA Reg No</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{poaRevocation.original_poa_registration_number}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{poaRevocation.jurisdiction}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Revoked Attorney</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{poaRevocation.attorney_name}</span>
+                    <span className="text-[10px] text-[#5C615D]">{poaRevocation.revocation_reason}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">MOFA Cancellation Ref</span>
+                    <span className="font-mono font-bold text-[#0A6346] text-xs truncate block">{poaRevocation.mofa_cancellation_number || 'MOFA-CAN-DXB-55441'}</span>
+                    <span className="text-[10px] text-[#5C615D]">{poaRevocation.registry_notice_served ? 'Notice Formally Served' : 'Notice Pending'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Notary Revocation Ref</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{poaRevocation.notary_revocation_ref || 'NOT-REV-2026-8812'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">Gazette Notice Recorded</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{poaRevocation.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -4464,6 +4671,77 @@ export const DealRoomView: React.FC = () => {
               <p className="text-xs text-[#5C615D]">No closing execution envelope initialized for this deal room.</p>
             </div>
           )}
+
+          {/* S71: Secondary Market Property Resale NOC & Developer Clearance Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S71
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Secondary Market Property Resale NOC &amp; Clearance Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Master developer resale NOC verification, zero service charge clearance, and Trustee transfer appointment coordination.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {resaleNoc ? humanize(resaleNoc.status) : 'Pending Clearance'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="clear-noc-charges-btn"
+                  disabled={updatingResaleNoc || resaleNocLoading}
+                  onClick={handleClearServiceCharges}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${updatingResaleNoc ? 'animate-spin' : ''}`} />
+                  <span>{updatingResaleNoc ? 'Clearing Charges…' : 'Issue Developer NOC'}</span>
+                </button>
+              </div>
+            </div>
+
+            {resaleNocLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading Resale NOC desk…</div>}
+            {resaleNocError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {resaleNocError}
+              </div>
+            )}
+
+            {resaleNoc && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Developer &amp; Unit</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{resaleNoc.developer_name}</span>
+                    <span className="text-[10px] text-[#5C615D]">Deed: {resaleNoc.title_deed_number}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">NOC Application No</span>
+                    <span className="font-mono font-bold text-[#0A6346] text-xs truncate block">{resaleNoc.noc_application_number || 'NOC-EMAAR-2026-9988'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{resaleNoc.service_charge_cleared ? 'Zero Dues Cleared' : 'Dues Pending'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Outstanding Dues</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">${resaleNoc.outstanding_service_charges_usd.toFixed(2)}</span>
+                    <span className="text-[10px] text-[#5C615D]">Service Charge Statement</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Trustee Office</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{resaleNoc.transfer_trustee_office || 'Al Tabu Trustee Office'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{resaleNoc.transfer_appointment_date || 'Appointment Confirmed'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{resaleNoc.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -6633,6 +6911,77 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{successionWill.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S76: Cross-Border Joint Ownership Partition & Tenancy-in-Common Separation Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S76
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Joint Ownership Partition &amp; Separation Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Tenancy-in-common fractional exit settlement, partner buyout escrow, and Land Registry title re-issuance.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {ownershipPartition ? humanize(ownershipPartition.status) : 'Draft / Under Review'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="fund-buyout-btn"
+                  disabled={updatingOwnershipPartition || ownershipPartitionLoading}
+                  onClick={handleFundBuyoutSettlement}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingOwnershipPartition ? 'animate-spin' : ''}`} />
+                  <span>{updatingOwnershipPartition ? 'Executing Settlement…' : 'Execute Partner Buyout'}</span>
+                </button>
+              </div>
+            </div>
+
+            {ownershipPartitionLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading ownership partition desk…</div>}
+            {ownershipPartitionError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {ownershipPartitionError}
+              </div>
+            )}
+
+            {ownershipPartition && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Property Title Ref</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{ownershipPartition.property_title_ref}</span>
+                    <span className="text-[10px] text-[#5C615D] capitalize">{ownershipPartition.ownership_structure.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Exit Party</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{ownershipPartition.exit_party_name || 'Exiting Co-Owner'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{ownershipPartition.partition_type.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Agreed Valuation</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${ownershipPartition.agreed_buyout_valuation_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">Deposit: ${ownershipPartition.buyout_escrow_deposit_usd.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Settlement Agreement</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{ownershipPartition.settlement_agreement_ref || 'SETTLE-DXB-2026-9901'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">DLD Partition Recorded</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{ownershipPartition.statutory_disclaimer}</p>
                 </div>
               </div>
             )}

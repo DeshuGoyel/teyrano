@@ -277,6 +277,12 @@ __all__ = [
     "TenancyLeaseRecord",
     # Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk (S74)
     "TaxResidencyRecord",
+    # Developer Resale NOC & Clearance Desk (S71)
+    "ResaleNocRecord",
+    # Overseas PoA Revocation & Registry Cancellation Desk (S75)
+    "PoaRevocationRecord",
+    # Cross-Border Joint Ownership Partition Desk (S76)
+    "OwnershipPartitionRecord",
 ]
 
 from app.models.closing_signatures import ClosingDeedExecution, ClosingDeedSigner
@@ -308,3 +314,6 @@ from app.models.owner_intake import OwnerIntake
 from app.models.notifications import AppNotification
 from app.models.tourism_permit import TourismPermitRecord
 from app.models.mortgage_refinancing import MortgageRefinancingRecord
+from app.models.resale_noc import ResaleNocRecord
+from app.models.poa_revocation import PoaRevocationRecord
+from app.models.ownership_partition import OwnershipPartitionRecord

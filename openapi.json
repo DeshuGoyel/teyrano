@@ -16286,6 +16286,324 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/resale-noc": {
+      "get": {
+        "tags": [
+          "Secondary Market Property Resale NOC & Clearance Desk (S71)"
+        ],
+        "summary": "Get Resale Noc Endpoint",
+        "description": "Retrieve developer resale NOC record, service charge dues, and transfer appointment.",
+        "operationId": "get_resale_noc_endpoint_api_v1_deals_rooms__deal_room_id__resale_noc_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleNocResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/resale-noc/status": {
+      "patch": {
+        "tags": [
+          "Secondary Market Property Resale NOC & Clearance Desk (S71)"
+        ],
+        "summary": "Update Resale Noc Status Endpoint",
+        "description": "Update NOC application number, service charges clearance, or transfer trustee date.",
+        "operationId": "update_resale_noc_status_endpoint_api_v1_deals_rooms__deal_room_id__resale_noc_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResaleNocUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleNocResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/poa-revocation": {
+      "get": {
+        "tags": [
+          "Overseas Power of Attorney Revocation & Registry Cancellation Desk (S75)"
+        ],
+        "summary": "Get Poa Revocation Endpoint",
+        "description": "Retrieve overseas PoA revocation deed and land registry cancellation status.",
+        "operationId": "get_poa_revocation_endpoint_api_v1_deals_rooms__deal_room_id__poa_revocation_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoaRevocationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/poa-revocation/status": {
+      "patch": {
+        "tags": [
+          "Overseas Power of Attorney Revocation & Registry Cancellation Desk (S75)"
+        ],
+        "summary": "Update Poa Revocation Status Endpoint",
+        "description": "Update notary revocation ref, MOFA cancellation number, or registry notice status.",
+        "operationId": "update_poa_revocation_status_endpoint_api_v1_deals_rooms__deal_room_id__poa_revocation_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoaRevocationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoaRevocationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/ownership-partition": {
+      "get": {
+        "tags": [
+          "Cross-Border Joint Ownership Partition & Separation Desk (S76)"
+        ],
+        "summary": "Get Ownership Partition Endpoint",
+        "description": "Retrieve joint ownership partition structure, partner buyout valuation, and settlement status.",
+        "operationId": "get_ownership_partition_endpoint_api_v1_deals_rooms__deal_room_id__ownership_partition_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipPartitionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/ownership-partition/status": {
+      "patch": {
+        "tags": [
+          "Cross-Border Joint Ownership Partition & Separation Desk (S76)"
+        ],
+        "summary": "Update Ownership Partition Status Endpoint",
+        "description": "Update partition settlement agreement, buyout escrow funding, or registry registration.",
+        "operationId": "update_ownership_partition_status_endpoint_api_v1_deals_rooms__deal_room_id__ownership_partition_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipPartitionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipPartitionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -34312,6 +34630,257 @@
         ],
         "title": "OfferStatus"
       },
+      "OwnershipPartitionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "initiator_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiator User Id"
+          },
+          "property_title_ref": {
+            "type": "string",
+            "title": "Property Title Ref"
+          },
+          "ownership_structure": {
+            "type": "string",
+            "title": "Ownership Structure"
+          },
+          "co_owners_count": {
+            "type": "integer",
+            "title": "Co Owners Count"
+          },
+          "share_distribution_json": {
+            "type": "string",
+            "title": "Share Distribution Json"
+          },
+          "partition_type": {
+            "type": "string",
+            "title": "Partition Type"
+          },
+          "agreed_buyout_valuation_usd": {
+            "type": "number",
+            "title": "Agreed Buyout Valuation Usd"
+          },
+          "buyout_escrow_deposit_usd": {
+            "type": "number",
+            "title": "Buyout Escrow Deposit Usd"
+          },
+          "exit_party_name": {
+            "type": "string",
+            "title": "Exit Party Name"
+          },
+          "settlement_agreement_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Agreement Ref"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "deliberation",
+              "settlement_drafted",
+              "buyout_funded",
+              "partition_registered"
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "initiator_user_id",
+          "property_title_ref",
+          "ownership_structure",
+          "co_owners_count",
+          "share_distribution_json",
+          "partition_type",
+          "agreed_buyout_valuation_usd",
+          "buyout_escrow_deposit_usd",
+          "exit_party_name",
+          "settlement_agreement_ref",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OwnershipPartitionResponse"
+      },
+      "OwnershipPartitionUpdate": {
+        "properties": {
+          "ownership_structure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownership Structure"
+          },
+          "co_owners_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Co Owners Count"
+          },
+          "share_distribution_json": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Distribution Json"
+          },
+          "partition_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partition Type"
+          },
+          "agreed_buyout_valuation_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreed Buyout Valuation Usd"
+          },
+          "buyout_escrow_deposit_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyout Escrow Deposit Usd"
+          },
+          "exit_party_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Party Name"
+          },
+          "settlement_agreement_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Agreement Ref"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "deliberation",
+                  "settlement_drafted",
+                  "buyout_funded",
+                  "partition_registered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "OwnershipPartitionUpdate"
+      },
       "PassportDossierItem": {
         "properties": {
           "category": {
@@ -35391,6 +35960,242 @@
           "completed"
         ],
         "title": "PoAWorkflowStage"
+      },
+      "PoaRevocationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "principal_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal User Id"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "original_poa_registration_number": {
+            "type": "string",
+            "title": "Original Poa Registration Number"
+          },
+          "revocation_reason": {
+            "type": "string",
+            "title": "Revocation Reason"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "notary_revocation_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Revocation Ref"
+          },
+          "embassy_attestation_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embassy Attestation Ref"
+          },
+          "mofa_cancellation_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Cancellation Number"
+          },
+          "registry_notice_served": {
+            "type": "boolean",
+            "title": "Registry Notice Served"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "drafting",
+              "notarized",
+              "registry_notified",
+              "fully_cancelled"
+            ],
+            "title": "Status"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "principal_user_id",
+          "attorney_name",
+          "original_poa_registration_number",
+          "revocation_reason",
+          "jurisdiction",
+          "notary_revocation_ref",
+          "embassy_attestation_ref",
+          "mofa_cancellation_number",
+          "registry_notice_served",
+          "status",
+          "effective_date",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PoaRevocationResponse"
+      },
+      "PoaRevocationUpdate": {
+        "properties": {
+          "notary_revocation_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Revocation Ref"
+          },
+          "embassy_attestation_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embassy Attestation Ref"
+          },
+          "mofa_cancellation_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Cancellation Number"
+          },
+          "registry_notice_served": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registry Notice Served"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "drafting",
+                  "notarized",
+                  "registry_notified",
+                  "fully_cancelled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "PoaRevocationUpdate"
       },
       "PossessionHandoverResponse": {
         "properties": {
@@ -40937,6 +41742,297 @@
           "created_at"
         ],
         "title": "ReportResponse"
+      },
+      "ResaleNocResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "seller_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller User Id"
+          },
+          "developer_name": {
+            "type": "string",
+            "title": "Developer Name"
+          },
+          "developer_project_name": {
+            "type": "string",
+            "title": "Developer Project Name"
+          },
+          "title_deed_number": {
+            "type": "string",
+            "title": "Title Deed Number"
+          },
+          "noc_application_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Application Number"
+          },
+          "outstanding_service_charges_usd": {
+            "type": "number",
+            "title": "Outstanding Service Charges Usd"
+          },
+          "service_charge_cleared": {
+            "type": "boolean",
+            "title": "Service Charge Cleared"
+          },
+          "noc_fee_usd": {
+            "type": "number",
+            "title": "Noc Fee Usd"
+          },
+          "noc_issue_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Issue Date"
+          },
+          "noc_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Expiry Date"
+          },
+          "transfer_trustee_office": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Trustee Office"
+          },
+          "transfer_appointment_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Appointment Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "application_submitted",
+              "charges_pending",
+              "noc_issued",
+              "expired",
+              "transferred"
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "seller_user_id",
+          "developer_name",
+          "developer_project_name",
+          "title_deed_number",
+          "noc_application_number",
+          "outstanding_service_charges_usd",
+          "service_charge_cleared",
+          "noc_fee_usd",
+          "noc_issue_date",
+          "noc_expiry_date",
+          "transfer_trustee_office",
+          "transfer_appointment_date",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ResaleNocResponse"
+      },
+      "ResaleNocUpdate": {
+        "properties": {
+          "noc_application_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Application Number"
+          },
+          "outstanding_service_charges_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outstanding Service Charges Usd"
+          },
+          "service_charge_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Charge Cleared"
+          },
+          "noc_fee_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Fee Usd"
+          },
+          "noc_issue_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Issue Date"
+          },
+          "noc_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noc Expiry Date"
+          },
+          "transfer_trustee_office": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Trustee Office"
+          },
+          "transfer_appointment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Appointment Date"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "application_submitted",
+                  "charges_pending",
+                  "noc_issued",
+                  "expired",
+                  "transferred"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "ResaleNocUpdate"
       },
       "ResidentReviewCreate": {
         "properties": {

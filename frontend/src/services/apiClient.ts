@@ -146,6 +146,12 @@ import {
   TenancyLeaseUpdate,
   TaxResidencyResponse,
   TaxResidencyUpdate,
+  ResaleNocResponse,
+  ResaleNocUpdate,
+  PoaRevocationResponse,
+  PoaRevocationUpdate,
+  OwnershipPartitionResponse,
+  OwnershipPartitionUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2147,6 +2153,51 @@ class ApiClient {
     payload: TaxResidencyUpdate
   ): Promise<TaxResidencyResponse> {
     return await this.request<TaxResidencyResponse>(`/deals/rooms/${dealRoomId}/tax-residency/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Secondary Market Developer Resale NOC & Clearance Desk (S71) ---
+  async getResaleNoc(dealRoomId: string): Promise<ResaleNocResponse> {
+    return await this.request<ResaleNocResponse>(`/deals/rooms/${dealRoomId}/resale-noc`);
+  }
+
+  async updateResaleNocStatus(
+    dealRoomId: string,
+    payload: ResaleNocUpdate
+  ): Promise<ResaleNocResponse> {
+    return await this.request<ResaleNocResponse>(`/deals/rooms/${dealRoomId}/resale-noc/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Overseas Power of Attorney Revocation & Registry Cancellation Desk (S75) ---
+  async getPoaRevocation(dealRoomId: string): Promise<PoaRevocationResponse> {
+    return await this.request<PoaRevocationResponse>(`/deals/rooms/${dealRoomId}/poa-revocation`);
+  }
+
+  async updatePoaRevocationStatus(
+    dealRoomId: string,
+    payload: PoaRevocationUpdate
+  ): Promise<PoaRevocationResponse> {
+    return await this.request<PoaRevocationResponse>(`/deals/rooms/${dealRoomId}/poa-revocation/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Joint Ownership Partition & Separation Desk (S76) ---
+  async getOwnershipPartition(dealRoomId: string): Promise<OwnershipPartitionResponse> {
+    return await this.request<OwnershipPartitionResponse>(`/deals/rooms/${dealRoomId}/ownership-partition`);
+  }
+
+  async updateOwnershipPartitionStatus(
+    dealRoomId: string,
+    payload: OwnershipPartitionUpdate
+  ): Promise<OwnershipPartitionResponse> {
+    return await this.request<OwnershipPartitionResponse>(`/deals/rooms/${dealRoomId}/ownership-partition/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

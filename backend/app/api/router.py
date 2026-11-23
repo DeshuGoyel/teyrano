@@ -66,6 +66,9 @@ from app.api.v1 import (
     succession_will,
     tenancy_lease,
     tax_residency,
+    resale_noc,
+    poa_revocation,
+    ownership_partition,
 )
 
 api_router = APIRouter()
@@ -179,6 +182,12 @@ api_router.include_router(succession_will.router)
 api_router.include_router(tenancy_lease.router)
 # Cross-Border Dual Tax Residency Certificate (TRC) & DTAA Relief Desk (S74)
 api_router.include_router(tax_residency.router)
+# Secondary Market Property Resale NOC & Clearance Desk (S71)
+api_router.include_router(resale_noc.router)
+# Overseas Power of Attorney Revocation & Registry Cancellation Desk (S75)
+api_router.include_router(poa_revocation.router)
+# Cross-Border Joint Ownership Partition & Separation Desk (S76)
+api_router.include_router(ownership_partition.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)
