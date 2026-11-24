@@ -75,6 +75,9 @@ import {
   ResaleNocResponse,
   PoaRevocationResponse,
   OwnershipPartitionResponse,
+  RefinanceRepatriationResponse,
+  ProjectLiquidationResponse,
+  CommercialVatResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -558,6 +561,24 @@ export const DealRoomView: React.FC = () => {
   const [ownershipPartitionLoading, setOwnershipPartitionLoading] = useState(false);
   const [ownershipPartitionError, setOwnershipPartitionError] = useState<string | null>(null);
   const [updatingOwnershipPartition, setUpdatingOwnershipPartition] = useState(false);
+
+  // NRI Refinance Repatriation Clearance Desk state (S77)
+  const [refinanceRepat, setRefinanceRepat] = useState<RefinanceRepatriationResponse | null>(null);
+  const [refinanceRepatLoading, setRefinanceRepatLoading] = useState(false);
+  const [refinanceRepatError, setRefinanceRepatError] = useState<string | null>(null);
+  const [updatingRefinanceRepat, setUpdatingRefinanceRepat] = useState(false);
+
+  // Developer Delay & Off-Plan Project Cancellation Liquidation Desk state (S78)
+  const [projectLiq, setProjectLiq] = useState<ProjectLiquidationResponse | null>(null);
+  const [projectLiqLoading, setProjectLiqLoading] = useState(false);
+  const [projectLiqError, setProjectLiqError] = useState<string | null>(null);
+  const [updatingProjectLiq, setUpdatingProjectLiq] = useState(false);
+
+  // Commercial Property VAT Apportionment & Reverse Charge Desk state (S79)
+  const [commercialVat, setCommercialVat] = useState<CommercialVatResponse | null>(null);
+  const [commercialVatLoading, setCommercialVatLoading] = useState(false);
+  const [commercialVatError, setCommercialVatError] = useState<string | null>(null);
+  const [updatingCommercialVat, setUpdatingCommercialVat] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -2029,6 +2050,117 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // NRI Refinance Repatriation Clearance Desk (S77)
+  const loadRefinanceRepatriation = useCallback(async (roomId: string) => {
+    setRefinanceRepatLoading(true);
+    setRefinanceRepatError(null);
+    try {
+      const res = await api.getRefinanceRepatriation(roomId);
+      setRefinanceRepat(res);
+    } catch (err) {
+      setRefinanceRepatError(errorMessage(err, 'Could not load refinance repatriation record.'));
+    } finally {
+      setRefinanceRepatLoading(false);
+    }
+  }, []);
+
+  const handleCreditRepatriationFunds = async () => {
+    if (!selectedId || updatingRefinanceRepat) return;
+    setUpdatingRefinanceRepat(true);
+    setRefinanceRepatError(null);
+    try {
+      const updated = await api.updateRefinanceRepatriationStatus(selectedId, {
+        remittance_type: 'refinance_equity_release',
+        rbi_lrs_clearance_ref: 'RBI-LRS-2026-DEL-9912',
+        fema_15cb_cert_number: 'CA-15CB-2026-5544',
+        central_bank_approval_number: 'CBUAE-APP-2026-00441',
+        funds_credited: true,
+        status: 'funds_transferred',
+        notes: 'Refinance equity release repatriated with Form 15CA/CB and CBUAE clearance.',
+      });
+      setRefinanceRepat(updated);
+    } catch (err) {
+      setRefinanceRepatError(errorMessage(err, 'Failed to update capital repatriation clearance.'));
+    } finally {
+      setUpdatingRefinanceRepat(false);
+    }
+  };
+
+  // Developer Delay & Off-Plan Project Cancellation Liquidation Desk (S78)
+  const loadProjectLiquidation = useCallback(async (roomId: string) => {
+    setProjectLiqLoading(true);
+    setProjectLiqError(null);
+    try {
+      const res = await api.getProjectLiquidation(roomId);
+      setProjectLiq(res);
+    } catch (err) {
+      setProjectLiqError(errorMessage(err, 'Could not load project liquidation record.'));
+    } finally {
+      setProjectLiqLoading(false);
+    }
+  }, []);
+
+  const handleDisburseLiquidationDividend = async () => {
+    if (!selectedId || updatingProjectLiq) return;
+    setUpdatingProjectLiq(true);
+    setProjectLiqError(null);
+    try {
+      const updated = await api.updateProjectLiquidationStatus(selectedId, {
+        cancellation_order_ref: 'COURT-DEC-2026-8899',
+        court_appointed_liquidator: 'Deloitte Middle East Insolvency Practice',
+        total_invested_amount_usd: 150000.0,
+        approved_claim_amount_usd: 135000.0,
+        liquidation_dividend_pct: 90.0,
+        claim_registration_number: 'LIQ-DXB-COURT-2026-4401',
+        payout_status: 'dividend_paid',
+        notes: 'Judicial liquidation dividend disbursed to claimant investor.',
+      });
+      setProjectLiq(updated);
+    } catch (err) {
+      setProjectLiqError(errorMessage(err, 'Failed to disburse liquidation dividend.'));
+    } finally {
+      setUpdatingProjectLiq(false);
+    }
+  };
+
+  // Commercial Property VAT Apportionment & Reverse Charge Desk (S79)
+  const loadCommercialVat = useCallback(async (roomId: string) => {
+    setCommercialVatLoading(true);
+    setCommercialVatError(null);
+    try {
+      const res = await api.getCommercialVat(roomId);
+      setCommercialVat(res);
+    } catch (err) {
+      setCommercialVatError(errorMessage(err, 'Could not load commercial VAT record.'));
+    } finally {
+      setCommercialVatLoading(false);
+    }
+  }, []);
+
+  const handleDeclareReverseCharge = async () => {
+    if (!selectedId || updatingCommercialVat) return;
+    setUpdatingCommercialVat(true);
+    setCommercialVatError(null);
+    try {
+      const updated = await api.updateCommercialVatStatus(selectedId, {
+        property_classification: 'retail_shop',
+        buyer_fta_trn: '100889977665544',
+        taxable_consideration_usd: 700000.0,
+        vat_rate_pct: 5.0,
+        reverse_charge_applicable: true,
+        input_tax_recoverable: true,
+        fta_tax_invoice_number: 'FTA-TAX-INV-2026-9900',
+        status: 'rcm_declared',
+        notes: 'VAT Reverse Charge Mechanism (RCM) declared for commercial transaction.',
+      });
+      setCommercialVat(updated);
+    } catch (err) {
+      setCommercialVatError(errorMessage(err, 'Failed to declare commercial VAT reverse charge.'));
+    } finally {
+      setUpdatingCommercialVat(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -2055,6 +2187,9 @@ export const DealRoomView: React.FC = () => {
       loadResaleNoc(selectedId);
       loadPoaRevocation(selectedId);
       loadOwnershipPartition(selectedId);
+      loadRefinanceRepatriation(selectedId);
+      loadProjectLiquidation(selectedId);
+      loadCommercialVat(selectedId);
     }
   }, [
     selectedId,
@@ -2082,6 +2217,9 @@ export const DealRoomView: React.FC = () => {
     loadResaleNoc,
     loadPoaRevocation,
     loadOwnershipPartition,
+    loadRefinanceRepatriation,
+    loadProjectLiquidation,
+    loadCommercialVat,
   ]);
 
   async function handleSealPassport() {
@@ -4178,6 +4316,77 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* S78: Developer Delay & Off-Plan Project Cancellation Liquidation Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S78
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Off-Plan Project Cancellation &amp; Liquidation Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Special Judicial Committee cancelled project liquidation, court liquidator claims, and investor dividend recoveries.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {projectLiq ? humanize(projectLiq.payout_status) : 'Dividend Approved'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="disburse-dividend-btn"
+                  disabled={updatingProjectLiq || projectLiqLoading}
+                  onClick={handleDisburseLiquidationDividend}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingProjectLiq ? 'animate-spin' : ''}`} />
+                  <span>{updatingProjectLiq ? 'Disbursing…' : 'Record Dividend Payout'}</span>
+                </button>
+              </div>
+            </div>
+
+            {projectLiqLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading project liquidation desk…</div>}
+            {projectLiqError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {projectLiqError}
+              </div>
+            )}
+
+            {projectLiq && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Cancelled Project</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{projectLiq.project_name}</span>
+                    <span className="text-[10px] text-[#5C615D]">RERA: {projectLiq.rera_project_number}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Judicial Liquidator</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{projectLiq.court_appointed_liquidator || 'Special Judicial Committee'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{projectLiq.liquidation_committee}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Approved Claim</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${projectLiq.approved_claim_amount_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">{projectLiq.liquidation_dividend_pct}% Recovery Dividend</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Claim Registration No</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{projectLiq.claim_registration_number || 'LIQ-DXB-COURT-2026-4401'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{projectLiq.cancellation_order_ref || 'Tribunal Order Sealed'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{projectLiq.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -4738,6 +4947,77 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{resaleNoc.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S79: Commercial Property VAT Apportionment & Reverse Charge Mechanism Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S79
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Commercial Property VAT &amp; Reverse Charge Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  UAE FTA 5% Commercial VAT apportionment, Tax Invoice validation, and B2B reverse charge mechanism.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {commercialVat ? humanize(commercialVat.status) : 'Tax Invoice Issued'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="declare-rcm-btn"
+                  disabled={updatingCommercialVat || commercialVatLoading}
+                  onClick={handleDeclareReverseCharge}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Receipt className={`w-3.5 h-3.5 ${updatingCommercialVat ? 'animate-spin' : ''}`} />
+                  <span>{updatingCommercialVat ? 'Filing…' : 'Declare Reverse Charge (RCM)'}</span>
+                </button>
+              </div>
+            </div>
+
+            {commercialVatLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading commercial VAT desk…</div>}
+            {commercialVatError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {commercialVatError}
+              </div>
+            )}
+
+            {commercialVat && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Property Classification</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block capitalize">{commercialVat.property_classification.replace(/_/g, ' ')}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{commercialVat.reverse_charge_applicable ? 'RCM Applicable' : 'Standard 5% VAT'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Seller FTA TRN</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{commercialVat.seller_fta_trn}</span>
+                    <span className="text-[10px] text-[#5C615D]">Buyer TRN: {commercialVat.buyer_fta_trn || 'Unregistered'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Statutory VAT (5%)</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${commercialVat.statutory_vat_amount_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">Taxable: ${commercialVat.taxable_consideration_usd.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">FTA Tax Invoice No</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{commercialVat.fta_tax_invoice_number || 'FTA-TAX-INV-2026-9900'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{commercialVat.input_tax_recoverable ? 'Input Tax Recoverable' : 'Input Tax Blocked'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{commercialVat.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -6620,6 +6900,77 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{taxResidency.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* S77: NRI / Expat Cross-Border Mortgage Refinance Repatriation Clearance Desk */}
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S77
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">NRI Mortgage Refinance Repatriation Clearance Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  RBI LRS clearance, Form 15CA/15CB CA certification, and Central Bank outward remittance tracking.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {refinanceRepat ? humanize(refinanceRepat.status) : 'Central Bank Cleared'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="credit-repat-funds-btn"
+                  disabled={updatingRefinanceRepat || refinanceRepatLoading}
+                  onClick={handleCreditRepatriationFunds}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Landmark className={`w-3.5 h-3.5 ${updatingRefinanceRepat ? 'animate-spin' : ''}`} />
+                  <span>{updatingRefinanceRepat ? 'Transferring…' : 'Execute Capital Repatriation'}</span>
+                </button>
+              </div>
+            </div>
+
+            {refinanceRepatLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading refinance repatriation desk…</div>}
+            {refinanceRepatError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {refinanceRepatError}
+              </div>
+            )}
+
+            {refinanceRepat && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Remittance &amp; Corridor</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block capitalize">{refinanceRepat.remittance_type.replace(/_/g, ' ')}</span>
+                    <span className="text-[10px] text-[#5C615D]">{refinanceRepat.source_country} → {refinanceRepat.destination_country}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Authorized Dealer Bank</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{refinanceRepat.authorized_dealer_bank}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{refinanceRepat.funds_credited ? 'Funds Credited' : 'Remittance Pending'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">RBI LRS Reference</span>
+                    <span className="font-mono font-bold text-[#0A6346] text-xs truncate block">{refinanceRepat.rbi_lrs_clearance_ref || 'RBI-LRS-PENDING'}</span>
+                    <span className="text-[10px] text-[#5C615D]">FEMA 15CB: {refinanceRepat.fema_15cb_cert_number || 'Pending'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Central Bank Approval</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{refinanceRepat.central_bank_approval_number || 'CBUAE-PENDING'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">${refinanceRepat.repatriation_amount_usd.toLocaleString()} Disbursed</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{refinanceRepat.statutory_disclaimer}</p>
                 </div>
               </div>
             )}

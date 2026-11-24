@@ -152,6 +152,12 @@ import {
   PoaRevocationUpdate,
   OwnershipPartitionResponse,
   OwnershipPartitionUpdate,
+  RefinanceRepatriationResponse,
+  RefinanceRepatriationUpdate,
+  ProjectLiquidationResponse,
+  ProjectLiquidationUpdate,
+  CommercialVatResponse,
+  CommercialVatUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2198,6 +2204,51 @@ class ApiClient {
     payload: OwnershipPartitionUpdate
   ): Promise<OwnershipPartitionResponse> {
     return await this.request<OwnershipPartitionResponse>(`/deals/rooms/${dealRoomId}/ownership-partition/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- NRI Refinance Repatriation Clearance Desk (S77) ---
+  async getRefinanceRepatriation(dealRoomId: string): Promise<RefinanceRepatriationResponse> {
+    return await this.request<RefinanceRepatriationResponse>(`/deals/rooms/${dealRoomId}/refinance-repatriation`);
+  }
+
+  async updateRefinanceRepatriationStatus(
+    dealRoomId: string,
+    payload: RefinanceRepatriationUpdate
+  ): Promise<RefinanceRepatriationResponse> {
+    return await this.request<RefinanceRepatriationResponse>(`/deals/rooms/${dealRoomId}/refinance-repatriation/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Developer Delay & Off-Plan Project Cancellation Liquidation Desk (S78) ---
+  async getProjectLiquidation(dealRoomId: string): Promise<ProjectLiquidationResponse> {
+    return await this.request<ProjectLiquidationResponse>(`/deals/rooms/${dealRoomId}/project-liquidation`);
+  }
+
+  async updateProjectLiquidationStatus(
+    dealRoomId: string,
+    payload: ProjectLiquidationUpdate
+  ): Promise<ProjectLiquidationResponse> {
+    return await this.request<ProjectLiquidationResponse>(`/deals/rooms/${dealRoomId}/project-liquidation/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Commercial Property VAT Apportionment & Reverse Charge Desk (S79) ---
+  async getCommercialVat(dealRoomId: string): Promise<CommercialVatResponse> {
+    return await this.request<CommercialVatResponse>(`/deals/rooms/${dealRoomId}/commercial-vat`);
+  }
+
+  async updateCommercialVatStatus(
+    dealRoomId: string,
+    payload: CommercialVatUpdate
+  ): Promise<CommercialVatResponse> {
+    return await this.request<CommercialVatResponse>(`/deals/rooms/${dealRoomId}/commercial-vat/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

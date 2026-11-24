@@ -69,6 +69,9 @@ from app.api.v1 import (
     resale_noc,
     poa_revocation,
     ownership_partition,
+    refinance_repatriation,
+    project_liquidation,
+    commercial_vat,
 )
 
 api_router = APIRouter()
@@ -188,6 +191,12 @@ api_router.include_router(resale_noc.router)
 api_router.include_router(poa_revocation.router)
 # Cross-Border Joint Ownership Partition & Separation Desk (S76)
 api_router.include_router(ownership_partition.router)
+# NRI Refinance Repatriation Clearance Desk (S77)
+api_router.include_router(refinance_repatriation.router)
+# Off-Plan Project Cancellation Liquidation Desk (S78)
+api_router.include_router(project_liquidation.router)
+# Commercial Property VAT & Reverse Charge Desk (S79)
+api_router.include_router(commercial_vat.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

@@ -2438,3 +2438,105 @@ export interface OwnershipPartitionUpdate {
   notes?: string | null;
 }
 
+// S77: NRI Refinance Repatriation Clearance Desk
+export interface RefinanceRepatriationResponse {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  remittance_type: 'outward_repatriation' | 'refinance_equity_release' | 'nre_deposit_transfer';
+  source_country: string;
+  destination_country: string;
+  repatriation_amount_usd: number;
+  authorized_dealer_bank: string;
+  rbi_lrs_clearance_ref: string | null;
+  fema_15cb_cert_number: string | null;
+  central_bank_approval_number: string | null;
+  tax_withholding_usd: number;
+  funds_credited: boolean;
+  status: 'application_draft' | 'ca_certified' | 'central_bank_cleared' | 'funds_transferred';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RefinanceRepatriationUpdate {
+  remittance_type?: 'outward_repatriation' | 'refinance_equity_release' | 'nre_deposit_transfer';
+  repatriation_amount_usd?: number;
+  authorized_dealer_bank?: string;
+  rbi_lrs_clearance_ref?: string | null;
+  fema_15cb_cert_number?: string | null;
+  central_bank_approval_number?: string | null;
+  tax_withholding_usd?: number;
+  funds_credited?: boolean;
+  status?: 'application_draft' | 'ca_certified' | 'central_bank_cleared' | 'funds_transferred';
+  notes?: string | null;
+}
+
+// S78: Developer Delay & Off-Plan Project Cancellation Liquidation Desk
+export interface ProjectLiquidationResponse {
+  id: string;
+  deal_room_id: string;
+  investor_user_id: string | null;
+  project_name: string;
+  developer_name: string;
+  rera_project_number: string;
+  cancellation_order_ref: string | null;
+  liquidation_committee: string;
+  court_appointed_liquidator: string | null;
+  total_invested_amount_usd: number;
+  approved_claim_amount_usd: number;
+  liquidation_dividend_pct: number;
+  claim_registration_number: string | null;
+  payout_status: 'claim_lodged' | 'tribunal_verified' | 'dividend_approved' | 'dividend_paid';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectLiquidationUpdate {
+  cancellation_order_ref?: string | null;
+  court_appointed_liquidator?: string | null;
+  total_invested_amount_usd?: number;
+  approved_claim_amount_usd?: number;
+  liquidation_dividend_pct?: number;
+  claim_registration_number?: string | null;
+  payout_status?: 'claim_lodged' | 'tribunal_verified' | 'dividend_approved' | 'dividend_paid';
+  notes?: string | null;
+}
+
+// S79: Commercial Property VAT Apportionment & Reverse Charge Desk
+export interface CommercialVatResponse {
+  id: string;
+  deal_room_id: string;
+  property_classification: 'commercial_office' | 'retail_shop' | 'mixed_use_building' | 'warehouse';
+  seller_fta_trn: string;
+  buyer_fta_trn: string | null;
+  taxable_consideration_usd: number;
+  vat_rate_pct: number;
+  statutory_vat_amount_usd: number;
+  input_tax_recoverable: boolean;
+  reverse_charge_applicable: boolean;
+  fta_tax_invoice_number: string | null;
+  status: 'assessment_pending' | 'tax_invoice_issued' | 'rcm_declared' | 'settled';
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CommercialVatUpdate {
+  property_classification?: 'commercial_office' | 'retail_shop' | 'mixed_use_building' | 'warehouse';
+  seller_fta_trn?: string;
+  buyer_fta_trn?: string | null;
+  taxable_consideration_usd?: number;
+  vat_rate_pct?: number;
+  statutory_vat_amount_usd?: number;
+  input_tax_recoverable?: boolean;
+  reverse_charge_applicable?: boolean;
+  fta_tax_invoice_number?: string | null;
+  status?: 'assessment_pending' | 'tax_invoice_issued' | 'rcm_declared' | 'settled';
+  notes?: string | null;
+}
+

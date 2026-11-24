@@ -317,3 +317,6 @@ from app.models.mortgage_refinancing import MortgageRefinancingRecord
 from app.models.resale_noc import ResaleNocRecord
 from app.models.poa_revocation import PoaRevocationRecord
 from app.models.ownership_partition import OwnershipPartitionRecord
+from app.models.refinance_repatriation import RefinanceRepatriationRecord
+from app.models.project_liquidation import ProjectLiquidationRecord
+from app.models.commercial_vat import CommercialVatRecord

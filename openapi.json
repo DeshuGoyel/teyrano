@@ -16604,6 +16604,324 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/refinance-repatriation": {
+      "get": {
+        "tags": [
+          "NRI Refinance Repatriation Clearance Desk (S77)"
+        ],
+        "summary": "Get Refinance Repatriation Endpoint",
+        "description": "Retrieve capital repatriation clearance record, RBI LRS ref, and FEMA 15CB certification.",
+        "operationId": "get_refinance_repatriation_endpoint_api_v1_deals_rooms__deal_room_id__refinance_repatriation_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefinanceRepatriationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/refinance-repatriation/status": {
+      "patch": {
+        "tags": [
+          "NRI Refinance Repatriation Clearance Desk (S77)"
+        ],
+        "summary": "Update Refinance Repatriation Status Endpoint",
+        "description": "Update remittance status, central bank approval number, or tax withholding amount.",
+        "operationId": "update_refinance_repatriation_status_endpoint_api_v1_deals_rooms__deal_room_id__refinance_repatriation_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefinanceRepatriationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefinanceRepatriationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/project-liquidation": {
+      "get": {
+        "tags": [
+          "Off-Plan Project Cancellation Liquidation Desk (S78)"
+        ],
+        "summary": "Get Project Liquidation Endpoint",
+        "description": "Retrieve cancelled project liquidation claim record, judicial committee, and dividend status.",
+        "operationId": "get_project_liquidation_endpoint_api_v1_deals_rooms__deal_room_id__project_liquidation_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLiquidationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/project-liquidation/status": {
+      "patch": {
+        "tags": [
+          "Off-Plan Project Cancellation Liquidation Desk (S78)"
+        ],
+        "summary": "Update Project Liquidation Status Endpoint",
+        "description": "Update liquidation claim approval, dividend payout percentage, or tribunal order ref.",
+        "operationId": "update_project_liquidation_status_endpoint_api_v1_deals_rooms__deal_room_id__project_liquidation_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectLiquidationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLiquidationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/commercial-vat": {
+      "get": {
+        "tags": [
+          "Commercial Property VAT & Reverse Charge Desk (S79)"
+        ],
+        "summary": "Get Commercial Vat Endpoint",
+        "description": "Retrieve commercial property VAT assessment, TRN numbers, and statutory VAT breakdown.",
+        "operationId": "get_commercial_vat_endpoint_api_v1_deals_rooms__deal_room_id__commercial_vat_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialVatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/commercial-vat/status": {
+      "patch": {
+        "tags": [
+          "Commercial Property VAT & Reverse Charge Desk (S79)"
+        ],
+        "summary": "Update Commercial Vat Status Endpoint",
+        "description": "Update commercial VAT status, reverse charge declaration, or tax invoice reference.",
+        "operationId": "update_commercial_vat_status_endpoint_api_v1_deals_rooms__deal_room_id__commercial_vat_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommercialVatUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialVatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -23014,6 +23332,264 @@
           "created_at"
         ],
         "title": "CoBrokeResponse"
+      },
+      "CommercialVatResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "property_classification": {
+            "type": "string",
+            "title": "Property Classification"
+          },
+          "seller_fta_trn": {
+            "type": "string",
+            "title": "Seller Fta Trn"
+          },
+          "buyer_fta_trn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Fta Trn"
+          },
+          "taxable_consideration_usd": {
+            "type": "number",
+            "title": "Taxable Consideration Usd"
+          },
+          "vat_rate_pct": {
+            "type": "number",
+            "title": "Vat Rate Pct"
+          },
+          "statutory_vat_amount_usd": {
+            "type": "number",
+            "title": "Statutory Vat Amount Usd"
+          },
+          "input_tax_recoverable": {
+            "type": "boolean",
+            "title": "Input Tax Recoverable"
+          },
+          "reverse_charge_applicable": {
+            "type": "boolean",
+            "title": "Reverse Charge Applicable"
+          },
+          "fta_tax_invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fta Tax Invoice Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "property_classification",
+          "seller_fta_trn",
+          "buyer_fta_trn",
+          "taxable_consideration_usd",
+          "vat_rate_pct",
+          "statutory_vat_amount_usd",
+          "input_tax_recoverable",
+          "reverse_charge_applicable",
+          "fta_tax_invoice_number",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CommercialVatResponse"
+      },
+      "CommercialVatUpdate": {
+        "properties": {
+          "property_classification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "commercial_office",
+                  "retail_shop",
+                  "mixed_use_building",
+                  "warehouse"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Classification"
+          },
+          "seller_fta_trn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 15
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Fta Trn"
+          },
+          "buyer_fta_trn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Fta Trn"
+          },
+          "taxable_consideration_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxable Consideration Usd"
+          },
+          "vat_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Rate Pct"
+          },
+          "statutory_vat_amount_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Vat Amount Usd"
+          },
+          "input_tax_recoverable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tax Recoverable"
+          },
+          "reverse_charge_applicable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverse Charge Applicable"
+          },
+          "fta_tax_invoice_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fta Tax Invoice Number"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "assessment_pending",
+                  "tax_invoice_issued",
+                  "rcm_declared",
+                  "settled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "CommercialVatUpdate"
       },
       "CommunicationLogCreate": {
         "properties": {
@@ -36534,6 +37110,248 @@
         ],
         "title": "PrivateFile"
       },
+      "ProjectLiquidationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "investor_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investor User Id"
+          },
+          "project_name": {
+            "type": "string",
+            "title": "Project Name"
+          },
+          "developer_name": {
+            "type": "string",
+            "title": "Developer Name"
+          },
+          "rera_project_number": {
+            "type": "string",
+            "title": "Rera Project Number"
+          },
+          "cancellation_order_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Order Ref"
+          },
+          "liquidation_committee": {
+            "type": "string",
+            "title": "Liquidation Committee"
+          },
+          "court_appointed_liquidator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Court Appointed Liquidator"
+          },
+          "total_invested_amount_usd": {
+            "type": "number",
+            "title": "Total Invested Amount Usd"
+          },
+          "approved_claim_amount_usd": {
+            "type": "number",
+            "title": "Approved Claim Amount Usd"
+          },
+          "liquidation_dividend_pct": {
+            "type": "number",
+            "title": "Liquidation Dividend Pct"
+          },
+          "claim_registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Registration Number"
+          },
+          "payout_status": {
+            "type": "string",
+            "title": "Payout Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "investor_user_id",
+          "project_name",
+          "developer_name",
+          "rera_project_number",
+          "cancellation_order_ref",
+          "liquidation_committee",
+          "court_appointed_liquidator",
+          "total_invested_amount_usd",
+          "approved_claim_amount_usd",
+          "liquidation_dividend_pct",
+          "claim_registration_number",
+          "payout_status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProjectLiquidationResponse"
+      },
+      "ProjectLiquidationUpdate": {
+        "properties": {
+          "cancellation_order_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Order Ref"
+          },
+          "court_appointed_liquidator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Court Appointed Liquidator"
+          },
+          "total_invested_amount_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Invested Amount Usd"
+          },
+          "approved_claim_amount_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Claim Amount Usd"
+          },
+          "liquidation_dividend_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidation Dividend Pct"
+          },
+          "claim_registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Registration Number"
+          },
+          "payout_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claim_lodged",
+                  "tribunal_verified",
+                  "dividend_approved",
+                  "dividend_paid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "ProjectLiquidationUpdate"
+      },
       "PromotionBenchmarkResponse": {
         "properties": {
           "city": {
@@ -40350,6 +41168,274 @@
         },
         "type": "object",
         "title": "RecordMeterReadingRequest"
+      },
+      "RefinanceRepatriationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "remittance_type": {
+            "type": "string",
+            "title": "Remittance Type"
+          },
+          "source_country": {
+            "type": "string",
+            "title": "Source Country"
+          },
+          "destination_country": {
+            "type": "string",
+            "title": "Destination Country"
+          },
+          "repatriation_amount_usd": {
+            "type": "number",
+            "title": "Repatriation Amount Usd"
+          },
+          "authorized_dealer_bank": {
+            "type": "string",
+            "title": "Authorized Dealer Bank"
+          },
+          "rbi_lrs_clearance_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rbi Lrs Clearance Ref"
+          },
+          "fema_15cb_cert_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fema 15Cb Cert Number"
+          },
+          "central_bank_approval_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Central Bank Approval Number"
+          },
+          "tax_withholding_usd": {
+            "type": "number",
+            "title": "Tax Withholding Usd"
+          },
+          "funds_credited": {
+            "type": "boolean",
+            "title": "Funds Credited"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "applicant_user_id",
+          "remittance_type",
+          "source_country",
+          "destination_country",
+          "repatriation_amount_usd",
+          "authorized_dealer_bank",
+          "rbi_lrs_clearance_ref",
+          "fema_15cb_cert_number",
+          "central_bank_approval_number",
+          "tax_withholding_usd",
+          "funds_credited",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RefinanceRepatriationResponse"
+      },
+      "RefinanceRepatriationUpdate": {
+        "properties": {
+          "remittance_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "outward_repatriation",
+                  "refinance_equity_release",
+                  "nre_deposit_transfer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance Type"
+          },
+          "repatriation_amount_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repatriation Amount Usd"
+          },
+          "authorized_dealer_bank": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorized Dealer Bank"
+          },
+          "rbi_lrs_clearance_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rbi Lrs Clearance Ref"
+          },
+          "fema_15cb_cert_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fema 15Cb Cert Number"
+          },
+          "central_bank_approval_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Central Bank Approval Number"
+          },
+          "tax_withholding_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Withholding Usd"
+          },
+          "funds_credited": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funds Credited"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "application_draft",
+                  "ca_certified",
+                  "central_bank_cleared",
+                  "funds_transferred"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "RefinanceRepatriationUpdate"
       },
       "RefreshRequest": {
         "properties": {
