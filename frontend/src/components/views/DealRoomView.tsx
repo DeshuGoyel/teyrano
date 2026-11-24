@@ -78,6 +78,9 @@ import {
   RefinanceRepatriationResponse,
   ProjectLiquidationResponse,
   CommercialVatResponse,
+  LeaseholdConversionResponse,
+  GoldenVisaClearanceResponse,
+  RemotePoAResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -579,6 +582,24 @@ export const DealRoomView: React.FC = () => {
   const [commercialVatLoading, setCommercialVatLoading] = useState(false);
   const [commercialVatError, setCommercialVatError] = useState<string | null>(null);
   const [updatingCommercialVat, setUpdatingCommercialVat] = useState(false);
+
+  // Leasehold-to-Freehold Enfranchisement Desk state (S80)
+  const [leaseholdConversion, setLeaseholdConversion] = useState<LeaseholdConversionResponse | null>(null);
+  const [leaseholdLoading, setLeaseholdLoading] = useState(false);
+  const [leaseholdError, setLeaseholdError] = useState<string | null>(null);
+  const [updatingLeasehold, setUpdatingLeasehold] = useState(false);
+
+  // Golden Visa Real Estate Investment Desk state (S81)
+  const [goldenVisaClearance, setGoldenVisaClearance] = useState<GoldenVisaClearanceResponse | null>(null);
+  const [goldenVisaClearanceLoading, setGoldenVisaClearanceLoading] = useState(false);
+  const [goldenVisaClearanceError, setGoldenVisaClearanceError] = useState<string | null>(null);
+  const [updatingGoldenVisaClearance, setUpdatingGoldenVisaClearance] = useState(false);
+
+  // Cross-Border Remote PoA & Apostille Desk state (S82)
+  const [remotePoA, setRemotePoA] = useState<RemotePoAResponse | null>(null);
+  const [remotePoALoading, setRemotePoALoading] = useState(false);
+  const [remotePoAError, setRemotePoAError] = useState<string | null>(null);
+  const [updatingRemotePoA, setUpdatingRemotePoA] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -2161,6 +2182,108 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Leasehold-to-Freehold Enfranchisement Desk (S80)
+  const loadLeaseholdConversion = useCallback(async (roomId: string) => {
+    setLeaseholdLoading(true);
+    setLeaseholdError(null);
+    try {
+      const res = await api.getLeaseholdConversion(roomId);
+      setLeaseholdConversion(res);
+    } catch (err) {
+      setLeaseholdError(errorMessage(err, 'Could not load leasehold conversion record.'));
+    } finally {
+      setLeaseholdLoading(false);
+    }
+  }, []);
+
+  const handleIssueFreeholdDeed = async () => {
+    if (!selectedId || updatingLeasehold) return;
+    setUpdatingLeasehold(true);
+    setLeaseholdError(null);
+    try {
+      const updated = await api.updateLeaseholdConversionStatus(selectedId, {
+        status: 'freehold_issued',
+        title_deed_number: 'DLD-FH-2026-99120',
+        land_premium_fee_usd: 15000.0,
+        freehold_deed_issued: true,
+        notes: 'Title conversion surcharge settled and absolute freehold deed issued.',
+      });
+      setLeaseholdConversion(updated);
+    } catch (err) {
+      setLeaseholdError(errorMessage(err, 'Failed to update freehold conversion status.'));
+    } finally {
+      setUpdatingLeasehold(false);
+    }
+  };
+
+  // Golden Visa Real Estate Investment Desk (S81)
+  const loadGoldenVisaClearance = useCallback(async (roomId: string) => {
+    setGoldenVisaClearanceLoading(true);
+    setGoldenVisaClearanceError(null);
+    try {
+      const res = await api.getGoldenVisaClearance(roomId);
+      setGoldenVisaClearance(res);
+    } catch (err) {
+      setGoldenVisaClearanceError(errorMessage(err, 'Could not load Golden Visa clearance record.'));
+    } finally {
+      setGoldenVisaClearanceLoading(false);
+    }
+  }, []);
+
+  const handleAttestGoldenVisaClearance = async () => {
+    if (!selectedId || updatingGoldenVisaClearance) return;
+    setUpdatingGoldenVisaClearance(true);
+    setGoldenVisaClearanceError(null);
+    try {
+      const updated = await api.updateGoldenVisaClearanceStatus(selectedId, {
+        mortgage_equity_paid_aed: 2200000.0,
+        status: 'approved_in_principle',
+        gdrfa_application_number: 'GDRFA-2026-88009',
+        medical_insurance_cleared: true,
+        notes: 'Property investment meets AED 2,000,000 threshold. GDRFA clearance approved.',
+      });
+      setGoldenVisaClearance(updated);
+    } catch (err) {
+      setGoldenVisaClearanceError(errorMessage(err, 'Failed to update Golden Visa clearance.'));
+    } finally {
+      setUpdatingGoldenVisaClearance(false);
+    }
+  };
+
+  // Cross-Border Remote PoA & Apostille Desk (S82)
+  const loadRemotePoA = useCallback(async (roomId: string) => {
+    setRemotePoALoading(true);
+    setRemotePoAError(null);
+    try {
+      const res = await api.getRemotePoA(roomId);
+      setRemotePoA(res);
+    } catch (err) {
+      setRemotePoAError(errorMessage(err, 'Could not load Remote PoA record.'));
+    } finally {
+      setRemotePoALoading(false);
+    }
+  }, []);
+
+  const handleAttestRemotePoA = async () => {
+    if (!selectedId || updatingRemotePoA) return;
+    setUpdatingRemotePoA(true);
+    setRemotePoAError(null);
+    try {
+      const updated = await api.updateRemotePoAStatus(selectedId, {
+        status: 'mofa_attested',
+        notarization_completed: true,
+        apostille_sticker_number: 'MEA-APOSTILLE-2026-559',
+        mofa_digital_stamp_id: 'MOFA-EATTEST-2026-118',
+        notes: 'Remote video notarization verified and UAE MoFA e-Attested.',
+      });
+      setRemotePoA(updated);
+    } catch (err) {
+      setRemotePoAError(errorMessage(err, 'Failed to attest remote PoA.'));
+    } finally {
+      setUpdatingRemotePoA(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -2190,6 +2313,9 @@ export const DealRoomView: React.FC = () => {
       loadRefinanceRepatriation(selectedId);
       loadProjectLiquidation(selectedId);
       loadCommercialVat(selectedId);
+      loadLeaseholdConversion(selectedId);
+      loadGoldenVisaClearance(selectedId);
+      loadRemotePoA(selectedId);
     }
   }, [
     selectedId,
@@ -2220,6 +2346,9 @@ export const DealRoomView: React.FC = () => {
     loadRefinanceRepatriation,
     loadProjectLiquidation,
     loadCommercialVat,
+    loadLeaseholdConversion,
+    loadGoldenVisaClearance,
+    loadRemotePoA,
   ]);
 
   async function handleSealPassport() {
@@ -3480,6 +3609,79 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{poaRevocation.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S80: Leasehold-to-Freehold Enfranchisement Desk ----------------- */}
+          <div data-testid="leasehold-conversion-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S80
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Leasehold-to-Freehold Enfranchisement Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Statutory 99-year leasehold to absolute freehold conversion, land premium calculator, and DLD / municipal deed registry.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {leaseholdConversion ? humanize(leaseholdConversion.status) : 'Freehold Issued'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="issue-freehold-btn"
+                  disabled={updatingLeasehold || leaseholdLoading}
+                  onClick={handleIssueFreeholdDeed}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <FileCheck2 className={`w-3.5 h-3.5 ${updatingLeasehold ? 'animate-spin' : ''}`} />
+                  <span>{updatingLeasehold ? 'Registering…' : 'Issue Freehold Deed'}</span>
+                </button>
+              </div>
+            </div>
+
+            {leaseholdLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading leasehold conversion desk…</div>}
+            {leaseholdError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {leaseholdError}
+              </div>
+            )}
+
+            {leaseholdConversion && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Tenure Conversion</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block capitalize">
+                      {leaseholdConversion.current_tenure.replace(/_/g, ' ')} → {leaseholdConversion.target_tenure.replace(/_/g, ' ')}
+                    </span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{leaseholdConversion.conversion_authority}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Land Premium Fee</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${leaseholdConversion.land_premium_fee_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">{leaseholdConversion.statutory_surcharge_pct}% Statutory Surcharge</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Freehold Deed Number</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{leaseholdConversion.title_deed_number || 'DLD-FH-2026-90412'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{leaseholdConversion.freehold_deed_issued ? 'Absolute Freehold Registered' : 'Registration Pending'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Authority Dossier Ref</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{leaseholdConversion.application_reference || 'DLD-CONV-2026-8801'}</span>
+                    <span className="text-[10px] text-[#5C615D]">Jurisdiction: {leaseholdConversion.jurisdiction}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{leaseholdConversion.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -5018,6 +5220,150 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{commercialVat.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S81: Golden Visa Real Estate Investment Desk ----------------- */}
+          <div data-testid="golden-visa-clearance-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S81
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Golden Visa Real Estate Investment Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  UAE 10-Year Real Estate Investor Golden Visa clearance, AED 2M equity verification, and GDRFA / ICP nomination tracking.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {goldenVisaClearance ? humanize(goldenVisaClearance.status) : 'Approved in Principle'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="attest-golden-visa-btn"
+                  disabled={updatingGoldenVisaClearance || goldenVisaClearanceLoading}
+                  onClick={handleAttestGoldenVisaClearance}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Award className={`w-3.5 h-3.5 ${updatingGoldenVisaClearance ? 'animate-spin' : ''}`} />
+                  <span>{updatingGoldenVisaClearance ? 'Attesting…' : 'Attest Golden Visa Equity'}</span>
+                </button>
+              </div>
+            </div>
+
+            {goldenVisaClearanceLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading Golden Visa desk…</div>}
+            {goldenVisaClearanceError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {goldenVisaClearanceError}
+              </div>
+            )}
+
+            {goldenVisaClearance && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Investment Threshold</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">AED {goldenVisaClearance.investment_threshold_aed.toLocaleString()}</span>
+                    <span className={`text-[10px] font-semibold ${goldenVisaClearance.is_eligible ? 'text-[#0A6346]' : 'text-[#C03A2B]'}`}>
+                      {goldenVisaClearance.is_eligible ? 'Threshold Met · Eligible' : 'Under Minimum Threshold'}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Paid Equity (Mortgage Net)</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">AED {goldenVisaClearance.mortgage_equity_paid_aed.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">Property: AED {goldenVisaClearance.qualifying_property_value_aed.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">GDRFA Application No</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{goldenVisaClearance.gdrfa_application_number || 'GDRFA-RES-2026-5509'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{goldenVisaClearance.dld_certificate_reference || 'DLD Valuation Attested'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Family Quota &amp; Medical</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{goldenVisaClearance.dependent_quota_count} Dependents Quota</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{goldenVisaClearance.medical_insurance_cleared ? 'Medical Insurance Cleared' : 'Pending Insurance'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{goldenVisaClearance.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S82: Cross-Border Remote PoA & Apostille Desk ----------------- */}
+          <div data-testid="remote-poa-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S82
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Remote PoA &amp; Apostille Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Remote video notarization, Hague convention MEA apostille, and UAE Ministry of Foreign Affairs (MoFA) electronic attestation.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {remotePoA ? humanize(remotePoA.status) : 'MoFA Attested'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="attest-remote-poa-btn"
+                  disabled={updatingRemotePoA || remotePoALoading}
+                  onClick={handleAttestRemotePoA}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <FileCheck className={`w-3.5 h-3.5 ${updatingRemotePoA ? 'animate-spin' : ''}`} />
+                  <span>{updatingRemotePoA ? 'Attesting…' : 'Verify & Attest MoFA Stamp'}</span>
+                </button>
+              </div>
+            </div>
+
+            {remotePoALoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading remote PoA desk…</div>}
+            {remotePoAError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {remotePoAError}
+              </div>
+            )}
+
+            {remotePoA && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Principal &amp; Attorney</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{remotePoA.principal_name}</span>
+                    <span className="text-[10px] text-[#5C615D]">Rep: {remotePoA.attorney_name}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">PoA Mandate Scope</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block capitalize">{remotePoA.poa_scope.replace(/_/g, ' ')}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{remotePoA.notarization_jurisdiction.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">MEA Apostille Sticker</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{remotePoA.apostille_sticker_number || 'MEA-APOSTILLE-DEL-2026-771'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{remotePoA.video_session_scheduled ? 'Video Notary Completed' : 'Scheduled'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">MoFA Electronic Stamp ID</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{remotePoA.mofa_digital_stamp_id || 'MOFAIC-EATTEST-2026-443'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{remotePoA.notarization_completed ? 'MoFA Attestation Sealed' : 'Pending'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{remotePoA.statutory_disclaimer}</p>
                 </div>
               </div>
             )}

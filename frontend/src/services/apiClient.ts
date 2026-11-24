@@ -158,6 +158,14 @@ import {
   ProjectLiquidationUpdate,
   CommercialVatResponse,
   CommercialVatUpdate,
+  LeaseholdConversionResponse,
+  LeaseholdConversionUpdate,
+  GoldenVisaClearanceResponse,
+  GoldenVisaClearanceUpdate,
+  RemotePoAResponse,
+  RemotePoAUpdate,
+  YieldPredictionRequest,
+  YieldPredictionResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2250,6 +2258,59 @@ class ApiClient {
   ): Promise<CommercialVatResponse> {
     return await this.request<CommercialVatResponse>(`/deals/rooms/${dealRoomId}/commercial-vat/status`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Leasehold-to-Freehold Enfranchisement Desk (S80) ---
+  async getLeaseholdConversion(dealRoomId: string): Promise<LeaseholdConversionResponse> {
+    return await this.request<LeaseholdConversionResponse>(`/deals/rooms/${dealRoomId}/leasehold-conversion`);
+  }
+
+  async updateLeaseholdConversionStatus(
+    dealRoomId: string,
+    payload: LeaseholdConversionUpdate
+  ): Promise<LeaseholdConversionResponse> {
+    return await this.request<LeaseholdConversionResponse>(`/deals/rooms/${dealRoomId}/leasehold-conversion/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Golden Visa Real Estate Investment Desk (S81) ---
+  async getGoldenVisaClearance(dealRoomId: string): Promise<GoldenVisaClearanceResponse> {
+    return await this.request<GoldenVisaClearanceResponse>(`/deals/rooms/${dealRoomId}/golden-visa-clearance`);
+  }
+
+  async updateGoldenVisaClearanceStatus(
+    dealRoomId: string,
+    payload: GoldenVisaClearanceUpdate
+  ): Promise<GoldenVisaClearanceResponse> {
+    return await this.request<GoldenVisaClearanceResponse>(`/deals/rooms/${dealRoomId}/golden-visa-clearance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Remote PoA & Apostille Desk (S82) ---
+  async getRemotePoA(dealRoomId: string): Promise<RemotePoAResponse> {
+    return await this.request<RemotePoAResponse>(`/deals/rooms/${dealRoomId}/remote-poa`);
+  }
+
+  async updateRemotePoAStatus(
+    dealRoomId: string,
+    payload: RemotePoAUpdate
+  ): Promise<RemotePoAResponse> {
+    return await this.request<RemotePoAResponse>(`/deals/rooms/${dealRoomId}/remote-poa/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Rental Yield & Appreciation ML Engine ---
+  async predictYield(payload: YieldPredictionRequest): Promise<YieldPredictionResponse> {
+    return await this.request<YieldPredictionResponse>('/ml/yield/predict', {
+      method: 'POST',
       body: JSON.stringify(payload),
     });
   }

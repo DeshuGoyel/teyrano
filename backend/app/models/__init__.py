@@ -320,3 +320,6 @@ from app.models.ownership_partition import OwnershipPartitionRecord
 from app.models.refinance_repatriation import RefinanceRepatriationRecord
 from app.models.project_liquidation import ProjectLiquidationRecord
 from app.models.commercial_vat import CommercialVatRecord
+from app.models.leasehold_conversion import LeaseholdConversionRecord
+from app.models.golden_visa_clearance import GoldenVisaClearanceRecord
+from app.models.remote_poa import RemotePoARecord

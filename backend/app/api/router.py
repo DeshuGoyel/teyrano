@@ -63,6 +63,7 @@ from app.api.v1 import (
     offplan_construction,
     seller_repatriation,
     ml_avm,
+    ml_yield,
     succession_will,
     tenancy_lease,
     tax_residency,
@@ -72,6 +73,9 @@ from app.api.v1 import (
     refinance_repatriation,
     project_liquidation,
     commercial_vat,
+    leasehold_conversion,
+    golden_visa_clearance,
+    remote_poa,
 )
 
 api_router = APIRouter()
@@ -197,6 +201,14 @@ api_router.include_router(refinance_repatriation.router)
 api_router.include_router(project_liquidation.router)
 # Commercial Property VAT & Reverse Charge Desk (S79)
 api_router.include_router(commercial_vat.router)
+# Leasehold-to-Freehold Enfranchisement Desk (S80)
+api_router.include_router(leasehold_conversion.router)
+# Golden Visa Real Estate Investment Desk (S81)
+api_router.include_router(golden_visa_clearance.router)
+# Cross-Border Remote PoA & Apostille Desk (S82)
+api_router.include_router(remote_poa.router)
+# Cross-Border Rental Yield & Capital Appreciation ML Engine
+api_router.include_router(ml_yield.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

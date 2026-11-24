@@ -16922,6 +16922,371 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/leasehold-conversion": {
+      "get": {
+        "tags": [
+          "Leasehold-to-Freehold Enfranchisement Desk (S80)"
+        ],
+        "summary": "Get Leasehold Conversion Endpoint",
+        "description": "Retrieve leasehold-to-freehold enfranchisement conversion record and statutory land premium.",
+        "operationId": "get_leasehold_conversion_endpoint_api_v1_deals_rooms__deal_room_id__leasehold_conversion_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseholdConversionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/leasehold-conversion/status": {
+      "patch": {
+        "tags": [
+          "Leasehold-to-Freehold Enfranchisement Desk (S80)"
+        ],
+        "summary": "Update Leasehold Conversion Status Endpoint",
+        "description": "Update enfranchisement status, surcharge payment, or freehold title deed registration number.",
+        "operationId": "update_leasehold_conversion_status_endpoint_api_v1_deals_rooms__deal_room_id__leasehold_conversion_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseholdConversionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseholdConversionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/golden-visa-clearance": {
+      "get": {
+        "tags": [
+          "Golden Visa Real Estate Investment Desk (S81)"
+        ],
+        "summary": "Get Golden Visa Clearance Endpoint",
+        "description": "Retrieve 10-Year Real Estate Golden Visa qualification and GDRFA clearance record.",
+        "operationId": "get_golden_visa_clearance_endpoint_api_v1_deals_rooms__deal_room_id__golden_visa_clearance_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenVisaClearanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/golden-visa-clearance/status": {
+      "patch": {
+        "tags": [
+          "Golden Visa Real Estate Investment Desk (S81)"
+        ],
+        "summary": "Update Golden Visa Clearance Status Endpoint",
+        "description": "Update Golden Visa status, GDRFA application number, or medical clearance.",
+        "operationId": "update_golden_visa_clearance_status_endpoint_api_v1_deals_rooms__deal_room_id__golden_visa_clearance_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoldenVisaClearanceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenVisaClearanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/remote-poa": {
+      "get": {
+        "tags": [
+          "Cross-Border Remote PoA & Apostille Desk (S82)"
+        ],
+        "summary": "Get Remote Poa Endpoint",
+        "description": "Retrieve remote power of attorney record, digital notary ref, and MoFA electronic attestation.",
+        "operationId": "get_remote_poa_endpoint_api_v1_deals_rooms__deal_room_id__remote_poa_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemotePoAResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/remote-poa/status": {
+      "patch": {
+        "tags": [
+          "Cross-Border Remote PoA & Apostille Desk (S82)"
+        ],
+        "summary": "Update Remote Poa Status Endpoint",
+        "description": "Update PoA execution status, MEA apostille sticker, or MoFA digital stamp id.",
+        "operationId": "update_remote_poa_status_endpoint_api_v1_deals_rooms__deal_room_id__remote_poa_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemotePoAUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemotePoAResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ml/yield/predict": {
+      "post": {
+        "tags": [
+          "Machine Learning Yield & Appreciation"
+        ],
+        "summary": "Predict Yield Endpoint",
+        "description": "Sub-second cross-border gross rental yield and 3-year capital appreciation prediction.\nOutputs gross yield percentiles (q10, q50, q90), 3yr CAGR, and estimated net cap rate\ncalibrated against Dubai DLD Ejari and India RERA registry baselines.",
+        "operationId": "predict_yield_endpoint_api_v1_ml_yield_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YieldPredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YieldPredictionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -28948,6 +29313,271 @@
         ],
         "title": "FxRemittanceResponse"
       },
+      "GoldenVisaClearanceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "qualifying_property_value_aed": {
+            "type": "number",
+            "title": "Qualifying Property Value Aed"
+          },
+          "mortgage_equity_paid_aed": {
+            "type": "number",
+            "title": "Mortgage Equity Paid Aed"
+          },
+          "investment_threshold_aed": {
+            "type": "number",
+            "title": "Investment Threshold Aed"
+          },
+          "is_eligible": {
+            "type": "boolean",
+            "title": "Is Eligible"
+          },
+          "dld_certificate_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dld Certificate Reference"
+          },
+          "gdrfa_application_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gdrfa Application Number"
+          },
+          "medical_insurance_cleared": {
+            "type": "boolean",
+            "title": "Medical Insurance Cleared"
+          },
+          "dependent_quota_count": {
+            "type": "integer",
+            "title": "Dependent Quota Count"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "applicant_user_id",
+          "jurisdiction",
+          "qualifying_property_value_aed",
+          "mortgage_equity_paid_aed",
+          "investment_threshold_aed",
+          "is_eligible",
+          "dld_certificate_reference",
+          "gdrfa_application_number",
+          "medical_insurance_cleared",
+          "dependent_quota_count",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "GoldenVisaClearanceResponse"
+      },
+      "GoldenVisaClearanceUpdate": {
+        "properties": {
+          "jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jurisdiction"
+          },
+          "qualifying_property_value_aed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifying Property Value Aed"
+          },
+          "mortgage_equity_paid_aed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mortgage Equity Paid Aed"
+          },
+          "investment_threshold_aed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investment Threshold Aed"
+          },
+          "is_eligible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Eligible"
+          },
+          "dld_certificate_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dld Certificate Reference"
+          },
+          "gdrfa_application_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gdrfa Application Number"
+          },
+          "medical_insurance_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medical Insurance Cleared"
+          },
+          "dependent_quota_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dependent Quota Count"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pre_screening",
+                  "dld_attested",
+                  "gdrfa_submitted",
+                  "approved_in_principle",
+                  "visa_stamped",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "GoldenVisaClearanceUpdate"
+      },
       "GoldenVisaQualificationResponse": {
         "properties": {
           "id": {
@@ -31514,6 +32144,272 @@
         },
         "type": "object",
         "title": "LeadUpdate"
+      },
+      "LeaseholdConversionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "current_tenure": {
+            "type": "string",
+            "title": "Current Tenure"
+          },
+          "target_tenure": {
+            "type": "string",
+            "title": "Target Tenure"
+          },
+          "conversion_authority": {
+            "type": "string",
+            "title": "Conversion Authority"
+          },
+          "application_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Reference"
+          },
+          "land_premium_fee_usd": {
+            "type": "number",
+            "title": "Land Premium Fee Usd"
+          },
+          "statutory_surcharge_pct": {
+            "type": "number",
+            "title": "Statutory Surcharge Pct"
+          },
+          "title_deed_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Deed Number"
+          },
+          "freehold_deed_issued": {
+            "type": "boolean",
+            "title": "Freehold Deed Issued"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "applicant_user_id",
+          "jurisdiction",
+          "current_tenure",
+          "target_tenure",
+          "conversion_authority",
+          "application_reference",
+          "land_premium_fee_usd",
+          "statutory_surcharge_pct",
+          "title_deed_number",
+          "freehold_deed_issued",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeaseholdConversionResponse"
+      },
+      "LeaseholdConversionUpdate": {
+        "properties": {
+          "jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jurisdiction"
+          },
+          "current_tenure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Tenure"
+          },
+          "target_tenure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Tenure"
+          },
+          "conversion_authority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Authority"
+          },
+          "application_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Reference"
+          },
+          "land_premium_fee_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Premium Fee Usd"
+          },
+          "statutory_surcharge_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Surcharge Pct"
+          },
+          "title_deed_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Deed Number"
+          },
+          "freehold_deed_issued": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freehold Deed Issued"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "authority_submitted",
+                  "premium_calculated",
+                  "surcharge_paid",
+                  "freehold_issued",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "LeaseholdConversionUpdate"
       },
       "ListingBidBoardResponse": {
         "properties": {
@@ -41623,6 +42519,283 @@
         ],
         "title": "RemittanceScenario"
       },
+      "RemotePoAResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "principal_name": {
+            "type": "string",
+            "title": "Principal Name"
+          },
+          "attorney_name": {
+            "type": "string",
+            "title": "Attorney Name"
+          },
+          "poa_scope": {
+            "type": "string",
+            "title": "Poa Scope"
+          },
+          "notarization_jurisdiction": {
+            "type": "string",
+            "title": "Notarization Jurisdiction"
+          },
+          "notary_public_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Public Reference"
+          },
+          "apostille_sticker_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apostille Sticker Number"
+          },
+          "mofa_digital_stamp_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Digital Stamp Id"
+          },
+          "video_session_scheduled": {
+            "type": "boolean",
+            "title": "Video Session Scheduled"
+          },
+          "notarization_completed": {
+            "type": "boolean",
+            "title": "Notarization Completed"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "applicant_user_id",
+          "principal_name",
+          "attorney_name",
+          "poa_scope",
+          "notarization_jurisdiction",
+          "notary_public_reference",
+          "apostille_sticker_number",
+          "mofa_digital_stamp_id",
+          "video_session_scheduled",
+          "notarization_completed",
+          "status",
+          "notes",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RemotePoAResponse"
+      },
+      "RemotePoAUpdate": {
+        "properties": {
+          "principal_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Name"
+          },
+          "attorney_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attorney Name"
+          },
+          "poa_scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "specific_purchase",
+                  "deed_registration_only",
+                  "mortgage_execution",
+                  "property_management"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poa Scope"
+          },
+          "notarization_jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notarization Jurisdiction"
+          },
+          "notary_public_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notary Public Reference"
+          },
+          "apostille_sticker_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apostille Sticker Number"
+          },
+          "mofa_digital_stamp_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mofa Digital Stamp Id"
+          },
+          "video_session_scheduled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Session Scheduled"
+          },
+          "notarization_completed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notarization Completed"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "video_notarization_pending",
+                  "notarized",
+                  "apostilled_mea",
+                  "mofa_attested",
+                  "revoked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "RemotePoAUpdate"
+      },
       "RentVsBuyRequest": {
         "properties": {
           "property_price": {
@@ -49181,6 +50354,145 @@
           "registry_rate_sqft"
         ],
         "title": "YearlyPriceTrend"
+      },
+      "YieldPredictionRequest": {
+        "properties": {
+          "corridor": {
+            "type": "string",
+            "enum": [
+              "dubai_downtown",
+              "dubai_marina",
+              "mumbai_bkc",
+              "bengaluru_whitefield"
+            ],
+            "title": "Corridor",
+            "default": "dubai_downtown"
+          },
+          "area_sqft": {
+            "type": "number",
+            "exclusiveMinimum": 50.0,
+            "title": "Area Sqft",
+            "description": "Gross area in square feet"
+          },
+          "bedrooms": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Bedrooms",
+            "default": 1
+          },
+          "bathrooms": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Bathrooms",
+            "default": 1.0
+          },
+          "property_age": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Property Age",
+            "description": "Building age in years",
+            "default": 0.0
+          },
+          "dist_to_metro_km": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Dist To Metro Km",
+            "description": "Distance to nearest rapid transit station in km",
+            "default": 0.5
+          },
+          "floor_level": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Floor Level",
+            "default": 1
+          },
+          "annual_service_charge_usd_per_sqft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Service Charge Usd Per Sqft",
+            "description": "Optional custom HOA/service charge per sqft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_sqft"
+        ],
+        "title": "YieldPredictionRequest"
+      },
+      "YieldPredictionResponse": {
+        "properties": {
+          "corridor": {
+            "type": "string",
+            "title": "Corridor"
+          },
+          "area_sqft": {
+            "type": "number",
+            "title": "Area Sqft"
+          },
+          "gross_yield_mid_pct": {
+            "type": "number",
+            "title": "Gross Yield Mid Pct"
+          },
+          "gross_yield_low_pct": {
+            "type": "number",
+            "title": "Gross Yield Low Pct"
+          },
+          "gross_yield_high_pct": {
+            "type": "number",
+            "title": "Gross Yield High Pct"
+          },
+          "projected_3yr_cagr_pct": {
+            "type": "number",
+            "title": "Projected 3Yr Cagr Pct"
+          },
+          "estimated_service_charge_usd_sqft": {
+            "type": "number",
+            "title": "Estimated Service Charge Usd Sqft"
+          },
+          "net_yield_cap_rate_pct": {
+            "type": "number",
+            "title": "Net Yield Cap Rate Pct"
+          },
+          "confidence_interval": {
+            "type": "string",
+            "title": "Confidence Interval"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corridor",
+          "area_sqft",
+          "gross_yield_mid_pct",
+          "gross_yield_low_pct",
+          "gross_yield_high_pct",
+          "projected_3yr_cagr_pct",
+          "estimated_service_charge_usd_sqft",
+          "net_yield_cap_rate_pct",
+          "confidence_interval",
+          "model_version",
+          "statutory_disclaimer"
+        ],
+        "title": "YieldPredictionResponse"
       },
       "YouTubeCreate": {
         "properties": {

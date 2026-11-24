@@ -2540,3 +2540,135 @@ export interface CommercialVatUpdate {
   notes?: string | null;
 }
 
+// S80: Leasehold-to-Freehold Enfranchisement Desk
+export interface LeaseholdConversionResponse {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  jurisdiction: string;
+  current_tenure: string;
+  target_tenure: string;
+  conversion_authority: string;
+  application_reference: string | null;
+  land_premium_fee_usd: number;
+  statutory_surcharge_pct: number;
+  title_deed_number: string | null;
+  freehold_deed_issued: boolean;
+  status: 'draft' | 'authority_submitted' | 'premium_calculated' | 'surcharge_paid' | 'freehold_issued' | 'rejected' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LeaseholdConversionUpdate {
+  jurisdiction?: string;
+  current_tenure?: string;
+  target_tenure?: string;
+  conversion_authority?: string;
+  application_reference?: string | null;
+  land_premium_fee_usd?: number;
+  statutory_surcharge_pct?: number;
+  title_deed_number?: string | null;
+  freehold_deed_issued?: boolean;
+  status?: 'draft' | 'authority_submitted' | 'premium_calculated' | 'surcharge_paid' | 'freehold_issued' | 'rejected' | string;
+  notes?: string | null;
+}
+
+// S81: Golden Visa Real Estate Investment Desk
+export interface GoldenVisaClearanceResponse {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  jurisdiction: string;
+  qualifying_property_value_aed: number;
+  mortgage_equity_paid_aed: number;
+  investment_threshold_aed: number;
+  is_eligible: boolean;
+  dld_certificate_reference: string | null;
+  gdrfa_application_number: string | null;
+  medical_insurance_cleared: boolean;
+  dependent_quota_count: number;
+  status: 'pre_screening' | 'dld_attested' | 'gdrfa_submitted' | 'approved_in_principle' | 'visa_stamped' | 'rejected' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoldenVisaClearanceUpdate {
+  jurisdiction?: string;
+  qualifying_property_value_aed?: number;
+  mortgage_equity_paid_aed?: number;
+  investment_threshold_aed?: number;
+  is_eligible?: boolean;
+  dld_certificate_reference?: string | null;
+  gdrfa_application_number?: string | null;
+  medical_insurance_cleared?: boolean;
+  dependent_quota_count?: number;
+  status?: 'pre_screening' | 'dld_attested' | 'gdrfa_submitted' | 'approved_in_principle' | 'visa_stamped' | 'rejected' | string;
+  notes?: string | null;
+}
+
+// S82: Cross-Border Remote PoA & Apostille Desk
+export interface RemotePoAResponse {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  principal_name: string;
+  attorney_name: string;
+  poa_scope: string;
+  notarization_jurisdiction: string;
+  notary_public_reference: string | null;
+  apostille_sticker_number: string | null;
+  mofa_digital_stamp_id: string | null;
+  video_session_scheduled: boolean;
+  notarization_completed: boolean;
+  status: 'draft' | 'video_notarization_pending' | 'notarized' | 'apostilled_mea' | 'mofa_attested' | 'revoked' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RemotePoAUpdate {
+  principal_name?: string;
+  attorney_name?: string;
+  poa_scope?: string;
+  notarization_jurisdiction?: string;
+  notary_public_reference?: string | null;
+  apostille_sticker_number?: string | null;
+  mofa_digital_stamp_id?: string | null;
+  video_session_scheduled?: boolean;
+  notarization_completed?: boolean;
+  status?: 'draft' | 'video_notarization_pending' | 'notarized' | 'apostilled_mea' | 'mofa_attested' | 'revoked' | string;
+  notes?: string | null;
+}
+
+// Machine Learning: Cross-Border Yield & Appreciation Predictor
+export interface YieldPredictionRequest {
+  corridor: 'dubai_downtown' | 'dubai_marina' | 'mumbai_bkc' | 'bengaluru_whitefield';
+  area_sqft: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  property_age?: number;
+  dist_to_metro_km?: number;
+  floor_level?: number;
+  annual_service_charge_usd_per_sqft?: number;
+}
+
+export interface YieldPredictionResponse {
+  corridor: string;
+  area_sqft: number;
+  gross_yield_mid_pct: number;
+  gross_yield_low_pct: number;
+  gross_yield_high_pct: number;
+  projected_3yr_cagr_pct: number;
+  estimated_service_charge_usd_sqft: number;
+  net_yield_cap_rate_pct: number;
+  confidence_interval: string;
+  model_version: string;
+  statutory_disclaimer: string;
+}
+
+
