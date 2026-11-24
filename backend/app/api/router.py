@@ -76,6 +76,9 @@ from app.api.v1 import (
     leasehold_conversion,
     golden_visa_clearance,
     remote_poa,
+    fractional_trust,
+    defect_warranty,
+    rental_tax_remittance,
 )
 
 api_router = APIRouter()
@@ -209,6 +212,12 @@ api_router.include_router(golden_visa_clearance.router)
 api_router.include_router(remote_poa.router)
 # Cross-Border Rental Yield & Capital Appreciation ML Engine
 api_router.include_router(ml_yield.router)
+# Cross-Border Fractional Ownership & Co-Investment Trust Desk (S83)
+api_router.include_router(fractional_trust.router)
+# Construction Defect Latent Warranty & Contractor Retention Escrow Desk (S84)
+api_router.include_router(defect_warranty.router)
+# Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk (S85)
+api_router.include_router(rental_tax_remittance.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

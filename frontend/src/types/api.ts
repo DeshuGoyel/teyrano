@@ -2671,4 +2671,118 @@ export interface YieldPredictionResponse {
   statutory_disclaimer: string;
 }
 
+// S83: Cross-Border Fractional Ownership & Co-Investment Trust Desk
+export interface FractionalTrustRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  spv_name: string;
+  jurisdiction: string;
+  trustee_name: string;
+  total_fractions: number;
+  fraction_price_usd: number;
+  investor_fraction_count: number;
+  investor_equity_share_pct: number;
+  trust_deed_reference: string | null;
+  spv_registration_number: string | null;
+  trust_deed_sealed: boolean;
+  status: 'structuring' | 'trustee_appointed' | 'deed_executed' | 'shares_issued' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FractionalTrustUpdate {
+  spv_name?: string;
+  jurisdiction?: string;
+  trustee_name?: string;
+  total_fractions?: number;
+  fraction_price_usd?: number;
+  investor_fraction_count?: number;
+  investor_equity_share_pct?: number;
+  trust_deed_reference?: string | null;
+  spv_registration_number?: string | null;
+  trust_deed_sealed?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
+// S84: Construction Defect Latent Warranty & Contractor Retention Escrow Desk
+export interface DefectWarrantyRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  contractor_name: string;
+  decennial_liability_years: number;
+  statutory_regime: string;
+  retention_escrow_amount_usd: number;
+  retention_pct: number;
+  defects_liability_end_date: string;
+  snagging_audit_cleared: boolean;
+  retention_released: boolean;
+  warranty_certificate_number: string | null;
+  escrow_retention_release_ref: string | null;
+  status: 'active_liability' | 'inspection_pending' | 'defects_rectified' | 'retention_released' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DefectWarrantyUpdate {
+  contractor_name?: string;
+  decennial_liability_years?: number;
+  statutory_regime?: string;
+  retention_escrow_amount_usd?: number;
+  retention_pct?: number;
+  defects_liability_end_date?: string;
+  snagging_audit_cleared?: boolean;
+  retention_released?: boolean;
+  warranty_certificate_number?: string | null;
+  escrow_retention_release_ref?: string | null;
+  status?: string;
+  notes?: string | null;
+}
+
+// S85: Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk
+export interface RentalTaxRemittanceRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  landlord_residency: string;
+  tax_jurisdiction: string;
+  gross_annual_rent_usd: number;
+  withholding_tax_rate_pct: number;
+  statutory_tds_deducted_usd: number;
+  net_remittable_rent_usd: number;
+  tan_deductor_number: string;
+  form_15cb_cert_number: string | null;
+  form_15ca_ack_number: string | null;
+  lower_deduction_cert_197: string | null;
+  remittance_cleared: boolean;
+  status: 'assessment_pending' | 'tds_withheld' | 'ca_15cb_certified' | 'remittance_dispatched' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RentalTaxRemittanceUpdate {
+  landlord_residency?: string;
+  tax_jurisdiction?: string;
+  gross_annual_rent_usd?: number;
+  withholding_tax_rate_pct?: number;
+  statutory_tds_deducted_usd?: number;
+  net_remittable_rent_usd?: number;
+  tan_deductor_number?: string;
+  form_15cb_cert_number?: string | null;
+  form_15ca_ack_number?: string | null;
+  lower_deduction_cert_197?: string | null;
+  remittance_cleared?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
+
 

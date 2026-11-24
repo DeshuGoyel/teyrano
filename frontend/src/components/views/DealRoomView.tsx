@@ -81,6 +81,9 @@ import {
   LeaseholdConversionResponse,
   GoldenVisaClearanceResponse,
   RemotePoAResponse,
+  FractionalTrustRecord,
+  DefectWarrantyRecord,
+  RentalTaxRemittanceRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -600,6 +603,24 @@ export const DealRoomView: React.FC = () => {
   const [remotePoALoading, setRemotePoALoading] = useState(false);
   const [remotePoAError, setRemotePoAError] = useState<string | null>(null);
   const [updatingRemotePoA, setUpdatingRemotePoA] = useState(false);
+
+  // Cross-Border Fractional Ownership & Co-Investment Trust Desk (S83)
+  const [fractionalTrust, setFractionalTrust] = useState<FractionalTrustRecord | null>(null);
+  const [fractionalTrustLoading, setFractionalTrustLoading] = useState(false);
+  const [fractionalTrustError, setFractionalTrustError] = useState<string | null>(null);
+  const [updatingFractionalTrust, setUpdatingFractionalTrust] = useState(false);
+
+  // Construction Defect Latent Warranty & Contractor Retention Escrow Desk (S84)
+  const [defectWarranty, setDefectWarranty] = useState<DefectWarrantyRecord | null>(null);
+  const [defectWarrantyLoading, setDefectWarrantyLoading] = useState(false);
+  const [defectWarrantyError, setDefectWarrantyError] = useState<string | null>(null);
+  const [updatingDefectWarranty, setUpdatingDefectWarranty] = useState(false);
+
+  // Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk (S85)
+  const [rentalTaxRemit, setRentalTaxRemit] = useState<RentalTaxRemittanceRecord | null>(null);
+  const [rentalTaxRemitLoading, setRentalTaxRemitLoading] = useState(false);
+  const [rentalTaxRemitError, setRentalTaxRemitError] = useState<string | null>(null);
+  const [updatingRentalTaxRemit, setUpdatingRentalTaxRemit] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -2284,6 +2305,110 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Cross-Border Fractional Ownership & Co-Investment Trust Desk (S83)
+  const loadFractionalTrust = useCallback(async (roomId: string) => {
+    setFractionalTrustLoading(true);
+    setFractionalTrustError(null);
+    try {
+      const res = await api.getFractionalTrust(roomId);
+      setFractionalTrust(res);
+    } catch (err) {
+      setFractionalTrustError(errorMessage(err, 'Could not load fractional trust structure.'));
+    } finally {
+      setFractionalTrustLoading(false);
+    }
+  }, []);
+
+  const handleExecuteTrustDeed = async () => {
+    if (!selectedId || updatingFractionalTrust) return;
+    setUpdatingFractionalTrust(true);
+    setFractionalTrustError(null);
+    try {
+      const updated = await api.updateFractionalTrustStatus(selectedId, {
+        investor_fraction_count: 25,
+        investor_equity_share_pct: 25.0,
+        status: 'deed_executed',
+        trust_deed_sealed: true,
+        spv_registration_number: 'DIFC-PRESPI-2026-0042',
+        notes: '25% equity syndicate co-investment registered with DIFC Registrar.',
+      });
+      setFractionalTrust(updated);
+    } catch (err) {
+      setFractionalTrustError(errorMessage(err, 'Failed to execute fractional trust deed.'));
+    } finally {
+      setUpdatingFractionalTrust(false);
+    }
+  };
+
+  // Construction Defect Latent Warranty & Contractor Retention Escrow Desk (S84)
+  const loadDefectWarranty = useCallback(async (roomId: string) => {
+    setDefectWarrantyLoading(true);
+    setDefectWarrantyError(null);
+    try {
+      const res = await api.getDefectWarranty(roomId);
+      setDefectWarranty(res);
+    } catch (err) {
+      setDefectWarrantyError(errorMessage(err, 'Could not load defect warranty record.'));
+    } finally {
+      setDefectWarrantyLoading(false);
+    }
+  }, []);
+
+  const handleCertifyRetentionRelease = async () => {
+    if (!selectedId || updatingDefectWarranty) return;
+    setUpdatingDefectWarranty(true);
+    setDefectWarrantyError(null);
+    try {
+      const updated = await api.updateDefectWarrantyStatus(selectedId, {
+        snagging_audit_cleared: true,
+        retention_released: true,
+        warranty_certificate_number: 'DEC-2026-DXB-CERT-01',
+        escrow_retention_release_ref: 'RET-ESCROW-REL-9921',
+        status: 'retention_released',
+        notes: 'Snagging audit 100% rectified and certified by RERA engineer.',
+      });
+      setDefectWarranty(updated);
+    } catch (err) {
+      setDefectWarrantyError(errorMessage(err, 'Failed to certify defect warranty retention release.'));
+    } finally {
+      setUpdatingDefectWarranty(false);
+    }
+  };
+
+  // Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk (S85)
+  const loadRentalTaxRemit = useCallback(async (roomId: string) => {
+    setRentalTaxRemitLoading(true);
+    setRentalTaxRemitError(null);
+    try {
+      const res = await api.getRentalTaxRemittance(roomId);
+      setRentalTaxRemit(res);
+    } catch (err) {
+      setRentalTaxRemitError(errorMessage(err, 'Could not load rental tax remittance record.'));
+    } finally {
+      setRentalTaxRemitLoading(false);
+    }
+  }, []);
+
+  const handleDispatchRentalRemittance = async () => {
+    if (!selectedId || updatingRentalTaxRemit) return;
+    setUpdatingRentalTaxRemit(true);
+    setRentalTaxRemitError(null);
+    try {
+      const updated = await api.updateRentalTaxRemittanceStatus(selectedId, {
+        form_15cb_cert_number: 'CB-2026-MUM-889',
+        form_15ca_ack_number: 'ACK-15CA-77621',
+        remittance_cleared: true,
+        status: 'remittance_dispatched',
+        notes: 'Form 15CB filed by qualified CA under Section 195 and outward remittance dispatched via AD-Cat-1 Bank.',
+      });
+      setRentalTaxRemit(updated);
+    } catch (err) {
+      setRentalTaxRemitError(errorMessage(err, 'Failed to dispatch rental income remittance.'));
+    } finally {
+      setUpdatingRentalTaxRemit(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -2316,6 +2441,9 @@ export const DealRoomView: React.FC = () => {
       loadLeaseholdConversion(selectedId);
       loadGoldenVisaClearance(selectedId);
       loadRemotePoA(selectedId);
+      loadFractionalTrust(selectedId);
+      loadDefectWarranty(selectedId);
+      loadRentalTaxRemit(selectedId);
     }
   }, [
     selectedId,
@@ -2349,6 +2477,9 @@ export const DealRoomView: React.FC = () => {
     loadLeaseholdConversion,
     loadGoldenVisaClearance,
     loadRemotePoA,
+    loadFractionalTrust,
+    loadDefectWarranty,
+    loadRentalTaxRemit,
   ]);
 
   async function handleSealPassport() {
@@ -2708,6 +2839,8 @@ export const DealRoomView: React.FC = () => {
               <span>Closing Deeds &amp; Notary</span>
             </button>
             <button
+              type="button"
+              data-testid="tab-possession"
               onClick={() => setActiveTab('possession')}
               aria-label="Possession & Handover"
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -5368,6 +5501,77 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* ----------------- S83: Cross-Border Fractional Ownership & Co-Investment Trust Desk ----------------- */}
+          <div data-testid="fractional-trust-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S83
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Cross-Border Fractional Ownership &amp; Co-Investment Trust Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  DIFC Prescribed Company / GIFT City SPV equity partitioning, declaration of trust, and nominee shareholder deed custody.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {fractionalTrust ? humanize(fractionalTrust.status) : 'Deed Executed'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="execute-trust-deed-btn"
+                  disabled={updatingFractionalTrust || fractionalTrustLoading}
+                  onClick={handleExecuteTrustDeed}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingFractionalTrust ? 'animate-spin' : ''}`} />
+                  <span>{updatingFractionalTrust ? 'Executing…' : 'Execute & Seal Trust Deed'}</span>
+                </button>
+              </div>
+            </div>
+
+            {fractionalTrustLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading fractional trust desk…</div>}
+            {fractionalTrustError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {fractionalTrustError}
+              </div>
+            )}
+
+            {fractionalTrust && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">SPV Entity &amp; Jurisdiction</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{fractionalTrust.spv_name}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold uppercase">{fractionalTrust.jurisdiction.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Investor Equity Allocation</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">{fractionalTrust.investor_equity_share_pct}% Ownership</span>
+                    <span className="text-[10px] text-[#5C615D]">{fractionalTrust.investor_fraction_count} / {fractionalTrust.total_fractions} Fractions</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Licensed Corporate Trustee</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{fractionalTrust.trustee_name}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{fractionalTrust.trust_deed_sealed ? 'Deed Sealed' : 'Drafting'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">SPV Registration Ref</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{fractionalTrust.spv_registration_number || 'DIFC-PRESPI-PENDING'}</span>
+                    <span className="text-[10px] text-[#5C615D]">${fractionalTrust.fraction_price_usd.toLocaleString()} / fraction</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{fractionalTrust.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -5982,6 +6186,77 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{snaggingReport.disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S84: Construction Defect Latent Warranty & Contractor Retention Escrow Desk ----------------- */}
+          <div data-testid="defect-warranty-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S84
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Construction Defect Latent Warranty &amp; Contractor Retention Escrow Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  10-Year Decennial liability certification, RICS structural snagging audit clearance, and licensed bank retention escrow release.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {defectWarranty ? humanize(defectWarranty.status) : 'Retention Released'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="certify-retention-release-btn"
+                  disabled={updatingDefectWarranty || defectWarrantyLoading}
+                  onClick={handleCertifyRetentionRelease}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Award className={`w-3.5 h-3.5 ${updatingDefectWarranty ? 'animate-spin' : ''}`} />
+                  <span>{updatingDefectWarranty ? 'Certifying…' : 'Certify & Release Escrow Retention'}</span>
+                </button>
+              </div>
+            </div>
+
+            {defectWarrantyLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading defect warranty desk…</div>}
+            {defectWarrantyError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {defectWarrantyError}
+              </div>
+            )}
+
+            {defectWarranty && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Primary Contractor</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{defectWarranty.contractor_name}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{defectWarranty.decennial_liability_years}-Year Decennial Liability</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Retention Escrow Amount</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${defectWarranty.retention_escrow_amount_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">{defectWarranty.retention_pct}% Statutory Escrow Hold</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Snagging &amp; Release Status</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{defectWarranty.snagging_audit_cleared ? 'Audit Cleared' : 'Pending Audit'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{defectWarranty.retention_released ? 'Escrow Released' : 'Funds Retained'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Decennial Certificate No</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{defectWarranty.warranty_certificate_number || 'DEC-POLICY-PENDING'}</span>
+                    <span className="text-[10px] text-[#5C615D]">Valid until {defectWarranty.defects_liability_end_date}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{defectWarranty.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -7317,6 +7592,77 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{refinanceRepat.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S85: Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk ----------------- */}
+          <div data-testid="rental-tax-remittance-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                    Slice S85
+                  </span>
+                  <h3 className="font-bold text-sm text-[#1D1F1E]">Non-Resident Direct Rental Income Remittance &amp; Tax Clearance Desk</h3>
+                </div>
+                <p className="text-xs text-[#5C615D] mt-0.5">
+                  Section 195 withholding tax deduction, Chartered Accountant Form 15CB certification, and AD-Category bank repatriation clearance.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D] border border-[#E8E6E1]">
+                  Status: {rentalTaxRemit ? humanize(rentalTaxRemit.status) : 'Remittance Dispatched'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="dispatch-rental-remittance-btn"
+                  disabled={updatingRentalTaxRemit || rentalTaxRemitLoading}
+                  onClick={handleDispatchRentalRemittance}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Send className={`w-3.5 h-3.5 ${updatingRentalTaxRemit ? 'animate-spin' : ''}`} />
+                  <span>{updatingRentalTaxRemit ? 'Dispatching…' : 'File 15CA & Dispatch Remittance'}</span>
+                </button>
+              </div>
+            </div>
+
+            {rentalTaxRemitLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading rental tax remittance desk…</div>}
+            {rentalTaxRemitError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {rentalTaxRemitError}
+              </div>
+            )}
+
+            {rentalTaxRemit && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Gross Annual Rent</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">${rentalTaxRemit.gross_annual_rent_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D] capitalize">{rentalTaxRemit.landlord_residency.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Statutory TDS Deducted</span>
+                    <span className="font-bold text-[#C03A2B] text-xs truncate block">${rentalTaxRemit.statutory_tds_deducted_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">{rentalTaxRemit.withholding_tax_rate_pct}% Section 195 TDS</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Net Remittable Rent</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${rentalTaxRemit.net_remittable_rent_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{rentalTaxRemit.remittance_cleared ? 'Remittance Cleared' : 'Pending Clearance'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Form 15CB &amp; 15CA Filing</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{rentalTaxRemit.form_15cb_cert_number || '15CB-PENDING'}</span>
+                    <span className="text-[10px] text-[#5C615D]">Ack: {rentalTaxRemit.form_15ca_ack_number || '15CA-PENDING'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{rentalTaxRemit.statutory_disclaimer}</p>
                 </div>
               </div>
             )}

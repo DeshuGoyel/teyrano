@@ -166,6 +166,12 @@ import {
   RemotePoAUpdate,
   YieldPredictionRequest,
   YieldPredictionResponse,
+  FractionalTrustRecord,
+  FractionalTrustUpdate,
+  DefectWarrantyRecord,
+  DefectWarrantyUpdate,
+  RentalTaxRemittanceRecord,
+  RentalTaxRemittanceUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2311,6 +2317,51 @@ class ApiClient {
   async predictYield(payload: YieldPredictionRequest): Promise<YieldPredictionResponse> {
     return await this.request<YieldPredictionResponse>('/ml/yield/predict', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Fractional Ownership & Co-Investment Trust Desk (S83) ---
+  async getFractionalTrust(dealRoomId: string): Promise<FractionalTrustRecord> {
+    return await this.request<FractionalTrustRecord>(`/deals/rooms/${dealRoomId}/fractional-trust`);
+  }
+
+  async updateFractionalTrustStatus(
+    dealRoomId: string,
+    payload: FractionalTrustUpdate
+  ): Promise<FractionalTrustRecord> {
+    return await this.request<FractionalTrustRecord>(`/deals/rooms/${dealRoomId}/fractional-trust/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Construction Defect Latent Warranty & Contractor Retention Escrow Desk (S84) ---
+  async getDefectWarranty(dealRoomId: string): Promise<DefectWarrantyRecord> {
+    return await this.request<DefectWarrantyRecord>(`/deals/rooms/${dealRoomId}/defect-warranty`);
+  }
+
+  async updateDefectWarrantyStatus(
+    dealRoomId: string,
+    payload: DefectWarrantyUpdate
+  ): Promise<DefectWarrantyRecord> {
+    return await this.request<DefectWarrantyRecord>(`/deals/rooms/${dealRoomId}/defect-warranty/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk (S85) ---
+  async getRentalTaxRemittance(dealRoomId: string): Promise<RentalTaxRemittanceRecord> {
+    return await this.request<RentalTaxRemittanceRecord>(`/deals/rooms/${dealRoomId}/rental-tax-remittance`);
+  }
+
+  async updateRentalTaxRemittanceStatus(
+    dealRoomId: string,
+    payload: RentalTaxRemittanceUpdate
+  ): Promise<RentalTaxRemittanceRecord> {
+    return await this.request<RentalTaxRemittanceRecord>(`/deals/rooms/${dealRoomId}/rental-tax-remittance/status`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   }

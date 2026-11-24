@@ -323,3 +323,6 @@ from app.models.commercial_vat import CommercialVatRecord
 from app.models.leasehold_conversion import LeaseholdConversionRecord
 from app.models.golden_visa_clearance import GoldenVisaClearanceRecord
 from app.models.remote_poa import RemotePoARecord
+from app.models.fractional_trust import FractionalTrustRecord
+from app.models.defect_warranty import DefectWarrantyRecord
+from app.models.rental_tax_remittance import RentalTaxRemittanceRecord
