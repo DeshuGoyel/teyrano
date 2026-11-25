@@ -64,6 +64,7 @@ from app.api.v1 import (
     seller_repatriation,
     ml_avm,
     ml_yield,
+    ml_gentrification,
     succession_will,
     tenancy_lease,
     tax_residency,
@@ -218,6 +219,8 @@ api_router.include_router(golden_visa_clearance.router)
 api_router.include_router(remote_poa.router)
 # Cross-Border Rental Yield & Capital Appreciation ML Engine
 api_router.include_router(ml_yield.router)
+# Cross-Border Neighborhood Gentrification & Rental Growth Forecasting ML Engine (S92)
+api_router.include_router(ml_gentrification.router)
 # Cross-Border Fractional Ownership & Co-Investment Trust Desk (S83)
 api_router.include_router(fractional_trust.router)
 # Construction Defect Latent Warranty & Contractor Retention Escrow Desk (S84)

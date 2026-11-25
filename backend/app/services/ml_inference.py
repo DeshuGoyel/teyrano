@@ -14,6 +14,10 @@ from app.schemas.ml_yield import (
     YieldPredictionRequest,
     YieldPredictionResponse,
 )
+from app.schemas.ml_gentrification import (
+    GentrificationForecastRequest,
+    GentrificationForecastResponse,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -306,5 +310,83 @@ class MLInferenceService:
             statutory_disclaimer=(
                 "Yield and appreciation figures are probabilistic econometric estimates calibrated from historical "
                 "Ejari/RERA transactions. Teyrano is a technology platform and does not guarantee tenancy occupancy or investment returns."
+            ),
+        )
+
+    @staticmethod
+    def forecast_gentrification(req: GentrificationForecastRequest) -> GentrificationForecastResponse:
+        corridor_profiles = {
+            "dubai_downtown": {
+                "base_momentum": 74.0,
+                "base_rent_growth": 5.8,
+                "supply_threshold": 9000,
+                "catalysts": ["DIFC expansion & Phase-2 commercial towers", "Blue Line metro interchange connectivity"],
+            },
+            "dubai_marina": {
+                "base_momentum": 68.0,
+                "base_rent_growth": 5.2,
+                "supply_threshold": 11000,
+                "catalysts": ["Harbour waterfront retail & cruise terminal demand", "Short-term tourism occupancy resilience"],
+            },
+            "mumbai_bkc": {
+                "base_momentum": 80.0,
+                "base_rent_growth": 6.9,
+                "supply_threshold": 6000,
+                "catalysts": ["Mumbai Metro Line 3 (Aqua Line) full corridor operation", "MTHL & Coastal Road executive commute compression"],
+            },
+            "bengaluru_whitefield": {
+                "base_momentum": 82.0,
+                "base_rent_growth": 7.4,
+                "supply_threshold": 8500,
+                "catalysts": ["Namma Metro Purple Line tech-park ridership", "GCC & Grade-A office campus absorption"],
+            },
+        }
+        profile = corridor_profiles[req.corridor]
+
+        transit_bonus = 10.0 * math.exp(-0.28 * max(0.0, req.dist_to_metro_km))
+        infra_delta = (req.upcoming_infra_score - 6.5) * 2.2
+        absorption_delta = (req.commercial_absorption_pct - 75.0) * 0.25
+        oversupply_risk = req.supply_pipeline_units > profile["supply_threshold"]
+        supply_penalty = 8.0 if oversupply_risk else 0.0
+
+        momentum = max(
+            10.0,
+            min(98.0, profile["base_momentum"] + transit_bonus + infra_delta + absorption_delta - supply_penalty),
+        )
+
+        if momentum >= 82.0:
+            phase = "rapid_appreciation"
+        elif momentum >= 68.0:
+            phase = "infrastructure_inflection"
+        elif momentum >= 52.0:
+            phase = "mature_core"
+        else:
+            phase = "early_accumulation"
+
+        annual_growth = max(
+            1.5,
+            profile["base_rent_growth"] * (0.75 + 0.0045 * momentum) - (1.2 if oversupply_risk else 0.0),
+        )
+        cumulative_growth = ((1.0 + annual_growth / 100.0) ** req.horizon_years - 1.0) * 100.0
+
+        catalysts = list(profile["catalysts"])
+        if req.dist_to_metro_km <= 0.8:
+            catalysts.append("Walkable rapid-transit catchment (<0.8 km)")
+        if oversupply_risk:
+            catalysts.append(f"Supply watch: {req.supply_pipeline_units:,} units in 36-mo pipeline")
+
+        return GentrificationForecastResponse(
+            corridor=req.corridor,
+            horizon_years=req.horizon_years,
+            gentrification_momentum_score=round(momentum, 1),
+            gentrification_phase=phase,
+            projected_annual_rent_growth_pct=round(annual_growth, 2),
+            projected_cumulative_rent_growth_pct=round(cumulative_growth, 2),
+            oversupply_risk_flag=oversupply_risk,
+            key_catalysts=catalysts,
+            model_version="calibrated_spatial_momentum_v1.0",
+            statutory_disclaimer=(
+                "Estimate — verify before investing. Neighborhood gentrification scores and rental growth forecasts are "
+                "calibrated spatial-momentum estimates from transit, absorption, and pipeline inputs, not guaranteed returns."
             ),
         )

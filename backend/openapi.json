@@ -17287,6 +17287,53 @@
         ]
       }
     },
+    "/api/v1/ml/gentrification/forecast": {
+      "post": {
+        "tags": [
+          "Machine Learning Neighborhood Gentrification & Rental Growth"
+        ],
+        "summary": "Forecast Gentrification Endpoint",
+        "description": "Neighborhood gentrification momentum and multi-year rental growth forecast\ncalibrated on transit proximity, infrastructure catalysts, commercial absorption,\nand residential supply pipeline.",
+        "operationId": "forecast_gentrification_endpoint_api_v1_ml_gentrification_forecast_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GentrificationForecastRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GentrificationForecastResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/deals/rooms/{deal_room_id}/fractional-trust": {
       "get": {
         "tags": [
@@ -32156,6 +32203,130 @@
           "non_custodial_escrow_notice"
         ],
         "title": "FxRemittanceResponse"
+      },
+      "GentrificationForecastRequest": {
+        "properties": {
+          "corridor": {
+            "type": "string",
+            "enum": [
+              "dubai_downtown",
+              "dubai_marina",
+              "mumbai_bkc",
+              "bengaluru_whitefield"
+            ],
+            "title": "Corridor",
+            "default": "dubai_downtown"
+          },
+          "dist_to_metro_km": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Dist To Metro Km",
+            "description": "Distance to nearest rapid transit station in km",
+            "default": 0.5
+          },
+          "upcoming_infra_score": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Upcoming Infra Score",
+            "description": "Planned metro, airport, or SEZ catalyst score (0-10)",
+            "default": 7.5
+          },
+          "commercial_absorption_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Commercial Absorption Pct",
+            "description": "District Grade-A commercial occupancy (%)",
+            "default": 78.0
+          },
+          "supply_pipeline_units": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Supply Pipeline Units",
+            "description": "Upcoming residential units in 36-month pipeline",
+            "default": 2500
+          },
+          "horizon_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Horizon Years",
+            "description": "Forecast horizon in years",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "title": "GentrificationForecastRequest"
+      },
+      "GentrificationForecastResponse": {
+        "properties": {
+          "corridor": {
+            "type": "string",
+            "title": "Corridor"
+          },
+          "horizon_years": {
+            "type": "integer",
+            "title": "Horizon Years"
+          },
+          "gentrification_momentum_score": {
+            "type": "number",
+            "title": "Gentrification Momentum Score"
+          },
+          "gentrification_phase": {
+            "type": "string",
+            "enum": [
+              "early_accumulation",
+              "infrastructure_inflection",
+              "rapid_appreciation",
+              "mature_core"
+            ],
+            "title": "Gentrification Phase"
+          },
+          "projected_annual_rent_growth_pct": {
+            "type": "number",
+            "title": "Projected Annual Rent Growth Pct"
+          },
+          "projected_cumulative_rent_growth_pct": {
+            "type": "number",
+            "title": "Projected Cumulative Rent Growth Pct"
+          },
+          "oversupply_risk_flag": {
+            "type": "boolean",
+            "title": "Oversupply Risk Flag"
+          },
+          "key_catalysts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Catalysts"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corridor",
+          "horizon_years",
+          "gentrification_momentum_score",
+          "gentrification_phase",
+          "projected_annual_rent_growth_pct",
+          "projected_cumulative_rent_growth_pct",
+          "oversupply_risk_flag",
+          "key_catalysts",
+          "model_version",
+          "statutory_disclaimer"
+        ],
+        "title": "GentrificationForecastResponse"
       },
       "GoldenVisaClearanceResponse": {
         "properties": {

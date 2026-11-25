@@ -184,6 +184,8 @@ import {
   DistressedLiquidationAuctionUpdate,
   EscrowFxSpotFixingRecord,
   EscrowFxSpotFixingUpdate,
+  GentrificationForecastRequest,
+  GentrificationForecastResponse,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2464,6 +2466,14 @@ class ApiClient {
   ): Promise<EscrowFxSpotFixingRecord> {
     return await this.request<EscrowFxSpotFixingRecord>(`/deals/rooms/${dealRoomId}/escrow-fx-spot-fixing/status`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Neighborhood Gentrification & Rental Growth Forecasting ML Engine (S92) ---
+  async forecastGentrification(payload: GentrificationForecastRequest): Promise<GentrificationForecastResponse> {
+    return await this.request<GentrificationForecastResponse>('/ml/gentrification/forecast', {
+      method: 'POST',
       body: JSON.stringify(payload),
     });
   }

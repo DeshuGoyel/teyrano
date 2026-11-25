@@ -3010,5 +3010,32 @@ export interface EscrowFxSpotFixingUpdate {
   notes?: string | null;
 }
 
+// S92: Cross-Border Neighborhood Gentrification & Rental Growth Forecasting ML Engine
+export interface GentrificationForecastRequest {
+  corridor: 'dubai_downtown' | 'dubai_marina' | 'mumbai_bkc' | 'bengaluru_whitefield';
+  dist_to_metro_km?: number;
+  upcoming_infra_score?: number;
+  commercial_absorption_pct?: number;
+  supply_pipeline_units?: number;
+  horizon_years?: number;
+}
+
+export interface GentrificationForecastResponse {
+  corridor: string;
+  horizon_years: number;
+  gentrification_momentum_score: number;
+  gentrification_phase:
+    | 'early_accumulation'
+    | 'infrastructure_inflection'
+    | 'rapid_appreciation'
+    | 'mature_core';
+  projected_annual_rent_growth_pct: number;
+  projected_cumulative_rent_growth_pct: number;
+  oversupply_risk_flag: boolean;
+  key_catalysts: string[];
+  model_version: string;
+  statutory_disclaimer: string;
+}
+
 
 

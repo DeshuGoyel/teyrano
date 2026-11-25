@@ -252,6 +252,7 @@ function formatDateTime(value?: string | null): string {
 export const DealRoomView: React.FC = () => {
   const { user } = useApp();
   const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management' | 'repatriation' | 'succession' | 'passport' | 'tourism' | 'refinancing'>('escrow');
+  const [journeyMode, setJourneyMode] = useState<'all' | 'guided'>('all');
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -2961,6 +2962,34 @@ export const DealRoomView: React.FC = () => {
       : STAGE_ORDER.indexOf(detail.current_stage)
     : -1;
 
+  const guidedStageTabs: Record<string, string[]> = {
+    offer: ['offers', 'conveyancing', 'escrow', 'documents', 'chat'],
+    due_diligence: ['offers', 'conveyancing', 'escrow', 'documents', 'chat'],
+    deposit: ['escrow', 'conveyancing', 'milestones', 'documents', 'chat'],
+    escrow: ['escrow', 'conveyancing', 'milestones', 'documents', 'chat'],
+    closing: ['closing', 'conveyancing', 'escrow', 'documents', 'passport'],
+    registration: ['closing', 'conveyancing', 'escrow', 'documents', 'passport'],
+    handover: ['possession', 'asset_management', 'repatriation', 'succession', 'passport'],
+    possession: ['possession', 'asset_management', 'repatriation', 'succession', 'passport'],
+    completed: ['possession', 'asset_management', 'repatriation', 'succession', 'passport', 'tourism', 'refinancing'],
+  };
+
+  const recommendedTabForStage = (stage?: string): typeof activeTab => {
+    const s = (stage || '').toLowerCase();
+    if (s === 'offer' || s === 'due_diligence') return 'conveyancing';
+    if (s === 'deposit' || s === 'escrow') return 'escrow';
+    if (s === 'closing' || s === 'registration') return 'closing';
+    if (s === 'handover' || s === 'possession' || s === 'completed') return 'possession';
+    return 'escrow';
+  };
+
+  const isTabVisibleInJourney = (tabKey: string) => {
+    if (journeyMode === 'all' || !detail) return true;
+    const allowed = guidedStageTabs[detail.current_stage.toLowerCase()];
+    if (!allowed) return true;
+    return allowed.includes(tabKey) || activeTab === tabKey;
+  };
+
   const buyerName = detail?.participants.find((p) => p.user?.id === detail.buyer_id)?.user?.name;
   const sellerName = detail?.participants.find((p) => p.user?.id === detail.seller_id)?.user?.name;
 
@@ -3004,8 +3033,51 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
 
+      {/* Guided Stage-Aware Buyer Journey Bar (360px responsive) */}
+      {detail && (
+        <div
+          data-testid="guided-buyer-journey-bar"
+          className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                Guided Stage: {humanize(detail.current_stage)}
+              </span>
+              <span className="text-xs font-semibold text-[#1D1F1E]">
+                Cross-Border Transaction Navigator
+              </span>
+            </div>
+            <p className="text-[11px] text-[#5C615D]">
+              {journeyMode === 'guided'
+                ? 'Showing only desks relevant to your active stage. Switch to All Desks anytime.'
+                : 'Showing all 14 deal-room desks. Focus on your active stage to hide post-closing steps.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="jump-recommended-desk-btn"
+              onClick={() => setActiveTab(recommendedTabForStage(detail.current_stage))}
+              className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
+            >
+              Go to Stage Desk
+            </button>
+            <button
+              type="button"
+              data-testid="toggle-guided-journey-btn"
+              onClick={() => setJourneyMode((m) => (m === 'all' ? 'guided' : 'all'))}
+              className="px-3 py-1.5 rounded-xl border border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-[#1D1F1E] text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
+            >
+              {journeyMode === 'guided' ? 'Show All 14 Desks' : 'Focus Current Stage'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Level Desk Switcher Tabs */}
       <div className="flex items-center space-x-2 border-b border-[#E8E6E1] pb-2 overflow-x-auto">
+        {isTabVisibleInJourney('offers') && (
         <button
           onClick={() => setActiveTab('offers')}
           className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -3017,6 +3089,8 @@ export const DealRoomView: React.FC = () => {
           <Handshake className="w-3.5 h-3.5" />
           <span>Offers &amp; Negotiation ({offers.length})</span>
         </button>
+        )}
+        {isTabVisibleInJourney('escrow') && (
         <button
           type="button"
           data-testid="tab-escrow"
@@ -3031,6 +3105,8 @@ export const DealRoomView: React.FC = () => {
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Escrow Milestone Tracker</span>
         </button>
+        )}
+        {isTabVisibleInJourney('conveyancing') && (
         <button
           type="button"
           data-testid="tab-conveyancing"
@@ -3045,8 +3121,10 @@ export const DealRoomView: React.FC = () => {
           <Scale className="w-3.5 h-3.5" />
           <span>Legal &amp; Title Desk ({conveyanceRequests.length})</span>
         </button>
+        )}
         {detail && (
           <>
+            {isTabVisibleInJourney('milestones') && (
             <button
               onClick={() => setActiveTab('milestones')}
               aria-label="Transaction Milestones"
@@ -3059,6 +3137,8 @@ export const DealRoomView: React.FC = () => {
               <FileCheck className="w-3.5 h-3.5" />
               <span>Stage Milestones &amp; Checklist</span>
             </button>
+            )}
+            {isTabVisibleInJourney('documents') && (
             <button
               onClick={() => setActiveTab('documents')}
               className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 ${
@@ -3070,6 +3150,8 @@ export const DealRoomView: React.FC = () => {
               <FileText className="w-3.5 h-3.5" />
               <span>Documents ({detail.documents.length})</span>
             </button>
+            )}
+            {isTabVisibleInJourney('chat') && (
             <button
               onClick={() => setActiveTab('chat')}
               aria-label="Deal Room Audit Feed"
@@ -3082,6 +3164,8 @@ export const DealRoomView: React.FC = () => {
               <Send className="w-3.5 h-3.5" />
               <span>Deal Room Audit Feed</span>
             </button>
+            )}
+            {isTabVisibleInJourney('closing') && (
             <button
               type="button"
               data-testid="tab-closing"
@@ -3096,6 +3180,8 @@ export const DealRoomView: React.FC = () => {
               <PenTool className="w-3.5 h-3.5" />
               <span>Closing Deeds &amp; Notary</span>
             </button>
+            )}
+            {isTabVisibleInJourney('possession') && (
             <button
               type="button"
               data-testid="tab-possession"
@@ -3110,6 +3196,8 @@ export const DealRoomView: React.FC = () => {
               <Key className="w-3.5 h-3.5" />
               <span>Possession &amp; Handover Desk</span>
             </button>
+            )}
+            {isTabVisibleInJourney('asset_management') && (
             <button
               type="button"
               data-testid="tab-asset-management"
@@ -3124,6 +3212,8 @@ export const DealRoomView: React.FC = () => {
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Rental Yield &amp; Asset Desk</span>
             </button>
+            )}
+            {isTabVisibleInJourney('repatriation') && (
             <button
               type="button"
               data-testid="tab-repatriation"
@@ -3138,6 +3228,8 @@ export const DealRoomView: React.FC = () => {
               <Landmark className="w-3.5 h-3.5" />
               <span>Repatriation &amp; Tax Desk</span>
             </button>
+            )}
+            {isTabVisibleInJourney('succession') && (
             <button
               type="button"
               data-testid="tab-succession"
@@ -3152,6 +3244,8 @@ export const DealRoomView: React.FC = () => {
               <Scale className="w-3.5 h-3.5" />
               <span>Estate &amp; Succession Desk</span>
             </button>
+            )}
+            {isTabVisibleInJourney('passport') && (
             <button
               onClick={() => setActiveTab('passport')}
               aria-label="Digital Property Passport & Master Dossier"
@@ -3164,6 +3258,8 @@ export const DealRoomView: React.FC = () => {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Digital Property Passport</span>
             </button>
+            )}
+            {isTabVisibleInJourney('tourism') && (
             <button
               onClick={() => setActiveTab('tourism')}
               aria-label="Holiday Home & Tourism Permit Desk"
@@ -3176,6 +3272,8 @@ export const DealRoomView: React.FC = () => {
               <Plane className="w-3.5 h-3.5" />
               <span>Tourism Permit Desk</span>
             </button>
+            )}
+            {isTabVisibleInJourney('refinancing') && (
             <button
               onClick={() => setActiveTab('refinancing')}
               aria-label="Mortgage Refinancing Desk"
@@ -3188,6 +3286,7 @@ export const DealRoomView: React.FC = () => {
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refinancing Desk</span>
             </button>
+            )}
           </>
         )}
       </div>

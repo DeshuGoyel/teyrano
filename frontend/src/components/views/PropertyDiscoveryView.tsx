@@ -50,6 +50,7 @@ import {
   RentVsBuyResponse,
   AVMValuationResponse,
   AVMAnomalyDetectionResponse,
+  GentrificationForecastResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 import { FinancialScheduleView } from './FinancialScheduleView';
@@ -243,6 +244,7 @@ export const PropertyDiscoveryView: React.FC = () => {
   // AVM Automated Valuation & Anomaly state
   const [avmValuation, setAvmValuation] = useState<AVMValuationResponse | null>(null);
   const [avmAnomaly, setAvmAnomaly] = useState<AVMAnomalyDetectionResponse | null>(null);
+  const [gentrificationForecast, setGentrificationForecast] = useState<GentrificationForecastResponse | null>(null);
   const [avmLoading, setAvmLoading] = useState(false);
   const [avmError, setAvmError] = useState<string | null>(null);
   const [customAskingPrice, setCustomAskingPrice] = useState<number>(0);
@@ -995,6 +997,16 @@ export const PropertyDiscoveryView: React.FC = () => {
         asking_price_usd: listing.asking_price,
       });
       setAvmAnomaly(anomalyRes);
+
+      try {
+        const gentRes = await api.forecastGentrification({
+          corridor,
+          horizon_years: 5,
+        });
+        setGentrificationForecast(gentRes);
+      } catch {
+        setGentrificationForecast(null);
+      }
     } catch (err) {
       setAvmError(errorMessage(err, 'Failed to compute AVM valuation.'));
     } finally {
@@ -1016,6 +1028,16 @@ export const PropertyDiscoveryView: React.FC = () => {
         asking_price_usd: customAskingPrice,
       });
       setAvmAnomaly(anomalyRes);
+
+      try {
+        const gentRes = await api.forecastGentrification({
+          corridor,
+          horizon_years: 5,
+        });
+        setGentrificationForecast(gentRes);
+      } catch {
+        setGentrificationForecast(null);
+      }
     } catch (err) {
       setAvmError(errorMessage(err, 'Failed to evaluate price anomaly.'));
     } finally {
@@ -1031,6 +1053,7 @@ export const PropertyDiscoveryView: React.FC = () => {
     setDetailLoading(true);
     setAvmValuation(null);
     setAvmAnomaly(null);
+    setGentrificationForecast(null);
     loadAVMValuation(listing);
     try {
       const d = await api.getPropertyDetail(listing.property_id);
@@ -2335,6 +2358,62 @@ export const PropertyDiscoveryView: React.FC = () => {
                         </button>
                       </div>
                     </div>
+
+                    {/* Neighborhood Gentrification & Rental Growth Forecast (S92) */}
+                    {gentrificationForecast && (
+                      <div
+                        data-testid="gentrification-forecast-card"
+                        className="p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] space-y-2.5 shadow-sm"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center space-x-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[#0E7A55]" />
+                            <span className="text-[11px] font-bold text-[#1D1F1E]">
+                              Neighborhood Gentrification &amp; {gentrificationForecast.horizon_years}-Yr Rental Growth
+                            </span>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                            {gentrificationForecast.gentrification_phase.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-xs">
+                          <div className="p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                            <span className="text-[10px] text-[#5C615D] block">Momentum Score</span>
+                            <span className="font-bold text-[#0A6346]">
+                              {gentrificationForecast.gentrification_momentum_score}/100
+                            </span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                            <span className="text-[10px] text-[#5C615D] block">Annual Rent Growth</span>
+                            <span className="font-bold text-[#1D1F1E]">
+                              +{gentrificationForecast.projected_annual_rent_growth_pct}% / yr
+                            </span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
+                            <span className="text-[10px] text-[#5C615D] block">
+                              {gentrificationForecast.horizon_years}-Yr Cumulative
+                            </span>
+                            <span className="font-bold text-[#0A6346]">
+                              +{gentrificationForecast.projected_cumulative_rent_growth_pct}%
+                            </span>
+                          </div>
+                        </div>
+
+                        {gentrificationForecast.key_catalysts.length > 0 && (
+                          <ul className="text-[10.5px] text-[#5C615D] list-disc list-inside space-y-0.5">
+                            {gentrificationForecast.key_catalysts.map((cat) => (
+                              <li key={cat}>{cat}</li>
+                            ))}
+                          </ul>
+                        )}
+
+                        <p className="text-[10px] text-[#5C615D]">
+                          Model: <span className="font-mono">{gentrificationForecast.model_version}</span> —{' '}
+                          {gentrificationForecast.statutory_disclaimer}
+                        </p>
+                      </div>
+                    )}
 
                     {/* Statutory Honesty Disclaimer */}
                     <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[10.5px] text-[#5C615D] space-y-1">
