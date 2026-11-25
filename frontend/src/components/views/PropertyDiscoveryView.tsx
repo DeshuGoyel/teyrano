@@ -1194,78 +1194,88 @@ export const PropertyDiscoveryView: React.FC = () => {
       )}
 
       {noEvidenceYet && !loading && (
-        <div className="flex items-start space-x-2 p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[#8A5200] text-xs">
-          <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="flex items-center space-x-2 px-3 py-2 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[#8A5200] text-[11px]">
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
           <span>
-            Sample inventory — no listing here has been verified yet, and the verification
-            ledger for this workspace holds no records. Badges below show each home&apos;s
-            stored verification level; a dash means nothing has been measured or signed off.
+            Sample inventory — no listing is verified yet; badges show stored verification level (a dash means unmeasured).
           </span>
         </div>
       )}
 
       {/* Interactive Live Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <button
           type="button"
           onClick={() => {
             setSelectedCity('All');
             setShowSavedOnly(false);
           }}
-          className="text-left p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] hover:border-[#0E7A55]/40 hover:shadow-md transition-all group"
+          className="text-left px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] hover:border-[#0E7A55]/40 hover:shadow-md transition-all group flex items-center justify-between"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
-            Matching Homes
-          </span>
-          <span className="text-xl font-extrabold text-[#1D1F1E] group-hover:text-[#0A6346] transition-colors">
-            {filtered.length}
-          </span>
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+              Matching Homes
+            </span>
+            <span className="text-lg font-extrabold text-[#1D1F1E] group-hover:text-[#0A6346] transition-colors">
+              {filtered.length}
+            </span>
+          </div>
+          <Building className="w-4 h-4 text-[#5C615D] group-hover:text-[#0E7A55]" />
         </button>
         <button
           type="button"
           onClick={() => setViewMode(viewMode === 'grid' ? 'map' : 'grid')}
-          className="text-left p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] hover:border-[#0E7A55]/40 hover:shadow-md transition-all group"
+          className="text-left px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] hover:border-[#0E7A55]/40 hover:shadow-md transition-all group flex items-center justify-between"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
-            Active Markets
-          </span>
-          <span className="text-xl font-extrabold text-[#1D1F1E] group-hover:text-[#0A6346] transition-colors">
-            {Math.max(0, cities.length - 1)} Cities
-          </span>
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+              Active Markets
+            </span>
+            <span className="text-lg font-extrabold text-[#1D1F1E] group-hover:text-[#0A6346] transition-colors">
+              {Math.max(0, cities.length - 1)} Cities
+            </span>
+          </div>
+          <MapPin className="w-4 h-4 text-[#5C615D] group-hover:text-[#0E7A55]" />
         </button>
         <button
           type="button"
           onClick={() => setShowSavedOnly((prev) => !prev)}
-          className={`text-left p-3.5 rounded-2xl border transition-all hover:shadow-md ${
+          className={`text-left px-3.5 py-2.5 rounded-xl border transition-all hover:shadow-md flex items-center justify-between ${
             showSavedOnly
               ? 'bg-[#E5F3EC] border-[#AFD5C6]'
               : 'bg-[#FFFFFF] border-[#E8E6E1] hover:border-[#0E7A55]/40'
           }`}
         >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
-            Saved Shortlist
-          </span>
-          <span className="text-xl font-extrabold text-[#0A6346]">
-            {savedCount}
-          </span>
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+              Saved Shortlist
+            </span>
+            <span className="text-lg font-extrabold text-[#0A6346]">
+              {savedCount}
+            </span>
+          </div>
+          <Bookmark className="w-4 h-4 text-[#0E7A55]" />
         </button>
         <button
           type="button"
           onClick={() => {
             if (selectedForCompare.length >= 2) handleOpenComparison();
           }}
-          className={`text-left p-3.5 rounded-2xl border transition-all ${
+          className={`text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between ${
             selectedForCompare.length >= 2
               ? 'bg-[#E5F3EC] border-[#AFD5C6] hover:shadow-md cursor-pointer'
               : 'bg-[#FFFFFF] border-[#E8E6E1] opacity-90'
           }`}
         >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
-            Compare Matrix
-          </span>
-          <span className="text-xl font-extrabold text-[#1D1F1E]">
-            {selectedForCompare.length}/4 Selected
-          </span>
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+              Compare Matrix
+            </span>
+            <span className="text-lg font-extrabold text-[#1D1F1E]">
+              {selectedForCompare.length}/4
+            </span>
+          </div>
+          <ArrowLeftRight className="w-4 h-4 text-[#5C615D]" />
         </button>
       </div>
 
@@ -1587,13 +1597,11 @@ export const PropertyDiscoveryView: React.FC = () => {
               key={l.id}
               className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl overflow-hidden hover:border-[#0E7A55]/40 hover:-translate-y-0.5 hover:shadow-xl transition-all duration-200 flex flex-col group shadow-md"
             >
-              {/* Media — the search payload carries no image for this home, so show an
-                  honest placeholder and assert nothing about a photo that isn't here. */}
-              <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#F7F6F3] to-[#FFFFFF] flex flex-col items-center justify-center">
-                <Building className="w-10 h-10 text-[#5C615D]" />
-                <span className="mt-1 text-[10px] text-[#5C615D]">No photo in this result</span>
-                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[65%]">
-                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#FFFFFF]/85 backdrop-blur-md text-[#0A6346] border border-[#AFD5C6] flex items-center space-x-1">
+              {/* Compact Card Header — the search payload carries no image for this home,
+                  so keep the header crisp and surface title, price, and actions immediately. */}
+              <div className="px-4 py-3 bg-[#F7F6F3] border-b border-[#E8E6E1] flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#FFFFFF] text-[#0A6346] border border-[#AFD5C6] flex items-center space-x-1">
                     <ShieldCheck className="w-3 h-3" />
                     {/* A home with no verification has no trust measurement to show — its
                         stored score is the non-null default, not a reading. Render the
@@ -1601,22 +1609,23 @@ export const PropertyDiscoveryView: React.FC = () => {
                         never a zero" rule (a default value is not a measurement). */}
                     <span>Trust {p?.is_verified ? Math.round(p.trust_score) : '—'}</span>
                   </span>
-                  <span className="px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border bg-[#E5F3EC]/80 text-[#0A6346] border-[#AFD5C6]">
+                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]">
                     {verificationLabel(p?.verification_level)}
                   </span>
                   {(l.is_promoted || l.featured) && (
                     <span
                       title="Paid promotion / Bid placement — organic verification trust score is 100% independent"
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8] shadow-sm flex items-center space-x-1"
+                      className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8] flex items-center space-x-1"
                     >
                       <Sparkles className="w-3 h-3 text-[#8A5200]" />
                       <span>SPONSORED</span>
                     </span>
                   )}
+                  <span className="text-[10px] text-[#5C615D]">· No photo</span>
                 </div>
 
                 {/* Bookmark / Wishlist Action */}
-                <div className="absolute top-3 right-3 z-10 flex items-center space-x-1">
+                <div className="flex items-center space-x-1 shrink-0">
                   {/* Compare Action */}
                   <button
                     type="button"

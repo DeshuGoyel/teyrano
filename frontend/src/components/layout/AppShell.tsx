@@ -352,7 +352,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </p>
             </div>
           </a>
-          {teyranoRole === 'agent' ? (
+          {teyranoRole === 'agent' && (
             <button
               type="button"
               onClick={() => setActiveTab('crm')}
@@ -361,20 +361,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <Kanban className="w-3.5 h-3.5" />
               <span>Open CRM Pipeline</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setActiveTab('properties')}
-              className="mt-3 inline-flex w-full items-center justify-center space-x-1.5 rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] px-3 py-2 text-[12px] font-bold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50 hover:bg-[#E5F3EC]/50"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Explore Verified Homes</span>
-            </button>
           )}
           <a
             href="/browse.html"
             title="Open Teyrano's public buyer catalogue and buyer tools"
-            className="mt-2 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-1.5 text-[11px] font-semibold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50 hover:bg-[#E5F3EC]/30"
+            className="mt-2.5 inline-flex w-full items-center justify-center rounded-lg border border-[#D4D0C7] px-3 py-1.5 text-[11px] font-semibold text-[#0A6346] transition-colors hover:border-[#0E7A55]/50 hover:bg-[#E5F3EC]/30"
           >
             Open public catalogue ↗
           </a>
