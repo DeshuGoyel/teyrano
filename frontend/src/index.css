@@ -123,13 +123,19 @@ body {
 
 /* Surfaces: page white -> elevated surface-2, inset surface-2 -> surface-3. */
 [data-theme="dark"] .bg-\[\#FFFFFF\] { background-color: var(--tw-surface-2); }
+[data-theme="dark"] .bg-\[\#FFFFFF\]\/95 { background-color: rgba(33, 37, 36, 0.95); }
+[data-theme="dark"] .bg-\[\#FFFFFF\]\/90 { background-color: rgba(33, 37, 36, 0.90); }
+[data-theme="dark"] .bg-\[\#FDFCFB\] { background-color: var(--tw-page); }
 [data-theme="dark"] .bg-white { background-color: var(--tw-surface-2); }
 [data-theme="dark"] .bg-\[\#F7F6F3\] { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .bg-\[\#F7F6F3\]\/50 { background-color: rgba(42, 46, 44, 0.65); }
 [data-theme="dark"] .bg-\[\#EFEDE8\] { background-color: var(--tw-surface-3); }
 [data-theme="dark"] .bg-\[\#E8E6E1\] { background-color: var(--tw-surface-3); }
 
 /* Positive / brand tints. */
 [data-theme="dark"] .bg-\[\#E5F3EC\] { background-color: var(--tw-green-soft); }
+[data-theme="dark"] .bg-\[\#E5F3EC\]\/40 { background-color: rgba(31, 59, 46, 0.55); }
+[data-theme="dark"] .bg-\[\#E5F3EC\]\/50 { background-color: rgba(31, 59, 46, 0.65); }
 [data-theme="dark"] .bg-\[\#D7EBE7\] { background-color: var(--tw-green-soft); }
 [data-theme="dark"] .bg-\[\#E6F4F1\] { background-color: var(--tw-teal-soft); }
 
@@ -175,8 +181,24 @@ body {
    dark surface instead of to white. The audit excludes hover: variants, so
    these are for visual coherence, not for a measured pair. */
 [data-theme="dark"] .hover\:bg-\[\#F7F6F3\]:hover { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .hover\:bg-\[\#ECEAE4\]:hover { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .hover\:bg-\[\#E8E6E1\]:hover { background-color: var(--tw-surface-3); }
+[data-theme="dark"] .hover\:bg-\[\#D1EADC\]:hover { background-color: var(--tw-green-soft); }
+[data-theme="dark"] .hover\:bg-\[\#E5F3EC\]\/50:hover { background-color: rgba(31, 59, 46, 0.65); }
 [data-theme="dark"] .hover\:bg-white:hover { background-color: var(--tw-surface-2); }
 [data-theme="dark"] .hover\:text-\[\#1D1F1E\]:hover { color: var(--tw-ink); }
 [data-theme="dark"] .hover\:text-\[\#0E7A55\]:hover { color: var(--tw-brand-ondark); }
 [data-theme="dark"] .group:hover .group-hover\:text-\[\#0A6346\] { color: var(--tw-brand-ondark); }
 [data-theme="dark"] .hover\:border-\[\#D4D0C7\]:hover { border-color: var(--tw-line-2); }
+
+/* Native form controls in dark skin. */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--tw-surface-3);
+  color: var(--tw-ink);
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--tw-muted);
+}
