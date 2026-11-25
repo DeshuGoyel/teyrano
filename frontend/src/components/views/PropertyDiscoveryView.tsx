@@ -169,7 +169,14 @@ function formatDate(value?: string | null): string {
 }
 
 export const PropertyDiscoveryView: React.FC = () => {
-  const { user, showToast } = useApp();
+  const { user, showToast, setActiveTab } = useApp();
+  const [showBuyerGuide, setShowBuyerGuide] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('teyrano_hide_guide') !== '1';
+    } catch {
+      return true;
+    }
+  });
 
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -404,8 +411,9 @@ export const PropertyDiscoveryView: React.FC = () => {
         earnest_money_amount: earnestAmount,
         validity_hours: validityHours,
       });
-      showToast('Formal Digital Offer (LOI) submitted! Track progress in your Deal Room.', 'success');
+      showToast('Formal Digital Offer (LOI) submitted! Opening Deal Room.', 'success');
       setShowOfferModal(false);
+      setActiveTab('deal-room');
     } catch (err) {
       setOfferError(errorMessage(err, 'Failed to submit offer. Please check your session.'));
     } finally {
@@ -1199,6 +1207,36 @@ export const PropertyDiscoveryView: React.FC = () => {
           <span>
             Sample inventory — no listing is verified yet; badges show stored verification level (a dash means unmeasured).
           </span>
+        </div>
+      )}
+
+      {showBuyerGuide && (
+        <div
+          data-testid="buyer-onboarding-strip"
+          className="px-4 py-2.5 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#1D1F1E]">
+            <span className="font-bold text-[#0A6346]">How Teyrano Works:</span>
+            <span>1. Inspect 7-Check Passport</span>
+            <span className="text-[#5C615D]">&rarr;</span>
+            <span>2. Compare All-In Cost &amp; ML Forecast</span>
+            <span className="text-[#5C615D]">&rarr;</span>
+            <span>3. Submit Digital Offer &amp; Close in 5-Step Escrow</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setShowBuyerGuide(false);
+              try {
+                localStorage.setItem('teyrano_hide_guide', '1');
+              } catch {
+                // ignore storage failure
+              }
+            }}
+            className="text-[11px] font-semibold text-[#0A6346] hover:underline self-start sm:self-center shrink-0"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
