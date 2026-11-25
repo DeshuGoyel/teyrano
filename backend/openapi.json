@@ -17923,6 +17923,324 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/title-insurance-indemnity": {
+      "get": {
+        "tags": [
+          "Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk (S89)"
+        ],
+        "summary": "Get Title Insurance Indemnity Endpoint",
+        "description": "Retrieve cross-border title insurance underwriting, Schedule B clearance, and defect indemnity status.",
+        "operationId": "get_title_insurance_indemnity_endpoint_api_v1_deals_rooms__deal_room_id__title_insurance_indemnity_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleInsuranceIndemnityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/title-insurance-indemnity/status": {
+      "patch": {
+        "tags": [
+          "Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk (S89)"
+        ],
+        "summary": "Update Title Insurance Indemnity Status Endpoint",
+        "description": "Update title insurance policy binder, Schedule B exception clearance, or indemnity issuance.",
+        "operationId": "update_title_insurance_indemnity_status_endpoint_api_v1_deals_rooms__deal_room_id__title_insurance_indemnity_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleInsuranceIndemnityUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleInsuranceIndemnityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/distressed-liquidation-auction": {
+      "get": {
+        "tags": [
+          "Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk (S90)"
+        ],
+        "summary": "Get Distressed Liquidation Auction Endpoint",
+        "description": "Retrieve distressed liquidation auction reserve, bank mortgage payoff, and expedited sub-registrar NOC status.",
+        "operationId": "get_distressed_liquidation_auction_endpoint_api_v1_deals_rooms__deal_room_id__distressed_liquidation_auction_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistressedLiquidationAuctionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/distressed-liquidation-auction/status": {
+      "patch": {
+        "tags": [
+          "Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk (S90)"
+        ],
+        "summary": "Update Distressed Liquidation Auction Status Endpoint",
+        "description": "Update distressed auction reserve met status, bank liability NOC clearance, or sub-registrar slot.",
+        "operationId": "update_distressed_liquidation_auction_status_endpoint_api_v1_deals_rooms__deal_room_id__distressed_liquidation_auction_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistressedLiquidationAuctionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistressedLiquidationAuctionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/escrow-fx-spot-fixing": {
+      "get": {
+        "tags": [
+          "High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk (S91)"
+        ],
+        "summary": "Get Escrow Fx Spot Fixing Endpoint",
+        "description": "Retrieve international escrow FX spot fixing quote, variance buffer, and SWIFT MT103 settlement status.",
+        "operationId": "get_escrow_fx_spot_fixing_endpoint_api_v1_deals_rooms__deal_room_id__escrow_fx_spot_fixing_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowFxSpotFixingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/escrow-fx-spot-fixing/status": {
+      "patch": {
+        "tags": [
+          "High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk (S91)"
+        ],
+        "summary": "Update Escrow Fx Spot Fixing Status Endpoint",
+        "description": "Update FX spot rate lock, deal ticket reference, or SWIFT MT103 settlement confirmation.",
+        "operationId": "update_escrow_fx_spot_fixing_status_endpoint_api_v1_deals_rooms__deal_room_id__escrow_fx_spot_fixing_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscrowFxSpotFixingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowFxSpotFixingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -29006,6 +29324,272 @@
         ],
         "title": "DigitalTenancyResponse"
       },
+      "DistressedLiquidationAuctionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "liquidation_reason": {
+            "type": "string",
+            "title": "Liquidation Reason"
+          },
+          "auction_platform_partner": {
+            "type": "string",
+            "title": "Auction Platform Partner"
+          },
+          "market_valuation_usd": {
+            "type": "number",
+            "title": "Market Valuation Usd"
+          },
+          "distressed_reserve_price_usd": {
+            "type": "number",
+            "title": "Distressed Reserve Price Usd"
+          },
+          "auction_window_days": {
+            "type": "integer",
+            "title": "Auction Window Days"
+          },
+          "outstanding_mortgage_payoff_usd": {
+            "type": "number",
+            "title": "Outstanding Mortgage Payoff Usd"
+          },
+          "bank_liability_noc_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Liability Noc Reference"
+          },
+          "sub_registrar_expedite_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Registrar Expedite Slot"
+          },
+          "bank_debt_noc_cleared": {
+            "type": "boolean",
+            "title": "Bank Debt Noc Cleared"
+          },
+          "auction_reserve_met": {
+            "type": "boolean",
+            "title": "Auction Reserve Met"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "liquidation_reason",
+          "auction_platform_partner",
+          "market_valuation_usd",
+          "distressed_reserve_price_usd",
+          "auction_window_days",
+          "outstanding_mortgage_payoff_usd",
+          "bank_debt_noc_cleared",
+          "auction_reserve_met",
+          "status",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DistressedLiquidationAuctionResponse"
+      },
+      "DistressedLiquidationAuctionUpdate": {
+        "properties": {
+          "liquidation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidation Reason"
+          },
+          "auction_platform_partner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Platform Partner"
+          },
+          "market_valuation_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Valuation Usd"
+          },
+          "distressed_reserve_price_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distressed Reserve Price Usd"
+          },
+          "auction_window_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Window Days"
+          },
+          "outstanding_mortgage_payoff_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outstanding Mortgage Payoff Usd"
+          },
+          "bank_liability_noc_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Liability Noc Reference"
+          },
+          "sub_registrar_expedite_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Registrar Expedite Slot"
+          },
+          "bank_debt_noc_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Debt Noc Cleared"
+          },
+          "auction_reserve_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Reserve Met"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "DistressedLiquidationAuctionUpdate"
+      },
       "DocumentResponse": {
         "properties": {
           "id": {
@@ -29676,6 +30260,289 @@
           "updated_at"
         ],
         "title": "EscrowDisbursalItemResponse"
+      },
+      "EscrowFxSpotFixingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "source_currency": {
+            "type": "string",
+            "title": "Source Currency"
+          },
+          "settlement_currency": {
+            "type": "string",
+            "title": "Settlement Currency"
+          },
+          "fx_counterparty_bank": {
+            "type": "string",
+            "title": "Fx Counterparty Bank"
+          },
+          "escrow_notional_source_amount": {
+            "type": "number",
+            "title": "Escrow Notional Source Amount"
+          },
+          "spot_fixing_rate": {
+            "type": "number",
+            "title": "Spot Fixing Rate"
+          },
+          "locked_settlement_amount": {
+            "type": "number",
+            "title": "Locked Settlement Amount"
+          },
+          "variance_reserve_buffer_pct": {
+            "type": "number",
+            "title": "Variance Reserve Buffer Pct"
+          },
+          "fx_deal_ticket_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Deal Ticket Reference"
+          },
+          "lrs_swift_mt103_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lrs Swift Mt103 Ref"
+          },
+          "spot_rate_locked": {
+            "type": "boolean",
+            "title": "Spot Rate Locked"
+          },
+          "swift_settlement_dispatched": {
+            "type": "boolean",
+            "title": "Swift Settlement Dispatched"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "source_currency",
+          "settlement_currency",
+          "fx_counterparty_bank",
+          "escrow_notional_source_amount",
+          "spot_fixing_rate",
+          "locked_settlement_amount",
+          "variance_reserve_buffer_pct",
+          "spot_rate_locked",
+          "swift_settlement_dispatched",
+          "status",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "EscrowFxSpotFixingResponse"
+      },
+      "EscrowFxSpotFixingUpdate": {
+        "properties": {
+          "source_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Currency"
+          },
+          "settlement_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Currency"
+          },
+          "fx_counterparty_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Counterparty Bank"
+          },
+          "escrow_notional_source_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Notional Source Amount"
+          },
+          "spot_fixing_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot Fixing Rate"
+          },
+          "locked_settlement_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Settlement Amount"
+          },
+          "variance_reserve_buffer_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variance Reserve Buffer Pct"
+          },
+          "fx_deal_ticket_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Deal Ticket Reference"
+          },
+          "lrs_swift_mt103_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lrs Swift Mt103 Ref"
+          },
+          "spot_rate_locked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot Rate Locked"
+          },
+          "swift_settlement_dispatched": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swift Settlement Dispatched"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "EscrowFxSpotFixingUpdate"
       },
       "EscrowMilestoneItem": {
         "properties": {
@@ -49937,6 +50804,248 @@
           "updated_at"
         ],
         "title": "TitleEncumbranceReportResponse"
+      },
+      "TitleInsuranceIndemnityResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "underwriter_name": {
+            "type": "string",
+            "title": "Underwriter Name"
+          },
+          "policy_jurisdiction": {
+            "type": "string",
+            "title": "Policy Jurisdiction"
+          },
+          "insured_property_value_usd": {
+            "type": "number",
+            "title": "Insured Property Value Usd"
+          },
+          "one_time_premium_usd": {
+            "type": "number",
+            "title": "One Time Premium Usd"
+          },
+          "survey_defect_rider_included": {
+            "type": "boolean",
+            "title": "Survey Defect Rider Included"
+          },
+          "unknown_heir_claim_covered": {
+            "type": "boolean",
+            "title": "Unknown Heir Claim Covered"
+          },
+          "policy_binder_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Binder Reference"
+          },
+          "commitment_schedule_b_cleared": {
+            "type": "boolean",
+            "title": "Commitment Schedule B Cleared"
+          },
+          "indemnity_policy_issued": {
+            "type": "boolean",
+            "title": "Indemnity Policy Issued"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "underwriter_name",
+          "policy_jurisdiction",
+          "insured_property_value_usd",
+          "one_time_premium_usd",
+          "survey_defect_rider_included",
+          "unknown_heir_claim_covered",
+          "commitment_schedule_b_cleared",
+          "indemnity_policy_issued",
+          "status",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TitleInsuranceIndemnityResponse"
+      },
+      "TitleInsuranceIndemnityUpdate": {
+        "properties": {
+          "underwriter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Underwriter Name"
+          },
+          "policy_jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Jurisdiction"
+          },
+          "insured_property_value_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insured Property Value Usd"
+          },
+          "one_time_premium_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Time Premium Usd"
+          },
+          "survey_defect_rider_included": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survey Defect Rider Included"
+          },
+          "unknown_heir_claim_covered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unknown Heir Claim Covered"
+          },
+          "policy_binder_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Binder Reference"
+          },
+          "commitment_schedule_b_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commitment Schedule B Cleared"
+          },
+          "indemnity_policy_issued": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indemnity Policy Issued"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "TitleInsuranceIndemnityUpdate"
       },
       "TokenResponse": {
         "properties": {

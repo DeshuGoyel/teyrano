@@ -178,6 +178,12 @@ import {
   DelayedHandoverCompensationUpdate,
   FamilyOfficeGovernanceRecord,
   FamilyOfficeGovernanceUpdate,
+  TitleInsuranceIndemnityRecord,
+  TitleInsuranceIndemnityUpdate,
+  DistressedLiquidationAuctionRecord,
+  DistressedLiquidationAuctionUpdate,
+  EscrowFxSpotFixingRecord,
+  EscrowFxSpotFixingUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2412,6 +2418,51 @@ class ApiClient {
     payload: FamilyOfficeGovernanceUpdate
   ): Promise<FamilyOfficeGovernanceRecord> {
     return await this.request<FamilyOfficeGovernanceRecord>(`/deals/rooms/${dealRoomId}/family-office-governance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk (S89) ---
+  async getTitleInsuranceIndemnity(dealRoomId: string): Promise<TitleInsuranceIndemnityRecord> {
+    return await this.request<TitleInsuranceIndemnityRecord>(`/deals/rooms/${dealRoomId}/title-insurance-indemnity`);
+  }
+
+  async updateTitleInsuranceIndemnityStatus(
+    dealRoomId: string,
+    payload: TitleInsuranceIndemnityUpdate
+  ): Promise<TitleInsuranceIndemnityRecord> {
+    return await this.request<TitleInsuranceIndemnityRecord>(`/deals/rooms/${dealRoomId}/title-insurance-indemnity/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk (S90) ---
+  async getDistressedLiquidationAuction(dealRoomId: string): Promise<DistressedLiquidationAuctionRecord> {
+    return await this.request<DistressedLiquidationAuctionRecord>(`/deals/rooms/${dealRoomId}/distressed-liquidation-auction`);
+  }
+
+  async updateDistressedLiquidationAuctionStatus(
+    dealRoomId: string,
+    payload: DistressedLiquidationAuctionUpdate
+  ): Promise<DistressedLiquidationAuctionRecord> {
+    return await this.request<DistressedLiquidationAuctionRecord>(`/deals/rooms/${dealRoomId}/distressed-liquidation-auction/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk (S91) ---
+  async getEscrowFxSpotFixing(dealRoomId: string): Promise<EscrowFxSpotFixingRecord> {
+    return await this.request<EscrowFxSpotFixingRecord>(`/deals/rooms/${dealRoomId}/escrow-fx-spot-fixing`);
+  }
+
+  async updateEscrowFxSpotFixingStatus(
+    dealRoomId: string,
+    payload: EscrowFxSpotFixingUpdate
+  ): Promise<EscrowFxSpotFixingRecord> {
+    return await this.request<EscrowFxSpotFixingRecord>(`/deals/rooms/${dealRoomId}/escrow-fx-spot-fixing/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

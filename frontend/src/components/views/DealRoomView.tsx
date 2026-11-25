@@ -87,6 +87,9 @@ import {
   DualCitizenProbateRecord,
   DelayedHandoverCompensationRecord,
   FamilyOfficeGovernanceRecord,
+  TitleInsuranceIndemnityRecord,
+  DistressedLiquidationAuctionRecord,
+  EscrowFxSpotFixingRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -642,6 +645,24 @@ export const DealRoomView: React.FC = () => {
   const [familyOfficeGovernanceLoading, setFamilyOfficeGovernanceLoading] = useState(false);
   const [familyOfficeGovernanceError, setFamilyOfficeGovernanceError] = useState<string | null>(null);
   const [updatingFamilyOfficeGovernance, setUpdatingFamilyOfficeGovernance] = useState(false);
+
+  // Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk (S89)
+  const [titleInsuranceIndemnity, setTitleInsuranceIndemnity] = useState<TitleInsuranceIndemnityRecord | null>(null);
+  const [titleInsuranceIndemnityLoading, setTitleInsuranceIndemnityLoading] = useState(false);
+  const [titleInsuranceIndemnityError, setTitleInsuranceIndemnityError] = useState<string | null>(null);
+  const [updatingTitleInsuranceIndemnity, setUpdatingTitleInsuranceIndemnity] = useState(false);
+
+  // Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk (S90)
+  const [distressedLiquidationAuction, setDistressedLiquidationAuction] = useState<DistressedLiquidationAuctionRecord | null>(null);
+  const [distressedLiquidationAuctionLoading, setDistressedLiquidationAuctionLoading] = useState(false);
+  const [distressedLiquidationAuctionError, setDistressedLiquidationAuctionError] = useState<string | null>(null);
+  const [updatingDistressedLiquidationAuction, setUpdatingDistressedLiquidationAuction] = useState(false);
+
+  // High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk (S91)
+  const [escrowFxSpotFixing, setEscrowFxSpotFixing] = useState<EscrowFxSpotFixingRecord | null>(null);
+  const [escrowFxSpotFixingLoading, setEscrowFxSpotFixingLoading] = useState(false);
+  const [escrowFxSpotFixingError, setEscrowFxSpotFixingError] = useState<string | null>(null);
+  const [updatingEscrowFxSpotFixing, setUpdatingEscrowFxSpotFixing] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -2526,7 +2547,111 @@ export const DealRoomView: React.FC = () => {
     } catch (err) {
       setFamilyOfficeGovernanceError(errorMessage(err, 'Failed to ratify family office charter.'));
     } finally {
-      setFamilyOfficeGovernanceLoading(false);
+      setUpdatingFamilyOfficeGovernance(false);
+    }
+  };
+
+  // Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk (S89)
+  const loadTitleInsuranceIndemnity = useCallback(async (roomId: string) => {
+    setTitleInsuranceIndemnityLoading(true);
+    setTitleInsuranceIndemnityError(null);
+    try {
+      const res = await api.getTitleInsuranceIndemnity(roomId);
+      setTitleInsuranceIndemnity(res);
+    } catch (err) {
+      setTitleInsuranceIndemnityError(errorMessage(err, 'Could not load title insurance indemnity record.'));
+    } finally {
+      setTitleInsuranceIndemnityLoading(false);
+    }
+  }, []);
+
+  const handleBindTitleIndemnityPolicy = async () => {
+    if (!selectedId || updatingTitleInsuranceIndemnity) return;
+    setUpdatingTitleInsuranceIndemnity(true);
+    setTitleInsuranceIndemnityError(null);
+    try {
+      const updated = await api.updateTitleInsuranceIndemnityStatus(selectedId, {
+        policy_binder_reference: 'FA-BINDER-DXB-2026-441',
+        commitment_schedule_b_cleared: true,
+        indemnity_policy_issued: true,
+        status: 'policy_bound',
+        notes: 'Schedule B exceptions cleared; owner indemnity policy bound.',
+      });
+      setTitleInsuranceIndemnity(updated);
+    } catch (err) {
+      setTitleInsuranceIndemnityError(errorMessage(err, 'Failed to bind title insurance indemnity policy.'));
+    } finally {
+      setUpdatingTitleInsuranceIndemnity(false);
+    }
+  };
+
+  // Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk (S90)
+  const loadDistressedLiquidationAuction = useCallback(async (roomId: string) => {
+    setDistressedLiquidationAuctionLoading(true);
+    setDistressedLiquidationAuctionError(null);
+    try {
+      const res = await api.getDistressedLiquidationAuction(roomId);
+      setDistressedLiquidationAuction(res);
+    } catch (err) {
+      setDistressedLiquidationAuctionError(errorMessage(err, 'Could not load distressed liquidation auction record.'));
+    } finally {
+      setDistressedLiquidationAuctionLoading(false);
+    }
+  }, []);
+
+  const handleClearAuctionBankNoc = async () => {
+    if (!selectedId || updatingDistressedLiquidationAuction) return;
+    setUpdatingDistressedLiquidationAuction(true);
+    setDistressedLiquidationAuctionError(null);
+    try {
+      const updated = await api.updateDistressedLiquidationAuctionStatus(selectedId, {
+        bank_liability_noc_reference: 'ENBD-NOC-LIQ-2026-773',
+        sub_registrar_expedite_slot: 'DLD-FAST-SLOT-2026-19',
+        bank_debt_noc_cleared: true,
+        auction_reserve_met: true,
+        status: 'noc_cleared_settled',
+        notes: 'Reserve met; Emirates NBD liability NOC issued and DLD fast-track slot booked.',
+      });
+      setDistressedLiquidationAuction(updated);
+    } catch (err) {
+      setDistressedLiquidationAuctionError(errorMessage(err, 'Failed to clear distressed auction bank NOC.'));
+    } finally {
+      setUpdatingDistressedLiquidationAuction(false);
+    }
+  };
+
+  // High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk (S91)
+  const loadEscrowFxSpotFixing = useCallback(async (roomId: string) => {
+    setEscrowFxSpotFixingLoading(true);
+    setEscrowFxSpotFixingError(null);
+    try {
+      const res = await api.getEscrowFxSpotFixing(roomId);
+      setEscrowFxSpotFixing(res);
+    } catch (err) {
+      setEscrowFxSpotFixingError(errorMessage(err, 'Could not load escrow FX spot fixing record.'));
+    } finally {
+      setEscrowFxSpotFixingLoading(false);
+    }
+  }, []);
+
+  const handleLockFxSpotAndWire = async () => {
+    if (!selectedId || updatingEscrowFxSpotFixing) return;
+    setUpdatingEscrowFxSpotFixing(true);
+    setEscrowFxSpotFixingError(null);
+    try {
+      const updated = await api.updateEscrowFxSpotFixingStatus(selectedId, {
+        fx_deal_ticket_reference: 'SCB-FX-SPOT-2026-508',
+        lrs_swift_mt103_ref: 'MT103-IN-AE-99104',
+        spot_rate_locked: true,
+        swift_settlement_dispatched: true,
+        status: 'settlement_confirmed',
+        notes: 'Spot rate locked; SWIFT MT103 wired to licensed escrow trustee.',
+      });
+      setEscrowFxSpotFixing(updated);
+    } catch (err) {
+      setEscrowFxSpotFixingError(errorMessage(err, 'Failed to lock FX spot rate and dispatch SWIFT.'));
+    } finally {
+      setUpdatingEscrowFxSpotFixing(false);
     }
   };
 
@@ -2568,6 +2693,9 @@ export const DealRoomView: React.FC = () => {
       loadDualCitizenProbate(selectedId);
       loadDelayedHandoverCompensation(selectedId);
       loadFamilyOfficeGovernance(selectedId);
+      loadTitleInsuranceIndemnity(selectedId);
+      loadDistressedLiquidationAuction(selectedId);
+      loadEscrowFxSpotFixing(selectedId);
     }
   }, [
     selectedId,
@@ -2607,6 +2735,9 @@ export const DealRoomView: React.FC = () => {
     loadDualCitizenProbate,
     loadDelayedHandoverCompensation,
     loadFamilyOfficeGovernance,
+    loadTitleInsuranceIndemnity,
+    loadDistressedLiquidationAuction,
+    loadEscrowFxSpotFixing,
   ]);
 
   async function handleSealPassport() {
@@ -3946,6 +4077,83 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* ----------------- S89: Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk ----------------- */}
+          <div data-testid="title-insurance-indemnity-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-xs text-[#1D1F1E]">Cross-Border Real Estate Title Insurance Defect Indemnity &amp; Underwriting Desk</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346]">S89</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                    {titleInsuranceIndemnity ? humanize(titleInsuranceIndemnity.status) : 'Underwriting Review'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5C615D] mt-0.5">
+                  First American / Stewart Title cross-border indemnity, Schedule B exception clearance, and survey defect rider.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => selectedId && void loadTitleInsuranceIndemnity(selectedId)}
+                  className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+                  aria-label="Refresh title insurance indemnity desk"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${titleInsuranceIndemnityLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="bind-title-indemnity-btn"
+                  disabled={updatingTitleInsuranceIndemnity || titleInsuranceIndemnityLoading}
+                  onClick={handleBindTitleIndemnityPolicy}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <ShieldCheck className={`w-3.5 h-3.5 ${updatingTitleInsuranceIndemnity ? 'animate-spin' : ''}`} />
+                  <span>{updatingTitleInsuranceIndemnity ? 'Binding…' : 'Clear Schedule B & Bind Policy'}</span>
+                </button>
+              </div>
+            </div>
+
+            {titleInsuranceIndemnityLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading title insurance indemnity desk…</div>}
+            {titleInsuranceIndemnityError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {titleInsuranceIndemnityError}
+              </div>
+            )}
+
+            {titleInsuranceIndemnity && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Title Underwriter</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{titleInsuranceIndemnity.underwriter_name}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold uppercase">{titleInsuranceIndemnity.policy_jurisdiction.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Insured Coverage &amp; Premium</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${titleInsuranceIndemnity.insured_property_value_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">One-Time Premium: ${titleInsuranceIndemnity.one_time_premium_usd.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Riders &amp; Risk Endorsements</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{titleInsuranceIndemnity.survey_defect_rider_included ? 'Survey Rider Included' : 'Standard Only'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{titleInsuranceIndemnity.unknown_heir_claim_covered ? 'Unknown Heir Indemnity Active' : 'Excluded'}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Policy Binder &amp; Status</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{titleInsuranceIndemnity.policy_binder_reference || 'FA-BINDER-PENDING'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{titleInsuranceIndemnity.indemnity_policy_issued ? 'Policy Bound' : 'Schedule B Open'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{titleInsuranceIndemnity.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -4845,6 +5053,83 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{projectLiq.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S91: High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk ----------------- */}
+          <div data-testid="escrow-fx-spot-fixing-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-xs text-[#1D1F1E]">High-Value International Escrow FX Multi-Currency Spot Fixing &amp; Hedging Desk</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346]">S91</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                    {escrowFxSpotFixing ? humanize(escrowFxSpotFixing.status) : 'Quote Requested'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5C615D] mt-0.5">
+                  Multi-currency escrow ledger, spot rate lock, variance reserve buffer, and SWIFT MT103 settlement tracking.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => selectedId && void loadEscrowFxSpotFixing(selectedId)}
+                  className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+                  aria-label="Refresh escrow FX spot fixing desk"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${escrowFxSpotFixingLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="lock-fx-spot-btn"
+                  disabled={updatingEscrowFxSpotFixing || escrowFxSpotFixingLoading}
+                  onClick={handleLockFxSpotAndWire}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Landmark className={`w-3.5 h-3.5 ${updatingEscrowFxSpotFixing ? 'animate-spin' : ''}`} />
+                  <span>{updatingEscrowFxSpotFixing ? 'Locking…' : 'Lock Spot Rate & Wire MT103'}</span>
+                </button>
+              </div>
+            </div>
+
+            {escrowFxSpotFixingLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading escrow FX spot fixing desk…</div>}
+            {escrowFxSpotFixingError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {escrowFxSpotFixingError}
+              </div>
+            )}
+
+            {escrowFxSpotFixing && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">FX Counterparty &amp; Pair</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{escrowFxSpotFixing.fx_counterparty_bank}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{escrowFxSpotFixing.source_currency} / {escrowFxSpotFixing.settlement_currency} @ {escrowFxSpotFixing.spot_fixing_rate}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Escrow Notional &amp; Settlement</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">{escrowFxSpotFixing.locked_settlement_amount.toLocaleString()} {escrowFxSpotFixing.settlement_currency}</span>
+                    <span className="text-[10px] text-[#5C615D]">From {escrowFxSpotFixing.escrow_notional_source_amount.toLocaleString()} {escrowFxSpotFixing.source_currency}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Deal Ticket &amp; Buffer</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{escrowFxSpotFixing.fx_deal_ticket_reference || 'SCB-FX-QUOTE-OPEN'}</span>
+                    <span className="text-[10px] text-[#5C615D]">{escrowFxSpotFixing.variance_reserve_buffer_pct}% Variance Buffer</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">SWIFT MT103 Settlement</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{escrowFxSpotFixing.lrs_swift_mt103_ref || 'MT103-PENDING'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{escrowFxSpotFixing.swift_settlement_dispatched ? 'SWIFT Dispatched' : 'Spot Quote Only'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{escrowFxSpotFixing.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -5772,6 +6057,83 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{familyOfficeGovernance.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S90: Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk ----------------- */}
+          <div data-testid="distressed-liquidation-auction-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-xs text-[#1D1F1E]">Expat Distressed Property Fire-Sale Auction &amp; Sub-Registrar NOC Expedited Liquidation Desk</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346]">S90</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                    {distressedLiquidationAuction ? humanize(distressedLiquidationAuction.status) : 'Reserve Appraisal'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5C615D] mt-0.5">
+                  Urgent liquidity auction window, distressed reserve valuation, mortgagee bank liability NOC, and expedited DLD slot.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => selectedId && void loadDistressedLiquidationAuction(selectedId)}
+                  className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+                  aria-label="Refresh distressed liquidation auction desk"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${distressedLiquidationAuctionLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="clear-auction-noc-btn"
+                  disabled={updatingDistressedLiquidationAuction || distressedLiquidationAuctionLoading}
+                  onClick={handleClearAuctionBankNoc}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingDistressedLiquidationAuction ? 'animate-spin' : ''}`} />
+                  <span>{updatingDistressedLiquidationAuction ? 'Clearing…' : 'Approve Reserve & Clear Bank NOC'}</span>
+                </button>
+              </div>
+            </div>
+
+            {distressedLiquidationAuctionLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading distressed liquidation auction desk…</div>}
+            {distressedLiquidationAuctionError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {distressedLiquidationAuctionError}
+              </div>
+            )}
+
+            {distressedLiquidationAuction && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Auction Partner &amp; Window</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{distressedLiquidationAuction.auction_platform_partner}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{distressedLiquidationAuction.auction_window_days}-Day Fast Liquidation</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Distressed Reserve vs Market</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${distressedLiquidationAuction.distressed_reserve_price_usd.toLocaleString()} Reserve</span>
+                    <span className="text-[10px] text-[#5C615D]">Market: ${distressedLiquidationAuction.market_valuation_usd.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Bank Liability NOC</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{distressedLiquidationAuction.bank_liability_noc_reference || 'NOC-PAYOFF-PENDING'}</span>
+                    <span className="text-[10px] text-[#5C615D]">Payoff: ${distressedLiquidationAuction.outstanding_mortgage_payoff_usd.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Sub-Registrar Fast Slot</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{distressedLiquidationAuction.sub_registrar_expedite_slot || 'SLOT-UNBOOKED'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{distressedLiquidationAuction.bank_debt_noc_cleared ? 'NOC Cleared & Settled' : 'Pending Bank NOC'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{distressedLiquidationAuction.statutory_disclaimer}</p>
                 </div>
               </div>
             )}

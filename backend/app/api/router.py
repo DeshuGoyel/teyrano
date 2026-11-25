@@ -82,6 +82,9 @@ from app.api.v1 import (
     dual_citizen_probate,
     delayed_handover_compensation,
     family_office_governance,
+    title_insurance_indemnity,
+    distressed_liquidation_auction,
+    escrow_fx_spot_fixing,
 )
 
 api_router = APIRouter()
@@ -227,6 +230,12 @@ api_router.include_router(dual_citizen_probate.router)
 api_router.include_router(delayed_handover_compensation.router)
 # High-Net-Worth Cross-Border Family Office Real Estate Holding Trust Governance Desk (S88)
 api_router.include_router(family_office_governance.router)
+# Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk (S89)
+api_router.include_router(title_insurance_indemnity.router)
+# Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk (S90)
+api_router.include_router(distressed_liquidation_auction.router)
+# High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk (S91)
+api_router.include_router(escrow_fx_spot_fixing.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

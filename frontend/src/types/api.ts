@@ -2899,5 +2899,116 @@ export interface FamilyOfficeGovernanceUpdate {
   notes?: string | null;
 }
 
+// S89: Cross-Border Real Estate Title Insurance Defect Indemnity & Underwriting Desk
+export interface TitleInsuranceIndemnityRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  underwriter_name: string;
+  policy_jurisdiction: string;
+  insured_property_value_usd: number;
+  one_time_premium_usd: number;
+  survey_defect_rider_included: boolean;
+  unknown_heir_claim_covered: boolean;
+  policy_binder_reference: string | null;
+  commitment_schedule_b_cleared: boolean;
+  indemnity_policy_issued: boolean;
+  status: 'underwriting_review' | 'commitment_issued' | 'schedule_b_cleared' | 'policy_bound' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TitleInsuranceIndemnityUpdate {
+  underwriter_name?: string;
+  policy_jurisdiction?: string;
+  insured_property_value_usd?: number;
+  one_time_premium_usd?: number;
+  survey_defect_rider_included?: boolean;
+  unknown_heir_claim_covered?: boolean;
+  policy_binder_reference?: string | null;
+  commitment_schedule_b_cleared?: boolean;
+  indemnity_policy_issued?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
+// S90: Expat Distressed Property Fire-Sale Auction & Sub-Registrar NOC Expedited Liquidation Desk
+export interface DistressedLiquidationAuctionRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  liquidation_reason: string;
+  auction_platform_partner: string;
+  market_valuation_usd: number;
+  distressed_reserve_price_usd: number;
+  auction_window_days: number;
+  outstanding_mortgage_payoff_usd: number;
+  bank_liability_noc_reference: string | null;
+  sub_registrar_expedite_slot: string | null;
+  bank_debt_noc_cleared: boolean;
+  auction_reserve_met: boolean;
+  status: 'reserve_appraisal' | 'auction_live' | 'reserve_met' | 'noc_cleared_settled' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DistressedLiquidationAuctionUpdate {
+  liquidation_reason?: string;
+  auction_platform_partner?: string;
+  market_valuation_usd?: number;
+  distressed_reserve_price_usd?: number;
+  auction_window_days?: number;
+  outstanding_mortgage_payoff_usd?: number;
+  bank_liability_noc_reference?: string | null;
+  sub_registrar_expedite_slot?: string | null;
+  bank_debt_noc_cleared?: boolean;
+  auction_reserve_met?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
+// S91: High-Value International Escrow FX Multi-Currency Spot Fixing & Hedging Desk
+export interface EscrowFxSpotFixingRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  source_currency: string;
+  settlement_currency: string;
+  fx_counterparty_bank: string;
+  escrow_notional_source_amount: number;
+  spot_fixing_rate: number;
+  locked_settlement_amount: number;
+  variance_reserve_buffer_pct: number;
+  fx_deal_ticket_reference: string | null;
+  lrs_swift_mt103_ref: string | null;
+  spot_rate_locked: boolean;
+  swift_settlement_dispatched: boolean;
+  status: 'quote_requested' | 'spot_locked' | 'lrs_remittance_initiated' | 'settlement_confirmed' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EscrowFxSpotFixingUpdate {
+  source_currency?: string;
+  settlement_currency?: string;
+  fx_counterparty_bank?: string;
+  escrow_notional_source_amount?: number;
+  spot_fixing_rate?: number;
+  locked_settlement_amount?: number;
+  variance_reserve_buffer_pct?: number;
+  fx_deal_ticket_reference?: string | null;
+  lrs_swift_mt103_ref?: string | null;
+  spot_rate_locked?: boolean;
+  swift_settlement_dispatched?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
 
 

@@ -329,3 +329,6 @@ from app.models.rental_tax_remittance import RentalTaxRemittanceRecord
 from app.models.dual_citizen_probate import DualCitizenProbateRecord
 from app.models.delayed_handover_compensation import DelayedHandoverCompensationRecord
 from app.models.family_office_governance import FamilyOfficeGovernanceRecord
+from app.models.title_insurance_indemnity import TitleInsuranceIndemnityRecord
+from app.models.distressed_liquidation_auction import DistressedLiquidationAuctionRecord
+from app.models.escrow_fx_spot_fixing import EscrowFxSpotFixingRecord
