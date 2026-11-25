@@ -17605,6 +17605,324 @@
         }
       }
     },
+    "/api/v1/deals/rooms/{deal_room_id}/dual-citizen-probate": {
+      "get": {
+        "tags": [
+          "Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Fast-Track Desk (S86)"
+        ],
+        "summary": "Get Dual Citizen Probate Endpoint",
+        "description": "Retrieve dual-citizen estate stamp duty assessment and cross-border succession probate status.",
+        "operationId": "get_dual_citizen_probate_endpoint_api_v1_deals_rooms__deal_room_id__dual_citizen_probate_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenProbateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/dual-citizen-probate/status": {
+      "patch": {
+        "tags": [
+          "Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Fast-Track Desk (S86)"
+        ],
+        "summary": "Update Dual Citizen Probate Status Endpoint",
+        "description": "Update cross-border probate status, letters of administration, or stamp duty clearance.",
+        "operationId": "update_dual_citizen_probate_status_endpoint_api_v1_deals_rooms__deal_room_id__dual_citizen_probate_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DualCitizenProbateUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenProbateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/delayed-handover-compensation": {
+      "get": {
+        "tags": [
+          "Off-Plan Developer Delayed Handover Statutory Compensation & Liquidated Damages Escrow Desk (S87)"
+        ],
+        "summary": "Get Delayed Handover Compensation Endpoint",
+        "description": "Retrieve off-plan delayed completion statutory compensation claim and escrow offset status.",
+        "operationId": "get_delayed_handover_compensation_endpoint_api_v1_deals_rooms__deal_room_id__delayed_handover_compensation_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelayedHandoverCompensationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/delayed-handover-compensation/status": {
+      "patch": {
+        "tags": [
+          "Off-Plan Developer Delayed Handover Statutory Compensation & Liquidated Damages Escrow Desk (S87)"
+        ],
+        "summary": "Update Delayed Handover Compensation Status Endpoint",
+        "description": "Update statutory penal interest, developer settlement acknowledgment, or compensation escrow disbursement.",
+        "operationId": "update_delayed_handover_compensation_status_endpoint_api_v1_deals_rooms__deal_room_id__delayed_handover_compensation_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedHandoverCompensationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelayedHandoverCompensationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/family-office-governance": {
+      "get": {
+        "tags": [
+          "High-Net-Worth Cross-Border Family Office Real Estate Holding Trust Governance Desk (S88)"
+        ],
+        "summary": "Get Family Office Governance Endpoint",
+        "description": "Retrieve family office real estate holding trust charter, supervisory council, and FATCA/CRS compliance status.",
+        "operationId": "get_family_office_governance_endpoint_api_v1_deals_rooms__deal_room_id__family_office_governance_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyOfficeGovernanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deals/rooms/{deal_room_id}/family-office-governance/status": {
+      "patch": {
+        "tags": [
+          "High-Net-Worth Cross-Border Family Office Real Estate Holding Trust Governance Desk (S88)"
+        ],
+        "summary": "Update Family Office Governance Status Endpoint",
+        "description": "Update family office governance charter ratification, audit firm, or supervisory council status.",
+        "operationId": "update_family_office_governance_status_endpoint_api_v1_deals_rooms__deal_room_id__family_office_governance_status_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deal Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilyOfficeGovernanceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyOfficeGovernanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tax-rules": {
       "get": {
         "tags": [
@@ -28065,6 +28383,261 @@
         "type": "object",
         "title": "DefectWarrantyUpdate"
       },
+      "DelayedHandoverCompensationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "contractual_completion_date": {
+            "type": "string",
+            "title": "Contractual Completion Date"
+          },
+          "projected_actual_handover_date": {
+            "type": "string",
+            "title": "Projected Actual Handover Date"
+          },
+          "delay_months": {
+            "type": "integer",
+            "title": "Delay Months"
+          },
+          "statutory_penal_rate_annual_pct": {
+            "type": "number",
+            "title": "Statutory Penal Rate Annual Pct"
+          },
+          "purchase_price_base_usd": {
+            "type": "number",
+            "title": "Purchase Price Base Usd"
+          },
+          "accumulated_compensation_usd": {
+            "type": "number",
+            "title": "Accumulated Compensation Usd"
+          },
+          "rera_notice_reference": {
+            "type": "string",
+            "title": "Rera Notice Reference"
+          },
+          "escrow_retention_depository_bank": {
+            "type": "string",
+            "title": "Escrow Retention Depository Bank"
+          },
+          "developer_settlement_acknowledged": {
+            "type": "boolean",
+            "title": "Developer Settlement Acknowledged"
+          },
+          "compensation_disbursed_to_buyer": {
+            "type": "boolean",
+            "title": "Compensation Disbursed To Buyer"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "contractual_completion_date",
+          "projected_actual_handover_date",
+          "delay_months",
+          "statutory_penal_rate_annual_pct",
+          "purchase_price_base_usd",
+          "accumulated_compensation_usd",
+          "rera_notice_reference",
+          "escrow_retention_depository_bank",
+          "developer_settlement_acknowledged",
+          "compensation_disbursed_to_buyer",
+          "status",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DelayedHandoverCompensationResponse"
+      },
+      "DelayedHandoverCompensationUpdate": {
+        "properties": {
+          "contractual_completion_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractual Completion Date"
+          },
+          "projected_actual_handover_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Actual Handover Date"
+          },
+          "delay_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delay Months"
+          },
+          "statutory_penal_rate_annual_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Penal Rate Annual Pct"
+          },
+          "purchase_price_base_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price Base Usd"
+          },
+          "accumulated_compensation_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accumulated Compensation Usd"
+          },
+          "rera_notice_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rera Notice Reference"
+          },
+          "escrow_retention_depository_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Retention Depository Bank"
+          },
+          "developer_settlement_acknowledged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Developer Settlement Acknowledged"
+          },
+          "compensation_disbursed_to_buyer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compensation Disbursed To Buyer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "DelayedHandoverCompensationUpdate"
+      },
       "DeletionRequestCreate": {
         "properties": {
           "password": {
@@ -28563,6 +29136,286 @@
           "chunk_count"
         ],
         "title": "DocumentStatusResponse"
+      },
+      "DualCitizenProbateResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "primary_citizenship": {
+            "type": "string",
+            "title": "Primary Citizenship"
+          },
+          "secondary_citizenship": {
+            "type": "string",
+            "title": "Secondary Citizenship"
+          },
+          "probate_jurisdiction": {
+            "type": "string",
+            "title": "Probate Jurisdiction"
+          },
+          "estate_gross_value_usd": {
+            "type": "number",
+            "title": "Estate Gross Value Usd"
+          },
+          "estimated_stamp_duty_usd": {
+            "type": "number",
+            "title": "Estimated Stamp Duty Usd"
+          },
+          "applicable_treaty": {
+            "type": "string",
+            "title": "Applicable Treaty"
+          },
+          "probate_grant_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probate Grant Reference"
+          },
+          "testamentary_executor_name": {
+            "type": "string",
+            "title": "Testamentary Executor Name"
+          },
+          "apostilled_death_cert_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apostilled Death Cert Ref"
+          },
+          "letters_of_administration_issued": {
+            "type": "boolean",
+            "title": "Letters Of Administration Issued"
+          },
+          "statutory_stamp_duty_cleared": {
+            "type": "boolean",
+            "title": "Statutory Stamp Duty Cleared"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "primary_citizenship",
+          "secondary_citizenship",
+          "probate_jurisdiction",
+          "estate_gross_value_usd",
+          "estimated_stamp_duty_usd",
+          "applicable_treaty",
+          "testamentary_executor_name",
+          "letters_of_administration_issued",
+          "statutory_stamp_duty_cleared",
+          "status",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DualCitizenProbateResponse"
+      },
+      "DualCitizenProbateUpdate": {
+        "properties": {
+          "primary_citizenship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Citizenship"
+          },
+          "secondary_citizenship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Citizenship"
+          },
+          "probate_jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probate Jurisdiction"
+          },
+          "estate_gross_value_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estate Gross Value Usd"
+          },
+          "estimated_stamp_duty_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Stamp Duty Usd"
+          },
+          "applicable_treaty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicable Treaty"
+          },
+          "probate_grant_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probate Grant Reference"
+          },
+          "testamentary_executor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testamentary Executor Name"
+          },
+          "apostilled_death_cert_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apostilled Death Cert Ref"
+          },
+          "letters_of_administration_issued": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letters Of Administration Issued"
+          },
+          "statutory_stamp_duty_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Stamp Duty Cleared"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "DualCitizenProbateUpdate"
       },
       "EncumbranceRecord": {
         "properties": {
@@ -29742,6 +30595,281 @@
           "failed"
         ],
         "title": "ExportJobStatus"
+      },
+      "FamilyOfficeGovernanceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deal_room_id": {
+            "type": "string",
+            "title": "Deal Room Id"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "family_office_name": {
+            "type": "string",
+            "title": "Family Office Name"
+          },
+          "holding_jurisdiction": {
+            "type": "string",
+            "title": "Holding Jurisdiction"
+          },
+          "statutory_license_number": {
+            "type": "string",
+            "title": "Statutory License Number"
+          },
+          "portfolio_properties_count": {
+            "type": "integer",
+            "title": "Portfolio Properties Count"
+          },
+          "aggregate_holding_equity_usd": {
+            "type": "number",
+            "title": "Aggregate Holding Equity Usd"
+          },
+          "cross_border_beneficiaries_count": {
+            "type": "integer",
+            "title": "Cross Border Beneficiaries Count"
+          },
+          "charter_document_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charter Document Ref"
+          },
+          "supervisory_council_chair": {
+            "type": "string",
+            "title": "Supervisory Council Chair"
+          },
+          "statutory_audit_firm": {
+            "type": "string",
+            "title": "Statutory Audit Firm"
+          },
+          "governance_charter_ratified": {
+            "type": "boolean",
+            "title": "Governance Charter Ratified"
+          },
+          "kyc_fatca_crs_cleared": {
+            "type": "boolean",
+            "title": "Kyc Fatca Crs Cleared"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statutory_disclaimer": {
+            "type": "string",
+            "title": "Statutory Disclaimer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deal_room_id",
+          "family_office_name",
+          "holding_jurisdiction",
+          "statutory_license_number",
+          "portfolio_properties_count",
+          "aggregate_holding_equity_usd",
+          "cross_border_beneficiaries_count",
+          "supervisory_council_chair",
+          "statutory_audit_firm",
+          "governance_charter_ratified",
+          "kyc_fatca_crs_cleared",
+          "status",
+          "statutory_disclaimer",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FamilyOfficeGovernanceResponse"
+      },
+      "FamilyOfficeGovernanceUpdate": {
+        "properties": {
+          "family_office_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Office Name"
+          },
+          "holding_jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding Jurisdiction"
+          },
+          "statutory_license_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory License Number"
+          },
+          "portfolio_properties_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Properties Count"
+          },
+          "aggregate_holding_equity_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aggregate Holding Equity Usd"
+          },
+          "cross_border_beneficiaries_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cross Border Beneficiaries Count"
+          },
+          "charter_document_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charter Document Ref"
+          },
+          "supervisory_council_chair": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisory Council Chair"
+          },
+          "statutory_audit_firm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutory Audit Firm"
+          },
+          "governance_charter_ratified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Governance Charter Ratified"
+          },
+          "kyc_fatca_crs_cleared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kyc Fatca Crs Cleared"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "FamilyOfficeGovernanceUpdate"
       },
       "FeedbackCreate": {
         "properties": {

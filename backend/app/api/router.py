@@ -79,6 +79,9 @@ from app.api.v1 import (
     fractional_trust,
     defect_warranty,
     rental_tax_remittance,
+    dual_citizen_probate,
+    delayed_handover_compensation,
+    family_office_governance,
 )
 
 api_router = APIRouter()
@@ -218,6 +221,12 @@ api_router.include_router(fractional_trust.router)
 api_router.include_router(defect_warranty.router)
 # Non-Resident Direct Rental Income Remittance & Withholding Tax Clearance Desk (S85)
 api_router.include_router(rental_tax_remittance.router)
+# Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Fast-Track Desk (S86)
+api_router.include_router(dual_citizen_probate.router)
+# Off-Plan Developer Delayed Handover Statutory Compensation & Liquidated Damages Escrow Desk (S87)
+api_router.include_router(delayed_handover_compensation.router)
+# High-Net-Worth Cross-Border Family Office Real Estate Holding Trust Governance Desk (S88)
+api_router.include_router(family_office_governance.router)
 
 # Versioned jurisdiction tax rules — admin editor (S06)
 api_router.include_router(admin_tax_rules.router)

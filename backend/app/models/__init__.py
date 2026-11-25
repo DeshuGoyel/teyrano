@@ -326,3 +326,6 @@ from app.models.remote_poa import RemotePoARecord
 from app.models.fractional_trust import FractionalTrustRecord
 from app.models.defect_warranty import DefectWarrantyRecord
 from app.models.rental_tax_remittance import RentalTaxRemittanceRecord
+from app.models.dual_citizen_probate import DualCitizenProbateRecord
+from app.models.delayed_handover_compensation import DelayedHandoverCompensationRecord
+from app.models.family_office_governance import FamilyOfficeGovernanceRecord

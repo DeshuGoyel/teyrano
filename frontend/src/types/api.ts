@@ -2784,5 +2784,120 @@ export interface RentalTaxRemittanceUpdate {
   notes?: string | null;
 }
 
+// S86: Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Desk
+export interface DualCitizenProbateRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  primary_citizenship: string;
+  secondary_citizenship: string;
+  probate_jurisdiction: string;
+  estate_gross_value_usd: number;
+  estimated_stamp_duty_usd: number;
+  applicable_treaty: string;
+  probate_grant_reference: string | null;
+  testamentary_executor_name: string;
+  apostilled_death_cert_ref: string | null;
+  letters_of_administration_issued: boolean;
+  statutory_stamp_duty_cleared: boolean;
+  status: 'dossier_compilation' | 'judicial_filing' | 'hearing_scheduled' | 'probate_granted' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DualCitizenProbateUpdate {
+  primary_citizenship?: string;
+  secondary_citizenship?: string;
+  probate_jurisdiction?: string;
+  estate_gross_value_usd?: number;
+  estimated_stamp_duty_usd?: number;
+  applicable_treaty?: string;
+  probate_grant_reference?: string | null;
+  testamentary_executor_name?: string;
+  apostilled_death_cert_ref?: string | null;
+  letters_of_administration_issued?: boolean;
+  statutory_stamp_duty_cleared?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
+// S87: Off-Plan Developer Delayed Handover Statutory Compensation Desk
+export interface DelayedHandoverCompensationRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  contractual_completion_date: string;
+  projected_actual_handover_date: string;
+  delay_months: number;
+  statutory_penal_rate_annual_pct: number;
+  purchase_price_base_usd: number;
+  accumulated_compensation_usd: number;
+  rera_notice_reference: string;
+  escrow_retention_depository_bank: string;
+  developer_settlement_acknowledged: boolean;
+  compensation_disbursed_to_buyer: boolean;
+  status: 'claim_lodged' | 'conciliation_pending' | 'statutory_award_issued' | 'settlement_credited' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DelayedHandoverCompensationUpdate {
+  contractual_completion_date?: string;
+  projected_actual_handover_date?: string;
+  delay_months?: number;
+  statutory_penal_rate_annual_pct?: number;
+  purchase_price_base_usd?: number;
+  accumulated_compensation_usd?: number;
+  rera_notice_reference?: string;
+  escrow_retention_depository_bank?: string;
+  developer_settlement_acknowledged?: boolean;
+  compensation_disbursed_to_buyer?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
+// S88: High-Net-Worth Cross-Border Family Office Governance Desk
+export interface FamilyOfficeGovernanceRecord {
+  id: string;
+  deal_room_id: string;
+  applicant_user_id: string | null;
+  family_office_name: string;
+  holding_jurisdiction: string;
+  statutory_license_number: string;
+  portfolio_properties_count: number;
+  aggregate_holding_equity_usd: number;
+  cross_border_beneficiaries_count: number;
+  charter_document_ref: string | null;
+  supervisory_council_chair: string;
+  statutory_audit_firm: string;
+  governance_charter_ratified: boolean;
+  kyc_fatca_crs_cleared: boolean;
+  status: 'charter_drafting' | 'council_review' | 'charter_ratified' | 'regulatory_stamped' | string;
+  notes: string | null;
+  statutory_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FamilyOfficeGovernanceUpdate {
+  family_office_name?: string;
+  holding_jurisdiction?: string;
+  statutory_license_number?: string;
+  portfolio_properties_count?: number;
+  aggregate_holding_equity_usd?: number;
+  cross_border_beneficiaries_count?: number;
+  charter_document_ref?: string | null;
+  supervisory_council_chair?: string;
+  statutory_audit_firm?: string;
+  governance_charter_ratified?: boolean;
+  kyc_fatca_crs_cleared?: boolean;
+  status?: string;
+  notes?: string | null;
+}
+
 
 

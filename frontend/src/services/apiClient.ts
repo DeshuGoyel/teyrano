@@ -172,6 +172,12 @@ import {
   DefectWarrantyUpdate,
   RentalTaxRemittanceRecord,
   RentalTaxRemittanceUpdate,
+  DualCitizenProbateRecord,
+  DualCitizenProbateUpdate,
+  DelayedHandoverCompensationRecord,
+  DelayedHandoverCompensationUpdate,
+  FamilyOfficeGovernanceRecord,
+  FamilyOfficeGovernanceUpdate,
 } from '../types/api';
 import {
   ReindexResult,
@@ -2361,6 +2367,51 @@ class ApiClient {
     payload: RentalTaxRemittanceUpdate
   ): Promise<RentalTaxRemittanceRecord> {
     return await this.request<RentalTaxRemittanceRecord>(`/deals/rooms/${dealRoomId}/rental-tax-remittance/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Desk (S86) ---
+  async getDualCitizenProbate(dealRoomId: string): Promise<DualCitizenProbateRecord> {
+    return await this.request<DualCitizenProbateRecord>(`/deals/rooms/${dealRoomId}/dual-citizen-probate`);
+  }
+
+  async updateDualCitizenProbateStatus(
+    dealRoomId: string,
+    payload: DualCitizenProbateUpdate
+  ): Promise<DualCitizenProbateRecord> {
+    return await this.request<DualCitizenProbateRecord>(`/deals/rooms/${dealRoomId}/dual-citizen-probate/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- Off-Plan Developer Delayed Handover Statutory Compensation Desk (S87) ---
+  async getDelayedHandoverCompensation(dealRoomId: string): Promise<DelayedHandoverCompensationRecord> {
+    return await this.request<DelayedHandoverCompensationRecord>(`/deals/rooms/${dealRoomId}/delayed-handover-compensation`);
+  }
+
+  async updateDelayedHandoverCompensationStatus(
+    dealRoomId: string,
+    payload: DelayedHandoverCompensationUpdate
+  ): Promise<DelayedHandoverCompensationRecord> {
+    return await this.request<DelayedHandoverCompensationRecord>(`/deals/rooms/${dealRoomId}/delayed-handover-compensation/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // --- High-Net-Worth Cross-Border Family Office Governance Desk (S88) ---
+  async getFamilyOfficeGovernance(dealRoomId: string): Promise<FamilyOfficeGovernanceRecord> {
+    return await this.request<FamilyOfficeGovernanceRecord>(`/deals/rooms/${dealRoomId}/family-office-governance`);
+  }
+
+  async updateFamilyOfficeGovernanceStatus(
+    dealRoomId: string,
+    payload: FamilyOfficeGovernanceUpdate
+  ): Promise<FamilyOfficeGovernanceRecord> {
+    return await this.request<FamilyOfficeGovernanceRecord>(`/deals/rooms/${dealRoomId}/family-office-governance/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });

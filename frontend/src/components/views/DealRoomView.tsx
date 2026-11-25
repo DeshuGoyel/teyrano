@@ -84,6 +84,9 @@ import {
   FractionalTrustRecord,
   DefectWarrantyRecord,
   RentalTaxRemittanceRecord,
+  DualCitizenProbateRecord,
+  DelayedHandoverCompensationRecord,
+  FamilyOfficeGovernanceRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
 
@@ -621,6 +624,24 @@ export const DealRoomView: React.FC = () => {
   const [rentalTaxRemitLoading, setRentalTaxRemitLoading] = useState(false);
   const [rentalTaxRemitError, setRentalTaxRemitError] = useState<string | null>(null);
   const [updatingRentalTaxRemit, setUpdatingRentalTaxRemit] = useState(false);
+
+  // Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Desk (S86)
+  const [dualCitizenProbate, setDualCitizenProbate] = useState<DualCitizenProbateRecord | null>(null);
+  const [dualCitizenProbateLoading, setDualCitizenProbateLoading] = useState(false);
+  const [dualCitizenProbateError, setDualCitizenProbateError] = useState<string | null>(null);
+  const [updatingDualCitizenProbate, setUpdatingDualCitizenProbate] = useState(false);
+
+  // Off-Plan Developer Delayed Handover Statutory Compensation Desk (S87)
+  const [delayedHandoverCompensation, setDelayedHandoverCompensation] = useState<DelayedHandoverCompensationRecord | null>(null);
+  const [delayedHandoverCompensationLoading, setDelayedHandoverCompensationLoading] = useState(false);
+  const [delayedHandoverCompensationError, setDelayedHandoverCompensationError] = useState<string | null>(null);
+  const [updatingDelayedHandoverCompensation, setUpdatingDelayedHandoverCompensation] = useState(false);
+
+  // High-Net-Worth Cross-Border Family Office Governance Desk (S88)
+  const [familyOfficeGovernance, setFamilyOfficeGovernance] = useState<FamilyOfficeGovernanceRecord | null>(null);
+  const [familyOfficeGovernanceLoading, setFamilyOfficeGovernanceLoading] = useState(false);
+  const [familyOfficeGovernanceError, setFamilyOfficeGovernanceError] = useState<string | null>(null);
+  const [updatingFamilyOfficeGovernance, setUpdatingFamilyOfficeGovernance] = useState(false);
 
   // Licensed Escrow Tracker state (S09 & S44)
   const [escrowTracker, setEscrowTracker] = useState<EscrowTrackerResponse | null>(null);
@@ -2409,6 +2430,106 @@ export const DealRoomView: React.FC = () => {
     }
   };
 
+  // Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Desk (S86)
+  const loadDualCitizenProbate = useCallback(async (roomId: string) => {
+    setDualCitizenProbateLoading(true);
+    setDualCitizenProbateError(null);
+    try {
+      const res = await api.getDualCitizenProbate(roomId);
+      setDualCitizenProbate(res);
+    } catch (err) {
+      setDualCitizenProbateError(errorMessage(err, 'Could not load dual-citizen probate record.'));
+    } finally {
+      setDualCitizenProbateLoading(false);
+    }
+  }, []);
+
+  const handleIssueLettersOfAdministration = async () => {
+    if (!selectedId || updatingDualCitizenProbate) return;
+    setUpdatingDualCitizenProbate(true);
+    setDualCitizenProbateError(null);
+    try {
+      const updated = await api.updateDualCitizenProbateStatus(selectedId, {
+        probate_grant_reference: 'DIFC-PROB-2026-904',
+        letters_of_administration_issued: true,
+        statutory_stamp_duty_cleared: true,
+        status: 'probate_granted',
+        notes: 'Letters of administration stamped by DIFC Registrar and verified with High Court of Delhi.',
+      });
+      setDualCitizenProbate(updated);
+    } catch (err) {
+      setDualCitizenProbateError(errorMessage(err, 'Failed to update dual-citizen probate grant.'));
+    } finally {
+      setUpdatingDualCitizenProbate(false);
+    }
+  };
+
+  // Off-Plan Developer Delayed Handover Statutory Compensation Desk (S87)
+  const loadDelayedHandoverCompensation = useCallback(async (roomId: string) => {
+    setDelayedHandoverCompensationLoading(true);
+    setDelayedHandoverCompensationError(null);
+    try {
+      const res = await api.getDelayedHandoverCompensation(roomId);
+      setDelayedHandoverCompensation(res);
+    } catch (err) {
+      setDelayedHandoverCompensationError(errorMessage(err, 'Could not load delayed handover compensation record.'));
+    } finally {
+      setDelayedHandoverCompensationLoading(false);
+    }
+  }, []);
+
+  const handleAcknowledgeCompensationSettlement = async () => {
+    if (!selectedId || updatingDelayedHandoverCompensation) return;
+    setUpdatingDelayedHandoverCompensation(true);
+    setDelayedHandoverCompensationError(null);
+    try {
+      const updated = await api.updateDelayedHandoverCompensationStatus(selectedId, {
+        developer_settlement_acknowledged: true,
+        compensation_disbursed_to_buyer: true,
+        status: 'settlement_credited',
+        notes: 'Escrow offset executed directly between Mashreq Escrow and Buyer bank account.',
+      });
+      setDelayedHandoverCompensation(updated);
+    } catch (err) {
+      setDelayedHandoverCompensationError(errorMessage(err, 'Failed to acknowledge compensation settlement.'));
+    } finally {
+      setUpdatingDelayedHandoverCompensation(false);
+    }
+  };
+
+  // High-Net-Worth Cross-Border Family Office Governance Desk (S88)
+  const loadFamilyOfficeGovernance = useCallback(async (roomId: string) => {
+    setFamilyOfficeGovernanceLoading(true);
+    setFamilyOfficeGovernanceError(null);
+    try {
+      const res = await api.getFamilyOfficeGovernance(roomId);
+      setFamilyOfficeGovernance(res);
+    } catch (err) {
+      setFamilyOfficeGovernanceError(errorMessage(err, 'Could not load family office governance record.'));
+    } finally {
+      setFamilyOfficeGovernanceLoading(false);
+    }
+  }, []);
+
+  const handleRatifyGovernanceCharter = async () => {
+    if (!selectedId || updatingFamilyOfficeGovernance) return;
+    setUpdatingFamilyOfficeGovernance(true);
+    setFamilyOfficeGovernanceError(null);
+    try {
+      const updated = await api.updateFamilyOfficeGovernanceStatus(selectedId, {
+        charter_document_ref: 'DIFC-SFO-CHARTER-2026-08',
+        governance_charter_ratified: true,
+        status: 'regulatory_stamped',
+        notes: 'Charter ratified by Supervisory Council and filed with DIFC Registrar of Companies.',
+      });
+      setFamilyOfficeGovernance(updated);
+    } catch (err) {
+      setFamilyOfficeGovernanceError(errorMessage(err, 'Failed to ratify family office charter.'));
+    } finally {
+      setFamilyOfficeGovernanceLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (selectedId) {
       loadRepatriationDesk(selectedId);
@@ -2444,6 +2565,9 @@ export const DealRoomView: React.FC = () => {
       loadFractionalTrust(selectedId);
       loadDefectWarranty(selectedId);
       loadRentalTaxRemit(selectedId);
+      loadDualCitizenProbate(selectedId);
+      loadDelayedHandoverCompensation(selectedId);
+      loadFamilyOfficeGovernance(selectedId);
     }
   }, [
     selectedId,
@@ -2480,6 +2604,9 @@ export const DealRoomView: React.FC = () => {
     loadFractionalTrust,
     loadDefectWarranty,
     loadRentalTaxRemit,
+    loadDualCitizenProbate,
+    loadDelayedHandoverCompensation,
+    loadFamilyOfficeGovernance,
   ]);
 
   async function handleSealPassport() {
@@ -5572,6 +5699,83 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* ----------------- S88: High-Net-Worth Cross-Border Family Office Governance Desk ----------------- */}
+          <div data-testid="family-office-governance-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-xs text-[#1D1F1E]">High-Net-Worth Cross-Border Family Office Real Estate Holding Trust Governance Desk</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346]">S88</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                    {familyOfficeGovernance ? humanize(familyOfficeGovernance.status) : 'Drafting'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5C615D] mt-0.5">
+                  DIFC/ADGM SFO charter, multi-jurisdiction holding equity, supervisory council, PwC statutory audit, and FATCA/CRS.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => selectedId && void loadFamilyOfficeGovernance(selectedId)}
+                  className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+                  aria-label="Refresh family office governance desk"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${familyOfficeGovernanceLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="ratify-fo-charter-btn"
+                  disabled={updatingFamilyOfficeGovernance || familyOfficeGovernanceLoading}
+                  onClick={handleRatifyGovernanceCharter}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingFamilyOfficeGovernance ? 'animate-spin' : ''}`} />
+                  <span>{updatingFamilyOfficeGovernance ? 'Ratifying…' : 'Ratify & Register SFO Charter'}</span>
+                </button>
+              </div>
+            </div>
+
+            {familyOfficeGovernanceLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading family office governance desk…</div>}
+            {familyOfficeGovernanceError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {familyOfficeGovernanceError}
+              </div>
+            )}
+
+            {familyOfficeGovernance && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">SFO Holding Entity</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{familyOfficeGovernance.family_office_name}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold uppercase">{familyOfficeGovernance.holding_jurisdiction.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Holding Portfolio Equity</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${familyOfficeGovernance.aggregate_holding_equity_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">{familyOfficeGovernance.portfolio_properties_count} Properties | {familyOfficeGovernance.cross_border_beneficiaries_count} Beneficiaries</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Supervisory Council &amp; Audit</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{familyOfficeGovernance.supervisory_council_chair} (Chair)</span>
+                    <span className="text-[10px] text-[#5C615D] truncate block">{familyOfficeGovernance.statutory_audit_firm}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Statutory License &amp; Charter</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{familyOfficeGovernance.charter_document_ref || familyOfficeGovernance.statutory_license_number}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{familyOfficeGovernance.governance_charter_ratified ? 'Charter Ratified' : 'Drafting'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{familyOfficeGovernance.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -6257,6 +6461,83 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{defectWarranty.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S87: Off-Plan Developer Delayed Handover Statutory Compensation Desk ----------------- */}
+          <div data-testid="delayed-handover-compensation-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-xs text-[#1D1F1E]">Off-Plan Developer Delayed Handover Statutory Compensation &amp; Liquidated Damages Escrow Desk</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346]">S87</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                    {delayedHandoverCompensation ? humanize(delayedHandoverCompensation.status) : 'Claim Lodged'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5C615D] mt-0.5">
+                  Contractual vs actual handover date, 9% statutory penal interest, RERA compensation notice, and escrow offset.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => selectedId && void loadDelayedHandoverCompensation(selectedId)}
+                  className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+                  aria-label="Refresh delayed handover compensation desk"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${delayedHandoverCompensationLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="settle-delay-comp-btn"
+                  disabled={updatingDelayedHandoverCompensation || delayedHandoverCompensationLoading}
+                  onClick={handleAcknowledgeCompensationSettlement}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingDelayedHandoverCompensation ? 'animate-spin' : ''}`} />
+                  <span>{updatingDelayedHandoverCompensation ? 'Settling…' : 'Acknowledge & Settle Escrow Offset'}</span>
+                </button>
+              </div>
+            </div>
+
+            {delayedHandoverCompensationLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading delayed handover compensation desk…</div>}
+            {delayedHandoverCompensationError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {delayedHandoverCompensationError}
+              </div>
+            )}
+
+            {delayedHandoverCompensation && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Handover Timeline &amp; Delay</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{delayedHandoverCompensation.delay_months} Months Delayed</span>
+                    <span className="text-[10px] text-[#5C615D]">{delayedHandoverCompensation.contractual_completion_date} &rarr; {delayedHandoverCompensation.projected_actual_handover_date}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Statutory Penal Compensation</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${delayedHandoverCompensation.accumulated_compensation_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{delayedHandoverCompensation.statutory_penal_rate_annual_pct}% p.a. Penal Rate</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">RERA Regulatory Notice</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{delayedHandoverCompensation.rera_notice_reference}</span>
+                    <span className="text-[10px] text-[#5C615D] truncate block">{delayedHandoverCompensation.escrow_retention_depository_bank}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Settlement &amp; Disbursement</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{delayedHandoverCompensation.developer_settlement_acknowledged ? 'Developer Acknowledged' : 'Pending Settlement'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{delayedHandoverCompensation.compensation_disbursed_to_buyer ? 'Credited to Buyer' : 'Pending Escrow Release'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{delayedHandoverCompensation.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
@@ -8025,6 +8306,83 @@ export const DealRoomView: React.FC = () => {
                 <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
                   <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">{ownershipPartition.statutory_disclaimer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------- S86: Dual-Citizen Estate Stamp Duty & Cross-Border Succession Probate Desk ----------------- */}
+          <div data-testid="dual-citizen-probate-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-xs text-[#1D1F1E]">Dual-Citizen Estate Stamp Duty &amp; Cross-Border Succession Probate Fast-Track Desk</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346]">S86</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F7F6F3] text-[#5C615D]">
+                    {dualCitizenProbate ? humanize(dualCitizenProbate.status) : 'Dossier Compilation'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5C615D] mt-0.5">
+                  DIFC Wills Court, High Court of India enforcement, treaty protocol, and probate grant.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => selectedId && void loadDualCitizenProbate(selectedId)}
+                  className="p-1.5 rounded-lg border border-[#D4D0C7] text-[#5C615D] hover:bg-[#F7F6F3]"
+                  aria-label="Refresh dual citizen probate desk"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${dualCitizenProbateLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="issue-probate-grant-btn"
+                  disabled={updatingDualCitizenProbate || dualCitizenProbateLoading}
+                  onClick={handleIssueLettersOfAdministration}
+                  className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                >
+                  <Handshake className={`w-3.5 h-3.5 ${updatingDualCitizenProbate ? 'animate-spin' : ''}`} />
+                  <span>{updatingDualCitizenProbate ? 'Granting…' : 'Grant Probate & Issue Letters of Admin'}</span>
+                </button>
+              </div>
+            </div>
+
+            {dualCitizenProbateLoading && <div className="text-xs text-[#5C615D] py-3 text-center">Loading dual-citizen probate desk…</div>}
+            {dualCitizenProbateError && (
+              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
+                {dualCitizenProbateError}
+              </div>
+            )}
+
+            {dualCitizenProbate && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Citizenship &amp; Jurisdiction</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{dualCitizenProbate.primary_citizenship.replace(/_/g, ' ')} / {dualCitizenProbate.secondary_citizenship.replace(/_/g, ' ')}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold uppercase">{dualCitizenProbate.probate_jurisdiction.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Gross Estate &amp; Stamp Duty</span>
+                    <span className="font-bold text-[#0A6346] text-xs truncate block">${dualCitizenProbate.estate_gross_value_usd.toLocaleString()}</span>
+                    <span className="text-[10px] text-[#5C615D]">Duty: ${dualCitizenProbate.estimated_stamp_duty_usd.toLocaleString()}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Statutory Executor</span>
+                    <span className="font-bold text-[#1D1F1E] text-xs truncate block">{dualCitizenProbate.testamentary_executor_name}</span>
+                    <span className="text-[10px] text-[#5C615D] truncate block">{dualCitizenProbate.applicable_treaty}</span>
+                  </div>
+                  <div className="p-3 bg-[#F7F6F3] border border-[#E8E6E1] rounded-xl">
+                    <span className="text-[#5C615D] block text-[11px]">Probate Grant &amp; Letters</span>
+                    <span className="font-mono font-bold text-[#1D1F1E] text-xs truncate block">{dualCitizenProbate.probate_grant_reference || 'DIFC-PROB-PENDING'}</span>
+                    <span className="text-[10px] text-[#0A6346] font-semibold">{dualCitizenProbate.letters_of_administration_issued ? 'Letters Issued' : 'Dossier Filed'}</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#E5F3EC]/40 border border-[#AFD5C6] flex items-start space-x-2 text-[11px] text-[#1D1F1E]">
+                  <Scale className="w-4 h-4 text-[#0A6346] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{dualCitizenProbate.statutory_disclaimer}</p>
                 </div>
               </div>
             )}
