@@ -253,6 +253,7 @@ export const DealRoomView: React.FC = () => {
   const { user } = useApp();
   const [activeTab, setActiveTab] = useState<'offers' | 'escrow' | 'milestones' | 'conveyancing' | 'documents' | 'chat' | 'closing' | 'possession' | 'asset_management' | 'repatriation' | 'succession' | 'passport' | 'tourism' | 'refinancing'>('escrow');
   const [journeyMode, setJourneyMode] = useState<'all' | 'guided'>('all');
+  const [showSpecialistDesks, setShowSpecialistDesks] = useState(true);
   const [rooms, setRooms] = useState<DealRoom[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DealRoomDetail | null>(null);
@@ -3078,10 +3079,22 @@ export const DealRoomView: React.FC = () => {
               <button
                 type="button"
                 data-testid="toggle-guided-journey-btn"
-                onClick={() => setJourneyMode((m) => (m === 'all' ? 'guided' : 'all'))}
+                onClick={() => {
+                  const next = journeyMode === 'all' ? 'guided' : 'all';
+                  setJourneyMode(next);
+                  setShowSpecialistDesks(next === 'all');
+                }}
                 className="px-3 py-1.5 rounded-xl border border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-[#1D1F1E] text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
               >
                 {journeyMode === 'guided' ? 'Show All 14 Desks' : 'Focus Current Stage'}
+              </button>
+              <button
+                type="button"
+                data-testid="toggle-specialist-desks-btn"
+                onClick={() => setShowSpecialistDesks((s) => !s)}
+                className="px-3 py-1.5 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] hover:bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
+              >
+                {showSpecialistDesks ? 'Hide Specialist Desks' : 'Show Specialist Desks'}
               </button>
             </div>
           </div>
@@ -4071,6 +4084,8 @@ export const DealRoomView: React.FC = () => {
             )}
           </div>
 
+          {showSpecialistDesks ? (
+            <>
           {/* S75: Overseas Power of Attorney Revocation & Electronic Registry Cancellation Desk */}
           <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
@@ -4291,6 +4306,16 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowSpecialistDesks(true)}
+              className="w-full py-3 px-4 rounded-2xl border border-dashed border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-xs font-semibold text-[#4A4F4C] transition-colors"
+            >
+              + Expand Optional Specialist &amp; Regulatory Desks (PoA Revocation, Title Insurance)
+            </button>
+          )}
         </div>
       )}
 
@@ -5053,6 +5078,8 @@ export const DealRoomView: React.FC = () => {
             </>
           )}
 
+          {showSpecialistDesks ? (
+            <>
           {/* S67: Expat Off-Plan Milestone Construction Tracker & Oqood / Escrow Desk */}
           <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl p-6 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E8E6E1]">
@@ -5271,6 +5298,16 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowSpecialistDesks(true)}
+              className="w-full py-3 px-4 rounded-2xl border border-dashed border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-xs font-semibold text-[#4A4F4C] transition-colors"
+            >
+              + Expand Optional Specialist &amp; Regulatory Desks (Off-Plan Oqood, Project Liquidation, FX Spot Fixing)
+            </button>
+          )}
         </div>
       )}
 
@@ -5980,6 +6017,8 @@ export const DealRoomView: React.FC = () => {
             )}
           </div>
 
+          {showSpecialistDesks ? (
+            <>
           {/* ----------------- S82: Cross-Border Remote PoA & Apostille Desk ----------------- */}
           <div data-testid="remote-poa-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -6275,6 +6314,16 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowSpecialistDesks(true)}
+              className="w-full py-3 px-4 rounded-2xl border border-dashed border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-xs font-semibold text-[#4A4F4C] transition-colors"
+            >
+              + Expand Optional Specialist Desks (Remote PoA, Fractional Trust, Family Office, Distressed Auction)
+            </button>
+          )}
         </div>
       )}
 
@@ -6894,6 +6943,8 @@ export const DealRoomView: React.FC = () => {
             )}
           </div>
 
+          {showSpecialistDesks ? (
+            <>
           {/* ----------------- S84: Construction Defect Latent Warranty & Contractor Retention Escrow Desk ----------------- */}
           <div data-testid="defect-warranty-card" className="p-4 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -7041,6 +7092,16 @@ export const DealRoomView: React.FC = () => {
               </div>
             )}
           </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowSpecialistDesks(true)}
+              className="w-full py-3 px-4 rounded-2xl border border-dashed border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-xs font-semibold text-[#4A4F4C] transition-colors"
+            >
+              + Expand Optional Specialist Desks (Defect Warranty Retention, Delayed Handover Compensation)
+            </button>
+          )}
         </div>
       )}
 

@@ -92,9 +92,14 @@ test.describe('Market-Fit Guided Buyer Journey & 360px Mobile Polish', () => {
     await expect(page.getByTestId('tab-succession')).not.toBeAttached();
     await expect(page.getByTestId('tab-closing')).toBeAttached();
 
-    // Jump to recommended desk for closing stage
+    // Jump to recommended desk for closing stage (specialist desks collapsed while in guided mode)
     const jumpBtn = page.getByTestId('jump-recommended-desk-btn');
     await jumpBtn.click();
+    await expect(page.getByTestId('family-office-governance-card')).not.toBeVisible();
+
+    // Expand specialist desks directly via toggle button
+    const specToggle = page.getByTestId('toggle-specialist-desks-btn');
+    await specToggle.click();
     await expect(page.getByTestId('family-office-governance-card')).toBeVisible();
 
     // Restore all 14 desks
