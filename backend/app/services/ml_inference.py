@@ -89,7 +89,6 @@ class MLInferenceService:
         use_ml_models = "q_50" in models and "q_05" in models and "q_95" in models
         if use_ml_models:
             try:
-                import numpy as np  # type: ignore
                 features = [
                     float(req.area_sqft),
                     float(req.bedrooms),
@@ -103,7 +102,11 @@ class MLInferenceService:
                     1.0 if req.corridor == "dubai_marina" else 0.0,
                     1.0 if req.corridor == "mumbai_bkc" else 0.0,
                 ]
-                X = np.array([features])
+                try:
+                    import numpy as np  # type: ignore
+                    X = np.array([features])
+                except ImportError:
+                    X = [features]
                 pred_low = float(models["q_05"].predict(X)[0])
                 pred_mid = float(models["q_50"].predict(X)[0])
                 pred_high = float(models["q_95"].predict(X)[0])
