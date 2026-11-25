@@ -2657,49 +2657,60 @@ export const DealRoomView: React.FC = () => {
   };
 
   useEffect(() => {
-    if (selectedId) {
-      loadRepatriationDesk(selectedId);
-      loadSuccessionDesk(selectedId);
-      loadPropertyPassport(selectedId);
-      loadTourismPermit(selectedId);
-      loadMortgageRefinancing(selectedId);
-      loadDTAARelief(selectedId);
+    if (!selectedId) return;
+    if (activeTab === 'conveyancing') {
       loadTitleReport(selectedId);
-      loadHedgingRecord(selectedId);
-      loadTenancyRecord(selectedId);
+      loadTitleInsuranceIndemnity(selectedId);
       loadMortgagePreApproval(selectedId);
-      loadHandoverSnagging(selectedId);
-      loadMunicipalTax(selectedId);
-      loadPropertyInsurance(selectedId);
       loadGoldenVisaQualification(selectedId);
-      loadHOAMaintenance(selectedId);
-      loadCrossBorderPoA(selectedId);
-      loadOffPlanConstruction(selectedId);
-      loadSellerRepatriation(selectedId);
-      loadSuccessionWill(selectedId);
-      loadTenancyLease(selectedId);
-      loadTaxResidency(selectedId);
-      loadResaleNoc(selectedId);
-      loadPoaRevocation(selectedId);
-      loadOwnershipPartition(selectedId);
-      loadRefinanceRepatriation(selectedId);
-      loadProjectLiquidation(selectedId);
+      loadGoldenVisaClearance(selectedId);
       loadCommercialVat(selectedId);
       loadLeaseholdConversion(selectedId);
-      loadGoldenVisaClearance(selectedId);
+    } else if (activeTab === 'escrow') {
+      loadHedgingRecord(selectedId);
+      loadOffPlanConstruction(selectedId);
+      loadProjectLiquidation(selectedId);
+      loadEscrowFxSpotFixing(selectedId);
+    } else if (activeTab === 'closing') {
+      loadCrossBorderPoA(selectedId);
+      loadPoaRevocation(selectedId);
       loadRemotePoA(selectedId);
       loadFractionalTrust(selectedId);
-      loadDefectWarranty(selectedId);
-      loadRentalTaxRemit(selectedId);
-      loadDualCitizenProbate(selectedId);
-      loadDelayedHandoverCompensation(selectedId);
       loadFamilyOfficeGovernance(selectedId);
-      loadTitleInsuranceIndemnity(selectedId);
       loadDistressedLiquidationAuction(selectedId);
-      loadEscrowFxSpotFixing(selectedId);
+    } else if (activeTab === 'possession') {
+      loadHandoverSnagging(selectedId);
+      loadHOAMaintenance(selectedId);
+      loadDefectWarranty(selectedId);
+      loadDelayedHandoverCompensation(selectedId);
+    } else if (activeTab === 'asset_management') {
+      loadTenancyRecord(selectedId);
+      loadPropertyInsurance(selectedId);
+      loadTenancyLease(selectedId);
+    } else if (activeTab === 'repatriation') {
+      loadRepatriationDesk(selectedId);
+      loadDTAARelief(selectedId);
+      loadMunicipalTax(selectedId);
+      loadSellerRepatriation(selectedId);
+      loadTaxResidency(selectedId);
+      loadResaleNoc(selectedId);
+      loadRefinanceRepatriation(selectedId);
+      loadRentalTaxRemit(selectedId);
+    } else if (activeTab === 'succession') {
+      loadSuccessionDesk(selectedId);
+      loadSuccessionWill(selectedId);
+      loadOwnershipPartition(selectedId);
+      loadDualCitizenProbate(selectedId);
+    } else if (activeTab === 'passport') {
+      loadPropertyPassport(selectedId);
+    } else if (activeTab === 'tourism') {
+      loadTourismPermit(selectedId);
+    } else if (activeTab === 'refinancing') {
+      loadMortgageRefinancing(selectedId);
     }
   }, [
     selectedId,
+    activeTab,
     loadRepatriationDesk,
     loadSuccessionDesk,
     loadPropertyPassport,
@@ -3037,40 +3048,67 @@ export const DealRoomView: React.FC = () => {
       {detail && (
         <div
           data-testid="guided-buyer-journey-bar"
-          className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          className="p-3.5 bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl shadow-sm space-y-3"
         >
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
-                Guided Stage: {humanize(detail.current_stage)}
-              </span>
-              <span className="text-xs font-semibold text-[#1D1F1E]">
-                Cross-Border Transaction Navigator
-              </span>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EC] text-[#0A6346] border border-[#AFD5C6] uppercase">
+                  Guided Stage: {humanize(detail.current_stage)}
+                </span>
+                <span className="text-xs font-semibold text-[#1D1F1E]">
+                  5-Step Cross-Border Transaction Flow
+                </span>
+              </div>
+              <p className="text-[11px] text-[#5C615D]">
+                {journeyMode === 'guided'
+                  ? 'Showing only desks relevant to your active stage. Switch to All Desks anytime.'
+                  : 'Follow Steps 1–5 below, or focus your active stage to hide post-closing specialist desks.'}
+              </p>
             </div>
-            <p className="text-[11px] text-[#5C615D]">
-              {journeyMode === 'guided'
-                ? 'Showing only desks relevant to your active stage. Switch to All Desks anytime.'
-                : 'Showing all 14 deal-room desks. Focus on your active stage to hide post-closing steps.'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="jump-recommended-desk-btn"
+                onClick={() => setActiveTab(recommendedTabForStage(detail.current_stage))}
+                className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
+              >
+                Go to Stage Desk
+              </button>
+              <button
+                type="button"
+                data-testid="toggle-guided-journey-btn"
+                onClick={() => setJourneyMode((m) => (m === 'all' ? 'guided' : 'all'))}
+                className="px-3 py-1.5 rounded-xl border border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-[#1D1F1E] text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
+              >
+                {journeyMode === 'guided' ? 'Show All 14 Desks' : 'Focus Current Stage'}
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="jump-recommended-desk-btn"
-              onClick={() => setActiveTab(recommendedTabForStage(detail.current_stage))}
-              className="px-3 py-1.5 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
-            >
-              Go to Stage Desk
-            </button>
-            <button
-              type="button"
-              data-testid="toggle-guided-journey-btn"
-              onClick={() => setJourneyMode((m) => (m === 'all' ? 'guided' : 'all'))}
-              className="px-3 py-1.5 rounded-xl border border-[#D4D0C7] bg-[#F7F6F3] hover:bg-[#ECEAE4] text-[#1D1F1E] text-xs font-semibold transition-all focus:ring-2 focus:ring-[#0E7A55]/30"
-            >
-              {journeyMode === 'guided' ? 'Show All 14 Desks' : 'Focus Current Stage'}
-            </button>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-[#E8E6E1]">
+            {(
+              [
+                { step: '1. Offer', tab: 'offers' },
+                { step: '2. Title & Legal', tab: 'conveyancing' },
+                { step: '3. Escrow & FX', tab: 'escrow' },
+                { step: '4. Closing', tab: 'closing' },
+                { step: '5. Handover', tab: 'possession' },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.tab}
+                type="button"
+                onClick={() => setActiveTab(s.tab)}
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-left border transition-colors ${
+                  activeTab === s.tab
+                    ? 'bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]'
+                    : 'bg-[#F7F6F3] text-[#5C615D] border-[#E8E6E1] hover:text-[#1D1F1E]'
+                }`}
+              >
+                {s.step}
+              </button>
+            ))}
           </div>
         </div>
       )}

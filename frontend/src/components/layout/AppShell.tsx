@@ -71,6 +71,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
   const [hubSwitcherOpen, setHubSwitcherOpen] = useState(false);
+  const [showAdvancedTools, setShowAdvancedTools] = useState(false);
 
   // The theme is owned by the document (src/lib/theme.ts paints it on <html>
   // before this mounts); the toggle only mirrors that state for aria-pressed and
@@ -138,17 +139,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   // Labels only — no view here changes what the server lets you do.
   const DEFAULT_ROLE: { id: TeyranoRole; label: string; badge: string; desc: string } = {
-    id: 'agent', label: 'Broker / Realtor', badge: 'Agent CRM', desc: 'Working leads in the CRM',
+    id: 'buyer', label: 'Home Buyer', badge: 'Buyer', desc: 'Explore verified homes, 7 checks & escrow',
   };
   const roles: { id: TeyranoRole; label: string; badge: string; desc: string }[] = [
-    { id: 'buyer', label: 'Buyer / Explorer', badge: 'Buyer', desc: 'Searching and comparing homes' },
-    { id: 'seller', label: 'Property Owner', badge: 'Seller', desc: 'Listing a property for sale' },
     DEFAULT_ROLE,
-    { id: 'admin', label: 'Platform Admin', badge: 'Admin', desc: 'Platform governance & moderation' },
-    { id: 'builder', label: 'Developer', badge: 'Builder', desc: 'Reviewing catalogue inventory' },
-    { id: 'lawyer', label: 'Conveyancer', badge: 'Lawyer', desc: 'Reading documents and reports' },
-    { id: 'lender', label: 'Mortgage Desk', badge: 'Banker', desc: "Reviewing a buyer's file" },
-    { id: 'investor', label: 'NRI / Cross-Border Buyer', badge: 'Investor', desc: 'Comparing markets and currencies' },
+    { id: 'seller', label: 'Property Owner', badge: 'Owner', desc: 'Submit property & review viewing/offer requests' },
+    { id: 'agent', label: 'Broker / Agent', badge: 'Agent CRM', desc: 'Manage client pipeline & deal rooms' },
+    ...(user?.is_admin
+      ? [{ id: 'admin' as TeyranoRole, label: 'Platform Admin', badge: 'Admin', desc: 'Platform governance & moderation' }]
+      : []),
   ];
 
   const getNavSections = (role: TeyranoRole): NavSectionDef[] => {
@@ -436,7 +435,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
         {/* Navigation Sections */}
         <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto custom-scrollbar">
-          {visibleSections.map((section, sIdx) => (
+          {visibleSections.map((section, sIdx) => {
+            const isSecondarySection =
+              section.title === 'ADVISORY & REPORTS' || section.title === 'WORKSPACE & TOOLS';
+            const hasActiveItem = section.items.some((i) => i.id === activeTab);
+            if (isSecondarySection && !showAdvancedTools && !hasActiveItem) {
+              return null;
+            }
+            return (
             <div key={sIdx} className="space-y-1">
               <span className="px-3 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C615D]">
                 {section.title}
@@ -488,7 +494,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 );
               })}
             </div>
-          ))}
+            );
+          })}
+          {visibleSections.some(
+            (s) => s.title === 'ADVISORY & REPORTS' || s.title === 'WORKSPACE & TOOLS',
+          ) && (
+            <button
+              type="button"
+              data-testid="toggle-advanced-nav-btn"
+              onClick={() => setShowAdvancedTools((prev) => !prev)}
+              className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-dashed border-[#D4D0C7] text-[11px] font-semibold text-[#5C615D] hover:text-[#1D1F1E] hover:bg-[#F7F6F3] transition-colors"
+            >
+              <span>{showAdvancedTools ? 'Hide Advanced Tools' : 'Advanced & Workspace Tools'}</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showAdvancedTools ? 'rotate-180' : ''}`} />
+            </button>
+          )}
         </nav>
 
         {/* Footer Role Switcher */}
