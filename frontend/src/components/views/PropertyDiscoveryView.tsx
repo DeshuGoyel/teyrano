@@ -1204,6 +1204,71 @@ export const PropertyDiscoveryView: React.FC = () => {
         </div>
       )}
 
+      {/* Interactive Live Summary Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedCity('All');
+            setShowSavedOnly(false);
+          }}
+          className="text-left p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] hover:border-[#0E7A55]/40 hover:shadow-md transition-all group"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+            Matching Homes
+          </span>
+          <span className="text-xl font-extrabold text-[#1D1F1E] group-hover:text-[#0A6346] transition-colors">
+            {filtered.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode(viewMode === 'grid' ? 'map' : 'grid')}
+          className="text-left p-3.5 rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1] hover:border-[#0E7A55]/40 hover:shadow-md transition-all group"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+            Active Markets
+          </span>
+          <span className="text-xl font-extrabold text-[#1D1F1E] group-hover:text-[#0A6346] transition-colors">
+            {Math.max(0, cities.length - 1)} Cities
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowSavedOnly((prev) => !prev)}
+          className={`text-left p-3.5 rounded-2xl border transition-all hover:shadow-md ${
+            showSavedOnly
+              ? 'bg-[#E5F3EC] border-[#AFD5C6]'
+              : 'bg-[#FFFFFF] border-[#E8E6E1] hover:border-[#0E7A55]/40'
+          }`}
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+            Saved Shortlist
+          </span>
+          <span className="text-xl font-extrabold text-[#0A6346]">
+            {savedCount}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (selectedForCompare.length >= 2) handleOpenComparison();
+          }}
+          className={`text-left p-3.5 rounded-2xl border transition-all ${
+            selectedForCompare.length >= 2
+              ? 'bg-[#E5F3EC] border-[#AFD5C6] hover:shadow-md cursor-pointer'
+              : 'bg-[#FFFFFF] border-[#E8E6E1] opacity-90'
+          }`}
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C615D] block">
+            Compare Matrix
+          </span>
+          <span className="text-xl font-extrabold text-[#1D1F1E]">
+            {selectedForCompare.length}/4 Selected
+          </span>
+        </button>
+      </div>
+
       {/* Filter Bar */}
       <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center space-x-2 flex-1 min-w-[240px] bg-[#F7F6F3] px-3.5 py-2 rounded-xl border border-[#E8E6E1]">
@@ -1520,7 +1585,7 @@ export const PropertyDiscoveryView: React.FC = () => {
           return (
             <div
               key={l.id}
-              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl overflow-hidden hover:border-[#E8E6E1] transition-all flex flex-col group shadow-xl"
+              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl overflow-hidden hover:border-[#0E7A55]/40 hover:-translate-y-0.5 hover:shadow-xl transition-all duration-200 flex flex-col group shadow-md"
             >
               {/* Media — the search payload carries no image for this home, so show an
                   honest placeholder and assert nothing about a photo that isn't here. */}

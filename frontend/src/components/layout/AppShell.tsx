@@ -648,13 +648,34 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <TeyranoMark size={24} />
               <span className="text-sm font-extrabold tracking-[-0.02em] text-[#1D1F1E]">Teyrano</span>
             </div>
-            {/* Desktop Path Breadcrumb */}
-            <div className="hidden md:flex items-center space-x-2 text-xs text-[#5C615D]">
-              <span className="text-[#5C615D]">Market label:</span>
-              <span className="font-medium text-[#4A4F4C]">{currentHub.label}</span>
-              <span>/</span>
-              <span className="text-[#5C615D]">Viewing as:</span>
-              <span className="font-semibold text-[#0E7A55]">{currentRole.label}</span>
+            {/* Desktop Interactive Stage Pill Bar */}
+            <div className="hidden md:flex items-center space-x-1.5 bg-[#F7F6F3] p-1 rounded-xl border border-[#E8E6E1]">
+              {(
+                [
+                  { id: 'properties' as NavTab, label: '1. Explore' },
+                  { id: 'family-room' as NavTab, label: '2. Compare' },
+                  { id: 'deal-room' as NavTab, label: '3. Deal Room' },
+                  { id: 'safety-desk' as NavTab, label: '4. Trust & Checks' },
+                ]
+              )
+                .filter((step) => isViewEnabled(step.id))
+                .map((step) => {
+                  const isCurrent = activeTab === step.id;
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => setActiveTab(step.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                        isCurrent
+                          ? 'bg-[#FFFFFF] text-[#0A6346] shadow-sm border border-[#D4D0C7]'
+                          : 'text-[#5C615D] hover:text-[#1D1F1E]'
+                      }`}
+                    >
+                      {step.label}
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
