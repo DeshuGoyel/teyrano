@@ -5,13 +5,13 @@ name: CI
 # each fail the run with a non-zero exit code.
 
 on:
-  push:
-    # This repo is on `master` today; `main` is listed so the workflow keeps working
-    # if the branch is ever renamed. Without a matching branch name CI never runs.
-    branches: [master, main]
   pull_request:
     branches: [master, main]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   postgres-migrations:
