@@ -234,6 +234,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           items: [
             { ...itemProperties, highlight: true },
             itemOwnerIntake,
+            itemListingRequests,
             itemDealRoom,
             itemLibrary,
             itemSafetyDesk,

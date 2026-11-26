@@ -133,11 +133,18 @@ async def run() -> None:
         await session.flush()
 
         # The agent runs their own workspace: the CRM lead must live where the
-        # agent, not the seller, can see it.
+        # agent, not the seller, can see it. Give buyer and co-broker their own
+        # personal workspaces too so saved homes / collections / desk queries work.
         agent_ws = Workspace(name=f"{DEMO_TAG} Priya's Brokerage", owner_id=agent_user.id, plan="pro")
-        session.add(agent_ws)
+        cobroker_ws = Workspace(name=f"{DEMO_TAG} Omar's Brokerage", owner_id=cobroker_user.id, plan="free")
+        buyer_ws = Workspace(name=f"{DEMO_TAG} Rohan's Workspace", owner_id=buyer_user.id, plan="free")
+        session.add_all([agent_ws, cobroker_ws, buyer_ws])
         await session.flush()
-        session.add(Membership(workspace_id=agent_ws.id, user_id=agent_user.id, role=RoleEnum.OWNER))
+        session.add_all([
+            Membership(workspace_id=agent_ws.id, user_id=agent_user.id, role=RoleEnum.OWNER),
+            Membership(workspace_id=cobroker_ws.id, user_id=cobroker_user.id, role=RoleEnum.OWNER),
+            Membership(workspace_id=buyer_ws.id, user_id=buyer_user.id, role=RoleEnum.OWNER),
+        ])
         await session.flush()
 
         agent_profile = AgentProfile(

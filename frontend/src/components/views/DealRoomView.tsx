@@ -760,15 +760,16 @@ export const DealRoomView: React.FC = () => {
       const list = await api.getDealRooms();
       const deals = list as DealRoom[];
       setRooms(deals);
-      if (deals.length > 0 && !selectedId && deals[0]) {
-        setSelectedId(deals[0].id);
+      if (deals.length > 0 && deals[0]) {
+        const firstId = deals[0].id;
+        setSelectedId((prev) => prev || firstId);
       }
     } catch (e) {
       setError(errorMessage(e, 'Could not load deal rooms from the server.'));
     } finally {
       setListLoading(false);
     }
-  }, [selectedId]);
+  }, []);
 
   useEffect(() => {
     loadRooms();
