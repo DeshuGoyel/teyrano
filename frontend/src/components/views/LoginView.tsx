@@ -101,6 +101,7 @@ export const LoginView: React.FC = () => {
   const { login, register, completeGoogleLogin } = useApp();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [selectedPortal, setSelectedPortal] = useState<string>('buyer');
+  const [portalChosen, setPortalChosen] = useState(false);
   const [registerRole, setRegisterRole] = useState<TeyranoRole>('buyer');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -164,16 +165,19 @@ export const LoginView: React.FC = () => {
 
   const handleSelectPortal = (portalId: string) => {
     setSelectedPortal(portalId);
+    setPortalChosen(true);
     setError(null);
   };
 
   const handleFillSampleCreds = () => {
+    setPortalChosen(true);
     setEmail(activePortal.sampleEmail);
     setPassword(activePortal.samplePass);
   };
 
   const handleQuickLogin = async (portal: PortalOption) => {
     setSelectedPortal(portal.id);
+    setPortalChosen(true);
     setEmail(portal.sampleEmail);
     setPassword(portal.samplePass);
     setError(null);
@@ -194,7 +198,7 @@ export const LoginView: React.FC = () => {
     setLoading(true);
     try {
       if (mode === 'login') {
-        await login(email.trim(), password, activePortal.role);
+        await login(email.trim(), password, portalChosen ? activePortal.role : undefined);
       } else {
         if (!consent.acceptedTerms || !consent.acceptedPrivacyNotice) {
           setConsentError('You must agree to the Terms & Conditions and Privacy Notice to continue.');
@@ -522,6 +526,7 @@ export const LoginView: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedPortal('admin');
+                        setPortalChosen(true);
                         setEmail('admin@teyrano.com');
                         setPassword('admin123');
                       }}
@@ -535,6 +540,7 @@ export const LoginView: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedPortal('seller');
+                        setPortalChosen(true);
                         setEmail('demo@teyrano.com');
                         setPassword('demo123');
                       }}
@@ -548,6 +554,7 @@ export const LoginView: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedPortal('buyer');
+                        setPortalChosen(true);
                         setEmail('buyer@teyrano.example');
                         setPassword('Password123!');
                       }}
@@ -561,6 +568,7 @@ export const LoginView: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedPortal('agent');
+                        setPortalChosen(true);
                         setEmail('agent@teyrano.example');
                         setPassword('Password123!');
                       }}
