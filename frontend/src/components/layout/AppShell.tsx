@@ -175,7 +175,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       return [
         {
           title: 'PLATFORM GOVERNANCE',
-          items: [{ ...itemSettings, highlight: true }, itemProperties, itemCrm, itemDealRoom],
+          items: [
+            { ...itemSettings, highlight: true },
+            itemOwnerIntake,
+            itemListingRequests,
+            itemProperties,
+            itemCrm,
+            itemDealRoom,
+          ],
         },
         {
           title: 'INTELLIGENCE & AUDIT',
