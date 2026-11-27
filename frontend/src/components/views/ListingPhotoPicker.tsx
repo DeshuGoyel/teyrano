@@ -7,13 +7,39 @@ import type { ListingPhotoTarget, UploadedPropertyPhoto } from '../../types/prop
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 type PickerState = 'loading' | 'ready' | 'error' | 'signed-out';
 
-export function ListingPhotoPicker({ userId }: { userId: string | null }) {
+export function ListingPhotoPicker({
+  userId,
+  onPublished,
+}: {
+  userId: string | null;
+  onPublished?: () => void;
+}) {
   const [state, setState] = useState<PickerState>(userId ? 'loading' : 'signed-out');
   const [listings, setListings] = useState<ListingPhotoTarget[]>([]);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [goingLive, setGoingLive] = useState<Record<string, boolean>>({});
   const [uploads, setUploads] = useState<Record<string, UploadedPropertyPhoto[]>>({});
   const [success, setSuccess] = useState<Record<string, string>>({});
+
+  const goLive = async (listing: ListingPhotoTarget) => {
+    setError('');
+    setSuccess((previous) => ({ ...previous, [listing.id]: '' }));
+    setGoingLive((previous) => ({ ...previous, [listing.id]: true }));
+    try {
+      const updated = await api.goLiveListing(listing.id);
+      const nextStatus = String(updated?.status || 'active').toLowerCase();
+      setListings((previous) =>
+        previous.map((item) => (item.id === listing.id ? { ...item, status: nextStatus } : item)),
+      );
+      setSuccess((previous) => ({ ...previous, [listing.id]: 'Listing is now active.' }));
+      onPublished?.();
+    } catch (cause: unknown) {
+      setError(errorMessage(cause, 'Listing cannot go live until verification evidence is recorded.'));
+    } finally {
+      setGoingLive((previous) => ({ ...previous, [listing.id]: false }));
+    }
+  };
 
   const downloadOriginal = async (propertyId: string, mediaId: string) => {
     try {
@@ -108,20 +134,32 @@ export function ListingPhotoPicker({ userId }: { userId: string | null }) {
                   <h3 className="font-semibold text-xs text-[#1D1F1E]">{title}</h3>
                   <span className="text-[11px] text-[#5C615D]">{listing.status.replace(/_/g, ' ')}{listing.property?.city ? ` · ${listing.property.city}` : ''}</span>
                 </div>
-                <label htmlFor={`listing-photo-${listing.id}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#0E7A55] px-3 text-xs font-semibold text-white hover:bg-[#0A6346] focus-within:ring-2 focus-within:ring-[#0E7A55] focus-within:ring-offset-2">
-                  {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Upload aria-hidden="true" className="h-4 w-4" />}
-                  {busy ? 'Uploading…' : 'Choose photos'}
-                  <input
-                    id={`listing-photo-${listing.id}`}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    disabled={busy}
-                    className="sr-only"
-                    aria-label={`Choose photos for ${title}`}
-                    onChange={(event) => { void uploadFiles(listing, event.currentTarget.files, event.currentTarget); }}
-                  />
-                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor={`listing-photo-${listing.id}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#0E7A55] px-3 text-xs font-semibold text-white hover:bg-[#0A6346] focus-within:ring-2 focus-within:ring-[#0E7A55] focus-within:ring-offset-2">
+                    {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Upload aria-hidden="true" className="h-4 w-4" />}
+                    {busy ? 'Uploading…' : 'Choose photos'}
+                    <input
+                      id={`listing-photo-${listing.id}`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      disabled={busy}
+                      className="sr-only"
+                      aria-label={`Choose photos for ${title}`}
+                      onChange={(event) => { void uploadFiles(listing, event.currentTarget.files, event.currentTarget); }}
+                    />
+                  </label>
+                  {listing.status === 'draft' && (
+                    <button
+                      type="button"
+                      disabled={Boolean(goingLive[listing.id])}
+                      onClick={() => { void goLive(listing); }}
+                      className="inline-flex min-h-11 items-center rounded-xl border border-[#0E7A55] bg-white px-3 text-xs font-semibold text-[#0A6346] hover:bg-[#E5F3EC] focus-visible:ring-2 focus-visible:ring-[#0E7A55] focus-visible:ring-offset-2 disabled:opacity-50"
+                    >
+                      {goingLive[listing.id] ? 'Going live…' : 'Go live'}
+                    </button>
+                  )}
+                </div>
                 {success[listing.id] && <p role="status" className="text-xs font-medium text-[#0A6346]">{success[listing.id]}</p>}
                 {photos.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

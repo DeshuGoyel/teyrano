@@ -53,6 +53,7 @@ import {
   GentrificationForecastResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
+import { ListingPhotoPicker } from './ListingPhotoPicker';
 import { FinancialScheduleView } from './FinancialScheduleView';
 import { TitleChainGraphModal } from './TitleChainGraphModal';
 import { FxRemittanceDeskView } from './FxRemittanceDeskView';
@@ -185,8 +186,9 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedBhk, setSelectedBhk] = useState('All');
 
-  // Add Listing Modal
+  // Add Listing & My Drafts Modals
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showMyDraftsModal, setShowMyDraftsModal] = useState(false);
   const [addLoading, setAddLoading] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [addForm, setAddForm] = useState({
@@ -764,9 +766,15 @@ export const PropertyDiscoveryView: React.FC = () => {
         price_per_sqft: ppsf,
         is_negotiable: true,
       };
-      await api.createListing(listingPayload);
+      const createdListing = await api.createListing(listingPayload);
+      const isLive = String(createdListing?.status || '').toLowerCase() === 'active';
 
-      showToast('Listing published successfully!', 'success');
+      showToast(
+        isLive
+          ? 'Listing is active in the catalogue.'
+          : 'Draft listing saved. Upload verification evidence before going live.',
+        isLive ? 'success' : 'info',
+      );
       setShowAddModal(false);
       setAddForm({
         title: '',
@@ -1119,6 +1127,17 @@ export const PropertyDiscoveryView: React.FC = () => {
             <Plus className="w-4 h-4" />
             <span>Add Listing</span>
           </button>
+
+          {user && (
+            <button
+              type="button"
+              onClick={() => setShowMyDraftsModal(true)}
+              className="px-3.5 py-2 rounded-xl border border-[#D4D0C7] bg-[#FFFFFF] hover:bg-[#F7F6F3] text-[#1D1F1E] text-xs font-semibold flex items-center space-x-1.5 transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-2"
+            >
+              <Images className="w-4 h-4 text-[#0E7A55]" />
+              <span>My Drafts &amp; Go Live</span>
+            </button>
+          )}
 
           {/* City Filter */}
           <div className="flex flex-wrap items-center gap-2 bg-[#F7F6F3] p-1.5 rounded-xl border border-[#E8E6E1]">
@@ -3190,6 +3209,25 @@ export const PropertyDiscoveryView: React.FC = () => {
       )}
 
       {/* Add Listing Modal */}
+      {showMyDraftsModal && (
+        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
+              <h3 className="font-bold text-[#1D1F1E] text-base">Owner Listings, Photos &amp; Go-Live</h3>
+              <button
+                type="button"
+                onClick={() => setShowMyDraftsModal(false)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
+                aria-label="Close my drafts modal"
+              >
+                ✕
+              </button>
+            </div>
+            <ListingPhotoPicker userId={user?.id ?? null} onPublished={() => { void loadListings(); }} />
+          </div>
+        </div>
+      )}
+
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">

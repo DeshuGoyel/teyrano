@@ -223,7 +223,8 @@ export const RealEstateCRMView: React.FC = () => {
         price_per_sqft: ppsf,
         is_negotiable: true,
       };
-      await api.createListing(listingPayload);
+      const createdListing = await api.createListing(listingPayload);
+      const isLive = String(createdListing?.status || '').toLowerCase() === 'active';
 
       if (intakeForm.image_url.trim()) {
         try {
@@ -243,7 +244,12 @@ export const RealEstateCRMView: React.FC = () => {
       setPilotFreeRemaining(nextRemaining);
       localStorage.setItem('teyrano_pilot_free', String(nextRemaining));
 
-      showToast(`Property published! Free pilot quota: ${nextRemaining} remaining`, 'success');
+      showToast(
+        isLive
+          ? `Listing is live! Free pilot quota: ${nextRemaining} remaining`
+          : `Draft saved — verification evidence required to go live. Pilot quota: ${nextRemaining} remaining`,
+        isLive ? 'success' : 'info',
+      );
       setShowIntakeModal(false);
       setIntakeForm({
         title: '',

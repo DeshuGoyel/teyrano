@@ -136,6 +136,7 @@ interface DealMessage {
 interface DealRoom {
   id: string;
   listing_id: string;
+  offer_id?: string | null;
   buyer_id: string;
   seller_id: string;
   current_stage: string;
@@ -755,7 +756,7 @@ export const DealRoomView: React.FC = () => {
     }
   }, []);
 
-  const loadRooms = useCallback(async () => {
+  const loadRooms = useCallback(async (): Promise<DealRoom[]> => {
     try {
       const list = await api.getDealRooms();
       const deals = list as DealRoom[];
@@ -764,8 +765,10 @@ export const DealRoomView: React.FC = () => {
         const firstId = deals[0].id;
         setSelectedId((prev) => prev || firstId);
       }
+      return deals;
     } catch (e) {
       setError(errorMessage(e, 'Could not load deal rooms from the server.'));
+      return [];
     } finally {
       setListLoading(false);
     }
@@ -2898,6 +2901,30 @@ export const DealRoomView: React.FC = () => {
     }
   }
 
+  const handleOpenDealRoomForOffer = async (offer: OfferItem) => {
+    setOfferActionBusy(offer.id);
+    setError(null);
+    try {
+      const existing = rooms.find((r) => r.offer_id === offer.id);
+      if (existing) {
+        setSelectedId(existing.id);
+        setActiveTab('escrow');
+        return;
+      }
+      const created = (await api.createDealRoom({
+        listing_id: offer.listing_id,
+        offer_id: offer.id,
+      })) as DealRoom;
+      await loadRooms();
+      if (created?.id) setSelectedId(created.id);
+      setActiveTab('escrow');
+    } catch (err) {
+      setError(errorMessage(err, 'Could not open Deal Room for this accepted offer.'));
+    } finally {
+      setOfferActionBusy(null);
+    }
+  };
+
   const handleRespondOffer = async (offerId: string, accept: boolean) => {
     setOfferActionBusy(offerId);
     setError(null);
@@ -2905,7 +2932,21 @@ export const DealRoomView: React.FC = () => {
       await api.respondToOffer(offerId, accept);
       await loadOffers();
       if (accept) {
-        await loadRooms();
+        const refreshedRooms = await loadRooms();
+        const existing = refreshedRooms.find((r) => r.offer_id === offerId);
+        if (existing) {
+          setSelectedId(existing.id);
+        } else {
+          const acceptedOffer = offers.find((o) => o.id === offerId);
+          if (acceptedOffer) {
+            const created = (await api.createDealRoom({
+              listing_id: acceptedOffer.listing_id,
+              offer_id: acceptedOffer.id,
+            })) as DealRoom;
+            await loadRooms();
+            if (created?.id) setSelectedId(created.id);
+          }
+        }
       }
     } catch (err) {
       setError(errorMessage(err, `Failed to ${accept ? 'accept' : 'decline'} offer.`));
@@ -3499,11 +3540,16 @@ export const DealRoomView: React.FC = () => {
                     <div className="pt-2 border-t border-[#E8E6E1]">
                       <button
                         type="button"
-                        onClick={() => setActiveTab('escrow')}
-                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center justify-center space-x-1.5"
+                        disabled={offerActionBusy === offer.id}
+                        onClick={() => void handleOpenDealRoomForOffer(offer)}
+                        className="w-full py-1.5 px-3 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] text-[#0A6346] border border-[#AFD5C6] text-xs font-bold flex items-center justify-center space-x-1.5 disabled:opacity-50"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>Offer Accepted · Open Escrow Tracker</span>
+                        <span>
+                          {rooms.some((r) => r.offer_id === offer.id)
+                            ? 'Offer Accepted · Open Deal Room'
+                            : 'Offer Accepted · Create & Open Deal Room'}
+                        </span>
                       </button>
                     </div>
                   )}

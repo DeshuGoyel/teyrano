@@ -964,6 +964,13 @@ class ApiClient {
     return await this.request<unknown[]>('/deals/rooms');
   }
 
+  async createDealRoom(payload: { listing_id: string; offer_id: string }): Promise<unknown> {
+    return await this.request<unknown>('/deals/rooms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async getDealRoomDetail(id: string): Promise<unknown> {
     return await this.request<unknown>(`/deals/rooms/${id}`);
   }
@@ -1506,6 +1513,12 @@ class ApiClient {
   async deleteListing(listingId: string): Promise<void> {
     await this.request<void>(`/listings/${listingId}`, {
       method: 'DELETE',
+    });
+  }
+
+  async goLiveListing(listingId: string): Promise<Record<string, unknown>> {
+    return await this.request<Record<string, unknown>>(`/listings/${encodeURIComponent(listingId)}/go-live`, {
+      method: 'POST',
     });
   }
 
