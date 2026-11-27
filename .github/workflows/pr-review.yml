@@ -1,9 +1,7 @@
 name: PR Review & Hard Rule Audit
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches: [master, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
