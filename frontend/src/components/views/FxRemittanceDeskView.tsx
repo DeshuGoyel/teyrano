@@ -43,7 +43,11 @@ export const FxRemittanceDeskView: React.FC<FxRemittanceDeskViewProps> = ({
   const [forwardLocked, setForwardLocked] = useState(false);
 
   const fetchPlan = useCallback(async () => {
-    if (!targetAmount || targetAmount <= 0) return;
+    if (!targetAmount || targetAmount <= 0) {
+      setData(null);
+      setError(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -230,7 +234,7 @@ export const FxRemittanceDeskView: React.FC<FxRemittanceDeskViewProps> = ({
       {!loading && !error && !data && (
         <div className="py-12 text-center space-y-2">
           <Coins className="w-8 h-8 text-[#5C615D] mx-auto" />
-          <p className="text-xs text-[#5C615D]">Enter transfer amount to view cross-border FX breakdown.</p>
+          <p className="text-xs text-[#5C615D]">No plan yet. Enter a transfer amount above 0 to view cross-border FX breakdown.</p>
         </div>
       )}
 

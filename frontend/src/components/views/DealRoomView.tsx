@@ -49,10 +49,6 @@ import {
   RepatriationDeskRecord,
   EstateSuccessionRecord,
   PropertyPassportRecord,
-  TourismPermitResponse,
-  UpdateTourismPermitRequest,
-  MortgageRefinancingResponse,
-  UpdateMortgageRefinancingRequest,
   DTAAReliefRecord,
   StatutoryChallanPackResponse,
   EscrowMilestoneSplitResponse,
@@ -92,6 +88,7 @@ import {
   EscrowFxSpotFixingRecord,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
+import { TourismPermitDesk, MortgageRefinancingDesk } from './deal-room/TourismAndRefinancingDesks';
 
 // Shapes returned by the real, party-scoped /deals endpoints.
 interface DealUser {
@@ -407,21 +404,6 @@ export const DealRoomView: React.FC = () => {
   const [passportLoading, setPassportLoading] = useState(false);
   const [passportError, setPassportError] = useState<string | null>(null);
   const [passportSealing, setPassportSealing] = useState(false);
-
-  // Tourism Permit Desk state (S69)
-  const [tourismPermit, setTourismPermit] = useState<TourismPermitResponse | null>(null);
-  const [tourismLoading, setTourismLoading] = useState(false);
-  const [tourismError, setTourismError] = useState<string | null>(null);
-  const [tourismSaving, setTourismSaving] = useState(false);
-  const [tourismForm, setTourismForm] = useState<UpdateTourismPermitRequest>({});
-
-  // Mortgage Refinancing Desk state (S70)
-  const [refiRecord, setRefiRecord] = useState<MortgageRefinancingResponse | null>(null);
-  const [refiLoading, setRefiLoading] = useState(false);
-  const [refiError, setRefiError] = useState<string | null>(null);
-  const [refiSaving, setRefiSaving] = useState(false);
-  const [refiForm, setRefiForm] = useState<UpdateMortgageRefinancingRequest>({});
-  const [refiMessage, setRefiMessage] = useState<string | null>(null);
 
   // Tax Treaty (DTAA) & Challan Pack state (S51 & S53)
   const [dtaaRecord, setDtaaRecord] = useState<DTAAReliefRecord | null>(null);
@@ -1217,34 +1199,6 @@ export const DealRoomView: React.FC = () => {
       setSuccessionError(errorMessage(err, 'Could not load estate succession desk.'));
     } finally {
       setSuccessionLoading(false);
-    }
-  }, []);
-
-  // Load tourism permit desk (S69)
-  const loadTourismPermit = useCallback(async (roomId: string) => {
-    setTourismLoading(true);
-    setTourismError(null);
-    try {
-      const data = await api.getTourismPermit(roomId);
-      setTourismPermit(data);
-    } catch (err) {
-      setTourismError(errorMessage(err, 'Could not load tourism permit desk.'));
-    } finally {
-      setTourismLoading(false);
-    }
-  }, []);
-
-  // Load mortgage refinancing desk (S70)
-  const loadMortgageRefinancing = useCallback(async (roomId: string) => {
-    setRefiLoading(true);
-    setRefiError(null);
-    try {
-      const data = await api.getMortgageRefinancing(roomId);
-      setRefiRecord(data);
-    } catch (err) {
-      setRefiError(errorMessage(err, 'Could not load mortgage refinancing desk.'));
-    } finally {
-      setRefiLoading(false);
     }
   }, []);
 
@@ -2708,10 +2662,6 @@ export const DealRoomView: React.FC = () => {
       loadDualCitizenProbate(selectedId);
     } else if (activeTab === 'passport') {
       loadPropertyPassport(selectedId);
-    } else if (activeTab === 'tourism') {
-      loadTourismPermit(selectedId);
-    } else if (activeTab === 'refinancing') {
-      loadMortgageRefinancing(selectedId);
     }
   }, [
     selectedId,
@@ -2735,8 +2685,6 @@ export const DealRoomView: React.FC = () => {
     loadSuccessionWill,
     loadTenancyLease,
     loadTaxResidency,
-    loadMortgageRefinancing,
-    loadTourismPermit,
     loadResaleNoc,
     loadPoaRevocation,
     loadOwnershipPartition,
@@ -10770,290 +10718,10 @@ export const DealRoomView: React.FC = () => {
         </div>
       )}
       {/* S69: Tourism Permit Desk tab */}
-      {activeTab === 'tourism' && (
-        <div className="space-y-4">
-          <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex items-start space-x-2">
-            <Info className="w-4 h-4 text-[#5C615D] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#5C615D]">
-              {tourismPermit?.disclaimer ||
-                'Checklist only — Teyrano is not a permit issuer. Confirm holiday-home and tourism-permit requirements, fees and tax with the market\u2019s tourism authority.'}
-            </p>
-          </div>
-
-          {tourismLoading && (
-            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]" role="status">
-              Loading tourism permit desk…
-            </div>
-          )}
-          {tourismError && (
-            <div className="bg-[#FDF2F2] border border-[#E7BDBD] rounded-2xl p-4 text-sm text-[#8C3B3B]" role="alert">
-              {tourismError}
-            </div>
-          )}
-
-          {!tourismLoading && tourismPermit && (
-            <form
-              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-5 space-y-4 shadow-sm"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!selectedId || tourismSaving) return;
-                setTourismSaving(true);
-                setTourismError(null);
-                try {
-                  const data = await api.updateTourismPermit(selectedId, tourismForm);
-                  setTourismPermit(data);
-                  setTourismForm({});
-                } catch (err) {
-                  setTourismError(errorMessage(err, 'Could not save tourism permit details.'));
-                } finally {
-                  setTourismSaving(false);
-                }
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#1D1F1E]">Tourism Permit Record</h3>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-[#F7F6F3] border border-[#E8E6E1] text-[#5C615D] capitalize">
-                  {tourismPermit.compliance_status.replace('_', ' ')}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Compliance status</span>
-                  <select
-                    value={tourismForm.compliance_status ?? tourismPermit.compliance_status}
-                    onChange={(e) => setTourismForm({ ...tourismForm, compliance_status: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    {['not_started', 'applied', 'active', 'expired', 'revoked'].map((s) => (
-                      <option key={s} value={s}>
-                        {s.replace('_', ' ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Permit number</span>
-                  <input
-                    type="text"
-                    value={tourismForm.permit_number ?? tourismPermit.permit_number ?? ''}
-                    onChange={(e) => setTourismForm({ ...tourismForm, permit_number: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Operator name</span>
-                  <input
-                    type="text"
-                    value={tourismForm.operator_name ?? tourismPermit.operator_name ?? ''}
-                    onChange={(e) => setTourismForm({ ...tourismForm, operator_name: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Expiry date</span>
-                  <input
-                    type="date"
-                    value={tourismForm.expiry_date ?? tourismPermit.expiry_date ?? ''}
-                    onChange={(e) => setTourismForm({ ...tourismForm, expiry_date: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-              </div>
-
-              <div className="border-t border-[#E8E6E1] pt-3 space-y-1">
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Recorded permit fee (from your source — we do not supply rates)</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={tourismForm.tourism_fee_amount ?? String(tourismPermit.tourism_fee_amount ?? '')}
-                    onChange={(e) => setTourismForm({ ...tourismForm, tourism_fee_amount: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Fee source citation (required with a fee)</span>
-                  <input
-                    type="text"
-                    placeholder="e.g. Goa DTW fee schedule, retrieved 2026-11-23"
-                    value={tourismForm.fee_source_citation ?? tourismPermit.fee_source_citation ?? ''}
-                    onChange={(e) => setTourismForm({ ...tourismForm, fee_source_citation: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  disabled={tourismSaving}
-                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-60"
-                >
-                  {tourismSaving ? 'Saving…' : 'Save Tourism Permit Details'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {!tourismLoading && !tourismPermit && !tourismError && (
-            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]">
-              No tourism permit record yet for this deal room.
-            </div>
-          )}
-        </div>
-      )}
+      {activeTab === 'tourism' && <TourismPermitDesk dealRoomId={selectedId} />}
 
       {/* S70: Mortgage Refinancing Desk tab */}
-      {activeTab === 'refinancing' && (
-        <div className="space-y-4">
-          <div className="bg-[#F7F6F3] border border-[#E8E6E1] rounded-2xl p-4 flex items-start space-x-2">
-            <Info className="w-4 h-4 text-[#5C615D] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#5C615D]">
-              {refiRecord?.disclaimer ||
-                'Estimate — verify before paying. Equity-release figures are arithmetic from the amounts you enter, not a lender offer.'}
-            </p>
-          </div>
-
-          {refiLoading && (
-            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]" role="status">
-              Loading refinancing desk…
-            </div>
-          )}
-          {refiError && (
-            <div className="bg-[#FDF2F2] border border-[#E7BDBD] rounded-2xl p-4 text-sm text-[#8C3B3B]" role="alert">
-              {refiError}
-            </div>
-          )}
-          {refiMessage && (
-            <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-2xl p-4 text-sm text-[#0A5237]" role="status">
-              {refiMessage}
-            </div>
-          )}
-
-          {!refiLoading && refiRecord && (
-            <form
-              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-5 space-y-4 shadow-sm"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!selectedId || refiSaving) return;
-                setRefiSaving(true);
-                setRefiError(null);
-                setRefiMessage(null);
-                try {
-                  const data = await api.updateMortgageRefinancing(selectedId, refiForm);
-                  setRefiRecord(data);
-                  setRefiForm({});
-                  setRefiMessage('Refinancing details saved. Figures shown are estimates only.');
-                } catch (err) {
-                  setRefiError(errorMessage(err, 'Could not save refinancing details.'));
-                } finally {
-                  setRefiSaving(false);
-                }
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#1D1F1E]">Refinancing &amp; Equity Release</h3>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-[#F7F6F3] border border-[#E8E6E1] text-[#5C615D] capitalize">
-                  {refiRecord.refinance_status.replace('_', ' ')}
-                </span>
-              </div>
-
-              {refiRecord.eligible_equity_release != null && (
-                <div className="bg-[#F0F7F4] border border-[#CBE3D8] rounded-xl p-3 text-sm text-[#14201B]">
-                  <span className="font-semibold">Estimated eligible equity release: </span>
-                  {refiRecord.currency} {refiRecord.eligible_equity_release}{' '}
-                  <span className="text-xs text-[#5C615D]">(Estimate — verify before paying)</span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Existing loan balance</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={refiForm.existing_loan_balance ?? String(refiRecord.existing_loan_balance ?? '')}
-                    onChange={(e) => setRefiForm({ ...refiForm, existing_loan_balance: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Current property valuation</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={refiForm.current_property_valuation ?? String(refiRecord.current_property_valuation ?? '')}
-                    onChange={(e) =>
-                      setRefiForm({ ...refiForm, current_property_valuation: e.target.value })
-                    }
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Max LTV % (from your lender — cited)</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={refiForm.maximum_ltv_pct ?? String(refiRecord.maximum_ltv_pct ?? '')}
-                    onChange={(e) => setRefiForm({ ...refiForm, maximum_ltv_pct: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>LTV source citation (required with LTV)</span>
-                  <input
-                    type="text"
-                    placeholder="e.g. Lender product sheet, retrieved 2026-11-23"
-                    value={refiForm.ltv_source_citation ?? refiRecord.ltv_source_citation ?? ''}
-                    onChange={(e) => setRefiForm({ ...refiForm, ltv_source_citation: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Status</span>
-                  <select
-                    value={refiForm.refinance_status ?? refiRecord.refinance_status}
-                    onChange={(e) => setRefiForm({ ...refiForm, refinance_status: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    {['not_started', 'exploring', 'offer_received', 'in_progress', 'completed', 'abandoned'].map((s) => (
-                      <option key={s} value={s}>
-                        {s.replace('_', ' ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-[#5C615D] space-y-1">
-                  <span>Offer bank (if any)</span>
-                  <input
-                    type="text"
-                    value={refiForm.refinance_offer_bank ?? refiRecord.refinance_offer_bank ?? ''}
-                    onChange={(e) => setRefiForm({ ...refiForm, refinance_offer_bank: e.target.value })}
-                    className="w-full py-2 px-3 rounded-xl border border-[#D4D0C7] text-sm text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </label>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  disabled={refiSaving}
-                  className="py-2 px-4 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-60"
-                >
-                  {refiSaving ? 'Saving…' : 'Save Refinancing Details'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {!refiLoading && !refiRecord && !refiError && (
-            <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl p-6 text-sm text-[#5C615D]">
-              No refinancing record yet for this deal room.
-            </div>
-          )}
-        </div>
-      )}
+      {activeTab === 'refinancing' && <MortgageRefinancingDesk dealRoomId={selectedId} />}
     </div>
   );
 };

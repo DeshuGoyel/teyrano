@@ -309,7 +309,7 @@ export const FinancialScheduleView: React.FC<FinancialScheduleViewProps> = ({
           {!scheduleLoading && !scheduleError && !scheduleData && (
             <div className="p-12 text-center rounded-2xl bg-[#FFFFFF] border border-[#E8E6E1]">
               <Info className="w-6 h-6 text-[#5C615D] mx-auto mb-2" />
-              <p className="text-xs text-[#5C615D]">No payment schedule calculated yet. Adjust inputs and click Calculate Milestones.</p>
+              <p className="text-xs text-[#5C615D]">No schedule yet. Adjust inputs and click Calculate Milestones.</p>
             </div>
           )}
 
