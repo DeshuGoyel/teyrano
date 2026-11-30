@@ -252,9 +252,9 @@ test.describe('Slice S08: Shortlist Comparison Matrix', () => {
     await expect(compareBtnA).toBeVisible();
     await compareBtnA.click();
 
-    // Floating bar appears showing 1 selected (Compare disabled)
-    await expect(page.getByText('1 of 4 properties selected')).toBeVisible();
-    const compareModalTrigger = page.getByRole('button', { name: 'Compare Properties' });
+    // Header & dock show 1 selected (Compare disabled)
+    await expect(page.getByRole('button', { name: 'Compare (1/4)' })).toBeDisabled();
+    const compareModalTrigger = page.getByRole('button', { name: 'Select 2-3 homes' });
     await expect(compareModalTrigger).toBeDisabled();
 
     // 4. Select second property for comparison
@@ -263,14 +263,15 @@ test.describe('Slice S08: Shortlist Comparison Matrix', () => {
     await compareBtnB.click();
 
     // Floating bar now shows 2 selected and Compare button is enabled
-    await expect(page.getByText('2 of 4 properties selected')).toBeVisible();
-    await expect(compareModalTrigger).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Compare (2/4)' })).toBeEnabled();
+    const enabledTrigger = page.getByRole('button', { name: 'Compare (2)' });
+    await expect(enabledTrigger).toBeEnabled();
 
     // 5. Open comparison matrix modal
-    await compareModalTrigger.click();
+    await enabledTrigger.click();
 
     // Modal renders with title and table
-    await expect(page.getByRole('heading', { name: 'Property Comparison Matrix' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Compare properties with proof/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The 7 Sourced Checks Matrix' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'True All-In Acquisition Cost (Estimate)' })).toBeVisible();
 
@@ -282,11 +283,11 @@ test.describe('Slice S08: Shortlist Comparison Matrix', () => {
 
     // 6. Close comparison modal
     await page.getByRole('button', { name: 'Close comparison dialog' }).click();
-    await expect(page.getByRole('heading', { name: 'Property Comparison Matrix' })).not.toBeVisible();
+    await expect(page.getByRole('heading', { name: /Compare properties with proof/i })).not.toBeVisible();
 
     // 7. Clear selection
     await page.getByRole('button', { name: 'Clear' }).click();
-    await expect(page.getByText('properties selected')).not.toBeVisible();
+    await expect(page.getByRole('button', { name: /Compare \(/ })).toHaveCount(0);
 
     expect(errors).toEqual([]);
   });

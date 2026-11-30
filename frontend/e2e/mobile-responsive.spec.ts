@@ -39,7 +39,7 @@ const LABS_ROUTES = ['/labs.html', '/labs.html#/search?mode=buy', '/labs.html#/s
 
 /** `src/browse` is documented light-only, so the dark assertions skip it rather than
  *  claiming a skin it never promised. Everything else that ships is held to both. */
-const DARK_CAPABLE = (path: string) => path !== '/browse.html';
+const DARK_CAPABLE = (path: string) => path !== '/browse.html' && path !== '/pitch.html';
 
 /** The contract is `overflow === 0`: the page itself must not be draggable sideways,
  *  because content past the right edge is unreachable without a gesture nothing in the

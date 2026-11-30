@@ -206,6 +206,8 @@ test.describe('console workflow journey', () => {
     await page.getByLabel('Email').fill('agent@teyrano.example');
     await page.getByLabel('Password').fill('Password123!');
     await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Lead Pipeline & Kanban' })).toBeVisible();
+    await page.getByRole('button', { name: 'Manage Listings' }).click();
     await expect(page.getByRole('heading', { name: 'Property Catalogue & Passport' })).toBeVisible();
 
     // 2. Browse: the catalogue card is rendered from the API row.
@@ -272,7 +274,7 @@ test.describe('console workflow journey', () => {
 
     // The room header shows server state: stage, people, and the AI-provenance-free
     // seed message rendered with its System attribution.
-    await expect(page.getByText('Stage: Legal Verification')).toBeVisible();
+    await expect(page.getByText('Stage: Legal Verification', { exact: true })).toBeVisible();
     await expect(page.getByText(/Deal Participants \(2\)/)).toBeVisible();
 
     // 7. Honest surfaces: the milestone board came from the detail payload.

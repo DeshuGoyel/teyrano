@@ -185,6 +185,9 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedBhk, setSelectedBhk] = useState('All');
+  const PAGE_SIZE = 20;
+  const [page, setPage] = useState(1);
+  const [totalListings, setTotalListings] = useState(0);
 
   // Add Listing & My Drafts Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -425,14 +428,24 @@ export const PropertyDiscoveryView: React.FC = () => {
 
   const loadListings = useCallback(async () => {
     try {
-      const res = await api.getListings({ page_size: 60, sort_by: 'newest' });
-      setListings((res?.results ?? []) as ListingItem[]);
+      const bedroomNum = selectedBhk === 'All' ? undefined : Number.parseInt(selectedBhk, 10);
+      const res = await api.getListings({
+        page,
+        page_size: PAGE_SIZE,
+        sort_by: 'newest',
+        search: searchTerm.trim() || undefined,
+        city: selectedCity !== 'All' ? selectedCity : undefined,
+        bedrooms: Number.isFinite(bedroomNum) ? bedroomNum : undefined,
+      });
+      const rows = (res?.results ?? []) as ListingItem[];
+      setListings(rows);
+      setTotalListings(typeof res?.total === 'number' ? res.total : rows.length);
     } catch (e) {
       setError(errorMessage(e, 'Could not load the property catalogue from the server.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, searchTerm, selectedCity, selectedBhk]);
 
   const handleToggleCompare = (listingId: string) => {
     setSelectedForCompare((prev) => {
@@ -1342,8 +1355,12 @@ export const PropertyDiscoveryView: React.FC = () => {
           <Search className="w-4 h-4 text-[#5C615D]" />
           <input
             type="text"
+            aria-label="Search listings by title, city, or society"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search locality, society name (e.g. Sector 50, Marina, Camellias)..."
             className="bg-transparent border-none text-xs text-[#4A4F4C] placeholder-[#5C615D] w-full"
           />
@@ -1991,6 +2008,38 @@ export const PropertyDiscoveryView: React.FC = () => {
             </div>
           );
         })}
+        </div>
+      )}
+
+      {!loading && !error && viewMode === 'grid' && totalListings > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-[#5C615D]">
+          <span>
+            Showing {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–
+            {Math.min((page - 1) * PAGE_SIZE + filtered.length, totalListings)} of {totalListings} active database listings
+          </span>
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              aria-label="Previous listings page"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-3 py-1.5 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] font-medium disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span className="font-mono text-[#1D1F1E]">
+              Page {page} of {Math.max(1, Math.ceil(totalListings / PAGE_SIZE))}
+            </span>
+            <button
+              type="button"
+              aria-label="Next listings page"
+              disabled={page >= Math.ceil(totalListings / PAGE_SIZE)}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-1.5 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] font-medium disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
 

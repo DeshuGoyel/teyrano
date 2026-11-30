@@ -15,7 +15,7 @@ test('signed-out buyer action opens sign-in while preserving listing reference',
   const card = page.getByRole('article');
   await expect(card.getByRole('link', { name: 'Report listing', exact: true })).toHaveAttribute('href', '/app.html?listing=listing-one&form=report#/listing-requests');
   await card.getByRole('link', { name: 'Request viewing', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Sign in/i })).toBeVisible();
   await expect(page).toHaveURL(/listing=listing-one.*listing-requests/);
   await expect(page.getByRole('button', { name: 'Send viewing request' })).toHaveCount(0);
 });

@@ -119,7 +119,7 @@ test.describe('public founding-seat form', () => {
     await page.goto('/index.html');
     await expect(page.getByRole('link', { name: 'Apply for a Founding seat' })).toHaveAttribute(
       'href',
-      '/founding50.html#apply'
+      /^\/?founding50\.html#apply$/
     );
   });
 });

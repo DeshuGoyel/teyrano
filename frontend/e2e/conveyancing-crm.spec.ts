@@ -162,8 +162,8 @@ test.describe('conveyancing desk and CRM pipelines', () => {
     await expect(page.getByRole('heading', { name: 'Lead Pipeline & Kanban' })).toBeVisible();
 
     // Enter the deal room via its nav item; the tab lands on the deals desk.
-    await page.getByRole('button', { name: 'Deals & Inbound Offers' }).click();
-    await expect(page.getByRole('heading', { name: 'Deal Room & Transaction Desk' })).toBeVisible();
+    await page.getByRole('button', { name: /Deal Room & Milestones/ }).click();
+    await expect(page.getByRole('heading', { name: 'Deal Room & Milestones' })).toBeVisible();
 
     // Open the conveyancing tab: the honest disclaimer is on the surface before
     // any action is taken — platform, not a law firm, no legal guarantees.

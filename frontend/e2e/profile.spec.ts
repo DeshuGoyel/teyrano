@@ -137,7 +137,8 @@ test.describe('profile & account hub', () => {
     await expect(page.getByText('label only — does not change server permissions')).toBeVisible();
     await page.getByRole('button', { name: /Buyer \/ Explorer/ }).click();
 
-    await expect(page.locator('header')).toContainText('Buyer / Explorer');
+    await expect(page.getByText(/Currently viewing the console as Buyer \/ Explorer/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Change workspace portal/ })).toContainText('Home Buyer');
   });
 
   test('a management shortcut navigates to the surface it names', async ({ page }) => {
@@ -151,7 +152,7 @@ test.describe('profile & account hub', () => {
   test('sign-out is a confirmed two-step action that clears the session', async ({ page }) => {
     await openProfile(page);
 
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm sign out' }).click();
 
     expect(await page.evaluate(() => localStorage.getItem('teyrano_token'))).toBeNull();

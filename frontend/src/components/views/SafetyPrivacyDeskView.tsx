@@ -206,8 +206,11 @@ export const SafetyPrivacyDeskView: React.FC = () => {
     loadVerification();
     loadPrivacy();
     loadActivity();
+  }, [loadVerification, loadPrivacy, loadActivity]);
+
+  useEffect(() => {
     loadSelfService();
-  }, [loadVerification, loadPrivacy, loadActivity, loadSelfService]);
+  }, [loadSelfService]);
 
   useEffect(() => {
     if (!isPlatformAdmin) {

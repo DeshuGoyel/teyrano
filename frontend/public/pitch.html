@@ -33,6 +33,11 @@
       padding: 0;
     }
 
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
     body {
       background-color: var(--bg);
       color: var(--text-main);
@@ -437,10 +442,22 @@
     }
 
     @media (max-width: 900px) {
+      .top-bar {
+        height: auto;
+        min-height: 56px;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .deck-controls {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
       .slide {
         aspect-ratio: auto;
         min-height: 520px;
-        padding: 28px 20px;
+        padding: 28px 16px;
+        overflow-x: hidden;
       }
       .grid-3, .grid-4, .grid-2 {
         grid-template-columns: 1fr;

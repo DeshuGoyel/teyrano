@@ -127,6 +127,10 @@ async function openAssistant(page: Page, overrides: Record<string, Stub> = {}) {
   });
 
   await page.goto('/app.html');
+  const advancedToggle = page.locator('nav').getByRole('button', { name: /Advanced & Workspace Tools/ });
+  if (await advancedToggle.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await advancedToggle.click();
+  }
   const assistant = page.locator('nav').getByRole('button', { name: /Agent Console/ });
   await expect(assistant).toBeVisible({ timeout: 15_000 });
   await assistant.click();

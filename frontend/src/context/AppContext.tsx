@@ -102,11 +102,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
 
   const setActiveTab = useCallback((tab: NavTab) => {
-    if (tab === activeTab) return;
-    const nextHash = `#/${tab}`;
-    if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
-    setActiveTabState(tab);
-  }, [activeTab]);
+    setActiveTabState((prev) => {
+      if (tab === prev) return prev;
+      const nextHash = `#/${tab}`;
+      if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
+      return tab;
+    });
+  }, []);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToast({ message, type });

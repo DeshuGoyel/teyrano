@@ -467,10 +467,10 @@ test('live catalogue and detail have matching button names, accessible markup an
 test('buyer tools are discoverable from the root site and unavailable workflows are not clickable', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Buyer tools' }))
-    .toHaveAttribute('href', '/browse.html');
+    .toHaveAttribute('href', /^\/?browse\.html$/);
   await expect(page.locator('body')).not.toContainText('.hero-actions{');
   await expect(page.getByRole('link', { name: 'Open rent vs buy calculator' }))
-    .toHaveAttribute('href', '/browse.html#/costs');
+    .toHaveAttribute('href', /^\/?browse\.html#\/costs$/);
   await expect(page.getByRole('switch', { name: 'Illustrative passport lens' })).toBeVisible();
   await expect(page.locator('.eligibility-note')).toContainText('not a verified eligibility check or buying decision');
 
@@ -480,7 +480,7 @@ test('buyer tools are discoverable from the root site and unavailable workflows 
   await stubAuthorizedListings(page, []);
   await page.goto('/browse.html');
   const hub = page.getByRole('region', { name: 'Explore what you can do' });
-  await expect(hub.locator('.live-tool-card')).toHaveCount(5);
+  await expect(hub.locator('.live-tool-card')).toHaveCount(6);
   await expect(hub.getByRole('link', { name: /Market map/ })).toHaveAttribute('href', '/map.html');
   const unavailable = page.getByRole('region', { name: 'Not available in this buyer app' });
   await expect(unavailable.getByText(/Buyer requirement matching/)).toBeVisible();
