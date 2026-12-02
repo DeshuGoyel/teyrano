@@ -23,7 +23,6 @@ import {
   Trash2,
   Edit,
   Folder,
-  FolderPlus,
   Flag,
   CalendarCheck,
   FileCheck,
@@ -47,10 +46,6 @@ import {
   GentrificationForecastResponse,
 } from '../../types/api';
 import { useApp } from '../../context/AppContext';
-import { ListingPhotoPicker } from './ListingPhotoPicker';
-import { FinancialScheduleView } from './FinancialScheduleView';
-import { TitleChainGraphModal } from './TitleChainGraphModal';
-import { FxRemittanceDeskView } from './FxRemittanceDeskView';
 import {
   ListingItem,
   PropertyDetail,
@@ -60,6 +55,8 @@ import {
 } from './discovery/discoveryTypes';
 import { DiscoveryPassportModal } from './discovery/DiscoveryPassportModal';
 import { DiscoveryComparisonModal } from './discovery/DiscoveryComparisonModal';
+import { DiscoveryListingCrudModals } from './discovery/DiscoveryListingCrudModals';
+import { DiscoveryBuyerToolModals } from './discovery/DiscoveryBuyerToolModals';
 
 export const PropertyDiscoveryView: React.FC = () => {
   const { user, showToast, setActiveTab } = useApp();
@@ -2189,1157 +2186,114 @@ export const PropertyDiscoveryView: React.FC = () => {
         onOpenFxRemittance={openFxRemittance}
       />
 
-      {/* Add Listing Modal */}
-      {showMyDraftsModal && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <h3 className="font-bold text-[#1D1F1E] text-base">Owner Listings, Photos &amp; Go-Live</h3>
-              <button
-                type="button"
-                onClick={() => setShowMyDraftsModal(false)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                aria-label="Close my drafts modal"
-              >
-                ✕
-              </button>
-            </div>
-            <ListingPhotoPicker userId={user?.id ?? null} onPublished={() => { void loadListings(); }} />
-          </div>
-        </div>
-      )}
-
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <Plus className="w-5 h-5 text-[#0E7A55]" />
-                <h3 className="font-bold text-[#1D1F1E] text-base">Add New Property Listing</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                aria-label="Close modal"
-              >
-                ✕
-              </button>
-            </div>
-
-            {addError && (
-              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
-                {addError}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateListing} className="space-y-4">
-              <div>
-                <label htmlFor="add-title" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                  Property Title *
-                </label>
-                <input
-                  id="add-title"
-                  type="text"
-                  required
-                  placeholder="e.g. Luxury 3BHK Apartment with Marina View"
-                  value={addForm.title}
-                  onChange={(e) => setAddForm((prev) => ({ ...prev, title: e.target.value }))}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="add-country" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Country *
-                  </label>
-                  <select
-                    id="add-country"
-                    value={addForm.country_code}
-                    onChange={(e) => handleCountryChange(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <option value="AE">UAE (United Arab Emirates)</option>
-                    <option value="IN">India</option>
-                    <option value="GB">United Kingdom (London)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="add-city" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    City *
-                  </label>
-                  <input
-                    id="add-city"
-                    type="text"
-                    required
-                    value={addForm.city}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, city: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="add-property-type" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Property Type
-                  </label>
-                  <select
-                    id="add-property-type"
-                    value={addForm.property_type}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, property_type: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <option value="apartment">Apartment</option>
-                    <option value="villa">Villa</option>
-                    <option value="independent_house">Independent House</option>
-                    <option value="penthouse">Penthouse</option>
-                    <option value="plot">Plot</option>
-                    <option value="studio">Studio</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="add-listing-type" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Listing Type
-                  </label>
-                  <select
-                    id="add-listing-type"
-                    value={addForm.listing_type}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, listing_type: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <option value="sale">For Sale</option>
-                    <option value="rent">For Rent</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="add-price" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Asking Price *
-                  </label>
-                  <input
-                    id="add-price"
-                    type="number"
-                    min={1}
-                    required
-                    value={addForm.asking_price}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, asking_price: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="add-currency" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Currency *
-                  </label>
-                  <select
-                    id="add-currency"
-                    value={addForm.currency}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, currency: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <option value="AED">AED (UAE Dirham)</option>
-                    <option value="INR">INR (Indian Rupee)</option>
-                    <option value="USD">USD (US Dollar)</option>
-                    <option value="GBP">GBP (British Pound)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label htmlFor="add-bedrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Bedrooms
-                  </label>
-                  <input
-                    id="add-bedrooms"
-                    type="number"
-                    min={0}
-                    value={addForm.bedrooms}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, bedrooms: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="add-bathrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Bathrooms
-                  </label>
-                  <input
-                    id="add-bathrooms"
-                    type="number"
-                    min={0}
-                    value={addForm.bathrooms}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, bathrooms: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="add-area" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Area (sqft)
-                  </label>
-                  <input
-                    id="add-area"
-                    type="number"
-                    min={1}
-                    value={addForm.carpet_area_sqft}
-                    onChange={(e) => setAddForm((prev) => ({ ...prev, carpet_area_sqft: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="add-society" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                  Society / Project / Tower Name
-                </label>
-                <input
-                  id="add-society"
-                  type="text"
-                  placeholder="e.g. Emaar Beachfront, Marina Gate, Prestige Falcon City"
-                  value={addForm.society_name}
-                  onChange={(e) => setAddForm((prev) => ({ ...prev, society_name: e.target.value }))}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={addLoading}
-                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] disabled:opacity-50"
-                >
-                  {addLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                  <span>Publish Listing</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Listing Modal */}
-      {editingListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <Edit className="w-5 h-5 text-[#0E7A55]" />
-                <h3 className="font-bold text-[#1D1F1E] text-base">Edit Listing Details</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingListing(null)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                aria-label="Close modal"
-              >
-                ✕
-              </button>
-            </div>
-
-            {editError && (
-              <div role="alert" className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-[#C03A2B] text-xs">
-                {editError}
-              </div>
-            )}
-
-            <form onSubmit={handleUpdateListing} className="space-y-4">
-              <div>
-                <label htmlFor="edit-title" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                  Property Title
-                </label>
-                <input
-                  id="edit-title"
-                  type="text"
-                  required
-                  value={editForm.title}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, title: e.target.value }))}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="edit-price" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Asking Price
-                  </label>
-                  <input
-                    id="edit-price"
-                    type="number"
-                    min={1}
-                    required
-                    value={editForm.asking_price}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, asking_price: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="edit-currency" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Currency
-                  </label>
-                  <select
-                    id="edit-currency"
-                    value={editForm.currency}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, currency: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <option value="AED">AED (UAE Dirham)</option>
-                    <option value="INR">INR (Indian Rupee)</option>
-                    <option value="USD">USD (US Dollar)</option>
-                    <option value="GBP">GBP (British Pound)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="edit-city" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    City
-                  </label>
-                  <input
-                    id="edit-city"
-                    type="text"
-                    required
-                    value={editForm.city}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, city: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="edit-society" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Society / Building
-                  </label>
-                  <input
-                    id="edit-society"
-                    type="text"
-                    value={editForm.society_name}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, society_name: e.target.value }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label htmlFor="edit-bedrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Bedrooms
-                  </label>
-                  <input
-                    id="edit-bedrooms"
-                    type="number"
-                    min={0}
-                    value={editForm.bedrooms}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, bedrooms: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="edit-bathrooms" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Bathrooms
-                  </label>
-                  <input
-                    id="edit-bathrooms"
-                    type="number"
-                    min={0}
-                    value={editForm.bathrooms}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, bathrooms: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="edit-area" className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                    Area (sqft)
-                  </label>
-                  <input
-                    id="edit-area"
-                    type="number"
-                    min={1}
-                    value={editForm.carpet_area_sqft}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, carpet_area_sqft: Number(e.target.value) }))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[#E8E6E1] flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingListing(null)}
-                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] text-[#1D1F1E] text-xs font-semibold focus:ring-2 focus:ring-[#0E7A55]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={editLoading}
-                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 focus:ring-2 focus:ring-[#0E7A55] disabled:opacity-50"
-                >
-                  {editLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
-                  <span>Save Changes</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 1: New Collection / Folder Modal (Slice A) */}
-      {showNewCollectionModal && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <FolderPlus className="w-4 h-4 text-[#0E7A55]" />
-                <h3 className="font-bold text-sm text-[#1D1F1E]">Create Private Collection</h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Close collection modal"
-                onClick={() => setShowNewCollectionModal(false)}
-                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateCollection} className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Collection Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Mumbai Shortlist, Downtown Dubai Picks"
-                  value={newCollectionName}
-                  onChange={(e) => setNewCollectionName(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes / Description (Optional)</label>
-                <textarea
-                  rows={2}
-                  placeholder="Private criteria for this folder..."
-                  value={newCollectionDesc}
-                  onChange={(e) => setNewCollectionDesc(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] focus:ring-2 focus:ring-[#0E7A55]"
-                />
-              </div>
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewCollectionModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={collectionLoading || !newCollectionName.trim()}
-                  className="px-4 py-1.5 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] disabled:opacity-50"
-                >
-                  {collectionLoading ? 'Creating…' : 'Create Folder'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Financial Schedule & Price Benchmark Modal (Slice S39) */}
-      {showFinancialScheduleModal && financialScheduleListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-4xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
-            <FinancialScheduleView
-              initialPrice={financialScheduleListing.asking_price}
-              initialCurrency={financialScheduleListing.currency || 'INR'}
-              initialCountry={financialScheduleListing.property?.country_code || 'IN'}
-              initialCity={financialScheduleListing.property?.city || 'Mumbai'}
-              initialAreaSqft={financialScheduleListing.property?.built_up_area_sqft || financialScheduleListing.property?.carpet_area_sqft || 1200}
-              onClose={() => setShowFinancialScheduleModal(false)}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Modal: 15-Year Chain-of-Title & Encumbrance Graph (Slice S40) */}
-      {titleChainListing && (
-        <TitleChainGraphModal
-          isOpen={!!titleChainListing}
-          propertyId={titleChainListing.property?.id || titleChainListing.id}
-          propertyTitle={titleChainListing.property?.title}
-          city={titleChainListing.property?.city || undefined}
-          onClose={() => setTitleChainListing(null)}
-        />
-      )}
-
-      {/* Modal: Cross-Border FX & Remittance Planner (Slice S41) */}
-      {fxListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-4xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
-            <FxRemittanceDeskView
-              initialTargetAmount={fxListing.asking_price}
-              initialTargetCurrency={fxListing.currency || 'INR'}
-              initialSourceCurrency={fxListing.currency === 'AED' ? 'USD' : 'AED'}
-              initialPropertyCountry={fxListing.property?.country_code || 'IN'}
-              onClose={() => setFxListing(null)}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Modal 2: Rent-vs-Buy Calculator Modal (Slice A) */}
-      {showRentVsBuyModal && rentVsBuyListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <Percent className="w-5 h-5 text-[#0E7A55]" />
-                <div>
-                  <h3 className="font-bold text-sm text-[#1D1F1E]">Rent vs. Buy Financial Analysis</h3>
-                  <span className="text-[11px] text-[#5C615D]">{rentVsBuyListing.property?.title}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close rent vs buy modal"
-                onClick={() => setShowRentVsBuyModal(false)}
-                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] text-xs">
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Estimated Rent / Mo</label>
-                <input
-                  type="number"
-                  value={rentInputs.monthlyRent}
-                  onChange={(e) => setRentInputs((prev) => ({ ...prev, monthlyRent: Number(e.target.value) }))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Down Payment %</label>
-                <input
-                  type="number"
-                  value={rentInputs.downPaymentPct}
-                  onChange={(e) => setRentInputs((prev) => ({ ...prev, downPaymentPct: Number(e.target.value) }))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Loan Interest %</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={rentInputs.loanRatePct}
-                  onChange={(e) => setRentInputs((prev) => ({ ...prev, loanRatePct: Number(e.target.value) }))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Tenure (Years)</label>
-                <input
-                  type="number"
-                  value={rentInputs.tenureYears}
-                  onChange={(e) => setRentInputs((prev) => ({ ...prev, tenureYears: Number(e.target.value) }))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#5C615D] block mb-1">Maintenance / Mo</label>
-                <input
-                  type="number"
-                  value={rentInputs.maintenanceCost}
-                  onChange={(e) => setRentInputs((prev) => ({ ...prev, maintenanceCost: Number(e.target.value) }))}
-                  className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[#D4D0C7] bg-white font-semibold"
-                />
-              </div>
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={handleComputeRentVsBuy}
-                  disabled={rentVsBuyLoading}
-                  className="w-full py-1.5 px-3 rounded-lg bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
-                >
-                  {rentVsBuyLoading ? 'Calculating…' : 'Compute'}
-                </button>
-              </div>
-            </div>
-
-            {rentVsBuyError && (
-              <div className="p-3 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
-                {rentVsBuyError}
-              </div>
-            )}
-
-            {rentVsBuyResult && (
-              <div className="space-y-3 animate-in fade-in">
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6]">
-                    <span className="text-[10px] font-bold uppercase text-[#0A6346] block">Monthly EMI</span>
-                    <span className="text-base font-extrabold text-[#1D1F1E] font-mono">
-                      {formatMoney(rentVsBuyResult.monthly_emi, rentVsBuyListing.currency)}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
-                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Total Monthly Cost</span>
-                    <span className="text-base font-extrabold text-[#1D1F1E] font-mono">
-                      {formatMoney(rentVsBuyResult.total_monthly_buy_cost, rentVsBuyListing.currency)}
-                    </span>
-                    <span className="text-[10px] text-[#5C615D] block">(EMI + Maintenance)</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1]">
-                    <span className="text-[10px] font-bold uppercase text-[#5C615D] block">Breakeven Year</span>
-                    <span className="text-base font-extrabold text-[#0E7A55] font-mono">
-                      {rentVsBuyResult.breakeven_year ? `Year ${rentVsBuyResult.breakeven_year}` : 'Beyond 10 Years'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E8E6E1] text-xs space-y-1">
-                  <span className="font-bold text-[#1D1F1E] block">Recommendation:</span>
-                  <p className="text-[#4A4F4C]">{rentVsBuyResult.recommendation}</p>
-                </div>
-
-                <div className="p-3 rounded-xl bg-[#FDF2E2] border border-[#EBD3A8] text-[11px] text-[#8A5200]">
-                  <strong>Statutory Caveat:</strong> {rentVsBuyResult.caveat}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Modal 3: Request Viewing Modal (Slice B) */}
-      {showViewingModal && viewingListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <CalendarCheck className="w-5 h-5 text-[#0E7A55]" />
-                <div>
-                  <h3 className="font-bold text-sm text-[#1D1F1E]">Request a Viewing</h3>
-                  <span className="text-[11px] text-[#5C615D]">{viewingListing.property?.title}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close viewing request modal"
-                onClick={() => setShowViewingModal(false)}
-                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-3 rounded-xl bg-[#E5F3EC]/60 border border-[#AFD5C6] text-[11px] text-[#0A6346]">
-              <strong>Human-Gated Workflow:</strong> Zero auto-booking. Your request is sent directly to the licensed host agent to confirm, reschedule, or decline.
-            </div>
-
-            <form onSubmit={handleSendViewingRequest} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Viewing Format</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setViewingType('in_person')}
-                    className={`p-2 rounded-xl border text-center font-semibold transition-all ${
-                      viewingType === 'in_person'
-                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
-                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
-                    }`}
-                  >
-                    In-Person Site Visit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewingType('virtual_video')}
-                    className={`p-2 rounded-xl border text-center font-semibold transition-all ${
-                      viewingType === 'virtual_video'
-                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
-                        : 'bg-[#F7F6F3] border-[#E8E6E1] text-[#5C615D]'
-                    }`}
-                  >
-                    Virtual Video Walk
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Preferred Slot 1 *</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={viewingSlot1}
-                  onChange={(e) => setViewingSlot1(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Alternate Slot 2 (Optional)</label>
-                <input
-                  type="datetime-local"
-                  value={viewingSlot2}
-                  onChange={(e) => setViewingSlot2(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Notes for Host Agent</label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Please arrange access to the terrace and parking bay."
-                  value={viewingNotes}
-                  onChange={(e) => setViewingNotes(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              {viewingError && (
-                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
-                  {viewingError}
-                </div>
-              )}
-
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowViewingModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={viewingSending || !viewingSlot1}
-                  className="px-5 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
-                >
-                  {viewingSending ? 'Submitting…' : 'Submit Viewing Request'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 4: Property Brief & Shared Assumptions Modal (Slice A) */}
-      {showBriefModal && briefListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <FileCheck className="w-5 h-5 text-[#0E7A55]" />
-                <div>
-                  <h3 className="font-bold text-sm text-[#1D1F1E]">Shared Deal Assumptions &amp; Brief</h3>
-                  <span className="text-[11px] text-[#5C615D]">{briefListing.property?.title}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close deal brief modal"
-                onClick={() => setShowBriefModal(false)}
-                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveBrief} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Target Consideration</label>
-                  <input
-                    type="number"
-                    value={briefConsideration}
-                    onChange={(e) => setBriefConsideration(Number(e.target.value))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-semibold"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Earnest Deposit %</label>
-                  <input
-                    type="number"
-                    value={briefDepositPct}
-                    onChange={(e) => setBriefDepositPct(Number(e.target.value))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-semibold"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Proposed Handover Date</label>
-                <input
-                  type="date"
-                  value={briefHandover}
-                  onChange={(e) => setBriefHandover(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Included Inventory (Comma separated)</label>
-                <textarea
-                  rows={2}
-                  value={briefInventory}
-                  onChange={(e) => setBriefInventory(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Private Negotiation Notes</label>
-                <textarea
-                  rows={2}
-                  placeholder="Shared conditions or prerequisites..."
-                  value={briefNotes}
-                  onChange={(e) => setBriefNotes(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              {briefError && (
-                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
-                  {briefError}
-                </div>
-              )}
-
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowBriefModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={briefSaving}
-                  className="px-5 py-2 rounded-xl bg-[#0E7A55] text-white text-xs font-bold hover:bg-[#0A6346] shadow-sm disabled:opacity-50"
-                >
-                  {briefSaving ? 'Saving…' : 'Record Deal Assumptions'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 5: Report Listing Modal (Slice C Anti-Griefing) */}
-      {showReportModal && reportingListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <Flag className="w-5 h-5 text-[#C03A2B]" />
-                <div>
-                  <h3 className="font-bold text-sm text-[#1D1F1E]">Report Listing</h3>
-                  <span className="text-[11px] text-[#5C615D]">{reportingListing.property?.title}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close report modal"
-                onClick={() => setShowReportModal(false)}
-                className="p-1 rounded-lg text-[#5C615D] hover:text-[#1D1F1E]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-3 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346]">
-              <strong>Anti-Griefing Guard:</strong> Submitting a report queues it for human platform review. It will NEVER automatically hide the listing.
-            </div>
-
-            <form onSubmit={handleSubmitReport} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Reason Category *</label>
-                <select
-                  value={reportCategory}
-                  onChange={(e) => setReportCategory(e.target.value as typeof reportCategory)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                >
-                  <option value="misleading_pricing">Misleading Pricing</option>
-                  <option value="fake_photos">Fake or Irrelevant Photos</option>
-                  <option value="wrong_status">Wrong Status (Already Sold / Unavailable)</option>
-                  <option value="unauthorized_broker">Unauthorized Broker / Agent</option>
-                  <option value="title_dispute">Suspected Title / Legal Dispute</option>
-                  <option value="other">Other Issue</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Details &amp; Evidence *</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Describe specifically what is incorrect or misleading..."
-                  value={reportDetails}
-                  onChange={(e) => setReportDetails(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              {reportError && (
-                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
-                  {reportError}
-                </div>
-              )}
-
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowReportModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={reportSubmitting || !reportDetails.trim()}
-                  className="px-5 py-2 rounded-xl bg-[#C03A2B] text-white text-xs font-bold hover:bg-[#A93226] shadow-sm disabled:opacity-50"
-                >
-                  {reportSubmitting ? 'Submitting…' : 'Submit Report'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Digital Offer (LOI) Submission Modal */}
-      {showOfferModal && offerListing && (
-        <div className="fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <Handshake className="w-5 h-5 text-[#0E7A55]" />
-                <h3 className="font-bold text-base text-[#1D1F1E]">Make a Digital Offer (LOI)</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowOfferModal(false)}
-                aria-label="Close modal"
-                className="text-xs p-1.5 rounded-lg text-[#5C615D] hover:bg-[#F7F6F3]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-[#F7F6F3] border border-[#E8E6E1] space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#5C615D] tracking-wider block">Target Property</span>
-              <h4 className="font-bold text-sm text-[#1D1F1E]">
-                {offerListing.property?.title || `Listing ${offerListing.id.slice(0, 8)}`}
-              </h4>
-              <div className="flex items-center justify-between text-xs pt-1 border-t border-[#E8E6E1]">
-                <span className="text-[#5C615D]">Official Asking Price:</span>
-                <span className="font-bold text-[#1D1F1E]">
-                  {formatMoney(offerListing.asking_price, offerListing.currency)}
-                </span>
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmitOffer} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                  Your Offer Amount ({offerListing.currency}) *
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={1}
-                    required
-                    value={offerAmount}
-                    onChange={(e) => setOfferAmount(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E] font-mono font-bold focus:ring-2 focus:ring-[#0E7A55]"
-                  />
-                  {offerListing.asking_price > 0 && offerAmount > 0 && (
-                    <span
-                      className={`absolute right-3 top-2.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                        offerAmount >= offerListing.asking_price
-                          ? 'bg-[#E5F3EC] text-[#0A6346]'
-                          : 'bg-[#FDF2E2] text-[#8A5200]'
-                      }`}
-                    >
-                      {offerAmount === offerListing.asking_price
-                        ? '100% of Ask'
-                        : `${Math.round(((offerAmount - offerListing.asking_price) / offerListing.asking_price) * 100)}% vs Ask`}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Earnest Money Escrow Deposit */}
-              <div className="p-3 bg-[#E5F3EC]/40 border border-[#AFD5C6] rounded-xl space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0A6346]">Earnest Escrow Deposit</span>
-                  <span className="font-mono font-bold text-xs text-[#0A6346]">
-                    {formatMoney(Math.round((offerAmount * earnestPercent) / 100), offerListing.currency)} ({earnestPercent}%)
-                  </span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  {[5, 10, 15, 20].map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      onClick={() => setEarnestPercent(pct)}
-                      className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                        earnestPercent === pct
-                          ? 'bg-[#0E7A55] text-white border-[#0E7A55]'
-                          : 'bg-white text-[#4A4F4C] border-[#AFD5C6] hover:bg-[#E5F3EC]'
-                      }`}
-                    >
-                      {pct}%
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[10px] text-[#0A6346] leading-relaxed">
-                  <strong>Non-custodial rule:</strong> Earnest money is deposited ONLY with a licensed escrow partner upon seller acceptance. Teyrano never holds customer funds.
-                </p>
-              </div>
-
-              {/* Financing Type */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Financing Mode</label>
-                  <select
-                    value={financingType}
-                    onChange={(e) => setFinancingType(e.target.value as typeof financingType)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                  >
-                    <option value="cash">All Cash (No Loan)</option>
-                    <option value="mortgage">Bank Mortgage Loan</option>
-                    <option value="mixed">Mixed (Cash + Loan)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">Offer Validity</label>
-                  <select
-                    value={validityHours}
-                    onChange={(e) => setValidityHours(Number(e.target.value))}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                  >
-                    <option value={24}>24 Hours</option>
-                    <option value={48}>48 Hours</option>
-                    <option value={72}>72 Hours (Standard)</option>
-                    <option value={168}>7 Days</option>
-                  </select>
-                </div>
-              </div>
-
-              {financingType !== 'cash' && (
-                <div className="flex items-center space-x-2">
-                  <input
-                    id="mortgage-preapproved"
-                    type="checkbox"
-                    checked={mortgagePreApproved}
-                    onChange={(e) => setMortgagePreApproved(e.target.checked)}
-                    className="rounded text-[#0E7A55] focus:ring-[#0E7A55]"
-                  />
-                  <label htmlFor="mortgage-preapproved" className="text-xs text-[#1D1F1E]">
-                    I have a formal bank mortgage pre-approval letter
-                  </label>
-                </div>
-              )}
-
-              {/* Contingencies & Conditions */}
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1.5">
-                  Standard Protection Contingencies
-                </label>
-                <div className="space-y-1.5 bg-[#F7F6F3] p-2.5 rounded-xl border border-[#E8E6E1]">
-                  {[
-                    'Subject to 7-Check Sourced Title Report passing',
-                    'Subject to Physical On-Site Inspection clearance',
-                    'Subject to Bank Mortgage Approval within 21 days',
-                  ].map((cond) => {
-                    const isChecked = offerConditions.includes(cond);
-                    return (
-                      <label key={cond} className="flex items-center space-x-2 text-[11px] text-[#4A4F4C]">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setOfferConditions((prev) => [...prev, cond]);
-                            } else {
-                              setOfferConditions((prev) => prev.filter((c) => c !== cond));
-                            }
-                          }}
-                          className="rounded text-[#0E7A55] focus:ring-[#0E7A55]"
-                        />
-                        <span>{cond}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1D1F1E] mb-1">
-                  Buyer Notes &amp; Special Conditions (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Target possession by end of next quarter, request furniture inclusion..."
-                  value={offerNotes}
-                  onChange={(e) => setOfferNotes(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-[#E8E6E1] bg-[#F7F6F3] text-[#1D1F1E]"
-                />
-              </div>
-
-              {offerError && (
-                <div className="p-2.5 rounded-xl bg-[#FBE9E6] border border-[#E7BDB7] text-xs text-[#C03A2B]">
-                  {offerError}
-                </div>
-              )}
-
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowOfferModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#F7F6F3] text-xs font-semibold text-[#5C615D] hover:bg-[#E8E6E1]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={offerSubmitting || offerAmount <= 0}
-                  className="px-5 py-2 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold shadow-md shadow-[#0E7A55]/15 flex items-center space-x-1.5 disabled:opacity-50"
-                >
-                  {offerSubmitting ? (
-                    <span>Submitting Offer…</span>
-                  ) : (
-                    <>
-                      <Handshake className="w-3.5 h-3.5" />
-                      <span>Submit Digital Offer</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <DiscoveryListingCrudModals
+        userId={user?.id}
+        showMyDraftsModal={showMyDraftsModal}
+        onSetShowMyDraftsModal={setShowMyDraftsModal}
+        showAddModal={showAddModal}
+        onSetShowAddModal={setShowAddModal}
+        addLoading={addLoading}
+        addError={addError}
+        addForm={addForm}
+        onSetAddForm={setAddForm}
+        onCountryChange={handleCountryChange}
+        onCreateListing={handleCreateListing}
+        editingListing={editingListing}
+        onSetEditingListing={setEditingListing}
+        editLoading={editLoading}
+        editError={editError}
+        editForm={editForm}
+        onSetEditForm={setEditForm}
+        onUpdateListing={handleUpdateListing}
+        onReloadListings={loadListings}
+      />
+
+      <DiscoveryBuyerToolModals
+        showNewCollectionModal={showNewCollectionModal}
+        onSetShowNewCollectionModal={setShowNewCollectionModal}
+        newCollectionName={newCollectionName}
+        onSetNewCollectionName={setNewCollectionName}
+        newCollectionDesc={newCollectionDesc}
+        onSetNewCollectionDesc={setNewCollectionDesc}
+        collectionLoading={collectionLoading}
+        onCreateCollection={handleCreateCollection}
+        showFinancialScheduleModal={showFinancialScheduleModal}
+        onSetShowFinancialScheduleModal={setShowFinancialScheduleModal}
+        financialScheduleListing={financialScheduleListing}
+        titleChainListing={titleChainListing}
+        onSetTitleChainListing={setTitleChainListing}
+        fxListing={fxListing}
+        onSetFxListing={setFxListing}
+        showRentVsBuyModal={showRentVsBuyModal}
+        onSetShowRentVsBuyModal={setShowRentVsBuyModal}
+        rentVsBuyListing={rentVsBuyListing}
+        rentInputs={rentInputs}
+        onSetRentInputs={setRentInputs}
+        rentVsBuyResult={rentVsBuyResult}
+        rentVsBuyLoading={rentVsBuyLoading}
+        rentVsBuyError={rentVsBuyError}
+        onComputeRentVsBuy={handleComputeRentVsBuy}
+        showViewingModal={showViewingModal}
+        onSetShowViewingModal={setShowViewingModal}
+        viewingListing={viewingListing}
+        viewingType={viewingType}
+        onSetViewingType={setViewingType}
+        viewingSlot1={viewingSlot1}
+        onSetViewingSlot1={setViewingSlot1}
+        viewingSlot2={viewingSlot2}
+        onSetViewingSlot2={setViewingSlot2}
+        viewingNotes={viewingNotes}
+        onSetViewingNotes={setViewingNotes}
+        viewingSending={viewingSending}
+        viewingError={viewingError}
+        onSendViewingRequest={handleSendViewingRequest}
+        showBriefModal={showBriefModal}
+        onSetShowBriefModal={setShowBriefModal}
+        briefListing={briefListing}
+        briefConsideration={briefConsideration}
+        onSetBriefConsideration={setBriefConsideration}
+        briefDepositPct={briefDepositPct}
+        onSetBriefDepositPct={setBriefDepositPct}
+        briefHandover={briefHandover}
+        onSetBriefHandover={setBriefHandover}
+        briefInventory={briefInventory}
+        onSetBriefInventory={setBriefInventory}
+        briefNotes={briefNotes}
+        onSetBriefNotes={setBriefNotes}
+        briefSaving={briefSaving}
+        briefError={briefError}
+        onSaveBrief={handleSaveBrief}
+        showReportModal={showReportModal}
+        onSetShowReportModal={setShowReportModal}
+        reportingListing={reportingListing}
+        reportCategory={reportCategory}
+        onSetReportCategory={setReportCategory}
+        reportDetails={reportDetails}
+        onSetReportDetails={setReportDetails}
+        reportSubmitting={reportSubmitting}
+        reportError={reportError}
+        onSubmitReport={handleSubmitReport}
+        showOfferModal={showOfferModal}
+        onSetShowOfferModal={setShowOfferModal}
+        offerListing={offerListing}
+        offerAmount={offerAmount}
+        onSetOfferAmount={setOfferAmount}
+        earnestPercent={earnestPercent}
+        onSetEarnestPercent={setEarnestPercent}
+        financingType={financingType}
+        onSetFinancingType={setFinancingType}
+        mortgagePreApproved={mortgagePreApproved}
+        onSetMortgagePreApproved={setMortgagePreApproved}
+        validityHours={validityHours}
+        onSetValidityHours={setValidityHours}
+        offerConditions={offerConditions}
+        onSetOfferConditions={setOfferConditions}
+        offerNotes={offerNotes}
+        onSetOfferNotes={setOfferNotes}
+        offerSubmitting={offerSubmitting}
+        offerError={offerError}
+        onSubmitOffer={handleSubmitOffer}
+      />
     </div>
   );
 };
