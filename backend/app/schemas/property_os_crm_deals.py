@@ -43,12 +43,11 @@ from app.models.deal import DealStage, OfferStatus, MilestoneStatus
 # values and let writes pass enum members the column could not persist.
 # ---------------------------------------------------------------------------
 from app.models.agent_profile import AgentTier, MandateStatus, ConversationMode, AgentActionStatus
-from app.schemas.property_os_properties import (
+from app.schemas.property_os_properties import (  # noqa: F401
     ListingResponse,
     ListingSearchItem,
     PropertyPublicItem,
-)  # noqa: F401
-from app.schemas.property_os_properties import ListingResponse  # noqa: F401
+)
 
 
 
