@@ -1,31 +1,4 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import {
-  ShieldCheck,
-  Calculator,
-  Compass,
-  MapPin,
-  Bed,
-  Bath,
-  Maximize2,
-  QrCode,
-  Sparkles,
-  Eye,
-  MessageSquare,
-  Bookmark,
-  Edit3,
-  Loader2,
-  ArrowLeftRight,
-  Trash2,
-  Edit,
-  Folder,
-  Flag,
-  CalendarCheck,
-  FileCheck,
-  Percent,
-  Scale,
-  Coins,
-  Handshake,
-} from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { errorMessage } from '../../lib/errors';
 import {
@@ -42,7 +15,6 @@ import {
   ListingItem,
   PropertyDetail,
   AllInCost,
-  verificationLabel,
   formatMoney,
 } from './discovery/discoveryTypes';
 import { DiscoveryPassportModal } from './discovery/DiscoveryPassportModal';
@@ -52,6 +24,7 @@ import { DiscoveryBuyerToolModals } from './discovery/DiscoveryBuyerToolModals';
 import { DiscoveryCostAndCompareModals } from './discovery/DiscoveryCostAndCompareModals';
 import { DiscoveryFilterHeader } from './discovery/DiscoveryFilterHeader';
 import { DiscoveryMapView } from './discovery/DiscoveryMapView';
+import { DiscoveryListingGrid } from './discovery/DiscoveryListingGrid';
 
 export const PropertyDiscoveryView: React.FC = () => {
   const { user, showToast, setActiveTab } = useApp();
@@ -1069,390 +1042,36 @@ export const PropertyDiscoveryView: React.FC = () => {
           onOpenOfferModal={openOfferModal}
         />
       ) : (
-        /* Property Cards Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((l) => {
-          const p = l.property;
-          const area = p?.carpet_area_sqft ?? p?.built_up_area_sqft ?? null;
-          const ppsf = l.price_per_sqft ?? (area ? l.asking_price / area : null);
-          const savedItem = savedMap[l.id];
-          const isSaved = Boolean(savedItem);
-          const isSaving = Boolean(savingListingIds[l.id]);
-          return (
-            <div
-              key={l.id}
-              className="bg-[#FFFFFF] border border-[#E8E6E1] rounded-2xl overflow-hidden hover:border-[#0E7A55]/40 hover:-translate-y-0.5 hover:shadow-xl transition-all duration-200 flex flex-col group shadow-md"
-            >
-              {/* Compact Card Header — the search payload carries no image for this home,
-                  so keep the header crisp and surface title, price, and actions immediately. */}
-              <div className="px-4 py-3 bg-[#F7F6F3] border-b border-[#E8E6E1] flex items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#FFFFFF] text-[#0A6346] border border-[#AFD5C6] flex items-center space-x-1">
-                    <ShieldCheck className="w-3 h-3" />
-                    {/* A home with no verification has no trust measurement to show — its
-                        stored score is the non-null default, not a reading. Render the
-                        absence as a dash, honoring the app's own "a dash means absence,
-                        never a zero" rule (a default value is not a measurement). */}
-                    <span>Trust {p?.is_verified ? Math.round(p.trust_score) : '—'}</span>
-                  </span>
-                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border bg-[#E5F3EC] text-[#0A6346] border-[#AFD5C6]">
-                    {verificationLabel(p?.verification_level)}
-                  </span>
-                  {(l.is_promoted || l.featured) && (
-                    <span
-                      title="Paid promotion / Bid placement — organic verification trust score is 100% independent"
-                      className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border bg-[#FDF2E2] text-[#8A5200] border-[#EBD3A8] flex items-center space-x-1"
-                    >
-                      <Sparkles className="w-3 h-3 text-[#8A5200]" />
-                      <span>SPONSORED</span>
-                    </span>
-                  )}
-                  <span className="text-[10px] text-[#5C615D]">· No photo</span>
-                </div>
-
-                {/* Bookmark / Wishlist Action */}
-                <div className="flex items-center space-x-1 shrink-0">
-                  {/* Compare Action */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleToggleCompare(l.id);
-                    }}
-                    title={selectedForCompare.includes(l.id) ? 'Remove from comparison' : 'Add to comparison'}
-                    aria-label={selectedForCompare.includes(l.id) ? `Remove ${p?.title || 'property'} from comparison` : `Add ${p?.title || 'property'} to comparison`}
-                    aria-pressed={selectedForCompare.includes(l.id)}
-                    className={`p-1.5 rounded-lg border shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-1 ${
-                      selectedForCompare.includes(l.id)
-                        ? 'bg-[#0E7A55] border-[#0E7A55] text-white'
-                        : 'bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] border-[#E8E6E1] text-[#5C615D] hover:text-[#0E7A55]'
-                    }`}
-                  >
-                    <ArrowLeftRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  {isSaved && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openNoteModal(l.id);
-                      }}
-                      title={savedItem?.notes ? 'Edit wishlist note' : 'Add wishlist note'}
-                      aria-label={savedItem?.notes ? `Edit note for ${p?.title || 'property'}` : `Add note for ${p?.title || 'property'}`}
-                      className="p-1.5 rounded-lg bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#4A4F4C] hover:text-[#0E7A55] border border-[#E8E6E1] shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-1"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  {/* Report Listing Flag Button */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openReportModal(l);
-                    }}
-                    title="Report issue with listing"
-                    aria-label={`Report issue with ${p?.title || 'property'}`}
-                    className="p-1.5 rounded-lg bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#5C615D] hover:text-[#C03A2B] border border-[#E8E6E1] shadow-sm transition-all focus:ring-2 focus:ring-[#C03A2B] focus:ring-offset-1"
-                  >
-                    <Flag className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* Bookmark Button */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleToggleSave(l.id);
-                    }}
-                    disabled={isSaving}
-                    title={isSaved ? 'Remove from saved homes' : 'Save to wishlist'}
-                    aria-label={isSaved ? `Remove ${p?.title || 'property'} from saved homes` : `Save ${p?.title || 'property'} to wishlist`}
-                    aria-pressed={isSaved}
-                    className={`p-1.5 rounded-lg border shadow-sm transition-all focus:ring-2 focus:ring-[#0E7A55] focus:ring-offset-1 ${
-                      isSaved
-                        ? 'bg-[#E5F3EC] border-[#AFD5C6] text-[#0E7A55]'
-                        : 'bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] border-[#E8E6E1] text-[#5C615D] hover:text-[#0E7A55]'
-                    } ${isSaving ? 'opacity-60 cursor-not-allowed' : 'active:scale-95'}`}
-                  >
-                    {isSaving ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0E7A55]" />
-                    ) : (
-                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current text-[#0E7A55]' : ''}`} />
-                    )}
-                  </button>
-                </div>
-
-                {p?.facing && (
-                  <div className="absolute bottom-3 right-3">
-                    <span className="px-2.5 py-1 rounded-lg text-[10px] font-medium bg-[#FFFFFF]/85 backdrop-blur-md text-[#4A4F4C] border border-[#E8E6E1] flex items-center space-x-1">
-                      <Compass className="w-3 h-3 text-[#9A5B00]" />
-                      <span>{p.facing}</span>
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Body */}
-              <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl font-extrabold text-[#1D1F1E]">{formatMoney(l.asking_price, l.currency)}</span>
-                    <span className="text-[11px] text-[#5C615D] font-mono">{formatMoney(ppsf, l.currency)}/sq.ft</span>
-                  </div>
-                  <h3 className="font-bold text-sm text-[#1D1F1E] mt-1 line-clamp-1 group-hover:text-[#0A6346] transition-colors">
-                    {p?.title || `Listing ${l.id.slice(0, 8)}`}
-                  </h3>
-                  <p className="text-xs text-[#5C615D] flex items-center space-x-1 mt-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#5C615D] shrink-0" />
-                    <span className="truncate">
-                      {[p?.society_name, p?.city].filter(Boolean).join(', ') || 'Location not recorded'}
-                    </span>
-                  </p>
-
-                  {/* 7-Check Sourced Trust Bar */}
-                  <div className="mt-2.5 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[10.5px]">
-                    <div className="flex items-center space-x-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
-                      <span className="font-bold text-[#0A6346]">7-Check Dossier:</span>
-                      <span className="text-[#0E7A55] font-semibold">{p?.is_verified ? '100% Sourced' : 'Checks Recorded'}</span>
-                    </div>
-                    <span className="px-1.5 py-0.5 rounded bg-white font-mono text-[10px] text-[#0A6346] border border-[#AFD5C6]">
-                      AVM Validated
-                    </span>
-                  </div>
-
-                  {/* RERA / Authority Badge (Slice C) */}
-                  <div className="mt-2.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[10.5px]">
-                    <span className="text-[#5C615D] font-medium flex items-center space-x-1">
-                      <ShieldCheck className="w-3 h-3 text-[#0E7A55]" />
-                      <span>RERA / Authority:</span>
-                    </span>
-                    <span className="font-semibold text-[#1D1F1E] font-mono truncate max-w-[170px]">
-                      {p?.rera_id ? `${p.rera_authority || 'RERA'} #${p.rera_id}` : 'Unregistered / Not Checked'}
-                    </span>
-                  </div>
-
-                  {/* Specs */}
-                  <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] text-[#4A4F4C] text-xs">
-                    <div className="flex items-center space-x-1.5 justify-center">
-                      <Bed className="w-3.5 h-3.5 text-[#5C615D]" />
-                      <span>{p?.bedrooms ?? '—'} Beds</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5 justify-center border-x border-[#E8E6E1]">
-                      <Bath className="w-3.5 h-3.5 text-[#5C615D]" />
-                      <span>{p?.bathrooms ?? '—'} Baths</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5 justify-center">
-                      <Maximize2 className="w-3.5 h-3.5 text-[#5C615D]" />
-                      <span>{area ? `${Math.round(area)} sqft` : '—'}</span>
-                    </div>
-                  </div>
-
-                  {/* Real listing telemetry (no invented resident ratings) */}
-                  <div className="mt-3 p-2 rounded-xl bg-[#F7F6F3] border border-[#E8E6E1] flex items-center justify-between text-[11px]">
-                    <span className="text-[#5C615D]">Listing Telemetry:</span>
-                    <div className="flex items-center space-x-3 text-[#4A4F4C] font-medium">
-                      <span className="flex items-center space-x-1">
-                        <Eye className="w-3 h-3" />
-                        <span>{l.view_count}</span>
-                      </span>
-                      <span className="flex items-center space-x-1">
-                        <MessageSquare className="w-3 h-3" />
-                        <span>{l.inquiry_count}</span>
-                      </span>
-                      <span>Health {Math.round(l.listing_health_score)}</span>
-                    </div>
-                  </div>
-
-                  {/* Assign to Collection Dropdown (Slice A) */}
-                  {isSaved && collections.length > 0 && (
-                    <div className="mt-2.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#E5F3EC]/40 border border-[#AFD5C6] text-[10.5px]">
-                      <span className="text-[#0A6346] font-semibold flex items-center space-x-1">
-                        <Folder className="w-3 h-3 text-[#0E7A55]" />
-                        <span>Collection:</span>
-                      </span>
-                      <select
-                        value={savedItem?.collection_id || ''}
-                        onChange={(e) => handleAssignCollection(l.id, e.target.value || null)}
-                        className="bg-white border border-[#AFD5C6] rounded px-1.5 py-0.5 text-xs text-[#1D1F1E] font-medium"
-                      >
-                        <option value="">General Wishlist</option>
-                        {collections.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  {/* Saved Wishlist Note Preview */}
-                  {savedItem?.notes && (
-                    <div className="mt-3 p-2 rounded-xl bg-[#E5F3EC]/50 border border-[#AFD5C6] text-[11px] text-[#0A6346] flex items-start space-x-1.5">
-                      <Bookmark className="w-3 h-3 mt-0.5 shrink-0 fill-current text-[#0E7A55]" />
-                      <div className="min-w-0 flex-1">
-                        <span className="font-semibold text-[10px] uppercase tracking-wider block text-[#0A6346]">Wishlist Note</span>
-                        <p className="line-clamp-2 italic text-[#1D1F1E]">{savedItem.notes}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Primary Action Buttons */}
-                <div className="space-y-2 pt-2 border-t border-[#E8E6E1]">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openPassport(l)}
-                      className="py-2 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
-                    >
-                      <QrCode className="w-3.5 h-3.5 text-[#0E7A55]" />
-                      <span>Passport</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openCost(l)}
-                      className="py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-xs font-semibold text-white flex items-center justify-center space-x-1.5 shadow-md shadow-[#0E7A55]/10 active:scale-95 transition-transform focus:ring-2 focus:ring-[#0E7A55]"
-                    >
-                      <Calculator className="w-3.5 h-3.5" />
-                      <span>All-In Cost</span>
-                    </button>
-                  </div>
-
-                  {/* Secondary Buyer Tools (Rent vs Buy & Viewing Request) */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openRentVsBuy(l)}
-                      className="py-1.5 px-2.5 rounded-xl bg-[#E5F3EC] hover:bg-[#D1EADC] border border-[#AFD5C6] text-xs font-bold text-[#0A6346] flex items-center justify-center space-x-1 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
-                    >
-                      <Percent className="w-3.5 h-3.5 text-[#0E7A55]" />
-                      <span>Rent vs Buy</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openViewingModal(l)}
-                      className="py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
-                    >
-                      <CalendarCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
-                      <span>Request Viewing</span>
-                    </button>
-                  </div>
-
-                  {/* Square Yards Engine: Payment Milestones & Submarket Benchmark */}
-                  <button
-                    type="button"
-                    onClick={() => openFinancialSchedule(l)}
-                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <Calculator className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>Payment Plan &amp; Benchmarks</span>
-                  </button>
-
-                  {/* Landeed / TEAL Spec: 15-Year Chain of Title & Liens */}
-                  <button
-                    type="button"
-                    onClick={() => openTitleChain(l)}
-                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <Scale className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>15-Yr Chain of Title &amp; Liens</span>
-                  </button>
-
-                  {/* A Place in the Sun Spec: Cross-Border FX & Remittance Planner */}
-                  <button
-                    type="button"
-                    onClick={() => openFxRemittance(l)}
-                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#D4D0C7] text-xs font-bold text-[#1D1F1E] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <Coins className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>Cross-Border FX &amp; Wire Desk</span>
-                  </button>
-
-                  {/* Property Brief & Shared Assumptions */}
-                  <button
-                    type="button"
-                    onClick={() => openBriefModal(l)}
-                    className="w-full py-1.5 px-2.5 rounded-xl bg-[#FFFFFF] hover:bg-[#F7F6F3] border border-[#E8E6E1] text-[11px] font-semibold text-[#5C615D] flex items-center justify-center space-x-1 transition-colors"
-                  >
-                    <FileCheck className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>Shared Deal Assumptions &amp; Brief</span>
-                  </button>
-
-                  {/* Digital Offer (LOI) Action */}
-                  <button
-                    type="button"
-                    onClick={() => openOfferModal(l)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#0E7A55] hover:bg-[#0A6346] text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition-all focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <Handshake className="w-3.5 h-3.5" />
-                    <span>Make Digital Offer (LOI)</span>
-                  </button>
-                </div>
-
-                {/* Manage Actions: Edit & Delete */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dashed border-[#E8E6E1]">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(l)}
-                    className="py-1.5 px-3 rounded-xl bg-[#F7F6F3] hover:bg-[#E8E6E1] border border-[#E8E6E1] text-xs font-semibold text-[#4A4F4C] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#0E7A55]"
-                  >
-                    <Edit className="w-3.5 h-3.5 text-[#0E7A55]" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteListing(l)}
-                    disabled={deletingListingId === l.id}
-                    className="py-1.5 px-3 rounded-xl bg-[#FBE9E6] hover:bg-[#F8D7DA] border border-[#E7BDB7] text-xs font-semibold text-[#C03A2B] flex items-center justify-center space-x-1.5 transition-colors focus:ring-2 focus:ring-[#C03A2B]"
-                  >
-                    {deletingListingId === l.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>Delete</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-        </div>
-      )}
-
-      {!loading && !error && viewMode === 'grid' && totalListings > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-[#5C615D]">
-          <span>
-            Showing {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–
-            {Math.min((page - 1) * PAGE_SIZE + filtered.length, totalListings)} of {totalListings} active database listings
-          </span>
-          <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              aria-label="Previous listings page"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1.5 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] font-medium disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <span className="font-mono text-[#1D1F1E]">
-              Page {page} of {Math.max(1, Math.ceil(totalListings / PAGE_SIZE))}
-            </span>
-            <button
-              type="button"
-              aria-label="Next listings page"
-              disabled={page >= Math.ceil(totalListings / PAGE_SIZE)}
-              onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1.5 rounded-lg bg-[#F7F6F3] border border-[#E8E6E1] text-[#1D1F1E] font-medium disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <DiscoveryListingGrid
+          filtered={filtered}
+          savedMap={savedMap}
+          savingListingIds={savingListingIds}
+          selectedForCompare={selectedForCompare}
+          collections={collections}
+          deletingListingId={deletingListingId}
+          loading={loading}
+          error={error}
+          totalListings={totalListings}
+          page={page}
+          pageSize={PAGE_SIZE}
+          setPage={setPage}
+          onToggleCompare={handleToggleCompare}
+          onOpenNoteModal={openNoteModal}
+          onOpenReportModal={openReportModal}
+          onToggleSave={handleToggleSave}
+          onAssignCollection={handleAssignCollection}
+          onOpenPassport={openPassport}
+          onOpenCost={openCost}
+          onOpenRentVsBuy={openRentVsBuy}
+          onOpenViewingModal={openViewingModal}
+          onOpenFinancialSchedule={openFinancialSchedule}
+          onOpenTitleChain={openTitleChain}
+          onOpenFxRemittance={openFxRemittance}
+          onOpenBriefModal={openBriefModal}
+          onOpenOfferModal={openOfferModal}
+          onOpenEditModal={openEditModal}
+          onDeleteListing={handleDeleteListing}
+        />
       )}
 
       <DiscoveryPassportModal
