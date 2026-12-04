@@ -5,7 +5,6 @@ import {
   SavedListingItem,
   SavedHomesComparisonResponse,
   BuyerCollection,
-  RentVsBuyResponse,
   AVMValuationResponse,
   AVMAnomalyDetectionResponse,
   GentrificationForecastResponse,
@@ -25,6 +24,8 @@ import { DiscoveryCostAndCompareModals } from './discovery/DiscoveryCostAndCompa
 import { DiscoveryFilterHeader } from './discovery/DiscoveryFilterHeader';
 import { DiscoveryMapView } from './discovery/DiscoveryMapView';
 import { DiscoveryListingGrid } from './discovery/DiscoveryListingGrid';
+import { useDiscoveryListingCrud } from './discovery/useDiscoveryListingCrud';
+import { useDiscoveryBuyerTools } from './discovery/useDiscoveryBuyerTools';
 
 export const PropertyDiscoveryView: React.FC = () => {
   const { user, showToast, setActiveTab } = useApp();
@@ -45,45 +46,6 @@ export const PropertyDiscoveryView: React.FC = () => {
   const PAGE_SIZE = 20;
   const [page, setPage] = useState(1);
   const [totalListings, setTotalListings] = useState(0);
-
-  // Add Listing & My Drafts Modals
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showMyDraftsModal, setShowMyDraftsModal] = useState(false);
-  const [addLoading, setAddLoading] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
-  const [addForm, setAddForm] = useState({
-    title: '',
-    city: 'Dubai',
-    state_province: 'Dubai',
-    country_code: 'AE',
-    property_type: 'apartment',
-    listing_type: 'sale',
-    asking_price: 1850000,
-    currency: 'AED',
-    bedrooms: 2,
-    bathrooms: 2,
-    carpet_area_sqft: 1350,
-    society_name: '',
-    description: '',
-  });
-
-  // Edit Listing Modal
-  const [editingListing, setEditingListing] = useState<ListingItem | null>(null);
-  const [editLoading, setEditLoading] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({
-    title: '',
-    city: '',
-    asking_price: 0,
-    currency: 'AED',
-    bedrooms: 1,
-    bathrooms: 1,
-    carpet_area_sqft: 800,
-    society_name: '',
-  });
-
-  // Deleting State
-  const [deletingListingId, setDeletingListingId] = useState<string | null>(null);
 
   const [activeListing, setActiveListing] = useState<ListingItem | null>(null);
   const [detail, setDetail] = useState<PropertyDetail | null>(null);
@@ -160,129 +122,6 @@ export const PropertyDiscoveryView: React.FC = () => {
   const [newCollectionDesc, setNewCollectionDesc] = useState('');
   const [collectionLoading, setCollectionLoading] = useState(false);
 
-  // Slice A: Rent-vs-Buy Calculator
-  const [showRentVsBuyModal, setShowRentVsBuyModal] = useState(false);
-  const [rentVsBuyListing, setRentVsBuyListing] = useState<ListingItem | null>(null);
-  const [rentInputs, setRentInputs] = useState({
-    monthlyRent: 45000,
-    downPaymentPct: 20,
-    loanRatePct: 8.5,
-    tenureYears: 20,
-    maintenanceCost: 3500,
-  });
-  const [rentVsBuyResult, setRentVsBuyResult] = useState<RentVsBuyResponse | null>(null);
-  const [rentVsBuyLoading, setRentVsBuyLoading] = useState(false);
-  const [rentVsBuyError, setRentVsBuyError] = useState<string | null>(null);
-
-  // Slice S39: Square Yards-Style Financial Schedule & Price Benchmark Engine
-  const [showFinancialScheduleModal, setShowFinancialScheduleModal] = useState(false);
-  const [financialScheduleListing, setFinancialScheduleListing] = useState<ListingItem | null>(null);
-
-  const openFinancialSchedule = (l: ListingItem) => {
-    setFinancialScheduleListing(l);
-    setShowFinancialScheduleModal(true);
-  };
-
-  // Slice S40: Landeed & TEAL Style 15-Year Chain of Title & Encumbrance Graph
-  const [titleChainListing, setTitleChainListing] = useState<ListingItem | null>(null);
-  const openTitleChain = (l: ListingItem) => {
-    setTitleChainListing(l);
-  };
-
-  // Slice S41: A Place in the Sun Cross-Border FX & Remittance Planner
-  const [fxListing, setFxListing] = useState<ListingItem | null>(null);
-  const openFxRemittance = (l: ListingItem) => {
-    setFxListing(l);
-  };
-
-  // Slice A: Property Brief & Shared Assumptions
-  const [showBriefModal, setShowBriefModal] = useState(false);
-  const [briefListing, setBriefListing] = useState<ListingItem | null>(null);
-  const [briefConsideration, setBriefConsideration] = useState<number>(0);
-  const [briefDepositPct, setBriefDepositPct] = useState<number>(10);
-  const [briefHandover, setBriefHandover] = useState('');
-  const [briefInventory, setBriefInventory] = useState('Modular Kitchen, Air Conditioning, Built-in Wardrobes, 1 Reserved Covered Parking');
-  const [briefNotes, setBriefNotes] = useState('');
-  const [briefSaving, setBriefSaving] = useState(false);
-  const [briefError, setBriefError] = useState<string | null>(null);
-
-  // Slice B: Human-Gated Viewing Workflow
-  const [showViewingModal, setShowViewingModal] = useState(false);
-  const [viewingListing, setViewingListing] = useState<ListingItem | null>(null);
-  const [viewingSlot1, setViewingSlot1] = useState('');
-  const [viewingSlot2, setViewingSlot2] = useState('');
-  const [viewingType, setViewingType] = useState<'in_person' | 'virtual_video'>('in_person');
-  const [viewingNotes, setViewingNotes] = useState('');
-  const [viewingSending, setViewingSending] = useState(false);
-  const [viewingError, setViewingError] = useState<string | null>(null);
-
-  // Slice C: Buyer "Report Listing" Modal
-  const [showReportModal, setShowReportModal] = useState(false);
-  const [reportingListing, setReportingListing] = useState<ListingItem | null>(null);
-  const [reportCategory, setReportCategory] = useState<'misleading_pricing' | 'fake_photos' | 'wrong_status' | 'unauthorized_broker' | 'title_dispute' | 'other'>('misleading_pricing');
-  const [reportDetails, setReportDetails] = useState('');
-  const [reportSubmitting, setReportSubmitting] = useState(false);
-  const [reportError, setReportError] = useState<string | null>(null);
-
-  // Digital Offer (LOI) State (Option 1)
-  const [showOfferModal, setShowOfferModal] = useState(false);
-  const [offerListing, setOfferListing] = useState<ListingItem | null>(null);
-  const [offerAmount, setOfferAmount] = useState<number>(0);
-  const [earnestPercent, setEarnestPercent] = useState<number>(10);
-  const [financingType, setFinancingType] = useState<'cash' | 'mortgage' | 'mixed'>('mortgage');
-  const [mortgagePreApproved, setMortgagePreApproved] = useState(false);
-  const [validityHours, setValidityHours] = useState(72);
-  const [offerConditions, setOfferConditions] = useState<string[]>([
-    'Subject to 7-Check Sourced Title Report passing',
-    'Subject to Physical On-Site Inspection clearance',
-  ]);
-  const [offerNotes, setOfferNotes] = useState('');
-  const [offerSubmitting, setOfferSubmitting] = useState(false);
-  const [offerError, setOfferError] = useState<string | null>(null);
-
-  const openOfferModal = (listing: ListingItem) => {
-    setOfferListing(listing);
-    setOfferAmount(listing.asking_price);
-    setEarnestPercent(10);
-    setFinancingType('mortgage');
-    setMortgagePreApproved(false);
-    setValidityHours(72);
-    setOfferNotes('');
-    setOfferError(null);
-    setShowOfferModal(true);
-  };
-
-  const handleSubmitOffer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!offerListing) return;
-    if (offerAmount <= 0) {
-      setOfferError('Offer amount must be greater than zero');
-      return;
-    }
-    setOfferSubmitting(true);
-    setOfferError(null);
-    try {
-      const earnestAmount = Math.round((offerAmount * earnestPercent) / 100);
-      await api.createOffer({
-        listing_id: offerListing.id,
-        offer_amount: offerAmount,
-        currency: offerListing.currency,
-        conditions: offerConditions,
-        financing_type: financingType,
-        mortgage_pre_approval: mortgagePreApproved,
-        earnest_money_amount: earnestAmount,
-        validity_hours: validityHours,
-      });
-      showToast('Formal Digital Offer (LOI) submitted! Opening Deal Room.', 'success');
-      setShowOfferModal(false);
-      setActiveTab('deal-room');
-    } catch (err) {
-      setOfferError(errorMessage(err, 'Failed to submit offer. Please check your session.'));
-    } finally {
-      setOfferSubmitting(false);
-    }
-  };
-
   const loadListings = useCallback(async () => {
     try {
       const bedroomNum = selectedBhk === 'All' ? undefined : Number.parseInt(selectedBhk, 10);
@@ -303,6 +142,117 @@ export const PropertyDiscoveryView: React.FC = () => {
       setLoading(false);
     }
   }, [page, searchTerm, selectedCity, selectedBhk]);
+
+  const {
+    showAddModal,
+    setShowAddModal,
+    showMyDraftsModal,
+    setShowMyDraftsModal,
+    addLoading,
+    addError,
+    addForm,
+    setAddForm,
+    editingListing,
+    setEditingListing,
+    editLoading,
+    editError,
+    editForm,
+    setEditForm,
+    deletingListingId,
+    handleOpenAdd,
+    handleCountryChange,
+    handleCreateListing,
+    openEditModal,
+    handleUpdateListing,
+    handleDeleteListing,
+  } = useDiscoveryListingCrud({ user, showToast, loadListings, setListings });
+
+  const {
+    showRentVsBuyModal,
+    setShowRentVsBuyModal,
+    rentVsBuyListing,
+    rentInputs,
+    setRentInputs,
+    rentVsBuyResult,
+    rentVsBuyLoading,
+    rentVsBuyError,
+    openRentVsBuy,
+    handleComputeRentVsBuy,
+    showFinancialScheduleModal,
+    setShowFinancialScheduleModal,
+    financialScheduleListing,
+    openFinancialSchedule,
+    titleChainListing,
+    setTitleChainListing,
+    openTitleChain,
+    fxListing,
+    setFxListing,
+    openFxRemittance,
+    showBriefModal,
+    setShowBriefModal,
+    briefListing,
+    briefConsideration,
+    setBriefConsideration,
+    briefDepositPct,
+    setBriefDepositPct,
+    briefHandover,
+    setBriefHandover,
+    briefInventory,
+    setBriefInventory,
+    briefNotes,
+    setBriefNotes,
+    briefSaving,
+    briefError,
+    openBriefModal,
+    handleSaveBrief,
+    showViewingModal,
+    setShowViewingModal,
+    viewingListing,
+    viewingSlot1,
+    setViewingSlot1,
+    viewingSlot2,
+    setViewingSlot2,
+    viewingType,
+    setViewingType,
+    viewingNotes,
+    setViewingNotes,
+    viewingSending,
+    viewingError,
+    openViewingModal,
+    handleSendViewingRequest,
+    showReportModal,
+    setShowReportModal,
+    reportingListing,
+    reportCategory,
+    setReportCategory,
+    reportDetails,
+    setReportDetails,
+    reportSubmitting,
+    reportError,
+    openReportModal,
+    handleSubmitReport,
+    showOfferModal,
+    setShowOfferModal,
+    offerListing,
+    offerAmount,
+    setOfferAmount,
+    earnestPercent,
+    setEarnestPercent,
+    financingType,
+    setFinancingType,
+    mortgagePreApproved,
+    setMortgagePreApproved,
+    validityHours,
+    setValidityHours,
+    offerConditions,
+    setOfferConditions,
+    offerNotes,
+    setOfferNotes,
+    offerSubmitting,
+    offerError,
+    openOfferModal,
+    handleSubmitOffer,
+  } = useDiscoveryBuyerTools({ showToast, setActiveTab });
 
   const handleToggleCompare = (listingId: string) => {
     setSelectedForCompare((prev) => {
@@ -403,359 +353,6 @@ export const PropertyDiscoveryView: React.FC = () => {
   };
 
   // Rent-vs-Buy Handlers
-  const openRentVsBuy = (l: ListingItem) => {
-    setRentVsBuyListing(l);
-    setRentInputs({
-      monthlyRent: Math.round(l.asking_price * 0.0035),
-      downPaymentPct: 20,
-      loanRatePct: 8.5,
-      tenureYears: 20,
-      maintenanceCost: Math.round(l.asking_price * 0.0003),
-    });
-    setRentVsBuyResult(null);
-    setRentVsBuyError(null);
-    setShowRentVsBuyModal(true);
-  };
-
-  const handleComputeRentVsBuy = async () => {
-    if (!rentVsBuyListing) return;
-    setRentVsBuyLoading(true);
-    setRentVsBuyError(null);
-    try {
-      const res = await api.calculateRentVsBuy({
-        property_price: rentVsBuyListing.asking_price,
-        monthly_rent: rentInputs.monthlyRent,
-        down_payment_pct: rentInputs.downPaymentPct,
-        loan_interest_rate_pct: rentInputs.loanRatePct,
-        loan_tenure_years: rentInputs.tenureYears,
-        monthly_maintenance_cost: rentInputs.maintenanceCost,
-        country: rentVsBuyListing.property?.country_code || undefined,
-        city: rentVsBuyListing.property?.city || undefined,
-      });
-      setRentVsBuyResult(res);
-    } catch (err) {
-      setRentVsBuyError(errorMessage(err, 'Could not calculate Rent vs Buy projection.'));
-    } finally {
-      setRentVsBuyLoading(false);
-    }
-  };
-
-  // Viewing Request Handlers (Human-Gated)
-  const openViewingModal = (l: ListingItem) => {
-    setViewingListing(l);
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(11, 0, 0, 0);
-    setViewingSlot1(tomorrow.toISOString().slice(0, 16));
-    setViewingSlot2('');
-    setViewingType('in_person');
-    setViewingNotes('');
-    setViewingError(null);
-    setShowViewingModal(true);
-  };
-
-  const handleSendViewingRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!viewingListing || !viewingSlot1) return;
-    setViewingSending(true);
-    setViewingError(null);
-    try {
-      await api.createViewingRequest({
-        listing_id: viewingListing.id,
-        preferred_slot_1: new Date(viewingSlot1).toISOString(),
-        preferred_slot_2: viewingSlot2 ? new Date(viewingSlot2).toISOString() : undefined,
-        viewing_type: viewingType,
-        buyer_notes: viewingNotes.trim() || undefined,
-      });
-      setShowViewingModal(false);
-      showToast('Viewing request sent! Host will review and confirm or reschedule.', 'success');
-    } catch (err) {
-      setViewingError(errorMessage(err, 'Failed to submit viewing request'));
-    } finally {
-      setViewingSending(false);
-    }
-  };
-
-  // Property Brief Handlers
-  const openBriefModal = (l: ListingItem) => {
-    setBriefListing(l);
-    setBriefConsideration(l.asking_price);
-    setBriefDepositPct(10);
-    const nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1);
-    setBriefHandover(nextMonth.toISOString().slice(0, 10));
-    setBriefInventory('Modular Kitchen, Air Conditioning, Fitted Wardrobes, 1 Reserved Covered Parking Slot');
-    setBriefNotes('');
-    setBriefError(null);
-    setShowBriefModal(true);
-  };
-
-  const handleSaveBrief = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!briefListing) return;
-    setBriefSaving(true);
-    setBriefError(null);
-    try {
-      await api.createPropertyBrief({
-        listing_id: briefListing.id,
-        target_consideration: briefConsideration || briefListing.asking_price,
-        currency: briefListing.currency,
-        deposit_agreed_pct: briefDepositPct,
-        proposed_handover_date: briefHandover || undefined,
-        included_inventory: briefInventory.split(',').map((s) => s.trim()).filter(Boolean),
-        maintenance_dues_cleared_by: 'seller_prior_to_escrow_closing',
-        notes: briefNotes.trim() || undefined,
-      });
-      setShowBriefModal(false);
-      showToast('Property Brief saved to shared assumptions ledger!', 'success');
-    } catch (err) {
-      setBriefError(errorMessage(err, 'Failed to save deal brief'));
-    } finally {
-      setBriefSaving(false);
-    }
-  };
-
-  // Report Listing Handlers
-  const openReportModal = (l: ListingItem) => {
-    setReportingListing(l);
-    setReportCategory('misleading_pricing');
-    setReportDetails('');
-    setReportError(null);
-    setShowReportModal(true);
-  };
-
-  const handleSubmitReport = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reportingListing || !reportDetails.trim()) return;
-    setReportSubmitting(true);
-    setReportError(null);
-    try {
-      await api.createListingReport({
-        listing_id: reportingListing.id,
-        reason_category: reportCategory,
-        details: reportDetails.trim(),
-      });
-      setShowReportModal(false);
-      showToast('Report submitted to moderation queue. Listings are never auto-hidden to prevent griefing.', 'info');
-    } catch (err) {
-      setReportError(errorMessage(err, 'Failed to submit report'));
-    } finally {
-      setReportSubmitting(false);
-    }
-  };
-
-  // Handler for adding listing
-  const handleOpenAdd = () => {
-    if (!user) {
-      showToast('Please sign in or select a demo role to publish listings', 'error');
-      return;
-    }
-    setShowAddModal(true);
-    setAddError(null);
-  };
-
-  const handleCountryChange = (cCode: string) => {
-    if (cCode === 'IN') {
-      setAddForm((prev) => ({
-        ...prev,
-        country_code: 'IN',
-        city: 'Mumbai',
-        state_province: 'Maharashtra',
-        currency: 'INR',
-        asking_price: 25000000,
-      }));
-    } else if (cCode === 'AE') {
-      setAddForm((prev) => ({
-        ...prev,
-        country_code: 'AE',
-        city: 'Dubai',
-        state_province: 'Dubai',
-        currency: 'AED',
-        asking_price: 1850000,
-      }));
-    } else if (cCode === 'GB') {
-      setAddForm((prev) => ({
-        ...prev,
-        country_code: 'GB',
-        city: 'London',
-        state_province: 'Greater London',
-        currency: 'GBP',
-        asking_price: 650000,
-      }));
-    } else {
-      setAddForm((prev) => ({ ...prev, country_code: cCode }));
-    }
-  };
-
-  const handleCreateListing = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) {
-      showToast('Please sign in to publish a listing.', 'error');
-      return;
-    }
-    if (!addForm.title.trim()) {
-      setAddError('Property title is required.');
-      return;
-    }
-    if (addForm.asking_price <= 0) {
-      setAddError('Asking price must be greater than 0.');
-      return;
-    }
-
-    setAddLoading(true);
-    setAddError(null);
-    try {
-      // 1. Create Property
-      const propPayload = {
-        title: addForm.title.trim(),
-        address_line1: addForm.society_name.trim() || `${addForm.city} Central`,
-        city: addForm.city.trim(),
-        state_province: addForm.state_province.trim(),
-        postal_code: '00000',
-        country_code: addForm.country_code.toUpperCase(),
-        property_type: addForm.property_type,
-        bedrooms: Number(addForm.bedrooms) || 0,
-        bathrooms: Number(addForm.bathrooms) || 0,
-        carpet_area_sqft: Number(addForm.carpet_area_sqft) || undefined,
-        society_name: addForm.society_name.trim() || undefined,
-        description: addForm.description.trim() || undefined,
-      };
-      const createdProp = await api.createProperty(propPayload);
-
-      // 2. Create Listing
-      const ppsf =
-        addForm.carpet_area_sqft && Number(addForm.carpet_area_sqft) > 0
-          ? Math.round(Number(addForm.asking_price) / Number(addForm.carpet_area_sqft))
-          : undefined;
-
-      const listingPayload = {
-        property_id: createdProp.id,
-        listing_type: addForm.listing_type,
-        asking_price: Number(addForm.asking_price),
-        currency: addForm.currency,
-        price_per_sqft: ppsf,
-        is_negotiable: true,
-      };
-      const createdListing = await api.createListing(listingPayload);
-      const isLive = String(createdListing?.status || '').toLowerCase() === 'active';
-
-      showToast(
-        isLive
-          ? 'Listing is active in the catalogue.'
-          : 'Draft listing saved. Upload verification evidence before going live.',
-        isLive ? 'success' : 'info',
-      );
-      setShowAddModal(false);
-      setAddForm({
-        title: '',
-        city: 'Dubai',
-        state_province: 'Dubai',
-        country_code: 'AE',
-        property_type: 'apartment',
-        listing_type: 'sale',
-        asking_price: 1850000,
-        currency: 'AED',
-        bedrooms: 2,
-        bathrooms: 2,
-        carpet_area_sqft: 1350,
-        society_name: '',
-        description: '',
-      });
-      await loadListings();
-    } catch (err) {
-      setAddError(errorMessage(err, 'Failed to create listing. Please check permissions or required fields.'));
-    } finally {
-      setAddLoading(false);
-    }
-  };
-
-  // Handler for opening edit modal
-  const openEditModal = (l: ListingItem) => {
-    if (!user) {
-      showToast('Please sign in to modify listings', 'error');
-      return;
-    }
-    setEditingListing(l);
-    setEditError(null);
-    setEditForm({
-      title: l.property?.title || '',
-      city: l.property?.city || 'Dubai',
-      asking_price: l.asking_price || 0,
-      currency: l.currency || 'AED',
-      bedrooms: l.property?.bedrooms ?? 1,
-      bathrooms: l.property?.bathrooms ?? 1,
-      carpet_area_sqft: l.property?.carpet_area_sqft ?? 1000,
-      society_name: l.property?.society_name || '',
-    });
-  };
-
-  const handleUpdateListing = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingListing) return;
-    if (!user) {
-      showToast('Please sign in to update a listing.', 'error');
-      return;
-    }
-    setEditLoading(true);
-    setEditError(null);
-    try {
-      const ppsf =
-        editForm.carpet_area_sqft && Number(editForm.carpet_area_sqft) > 0
-          ? Math.round(Number(editForm.asking_price) / Number(editForm.carpet_area_sqft))
-          : undefined;
-
-      // Update Listing
-      await api.updateListing(editingListing.id, {
-        asking_price: Number(editForm.asking_price),
-        currency: editForm.currency,
-        price_per_sqft: ppsf,
-      });
-
-      // Update Property details
-      if (editingListing.property_id) {
-        await api.updateProperty(editingListing.property_id, {
-          title: editForm.title.trim(),
-          city: editForm.city.trim(),
-          bedrooms: Number(editForm.bedrooms) || 0,
-          bathrooms: Number(editForm.bathrooms) || 0,
-          carpet_area_sqft: Number(editForm.carpet_area_sqft) || undefined,
-          society_name: editForm.society_name.trim() || undefined,
-        });
-      }
-
-      showToast('Listing updated successfully!', 'success');
-      setEditingListing(null);
-      await loadListings();
-    } catch (err) {
-      setEditError(errorMessage(err, 'Failed to update listing.'));
-    } finally {
-      setEditLoading(false);
-    }
-  };
-
-  // Handler for deleting listing
-  const handleDeleteListing = async (l: ListingItem) => {
-    if (!user) {
-      showToast('Please sign in to delete a listing.', 'error');
-      return;
-    }
-    const propTitle = l.property?.title || `Listing ${l.id.slice(0, 8)}`;
-    if (!window.confirm(`Are you sure you want to delete "${propTitle}"? This cannot be undone.`)) {
-      return;
-    }
-
-    setDeletingListingId(l.id);
-    try {
-      await api.deleteListing(l.id);
-      setListings((prev) => prev.filter((item) => item.id !== l.id));
-      showToast('Listing deleted successfully', 'success');
-    } catch (err) {
-      showToast(errorMessage(err, 'Failed to delete listing. Only owner or admin can delete.'), 'error');
-    } finally {
-      setDeletingListingId(null);
-    }
-  };
-
   const handleToggleSave = async (listingId: string) => {
     const isCurrentlySaved = Boolean(savedMap[listingId]);
     setSavingListingIds((prev) => ({ ...prev, [listingId]: true }));
