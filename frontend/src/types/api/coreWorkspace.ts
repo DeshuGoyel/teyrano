@@ -1,0 +1,476 @@
+﻿/**
+ * Teyrano - TypeScript API Types matching Backend OpenAPI Schema
+ */
+
+export type Role = 'owner' | 'editor' | 'viewer';
+export type DocumentStatus = 'pending' | 'processing' | 'indexed' | 'failed';
+export type JobStatus = 'queued' | 'in_progress' | 'completed' | 'failed';
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string | null;
+  is_admin?: boolean;
+  created_at: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  owner_id: string;
+  plan: string;
+  role?: Role;
+  created_at: string;
+}
+
+export interface WorkspaceMember {
+  id: string;
+  user_id: string;
+  workspace_id: string;
+  role: Role;
+  created_at: string;
+  user?: User;
+}
+
+export interface Document {
+  id: string;
+  workspace_id: string;
+  title: string;
+  type: 'pdf' | 'docx' | 'txt' | 'md' | 'html' | 'htm' | 'csv' | 'py' | 'json' | 'youtube' | (string & {});
+  source_url?: string;
+  status: DocumentStatus;
+  checksum?: string;
+  file_size?: number;
+  error_message?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Chunk {
+  id: string;
+  document_id: string;
+  content: string;
+  page?: number;
+  timestamp_start?: number;
+  timestamp_end?: number;
+  chunk_index: number;
+}
+
+export interface YouTubeTranscript {
+  id: string;
+  document_id: string;
+  video_url: string;
+  language: string;
+  status: DocumentStatus;
+  created_at: string;
+  document?: Document;
+}
+
+export interface Citation {
+  id: string;
+  message_id: string;
+  document_id?: string;
+  chunk_id?: string;
+  quote: string;
+  page?: number;
+  timestamp?: number;
+  document_title?: string;
+}
+
+export interface Message {
+  id: string;
+  session_id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  feedback?: 'thumbs_up' | 'thumbs_down';
+  /**
+   * Provenance from the backend. false = no model produced this text (provider was
+   * down, or the deployment has no AI configured). null/undefined = stored before
+   * provenance was tracked, which must never be presented as a verified answer.
+   */
+  ai_generated?: boolean | null;
+  model_provider?: string | null;
+  created_at: string;
+  citations?: Citation[];
+}
+
+export interface ChatSession {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  messages_count?: number;
+}
+
+export interface MemoryItem {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  key: string;
+  value: string;
+  editable: boolean;
+  consent: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskItem {
+  id: string;
+  workspace_id: string;
+  title: string;
+  description?: string;
+  assignee?: string;
+  due_date?: string;
+  status: TaskStatus;
+  source_message_id?: string;
+  created_at: string;
+}
+
+export interface ReportItem {
+  id: string;
+  workspace_id: string;
+  type: 'summary' | 'analytics' | 'executive';
+  content: string;
+  format: 'markdown' | 'pdf' | 'csv';
+  created_at: string;
+}
+
+export interface AutomationItem {
+  id: string;
+  workspace_id: string;
+  provider: string;
+  status: string;
+  created_at: string;
+}
+
+export interface AutomationRun {
+  // The backend has no persisted run ledger yet (it returns an empty list), so
+  // every field is optional and the view renders defensively when data appears.
+  id?: string;
+  run_id?: string;
+  status?: string;
+  event?: string;
+  started_at?: string;
+  triggered_at?: string;
+  duration_ms?: number;
+  error?: string;
+}
+
+export interface HealthStatus {
+  status: string;
+  environment: string;
+  database: string;
+  redis: string;
+  storage: string;
+  timestamp: string;
+}
+
+export interface UsageStats {
+  workspace_count: number;
+  user_count: number;
+  document_count: number;
+  indexed_chunk_count: number;
+  chat_session_count: number;
+  failed_job_count: number;
+}
+
+/**
+ * One row from the public founding-seat funnel (GET /agents/applications, platform
+ * admin only). Anonymous by construction: there is no user id, because an applicant
+ * has not registered. `status` is the admin's own disposition, never the applicant's.
+ */
+export interface FoundingApplication {
+  id: string;
+  full_name: string;
+  agency: string | null;
+  email: string;
+  phone: string;
+  city: string;
+  country_code: string;
+  plan: string;
+  rera_id: string | null;
+  notes: string | null;
+  status: string;
+  created_at: string;
+}
+
+/** Private platform-admin queue item; contains only submitted license review fields. */
+export interface AgentLicenseReviewQueueItem {
+  agent_id: string;
+  display_name: string;
+  license_number: string;
+  license_country: string;
+  license_state: string | null;
+}
+
+export type AgentLicenseReviewDecision = 'approve' | 'revoke';
+
+export interface AgentLicenseReviewRequest {
+  decision: AgentLicenseReviewDecision;
+  evidence_reference: string;
+  reason: string;
+}
+
+export interface AgentLicenseReviewResponse {
+  agent_id: string;
+  decision: AgentLicenseReviewDecision;
+  license_verified: boolean;
+  verified_at: string | null;
+  actor_user_id: string;
+  evidence_reference: string;
+  reason: string;
+  audit_event_id: string;
+  recorded_at: string;
+  evidence_note: string;
+}
+
+/**
+ * Tenant-scoped counters from GET /workspaces/{id}/stats. These are this
+ * workspace's own rows — unlike UsageStats, which spans every tenant and is
+ * restricted to platform administrators.
+ */
+export interface WorkspaceStats {
+  workspace_id: string;
+  plan: string;
+  member_count: number;
+  document_count: number;
+  indexed_document_count: number;
+  chunk_count: number;
+  transcript_count: number;
+  chat_session_count: number;
+  message_count: number;
+  task_count: number;
+  open_task_count: number;
+  report_count: number;
+  memory_count: number;
+  consented_memory_count: number;
+  integration_count: number;
+}
+
+export interface AuditLogResponse {
+  id: string;
+  user_id?: string;
+  action: string;
+  entity: string;
+  metadata_info?: Record<string, unknown>;
+  ip?: string;
+  created_at: string;
+}
+
+export interface TaxRuleRecord {
+  id: string;
+  country_code: string;
+  state_code?: string | null;
+  charge_fields: Record<string, unknown>;
+  source_citation: string;
+  source_url?: string | null;
+  effective_from: string;
+  status: 'draft' | 'active' | 'retired';
+  created_by_user_id: string;
+  reviewed_by_user_id?: string | null;
+  last_reviewed_on?: string | null;
+  local_counsel_reviewed: boolean;
+}
+
+export interface WalletTransaction {
+  id: string;
+  kind: 'credit' | 'debit';
+  amount: number;
+  balance_after: number;
+  reason: string;
+  reference_type?: string;
+  reference_id?: string;
+  created_at?: string;
+}
+
+export interface WalletInfo {
+  workspace_id: string;
+  balance: number;
+  credits_unit: string;
+  transactions: WalletTransaction[];
+}
+
+export interface VerificationQueueItem {
+  property_id: string;
+  property_title: string;
+  city: string;
+  passed_checks: number;
+  total_checks: number;
+  status: string;
+  document_count: number;
+}
+
+export interface VerificationQueue {
+  queue_length: number;
+  items: VerificationQueueItem[];
+}
+
+// Public FX reference feed (`GET /fx/latest`). `source` says whether the numbers
+// came from the live provider, a stale cache, or the static fallback table.
+export interface FxRates {
+  base: string;
+  usd_per_unit: Record<string, number>;
+  source: 'live' | 'live_stale' | 'static';
+  as_of?: string | null;
+  note?: string;
+}
+
+// -----------------------------
+// Privacy self-service (S21): GET /privacy/*
+// -----------------------------
+
+// Receipt for a served export. The contents are not in the row - they are the
+// file downloadExport fetches, and it exists only until expires_at.
+export interface ExportJob {
+  id: string;
+  status: 'completed' | 'failed';
+  filename: string;
+  size_bytes?: number | null;
+  // Section -> row count, so the member can see what was collected without
+  // re-downloading the file.
+  sections?: Record<string, number> | null;
+  error?: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface DeletionRequest {
+  id: string;
+  status: 'pending' | 'completed' | 'cancelled';
+  requested_at: string;
+  // When erasure becomes allowed. Before this instant the execute route answers
+  // 409, which is the point of the grace period.
+  eligible_at: string;
+  cancelled_at?: string | null;
+  completed_at?: string | null;
+  scope?: Record<string, unknown> | null;
+}
+
+// What the member is entitled to know before asking: the window, whether a
+// request is already running, and what deletion will NOT remove.
+export interface DeletionStatus {
+  grace_days: number;
+  export_retention_days: number;
+  erased: boolean;
+  pending?: DeletionRequest | null;
+  retained_after_deletion: string[];
+}
+
+export interface ErasureResult {
+  request_id: string;
+  status: DeletionRequest['status'];
+  erased_at: string;
+  scope: Record<string, unknown>;
+  message: string;
+}
+
+// -----------------------------
+// Saved Homes / Wishlist (S07): GET /saved-homes
+// -----------------------------
+
+export interface SavedListingStatus {
+  is_saved: boolean;
+  saved_at?: string | null;
+  notes?: string | null;
+}
+
+export interface SavedListingItem {
+  id: string;
+  listing_id: string;
+  property_id: string;
+  title: string;
+  city: string;
+  country_code: string;
+  asking_price: number;
+  currency: string;
+  property_type?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  carpet_area_sqft?: number | null;
+  status: string;
+  notes?: string | null;
+  collection_id?: string | null;
+  checks_passed: number;
+  checks_filed: number;
+  checks_total: number;
+  listed_on?: string | null;
+  saved_at: string;
+}
+
+// -----------------------------
+// Shortlist Comparison Matrix (S08): POST /saved-homes/compare
+// -----------------------------
+
+export interface ComparisonPropertyItem {
+  listing_id: string;
+  property_id: string;
+  title: string;
+  city: string;
+  country_code: string;
+  state_province?: string | null;
+  asking_price: number;
+  currency: string;
+  price_per_sqft?: number | null;
+  property_type?: string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  carpet_area_sqft?: number | null;
+  status: string;
+  notes?: string | null;
+  is_saved: boolean;
+  checks_passed: number;
+  checks_filed: number;
+  checks_total: number;
+  submarket_registry_median_sqft?: number | null;
+  premium_vs_registry_pct?: number | null;
+  valuation_status?: 'at_market' | 'below_market' | 'premium' | null;
+  payment_scheme_type?: string | null;
+  estimated_down_payment?: number | null;
+  estimated_handover_payment?: number | null;
+  title_chain_verdict?: 'clear_and_marketable' | 'conditional_pending_noc' | 'defect_detected' | null;
+  title_chain_headline?: string | null;
+}
+
+export interface ComparisonCheckDetail {
+  passed: boolean | null;
+  filed: boolean;
+  source?: string | null;
+  verified_at?: string | null;
+}
+
+export interface ComparisonCheckRow {
+  key: string;
+  label: string;
+  checks_by_listing: Record<string, ComparisonCheckDetail>;
+}
+
+export interface ComparisonAllInCostRow {
+  listing_id: string;
+  currency: string;
+  property_price: number;
+  stamp_duty: number;
+  registration_fee: number;
+  gst: number;
+  tds_withheld: number;
+  total_cost: number;
+  provenance: string[];
+}
+
+export interface ComparisonMetricsDelta {
+  lowest_price_listing_id?: string | null;
+  lowest_price_per_sqft_listing_id?: string | null;
+  largest_area_listing_id?: string | null;
+  highest_checks_passed_listing_id?: string | null;
+  best_value_benchmark_listing_id?: string | null;
+}
+
+export interface SavedHomesComparisonResponse {
+  properties: ComparisonPropertyItem[];
+  verification_matrix: ComparisonCheckRow[];
+  all_in_costs: ComparisonAllInCostRow[];
+  deltas: ComparisonMetricsDelta;
+}
+

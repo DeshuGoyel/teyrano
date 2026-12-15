@@ -1,56 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useApp, NavTab } from '../../context/AppContext';
+import { useApp, type NavTab } from '../../context/AppContext';
 import { IS_MOCK } from '../../services/apiClient';
 import { isViewEnabled } from '../../lib/labs';
 import { currentTheme, toggleTheme, type Theme } from '../../lib/theme';
-import { TeyranoRole, GlobalHub, CurrencyCode } from '../../types/propertyOS';
 import { TeyranoMark } from '../brand/TeyranoMark';
 import {
-  LayoutDashboard,
-  FolderGit2,
-  FileText,
-  Settings,
+  DEFAULT_HUB,
+  DEFAULT_ROLE,
+  getNavSections,
+  getRoles,
+  HUBS,
+  NavSectionDef,
+} from './appShellConfig';
+import { MobileNavDrawer } from './MobileNavDrawer';
+import {
   ChevronDown,
   Menu,
-  X,
-  Building2,
   Bot,
   Kanban,
-  Handshake,
   DollarSign,
-  Users2,
-  ShieldCheck,
-  TrendingUp,
   Check,
-  Brain,
-  Workflow,
   AlertTriangle,
-  UserRound,
   Moon,
   Sun,
   LogOut,
-  Stamp,
 } from 'lucide-react';
 
 interface AppShellProps {
   children: React.ReactNode;
-}
-
-interface NavItemDef {
-  id: NavTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  tag?: string;
-  // A cautionary tag ("Demo") must not wear the positive green pill, or it reads as
-  // a verified/live badge exactly when the opposite is true.
-  tagCaution?: boolean;
-  highlight?: boolean;
-  isPrimary?: boolean;
-}
-
-interface NavSectionDef {
-  title: string;
-  items: NavItemDef[];
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
@@ -125,181 +102,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
-  const DEFAULT_HUB: { id: GlobalHub; label: string; code: string; currency: CurrencyCode; symbol: string } = {
-    id: 'all', label: 'All markets', code: 'ALL', currency: 'INR', symbol: '₹',
-  };
-  const hubs: { id: GlobalHub; label: string; code: string; currency: CurrencyCode; symbol: string }[] = [
-    DEFAULT_HUB,
-    { id: 'india', label: 'India', code: 'IN', currency: 'INR', symbol: '₹' },
-    { id: 'uae', label: 'UAE', code: 'AE', currency: 'AED', symbol: 'د.إ' },
-    { id: 'uk', label: 'United Kingdom', code: 'GB', currency: 'GBP', symbol: '£' },
-    { id: 'usa', label: 'United States', code: 'US', currency: 'USD', symbol: '$' },
-    { id: 'singapore', label: 'Singapore', code: 'SG', currency: 'SGD', symbol: 'S$' },
-  ];
-
-  // Labels only — no view here changes what the server lets you do.
-  const DEFAULT_ROLE: { id: TeyranoRole; label: string; badge: string; desc: string } = {
-    id: 'buyer', label: 'Home Buyer', badge: 'Buyer', desc: 'Explore verified homes, 7 checks & escrow',
-  };
-  const roles: { id: TeyranoRole; label: string; badge: string; desc: string }[] = [
-    DEFAULT_ROLE,
-    { id: 'seller', label: 'Property Owner', badge: 'Owner', desc: 'Submit property & review viewing/offer requests' },
-    { id: 'agent', label: 'Broker / Agent', badge: 'Agent CRM', desc: 'Manage client pipeline & deal rooms' },
-    ...(user?.is_admin
-      ? [{ id: 'admin' as TeyranoRole, label: 'Platform Admin', badge: 'Admin', desc: 'Platform governance & moderation' }]
-      : []),
-  ];
-
-  const getNavSections = (role: TeyranoRole): NavSectionDef[] => {
-    const itemProfile: NavItemDef = { id: 'profile', label: 'Profile & Account', icon: UserRound };
-    const itemNotifications: NavItemDef = { id: 'notifications', label: 'Notifications', icon: Handshake };
-    const itemOwnerIntake: NavItemDef = { id: 'owner-intake', label: 'Owner / Agent Onboarding', icon: Handshake, tag: 'Drafts' };
-    const itemListingRequests: NavItemDef = { id: 'listing-requests', label: 'Viewing Requests & Reports', icon: Handshake, tag: 'Requests' };
-    const itemProperties: NavItemDef = { id: 'properties', label: 'Property Catalogue', icon: Building2, tag: IS_MOCK ? 'Demo' : 'Live', tagCaution: IS_MOCK };
-    const itemAiAgent: NavItemDef = { id: 'ai-agent', label: 'Agent Console', icon: Bot, tag: 'Chat', highlight: true };
-    const itemCrm: NavItemDef = { id: 'crm', label: 'Broker OS & CRM', icon: Kanban, tag: 'Pipeline' };
-    const itemDealRoom: NavItemDef = { id: 'deal-room', label: 'Deal Room & Milestones', icon: Handshake, tag: 'Escrow' };
-    const itemMonetization: NavItemDef = { id: 'monetization', label: 'Wallet & Plans', icon: DollarSign, tag: 'Wallet', isPrimary: true };
-    const itemInvest: NavItemDef = { id: 'invest', label: 'Cross-Border Desk', icon: TrendingUp, tag: 'FX & Exposure' };
-    const itemPoA: NavItemDef = { id: 'poa-attestation', label: 'Remote PoA Desk', icon: Stamp, tag: 'NRI Legal' };
-    const itemFamilyRoom: NavItemDef = { id: 'family-room', label: 'Family Decision Room', icon: Users2, tag: 'Compare' };
-    const itemSafetyDesk: NavItemDef = { id: 'safety-desk', label: 'Trust & Safety Desk', icon: ShieldCheck, tag: 'Verification' };
-    const itemDashboard: NavItemDef = { id: 'dashboard', label: 'Intelligence Telemetry', icon: LayoutDashboard };
-    const itemReports: NavItemDef = { id: 'reports', label: 'Valuation & Legal Reports', icon: FileText };
-    const itemLibrary: NavItemDef = { id: 'library', label: 'Verification Vault', icon: FolderGit2 };
-    const itemAutomations: NavItemDef = { id: 'automations', label: 'Workflow Automations', icon: Workflow, tag: 'n8n' };
-    const itemMemory: NavItemDef = { id: 'memory', label: 'Memory & Consent', icon: Brain, tag: 'Privacy' };
-    const itemSettings: NavItemDef = { id: 'settings', label: 'Compliance & Settings', icon: Settings };
-
-    if (role === 'admin') {
-      return [
-        {
-          title: 'PLATFORM GOVERNANCE',
-          items: [
-            { ...itemSettings, highlight: true },
-            itemOwnerIntake,
-            itemListingRequests,
-            itemProperties,
-            itemCrm,
-            itemDealRoom,
-          ],
-        },
-        {
-          title: 'INTELLIGENCE & AUDIT',
-          items: [itemDashboard, itemSafetyDesk, itemReports],
-        },
-        {
-          title: 'OPERATIONS & VAULT',
-          items: [itemAutomations, itemLibrary, itemMemory],
-        },
-        {
-          title: 'ACCOUNT',
-          items: [itemProfile, itemNotifications],
-        },
-      ];
-    }
-
-    if (role === 'agent') {
-      return [
-        {
-          title: 'BROKER OS & PIPELINE',
-          items: [
-            { ...itemCrm, highlight: true },
-            itemDealRoom,
-            itemOwnerIntake,
-            itemListingRequests,
-            itemProperties,
-          ],
-        },
-        {
-          title: 'CLOSING & ADVISORY',
-          items: [
-            itemSafetyDesk,
-            itemAiAgent,
-            itemDashboard,
-          ],
-        },
-        {
-          title: 'REVENUE & WORKSPACE',
-          items: [
-            { ...itemMonetization, isPrimary: true },
-            itemReports,
-            itemSettings,
-          ],
-        },
-        {
-          title: 'ACCOUNT',
-          items: [itemProfile, itemNotifications],
-        },
-      ];
-    }
-
-    if (role === 'seller' || role === 'builder') {
-      return [
-        {
-          title: 'PROPERTY OWNER DESK',
-          items: [
-            { ...itemProperties, highlight: true },
-            itemOwnerIntake,
-            itemListingRequests,
-            itemDealRoom,
-            itemLibrary,
-            itemSafetyDesk,
-          ],
-        },
-        {
-          title: 'TOOLS & PLANS',
-          items: [
-            itemAiAgent,
-            itemMonetization,
-          ],
-        },
-        {
-          title: 'ACCOUNT',
-          items: [itemProfile, itemNotifications],
-        },
-      ];
-    }
-
-    // Default: buyer, investor, and standard visitors
-    return [
-      {
-        title: 'HOME BUYER DISCOVERY',
-        items: [
-          { ...itemProperties, highlight: true },
-          itemFamilyRoom,
-          itemDealRoom,
-          itemSafetyDesk,
-          itemInvest,
-          itemPoA,
-        ],
-      },
-      {
-        title: 'ADVISORY & REPORTS',
-        items: [
-          itemAiAgent,
-          itemReports,
-          itemMonetization,
-        ],
-      },
-      {
-        title: 'WORKSPACE & TOOLS',
-        items: [
-          itemCrm,
-          itemDashboard,
-          itemLibrary,
-          itemAutomations,
-          itemMemory,
-          itemSettings,
-        ],
-      },
-      {
-        title: 'ACCOUNT',
-        items: [itemProfile, itemNotifications],
-      },
-    ];
-  };
-
+  const hubs = HUBS;
+  const roles = getRoles(user?.is_admin);
   const navSections: NavSectionDef[] = getNavSections(teyranoRole);
 
   // R1: views whose labs module is off are absent from the nav, not dimmed - a
@@ -739,250 +543,26 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (<768px, fixed bottom) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-lg border-t border-[#E8E6E1] px-3 py-1.5 flex items-center justify-around">
-        {(teyranoRole === 'admin'
-          ? [
-              { id: 'settings' as NavTab, label: 'Admin', icon: Settings, highlight: true },
-              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
-              { id: 'crm' as NavTab, label: 'CRM', icon: Kanban },
-              { id: 'deal-room' as NavTab, label: 'Escrow', icon: Handshake },
-              { id: 'dashboard' as NavTab, label: 'Audit', icon: LayoutDashboard },
-            ]
-          : teyranoRole === 'agent'
-          ? [
-              { id: 'crm' as NavTab, label: 'CRM', icon: Kanban, highlight: true },
-              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2 },
-              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
-              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
-              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
-            ]
-          : teyranoRole === 'seller' || teyranoRole === 'builder'
-          ? [
-              { id: 'properties' as NavTab, label: 'My Homes', icon: Building2, highlight: true },
-              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
-              { id: 'library' as NavTab, label: 'Vault', icon: FolderGit2 },
-              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
-              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
-            ]
-          : [
-              { id: 'properties' as NavTab, label: 'Catalogue', icon: Building2, highlight: true },
-              { id: 'family-room' as NavTab, label: 'Family', icon: Users2 },
-              { id: 'deal-room' as NavTab, label: 'Deals', icon: Handshake },
-              { id: 'ai-agent' as NavTab, label: 'Assistant', icon: Bot },
-              { id: 'monetization' as NavTab, label: 'Wallet', icon: DollarSign, isPrimary: true },
-            ]
-        )
-          // Same gate as the sidebar: a tab that opens a disabled module is not shown.
-          .filter((tab) => isViewEnabled(tab.id))
-          .map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all ${
-                isActive ? 'text-[#0E7A55]' : 'text-[#5C615D] hover:text-[#4A4F4C]'
-              }`}
-            >
-              <div className="relative">
-                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
-                {tab.highlight && (
-                  <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#0E7A55]" />
-                )}
-              </div>
-              <span className={`text-[10px] mt-1 font-medium ${isActive ? 'font-bold' : ''}`}>
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Mobile Slide-Up Full Drawer (<768px) */}
-      {mobileMenuOpen && (
-        <div
-          id="mobile-nav-drawer"
-          ref={drawerRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Console navigation"
-          tabIndex={-1}
-          className="md:hidden fixed inset-0 z-50 bg-[#1D1F1E]/40 backdrop-blur-sm flex flex-col justify-end outline-none"
-          // The dimmed area is part of the dialog element, so only a tap that lands on
-          // the backdrop itself (not on the sheet inside it) counts as "dismiss".
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeMobileMenu();
-          }}
-        >
-          <div className="bg-[#FFFFFF] border-t border-[#D4D0C7] rounded-t-3xl max-h-[85vh] overflow-y-auto p-5 pb-8 animate-in slide-in-from-bottom duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E8E6E1]">
-              <div className="flex items-center space-x-2">
-                <TeyranoMark size={26} />
-                <h3 className="text-sm font-extrabold tracking-[-0.02em] text-[#1D1F1E]">Teyrano</h3>
-                <span className="rounded bg-[#E5F3EC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#0A6346]">
-                  {teyranoRole === 'agent'
-                    ? 'Broker CRM'
-                    : teyranoRole === 'admin'
-                    ? 'Admin'
-                    : teyranoRole === 'seller' || teyranoRole === 'builder'
-                    ? 'Owner Desk'
-                    : 'Buyer Portal'}
-                </span>
-              </div>
-              <button
-                onClick={closeMobileMenu}
-                aria-label="Close navigation"
-                className="p-1.5 rounded-lg bg-[#F7F6F3] text-[#5C615D] hover:text-[#1D1F1E]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Mobile Appearance Toggle */}
-            <div className="py-3 border-b border-[#E8E6E1] flex items-center justify-between">
-              <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider">Appearance</span>
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                aria-pressed={theme === 'dark'}
-                className="flex items-center space-x-1.5 rounded-lg border border-[#D4D0C7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-semibold text-[#4A4F4C] transition-colors hover:border-[#0E7A55]/50"
-              >
-                {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#0E7A55]" /> : <Moon className="w-3.5 h-3.5 text-[#5C615D]" />}
-                <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-              </button>
-            </div>
-
-            {/* Mobile Hub Switcher */}
-            <div className="py-3 border-b border-[#E8E6E1]">
-              <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block mb-2">Market label</span>
-              <div className="grid grid-cols-3 gap-2">
-                {hubs.map((h) => (
-                  <button
-                    key={h.id}
-                    onClick={() => {
-                      setSelectedHub(h.id);
-                      setSelectedCurrency(h.currency);
-                    }}
-                    className={`p-2 rounded-xl border text-center text-xs font-medium transition-all ${
-                      selectedHub === h.id
-                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
-                        : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#4A4F4C]'
-                    }`}
-                  >
-                    <span className="block font-mono text-[11px] font-semibold text-[#5C615D]">{h.code}</span>
-                    <span className="block text-[10px] truncate">{h.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Navigation Grid */}
-            <div className="py-3 space-y-4">
-              {visibleSections.map((sec, sIdx) => (
-                <div key={sIdx} className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block">
-                    {sec.title}
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {sec.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            setActiveTab(item.id);
-                            closeMobileMenu();
-                          }}
-                          className={`relative flex items-center space-x-2 rounded-lg px-2.5 py-2 text-xs text-left transition-colors duration-150 ${
-                            isActive
-                              ? 'bg-[#E5F3EC] font-semibold text-[#0A6346]'
-                              : 'font-medium text-[#5C615D]'
-                          }`}
-                        >
-                          {isActive && (
-                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#0E7A55]" />
-                          )}
-                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0E7A55]' : 'text-[#5C615D]'}`} />
-                          <span className="flex-1 min-w-0 truncate">{item.label}</span>
-                          {/* The same tag the sidebar shows. "Demo" is the one that
-                              matters: a phone user who never sees it is not told the
-                              catalogue is fixtures. */}
-                          {item.tag && (
-                            <span
-                              className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-medium ${
-                                item.tagCaution
-                                  ? 'bg-[#FDF2E2] text-[#8A5200] border border-[#EBD3A8]'
-                                  : isActive
-                                  ? 'bg-[#E5F3EC] text-[#0A6346]'
-                                  : 'bg-[#F7F6F3] text-[#5C615D]'
-                              }`}
-                            >
-                              {item.tag}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Mobile Role Switcher */}
-            <div className="pt-3 border-t border-[#E8E6E1]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold text-[#5C615D] uppercase tracking-wider block">Switch Workspace Portal</span>
-                {user && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMobileMenu();
-                      logout();
-                    }}
-                    className="text-xs font-semibold text-[#5C615D] hover:text-[#1D1F1E] hover:underline"
-                  >
-                    Sign out
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {roles.map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => {
-                      setTeyranoRole(r.id);
-                      if (r.id === 'agent') {
-                        setActiveTab('crm');
-                      } else if (r.id === 'admin') {
-                        setActiveTab('settings');
-                      } else if (r.id === 'buyer' || r.id === 'investor') {
-                        setActiveTab('properties');
-                      } else if (r.id === 'seller' || r.id === 'builder') {
-                        setActiveTab('properties');
-                      }
-                      closeMobileMenu();
-                      showToast(`Switched workspace view to: ${r.label}`, 'info');
-                    }}
-                    className={`py-2 px-3 rounded-xl border text-xs text-left font-medium transition-all ${
-                      teyranoRole === r.id
-                        ? 'bg-[#E5F3EC] border-[#0E7A55] text-[#0A6346]'
-                        : 'bg-[#FFFFFF] border-[#D4D0C7] text-[#5C615D]'
-                    }`}
-                  >
-                    <span className="block font-semibold">{r.label}</span>
-                    <span className="block text-[9px] text-[#5C615D] truncate">{r.desc}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <MobileNavDrawer
+        teyranoRole={teyranoRole}
+        setTeyranoRole={setTeyranoRole}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        mobileMenuOpen={mobileMenuOpen}
+        closeMobileMenu={closeMobileMenu}
+        drawerRef={drawerRef}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        hubs={hubs}
+        selectedHub={selectedHub}
+        setSelectedHub={setSelectedHub}
+        setSelectedCurrency={setSelectedCurrency}
+        visibleSections={visibleSections}
+        user={user}
+        logout={logout}
+        roles={roles}
+        showToast={showToast}
+      />
     </div>
   );
 };
